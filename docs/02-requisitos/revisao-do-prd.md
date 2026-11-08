@@ -1,0 +1,216 @@
+# Revisão do PRD
+
+Revisão crítica do [System PRD](system-prd.md) (v1.0, 07/11/2026, rascunho) contra o que roda hoje no Glow Hub. Lista o que manter, o que falta, o que contradiz a operação e as edições recomendadas. O PRD não foi alterado.
+
+Revisão feita em 08/11/2026. Fontes do estado atual: repositório privado `glow-hub-docs` (README, CHANGELOG, SECURITY, `docs/01-produto` a `docs/05-ux`) e o código do painel `glow-hub-frontend` (`src/routes/_app/*.tsx`). O inventário completo, item a item, está na [Matriz de paridade](matriz-de-paridade.md).
+
+## Resumo
+
+- O núcleo técnico do PRD é bom e deve ser mantido: invariantes, state machine de agendamento, idempotência, outbox, política fora do LLM, evals e isolamento por tenant.
+- O PRD descreve um produto que começa do zero. O Glow Hub já opera há 4 meses com 2 clínicas, e boa parte do que as clínicas usam no dia a dia não está no PRD: inbox humano completo, mídia, templates, copilot, buffer de mensagens, funis customizáveis, painel D-1, relacionamento, relatórios por atendente, admin da plataforma e planos.
+- Três pontos do PRD contradizem a operação: a ordem dos canais (chat web antes do WhatsApp), o trial e a semântica de `confirmed` no agendamento.
+- Decididas pelo dono do produto: GCP, Next.js, codinome `autosales` e backend FastAPI ([0001](../adr/0001-migracao-total-para-gcp.md), [0003](../adr/0003-modular-monolith-fastapi.md), [0004](../adr/0004-frontend-nextjs.md), [0005](../adr/0005-codinome-neutro.md)). Região, Cloud Tasks, Identity Platform, `CalendarProvider`, WhatsApp direto e migração por clínica são propostas, com ADR em status Proposta ou Em aberto. Juntas, decisões e propostas dão resposta a parte do backlog de ADRs do PRD.
+- O plano de marcos (seção 14) não tem trilha de paridade nem de migração. Sem isso, o cutover das clínicas fica sem gate.
+
+## O que está sólido
+
+| Tema | Seção do PRD | Por que manter |
+|---|---|---|
+| Invariantes globais | 0 | Codificam lições que o Glow Hub aprendeu na prática: o agente já negou dia disponível e usou ano errado por responder sem consultar a ferramenta (repositório privado `glow-hub-docs`, `docs/03-operacao/armadilhas-e-incidentes.md`; resumo em [Operação e lições](../01-estado-atual/operacao-e-licoes.md)). A regra "datas e horários só vêm das ferramentas" vira invariante de sistema |
+| Política fora do modelo | 3.3 (SYS-AI-03, SYS-AI-04), 7.1 | No Glow Hub, "o modelo nem sempre obedece só ao prompt. Regras críticas devem estar também na ferramenta ou no servidor" (armadilhas-e-incidentes.md). O `PolicyDecisionService` formaliza isso |
+| State machine de agendamento e reconciliação | 4.3, 4.5, 8.2 | Hoje não há estado `needs_reconciliation`. Quando a credencial do Google expira, nenhum agendamento conclui e não há estado nem alerta específico (n8n.md, regra 5) |
+| Idempotência e dedup | 3.2 (SYS-CH-02), 6.3, NFR-04 | O as-is deduplica na `inbox-ingest`, mas não tem chave de idempotência em agendamento |
+| Outbox na mesma transação | 5.1, 6.5 | Substitui a cadeia atual n8n → edge function → trigger, sem garantia de entrega |
+| Slot opaco (`slot_id`) | 6.4 | Elimina a classe de erro "agente copia data errada" |
+| Fronteira administrativa vs. clínica | 1.3 | Alinhada com as decisões do Glow Hub: sem antes e depois por IA, sem prontuário |
+| Eval framework com gates | 7.4 | Hoje mudança de prompt é testada à mão "em conversa limpa" (deploy-e-mudancas.md). Uma correção já ficou 2 semanas só em rascunho no n8n (n8n.md) |
+| Autonomia de marketing em níveis | 9.2 | Coerente com `autopilot_enabled=false` da Gestão de Tráfego |
+| Isolamento por tenant com testes | 3.1 (SYS-ID-02), NFR-06, AT-01 | O as-is depende só de RLS por `clinic_id`. Já houve mensagem caindo em outra clínica por `clinic_id` antigo em workflow clonado |
+| Observabilidade e runbooks | 12.2, 12.3 | O agente ficou mudo de 24 a 26/10/2026 sem alerta |
+| Monólito modular, extração só com necessidade | 0, 14 | Adequado para 2 clínicas e equipe pequena. Ver [ADR 0003](../adr/0003-modular-monolith-fastapi.md) |
+
+## Lacunas: o que roda em produção e o PRD não cobre
+
+Cada linha tem item correspondente na [Matriz de paridade](matriz-de-paridade.md).
+
+### Inbox da equipe
+
+| Funcionalidade atual | Fonte | Lacuna no PRD |
+|---|---|---|
+| Caixa de entrada estilo WhatsApp com busca, filtros por status e por etiqueta, prévia da última mensagem | `conversas.tsx` | PRD só tem `GET /v1/conversations` |
+| Não lidas por usuário, marcar lida e marcar todas | `conversation_reads`, RPCs `mark_conversation_read`, `mark_all_conversations_read` | Não coberto |
+| Atualização em tempo real e notificação do navegador com aba em segundo plano | Supabase Realtime em `conversas.tsx`, `agenda.tsx`, `dashboard.tsx` | Não coberto. Alvo em [ADR 0010](../adr/0010-realtime-sse-listen-notify.md) |
+| Assumir e devolver ao agente (`ai_paused`, `assumed_by`, `assumed_at`) | `conversas.tsx` | PRD cobre a entrada no handoff (SYS-AI-06), não a devolução nem quem assumiu |
+| Envio de texto, áudio gravado no navegador como mensagem de voz, imagem e PDF até 16 MB (sem limite por tipo; a Cloud API aceita imagem só jpeg/png até 5 MB) | `whatsapp-send`, `whatsapp-send-media`, `conversas.tsx` | Não coberto |
+| Exibição de áudio, imagem, vídeo e documento recebidos, por URL assinada | bucket `wa-media` | Só retenção de anexos (5.1) |
+| Templates: envio com variáveis e prévia, criação, submissão à Meta, sync de status, custo por categoria | `templates.tsx`, `submit-template`, `refresh-templates` | SYS-CH-04 cita templates só como regra de elegibilidade |
+| Status de entrega `sent`, `delivered`, `read`, `failed`, sem rebaixar | `wa-status`, `apply_message_status` | SYS-CH-07 não tem `read` nem a regra de não rebaixar |
+| Marcar como lida no WhatsApp e mostrar "digitando" | `wa-typing` | Não coberto |
+| "Nova conversa" e "Iniciar conversa": template para número que ainda não é lead | `conversas.tsx`, `crm.tsx` | Não coberto, e conflita com a invariante 8 (consentimento antes do envio) |
+| Etiquetas manuais (`lead`, `recrutamento`, `fornecedor`, `prospeccao`, `teste`, campanha) | `conversations.tags` | Não coberto |
+| Copilot de resposta para a equipe | `suggest-reply` | Não coberto |
+
+### Agente
+
+| Funcionalidade atual | Fonte | Lacuna no PRD |
+|---|---|---|
+| Buffer de mensagens em sequência: espera fixa de 15 s ou 5 s, conforme a clínica, reiniciada a cada mensagem nova, e responde ao conjunto ([Arquitetura atual](../01-estado-atual/arquitetura-atual.md)) | n8n + Redis (n8n.md) | Não coberto. Afeta NFR-03 |
+| Transcrição de áudio, descrição de imagem, leitura de PDF, resposta própria para vídeo | n8n | Não coberto |
+| Reações de emoji não acionam o agente | n8n (CHANGELOG 06/11) | Não coberto |
+| Freio anti-loop com robôs de operadora (`bot_loop_detected`) | `inbox-ingest` | SYS-AI-08 trata loop de tool calls, não loop entre bots |
+| Resposta quebrada em várias mensagens | n8n | Não coberto |
+| Captura de nome com rejeição do que não parece nome | `save-lead-name` | Não coberto |
+| Classificação de desfecho, inclusive não-paciente (fornecedor, recrutamento, prospecção) | `classify-conversation` | SYS-AI-01 classifica intenção, não desfecho nem tipo de contato |
+| Aviso à equipe por template quando há handoff | `request-human`, `handoff_notify_phone` | Não coberto |
+| Persona por clínica: nome do agente, tom, idioma, saudação por horário, se declara IA quando perguntado | `agent_configs`, prompts por clínica | Não coberto. PRD tem policy, não persona |
+| Campanha temporária no texto do agente com data de reversão | prompt + `additional_instructions` (deploy-e-mudancas.md) | Não coberto. Precisa de vigência |
+| Clínica escolhe se o agente agenda sozinho ou só qualifica | variação de prompt; `ai_can_schedule` em avaliação (decisoes.md) | Coberto em conceito por `allowed_actions` (7.2) |
+| Teto de 3 horários por oferta | `available-slots` | Não coberto. Vira parâmetro de policy |
+| Teste do agente em chat no painel | webhook n8n `testar_agente` em `configurar-agente.tsx` | Coberto pelo sandbox (SYS-ID-03, M1) |
+
+Prompts e regras comerciais das clínicas não são reproduzidos aqui. Ver repositório privado `glow-hub-docs` (`docs/04-agentes/`).
+
+### Agenda
+
+| Funcionalidade atual | Fonte | Lacuna no PRD |
+|---|---|---|
+| Visões dia, semana e mês, filtro por especialista | `agenda.tsx` | Não coberto (UI) |
+| Criar, editar (especialista, cliente, duração), observações e excluir pelo painel | `agenda.tsx`, `manage-appointment` | PRD cobre reservar, remarcar, cancelar. Editar e excluir não |
+| Painel D-1 "Próximas 24 horas": tarefa por consulta, link do Meet, atalho para WhatsApp, marcar feita e confirmar | `operator_tasks`, `create-reminder-tasks` | Não coberto |
+| Link do Google Meet para avaliação online | n8n `create_meet` | Não coberto. PRD não tem modalidade online/presencial |
+| Janela do agente (`ai_booking_hours`) diferente do horário da clínica, e horários online (`online_hours`) | `agent_configs` | Parcial em 7.2 (`min_advance_minutes`, `max_days_ahead`) |
+| Grade semanal por especialista com duração de slot | `schedules`, `medicos.tsx` | Parcial: `availability_policies.rules_json` |
+| Atendimento presencial em mais de uma unidade | clínica B (repositório privado `glow-hub-docs`, `docs/04-agentes/`) | PRD cita "locais" em Clinic Configuration, mas põe múltiplas unidades em P2 |
+
+Lacuna no sentido oposto: nas fontes não há envio automático de lembrete de consulta ao paciente. Os "lembretes" do Glow Hub (`send-nudges`) são cutucões de reengajamento dentro da janela de 24h. A confirmação de véspera é feita pela equipe no painel D-1. O PRD (SYS-AUT-01) assume lembrete automático. É funcionalidade nova, não paridade.
+
+### CRM, relacionamento e relatórios
+
+| Funcionalidade atual | Fonte | Lacuna no PRD |
+|---|---|---|
+| Funis customizáveis (até 3), funil principal, kanban com arrastar | `crm.tsx`, `pipelines`, `pipeline_stages` | PRD tem state machine fixa de oportunidade (4.2) |
+| Movimentação automática: conversa nova cria oportunidade, resposta avança, status reflete no funil | triggers `trg_crm_new_conversation`, `trg_advance_opp_on_reply`, `trg_sync_opp_from_status` | Coberto em conceito (SYS-CRM-01) |
+| Ficha da oportunidade: procedimento, valor, objeção, data prevista, notas, histórico | `crm.tsx` | `opportunities` do PRD não tem esses campos |
+| Score de lead quente/morno/frio | `lib/lead-score.ts`, calculado no navegador | Não coberto |
+| Marcar perdido após 5 dias sem resposta ao follow-up | pg_cron `mark-lost-inactive-daily` | Não coberto |
+| Follow-up por template e cutucões de 1h e 5h configuráveis | `send-followups`, `send-nudges`, Meu Agente | PRD só fala em follow-up "transacional" e põe marketing sob permissão |
+| Aniversariantes do mês, reativação de quem avaliou e não fechou, NPS | `relacionamento.tsx`, `nps_responses` | Não coberto |
+| Relatórios: KPIs de agendamento, por dia, por especialista, por atendente humano | `relatorios.tsx` | Só `GET /v1/analytics/funnel` |
+| Relatório semanal por origem com marcos (qualificado, agendado, compareceu) | `vw_lead_marcos` (relatorio-semanal.md) | Parcial: SYS-MKT-03, 5.4 |
+| Alerta de KPI por WhatsApp quando a taxa de confirmação cai abaixo da meta | `kpi-alert-check` | Não coberto |
+
+### Marketing e atribuição
+
+| Funcionalidade atual | Fonte | Lacuna no PRD |
+|---|---|---|
+| Origem do lead gravada na primeira mensagem, com `ctwa_clid` de anúncio Click-to-WhatsApp | `inbox-ingest`, `conversations.lead_source` | Coberto (SYS-MKT-03). ADR-012 do PRD já tem resposta prática |
+| Meta Conversions API: evento `Schedule` com dados por hash ao confirmar consulta no D-1 | `send-meta-conversion`, `agenda.tsx` | Não coberto. Tensão com invariante 3 e seção 9.3 |
+| Gestão de Tráfego: métricas, sugestões, log de decisões, guardrails (CPA alvo, CPA de alerta, teto diário) | `gestao-trafego.tsx`, `ads_*` | Coberto em P1 (SYS-MKT-07, SYS-MKT-08); sugestões = L0 da 9.2. Hoje está sem dados: não há rotina agendada para `meta-ads-sync` |
+| Gestão Financeira: simulador sem dados reais | `gestao-financeira.tsx` | Não coberto |
+
+### Conta, planos e plataforma
+
+| Funcionalidade atual | Fonte | Lacuna no PRD |
+|---|---|---|
+| Painel admin da plataforma: dashboard, clínicas, pagamentos, calculadora, usuários, agentes, onboarding, conexões, ações | projeto Lovable separado (`frontend-admin/` em 02-arquitetura/frontend.md; telas em funcionalidades.md) | PRD só define o ator `platform_operator` e o papel `platform_support_scoped`, sem requisitos |
+| Planos Start, Pro, Clínica e Enterprise; checkout Stripe | `planos.tsx`, webhook n8n `stripe-checkout` | Billing sem requisitos numerados |
+| Estados de plano: `pending`, ativo, `payment_failed`, `cancelled`, `expired`, com banner e bloqueio | `TrialBanner.tsx`, `PlanBlocker.tsx` | PRD fala em trial |
+| Gating por plano: Relatórios e NPS a partir do Pro, Sugestões a partir do Start, usuários 1/3/ilimitado, 500 conversas no Start | `relatorios.tsx`, `relacionamento.tsx`, `sugestoes.tsx`, `usuarios.tsx`, `planos.tsx` | Parcial: "quotas" em Identity & Tenancy. Hoje o gating é só no frontend |
+| Contas cortesia fora das métricas de receita | `clinics.is_courtesy` | Não coberto |
+| Programa de indicação entre clínicas: código, uso no cadastro, status e recompensa | `indicacoes.tsx`, `referrals`, `cadastro.tsx` | Não coberto |
+| Canal de sugestões com anexos e status | `sugestoes.tsx` | Não coberto |
+| Convite de usuários | `usuarios.tsx` | Coberto (Identity & Tenancy). Observação: hoje a tela é simulada no frontend e a equipe é vinculada à mão (onboarding-clinica.md) |
+
+### Compliance
+
+| Funcionalidade atual | Fonte | Lacuna no PRD |
+|---|---|---|
+| Regras de conselho profissional: CFO (clínica A, cirurgiã-dentista) e CFBM (clínica B, biomédica). Sem "promoção", "desconto" ou "oferta", sem promessa de resultado, sem marca de produto | decisoes.md, como-funcionam.md | PRD cita só CFM e aplica compliance a anúncios (`AdComplianceEngine`). No Glow Hub a regra vale para o texto do agente na conversa |
+| Declaração de assistente virtual configurável por clínica | decisoes.md | PRD não trata. Precisa de piso global definido por política e revisão jurídica |
+
+## Contradições com a realidade
+
+| # | O PRD diz | A realidade | Proposta |
+|---|---|---|---|
+| C1 | Chat web no P0 técnico; WhatsApp oficial só no lançamento público (0, 1.2, M3) | Operação é WhatsApp-first desde 07/07/2026. Chat web não existe | WhatsApp oficial no núcleo da paridade. Chat web vira sandbox interno (M1). Widget para sites fica para depois |
+| C2 | Billing com "Trial"; ameaça "abuso de trial"; testes de abuso de trials (2, 10.3, 13.2) | "Sem trial": a clínica nasce `pending` e só ativa após configurar o WhatsApp e pagar (planos-e-marca.md, decisoes.md) | Remover trial. Modelar estados de assinatura do as-is |
+| C3 | `confirmed` = reserva verificada no provider (4.3) | `confirmado` = paciente confirmou presença no D-1. A reserva no Google é implícita em `agendado` | Separar `appointment.status` (estado da reserva) de `patient_confirmation` (confirmação de presença). Mapeamento em [Mapeamento de dados](../05-migracao/mapeamento-de-dados.md) |
+| C4 | Google Calendar como conector direto com `syncToken`, watch e reconciliação (8.2) | Google acessado pelo n8n, com OAuth por clínica guardado nas credenciais do n8n. Ações `busy`, `create`, `update`, `cancel`, `create_meet`. Nas fontes não há sync do Google para a plataforma | Integração direta no backend ([ADR 0014](../adr/0014-calendar-provider-google.md)). Sync incremental é funcionalidade nova. No cutover, cada clínica reconecta o OAuth |
+| C5 | Oportunidade com estados fixos (4.2) | Funis e estágios customizáveis por clínica, até 3 | Estado canônico fixo no backend + estágios de exibição configuráveis mapeados para ele |
+| C6 | Onboarding self-service e ativação de canal sem engenharia (SYS-ID-01, M3 "self-service onboarding", 17 item 3) | Conexão do WhatsApp é manual, por clínica, com app Meta, WABA e System User próprios | Manter conexão assistida até haver Tech Provider com Embedded Signup ([ADR 0013](../adr/0013-whatsapp-cloud-api-direta-e-tech-provider.md)) |
+| C7 | Coleta mínima: evitar CPF e histórico clínico (10.2) | Cadastro de clientes tem CPF, RG, endereço, profissão, Instagram, aniversário. Há tabela legada com CPF (SECURITY.md) | Decidir campos e retenção em [ADR 0019](../adr/0019-retencao-e-dados-sensiveis.md) antes do ETL |
+| C8 | Nenhuma informação de saúde vinculada a pessoas sai para provedores de anúncios por padrão (invariante 3, 9.3) | Meta CAPI envia evento de agendamento com dados por hash quando a clínica configura Pixel e token | Compatível com "por padrão" só se for opt-in explícito. Definir o que pode ir no evento (sem procedimento) e validar juridicamente |
+| C9 | Consentimento validado antes do envio (invariante 8, SYS-CH-04) | Equipe pode iniciar conversa por template com qualquer número | Exigir registro de base legal no envio ativo |
+| C10 | Lembretes e follow-up "transacionais" (2) | Follow-up e cutucões são reengajamento comercial | Tratar como automação comercial, com base legal e opt-out próprios |
+| C11 | Compliance de publicidade por CFM (16, ref. 10) | Clínicas em produção seguem CFO e CFBM | Policy pack por conselho, aplicado também à conversa (ADR-011 do PRD) |
+| C12 | Múltiplas unidades em P2 (1.2) | A clínica B já agenda presencial por unidade | `locations` desde a paridade |
+| C13 | NFR-03: primeira resposta p95 < 15 s | O buffer espera de propósito (15 s ou 5 s, conforme a clínica) e reinicia a espera a cada mensagem nova, sem teto | Medir a partir do fechamento do buffer; tempo de buffer medido à parte ([Observabilidade](../04-infra/observabilidade.md)). Buffer com teto e medida ponta a ponta (E27) |
+
+## Itens do PRD com resposta nas novas ADRs
+
+O destino e o status de cada ADR-001 a ADR-015 do PRD estão no [README de ADRs](../adr/README.md#mapeamento-do-backlog-de-adrs-do-prd). Só o GCP (ADR-001 do PRD) é decisão do dono do produto ([0001](../adr/0001-migracao-total-para-gcp.md), Aceita). Os demais destinos são propostas ou seguem em aberto.
+
+O que esta revisão acrescenta é a dependência entre os ADRs do PRD ainda abertos e as contradições acima:
+
+| ADR do PRD | Bloqueia |
+|---|---|
+| ADR-009 (consentimento e bases legais) | C8, C9, C10 e a decisão D3 |
+| ADR-011 (segmento e policy pack) | C11 |
+| ADR-010 (SLA, RPO, RTO) | Primeiro cutover com dados reais |
+| ADR-014 (retenção e dados de saúde, [0019](../adr/0019-retencao-e-dados-sensiveis.md)) | C7 e o ETL (D1) |
+
+Itens que o PRD não previa: frontend Next.js ([0004](../adr/0004-frontend-nextjs.md)) e codinome ([0005](../adr/0005-codinome-neutro.md)), decididos; Cloud Run ([0006](../adr/0006-cloud-run-como-compute.md)), realtime por SSE ([0010](../adr/0010-realtime-sse-listen-notify.md)), segredos com KMS ([0011](../adr/0011-segredos-kms-e-secret-manager.md)), Terraform e GitHub Actions ([0015](../adr/0015-terraform-e-github-actions.md)), monorepo ([0016](../adr/0016-monorepo-uv-pnpm.md)) e migração por clínica sem dual-write ([0017](../adr/0017-migracao-por-clinica-sem-dual-write.md)), propostos; substituição do n8n ([0018](../adr/0018-substituicao-do-n8n.md)), aceita.
+
+## Decisões pendentes do dono do produto
+
+Itens que esta revisão não resolve e que bloqueiam requisito ou ETL.
+
+| # | Pergunta | Bloqueia |
+|---|---|---|
+| D1 | Quais campos do cadastro de clientes migram (CPF, RG, endereço)? | ETL, [ADR 0019](../adr/0019-retencao-e-dados-sensiveis.md) |
+| D2 | Meta CAPI continua? Com quais dados no evento? | Paridade de marketing, invariante 3 |
+| D3 | Envio ativo de template para número novo: qual registro de base legal exigir? | INB-11 e FUN-06 da matriz |
+| D4 | Existe piso global para o agente se declarar IA quando perguntado? | Persona, policy pack |
+| D5 | Gestão Financeira (simulador) e NPS (sem coleta identificada nas fontes): manter, adiar ou descontinuar? | Escopo da paridade |
+| D6 | Lembrete automático de consulta ao paciente entra antes ou depois do cutover? | Escopo da paridade |
+
+## Edições recomendadas ao PRD
+
+Numeradas para referência em épicos e PRs. Aplicar numa v1.1 do PRD, sem reescrever o documento inteiro.
+
+| # | Seção | Mudança proposta |
+|---|---|---|
+| E1 | Cabeçalho | Trocar o título "Clinic Autopilot" pelo nome do produto na UI e citar o codinome `autosales` para código e infra. Versão 1.1, com link para esta revisão |
+| E2 | 0 (tabela) | Mensageria P0: "WhatsApp Cloud API oficial; chat web como sandbox interno". Agendamento P0: "Google Calendar direto, sem intermediário" |
+| E3 | 0 (tabela) | Registrar as escolhas de infra: GCP, Cloud Run, Cloud SQL, Cloud Tasks, Identity Platform, SSE. Linkar ADRs 0001, 0006 a 0010 |
+| E4 | 1.2 | Mover "WhatsApp oficial" para P0 técnico. Adicionar linhas: inbox humano, copilot, relacionamento, relatórios por atendente, admin da plataforma, planos sem trial. Adicionar coluna ou nota "Paridade" com link para a matriz |
+| E5 | 1.2 (excluído) | Explicitar que agendar avaliação online por vídeo é ato administrativo e está no escopo |
+| E6 | 1.1 | Detalhar `platform_operator`: o que o admin vê e faz (clínicas, conexões, pagamentos, onboarding), sempre escopado e auditado |
+| E7 | 2 | Billing & Usage: remover "Trial". Incluir estados `pending`, `active`, `payment_failed`, `cancelled`, `expired`, conta cortesia, cupom e indicação entre clínicas |
+| E8 | 2 | Conversation & Agent: incluir o inbox humano (assumir, devolver, não lidas, etiquetas) como responsabilidade explícita |
+| E9 | 3.1 | Novos requisitos de configuração: persona (nome, tom, idioma, saudação, declaração de IA); janela de agendamento do agente separada do horário da clínica; modalidade online/presencial com link de vídeo; conteúdo temporário com vigência (campanhas); locais/unidades |
+| E10 | 3.2 | SYS-CH-07: incluir `read` e a regra de status. Ordem `sent` < `delivered` < `read`; transição para trás é ignorada. `failed` é aceito a partir de `accepted`/`sent`, é terminal e é ignorado depois de `delivered`/`read`. Dedup por (`provider_message_id`, `status`). Guardar o código de erro do `failed` |
+| E11 | 3.2 | Novos requisitos de canal: mídia inbound (download, storage privado, tipos); mídia outbound (voz em ogg/opus, imagem, PDF; MIME e limites por tipo conforme a Cloud API, validados no backend); ciclo de vida de templates (criação, submissão, sync de status, custo a partir do objeto `pricing` dos webhooks de status); buffer de mensagens sequenciais; ignorar reações; detecção de loop com outros bots; leitura e "digitando"; envio ativo para número novo com registro de base legal |
+| E12 | 3.3 | Novos requisitos do agente: transcrição e descrição de mídia pela interface de provider; resposta em várias mensagens conforme persona; captura de nome; classificação de desfecho e de não-paciente; aviso de handoff à equipe por template; copilot de resposta para a equipe, sem envio automático |
+| E13 | Nova 3.x "Inbox humano" | Lista, busca, filtros, não lidas por usuário, tempo real, notificação, assumir e devolver, etiquetas. Histórico de handoff append-only (quem assumiu, quando, quando devolveu), base do relatório por atendente. Hoje "devolver" apaga `assumed_by` e `assumed_at` (`conversas.tsx`) |
+| E14 | 3.4 | Operações manuais da equipe: criar, editar, observações. "Excluir" vira cancelamento auditado. Confirmação de presença do paciente separada de `confirmed` (C3). Tarefas D-1 do operador. Número máximo de opções por oferta como parâmetro de policy |
+| E15 | 3.5 | CRM: funis configuráveis mapeados para estado canônico (C5); campos de oportunidade (procedimento, valor em unidade menor, objeção, data prevista); score de lead calculado no backend; perda por inatividade configurável |
+| E16 | 3.5 | Automações: separar lembrete transacional de follow-up e cutucão comercial, com base legal e opt-out por tipo (C10). Incluir alerta de KPI para a clínica |
+| E17 | Nova 3.x "Relacionamento" | Aniversários, reativação de quem avaliou e não fechou, NPS (depende de D5). Envios passam pelas mesmas regras de canal e consentimento |
+| E18 | Nova 3.x "Relatórios" | Por período, por especialista, por atendente humano, por origem com marcos (qualificado, agendado, compareceu). Todos como projeções com `data_freshness_at` |
+| E19 | Nova 3.x "Admin da plataforma" | Clínicas, usuários, conexões, onboarding, pagamentos. Acesso a conteúdo de conversa só com escopo e trilha (10.1) |
+| E20 | 3.6 e invariante 3 | Requisito de Meta CAPI opt-in por clínica, com lista fechada de campos, sem procedimento nem dado de saúde, e revisão jurídica (D2). Citar a exceção na invariante 3. Fixar o gatilho do evento `Schedule` em D2 (hoje só a confirmação no D-1 dispara, pelo navegador e com erro silencioso). Emitir via outbox, com `event_id` determinístico (hash de `appointment_id` + `event_name`) e retry com DLQ |
+| E21 | 4.1, 4.2, 4.3 | Tabela de correspondência com os estados atuais (`em_andamento`, `agendado`, `sem_interesse`, `perdido`, `descartado`; `agendado`, `confirmado`, `cancelado`, `concluido`). Linkar [Mapeamento de dados](../05-migracao/mapeamento-de-dados.md) |
+| E22 | 5.2 | Novas entidades: `message_templates`, `conversation_reads`, `pipelines`, `pipeline_stages`, `staff_tasks` (hoje `operator_tasks`), `agent_personas`, `locations`, `media_objects`, `referrals`, `suggestions`, `nps_responses` (se mantido). `contacts.birth_date` com base legal |
+| E23 | 5.1 e 10.2 | Remeter a decisão sobre CPF, RG e endereço ao [ADR 0019](../adr/0019-retencao-e-dados-sensiveis.md) (D1) |
+| E24 | 6.2 | Endpoints faltantes: envio de texto, mídia e template; assumir e devolver; marcar lida; templates; funis e oportunidades; tarefas do operador; persona; admin. Contrato final em OpenAPI gerado pelo `api` |
+| E25 | 7.4 | Cenários de eval vindos da operação: mensagens em rajada, áudio, vídeo, reação, bot de operadora, data com ano errado, pedido fora da janela do agente, campanha vencida, vocabulário vetado pelo conselho, contato não-paciente |
+| E26 | 9.1, 10.2, 16 | Incluir CFO e CFBM nas referências. Aplicar o policy pack de conselho também ao texto do agente (C11) |
+| E27 | 11 | NFR-03 medido a partir do fechamento do buffer (C13, [Observabilidade](../04-infra/observabilidade.md)). Buffer com teto de espera (ex.: 30 a 45 s desde a primeira mensagem do lote, configurável), porque hoje a espera reinicia a cada mensagem. Medida ponta a ponta, da primeira mensagem inbound do lote até a primeira resposta, acompanhada à parte. Novo NFR: detecção de agente silencioso, com alerta quando inbound elegível fica sem resposta além de um limiar |
+| E28 | 12.1 | Topologia alvo: `web`, `api`, `webhooks`, `worker` no Cloud Run; workers separados só com escala; Redis fora ([ADR 0006](../adr/0006-cloud-run-como-compute.md), [ADR 0008](../adr/0008-filas-outbox-cloud-tasks.md)) |
+| E29 | 12.2 e 12.3 | Alertas e runbooks vindos da operação: agente silencioso, OAuth do Google expirado, template aprovado sem sync, WABA sem forma de pagamento (erro 141006), troca e rollback de URL de webhook no cutover. Gate: app OAuth do Google publicado e verificado para os escopos de Calendar antes do primeiro cutover (em modo Testing o refresh token expira em 7 dias). Pedido iniciado no M1, como o Tech Provider |
+| E30 | 14 | Inserir trilha de paridade e migração depois do M2: M3 passa a ser console Next.js (M3a), cutover por clínica (M3b) e desligamento do legado (M3c). Public Beta vira M4 e o Marketing P1, M5. Ver [Roadmap](../06-planejamento/roadmap.md) e [Estratégia de migração](../05-migracao/estrategia.md) |
+| E31 | 15 | Substituir o backlog de ADRs por um link para o [mapeamento no README de ADRs](../adr/README.md#mapeamento-do-backlog-de-adrs-do-prd) |
+| E32 | 17 | Item 3 do DoD (e SYS-ID-01): ativação do WhatsApp por conexão assistida até haver Embedded Signup (C6). Item 7: lembrete automático só se D6 o puser no P0. Item 8: sem rascunho de campanha no P0 (E33) |
+| E33 | 1.2, 3.6, 14, 17 | Briefing e rascunho de campanha (SYS-MKT-01, SYS-MKT-02) saem do P0 e vão para o Marketing P1 (M5 do [Roadmap](../06-planejamento/roadmap.md#mudanças-em-relação-ao-prd)). Não existem no as-is e não bloqueiam o cutover. A seção 14 já põe goals/briefs no milestone de Marketing P1; alinhar 1.2, 3.6 e o item 8 da 17 |
+| E34 | 5.1 | Exceção à regra de UUIDv7/ULID: IDs legados migrados do Supabase são preservados (não ordenáveis por tempo) e linhas derivadas no ETL usam UUIDv5 determinístico. Requisito derivado: nenhuma ordenação ou paginação por `id`. Ver [Mapeamento de dados](../05-migracao/mapeamento-de-dados.md#regras-gerais-do-etl) e [Dados e tenancy](../03-arquitetura/dados-e-tenancy.md#convenções-prd-51) |

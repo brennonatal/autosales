@@ -1,0 +1,79 @@
+# 0018. Substituição do n8n pelo agent runtime
+
+- **Status:** Aceita
+- **Data:** 08/11/2026
+- **Relacionadas:** [0001](0001-migracao-total-para-gcp.md), [0003](0003-modular-monolith-fastapi.md), [0008](0008-filas-outbox-cloud-tasks.md), [0012](0012-provider-de-llm.md), [0014](0014-calendar-provider-google.md), PRD seções 7 e ADR-007
+
+## Contexto
+
+O agente roda no n8n (glow-hub-docs, `docs/02-arquitetura/n8n.md`, `docs/04-agentes/como-funcionam.md`, `armadilhas-e-incidentes.md`):
+
+- Instância compartilhada com outros clientes, hospedada em Railway.
+- **Um workflow por clínica**, clonado de outro e evoluído separadamente. O desenho com Dispatcher/Wrapper/Core existe, mas não é usado em produção.
+- Fluxo: WhatsApp Trigger → `inbox-ingest` → checa pausa e reação → transcreve áudio, descreve imagem → buffer no Redis → espera (15 s ou 5 s) → AI Agent com memória no Postgres → envia em partes → espelha no banco.
+- Ferramentas do agente: `consultar_horarios`, `passar_humano`, `mover_pipeline`, `classificar_conversa` e `salvar_nome` chamam edge functions por HTTP. O agendamento é o sub-workflow n8n `Agendar Avaliação (Meet)`, que cria evento e Meet e grava o agendamento.
+- Prompt no nó do agente. As instruções da tela "Meu Agente" não alimentam esse prompt.
+
+Problemas registrados:
+
+| Problema | Causa ligada ao n8n |
+|---|---|
+| Correção sem efeito por 2 semanas | Salvar não publica |
+| `mover_pipeline` e `classificar_conversa` falhando desde o início | `=` literal em expressão de corpo HTTP |
+| Mensagem caindo em outra clínica | `clinic_id` antigo em nó de workflow clonado |
+| Bot preso desligado | Pausa no Redis divergente do banco |
+| Agente silencioso de 24 a 26/10/2026 | Sem alerta sobre execuções |
+| Correções replicadas à mão | Workflow por clínica |
+| Credenciais em nós HTTP e exports | Autorização fixa nos nós |
+
+## Decisão
+
+O n8n é substituído pelo módulo `conversations` (agent runtime) do backend, seguindo o pipeline do PRD 7.1. O n8n é desligado após a migração das duas clínicas ([0017](0017-migracao-por-clinica-sem-dual-write.md)).
+
+| No n8n | No sistema novo |
+|---|---|
+| WhatsApp Trigger por workflow | Serviço `webhooks`, rota por conta de canal ([0013](0013-whatsapp-cloud-api-direta-e-tech-provider.md)) |
+| `inbox-ingest` (dedup, mídia, origem, anti-loop) | Channel Gateway: dedup por ID do provider, mídia no Cloud Storage, `referral`, detector de loop |
+| Buffer Redis + Wait | Task com `scheduleTime` e checagem da última mensagem ([0008](0008-filas-outbox-cloud-tasks.md)) |
+| Memória Postgres do n8n | `messages` da conversa + estado estruturado com proveniência (PRD 7.3) |
+| Transcrição e descrição de imagem | Capacidades da interface de provider ([0012](0012-provider-de-llm.md)) |
+| AI Agent com prompt no nó | Runtime único: router, planner, policy engine, tool executor, composer |
+| Ferramentas HTTP para edge functions e sub-workflow de agendamento | Funções Python tipadas chamando módulos (`scheduling`, `crm`, `conversations` para handoff) |
+| Workflows de sync do Google | Módulo `scheduling` ([0014](0014-calendar-provider-google.md)) |
+| Um workflow por clínica | **Um código para todas**. Diferenças por clínica são dados |
+
+**Persona e policy por clínica como configuração versionada:**
+- `agent_personas` (nome, tom, instruções de estilo) e `agent_policies` (ações permitidas, janela de agendamento, limites, regras de handoff, campanha ativa com data de fim, modelo e provider).
+- Cada versão é imutável, tem autor e data, e passa por eval antes de ser ativada. A conversa registra a versão usada (`agent_policy_version`, PRD 5.2).
+- Editáveis no console, substituindo a tela "Meu Agente" que hoje não alimenta o prompt.
+- Regras críticas no as-is estão parte no prompt, parte em `available-slots` e `agent_configs` (janela `ai_booking_hours`/`business_hours`, teto de 3 horários por chamada). Exemplos só no prompt: preço, campanhas ativas com data de fim, casos de handoff (`docs/04-agentes/como-funcionam.md`). Todas viram campos de policy aplicados no servidor.
+- Os prompts atuais das clínicas são a fonte para criar a primeira versão de cada persona. Ficam no repositório privado glow-hub-docs (`docs/04-agentes/`) e não são copiados para este repositório.
+
+Detalhes em [agent runtime](../03-arquitetura/agent-runtime.md).
+
+## Alternativas consideradas
+
+| Alternativa | Por que não |
+|---|---|
+| n8n self-hosted no GCP | Resolve hospedagem compartilhada, não resolve workflow por clínica, publicação manual e falta de testes |
+| n8n com Dispatcher/Wrapper/Core | Já existe e não foi adotado. Continua sem tipagem, testes e versionamento por código |
+| Cloud Workflows | Orquestração entre APIs, não runtime conversacional com policies |
+| Vertex AI Agent Engine ou produto de agente gerenciado | Prende o runtime a um provider, contra [0012](0012-provider-de-llm.md); policies e idempotência do PRD ficariam fora do nosso código |
+| LangGraph ou framework similar | O pipeline do PRD é linear com validadores determinísticos. Um framework adiciona abstração sem ganho agora |
+
+## Consequências
+
+**Positivas**
+- Correção feita uma vez vale para todas as clínicas, com teste e revisão.
+- Regras críticas no servidor, como a doc do as-is já recomendava.
+- Eval antes de mudar persona ou modelo; histórico de versões.
+
+**Negativas**
+- Perde-se a edição visual de fluxo. Mudança de comportamento que não seja persona/policy exige desenvolvimento.
+- Reproduzir o comportamento atual das duas personas exige eval comparativo com conversas reais anonimizadas.
+
+## Pontos a validar
+
+- [ ] Quais regras dos prompts atuais viram campos de policy e quais ficam como instrução de persona (levantamento no repositório privado).
+- [ ] Detector de loop com outros robôs equivalente ao freio atual da `inbox-ingest`.
+- [ ] Quebra da resposta em várias mensagens (comportamento atual) como opção de persona.

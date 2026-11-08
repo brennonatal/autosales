@@ -1,0 +1,148 @@
+# Monorepo
+
+Layout de pastas, ferramentas, convenções e como rodar a plataforma localmente. **Proposta** para o M0. Decisão de ferramentas em [ADR-0016](../adr/0016-monorepo-uv-pnpm.md).
+
+## Layout
+
+```text
+auto-sales-platform/
+├── apps/
+│   ├── web/                      Next.js (App Router, TypeScript): console da clínica e área admin
+│   │   ├── src/app/              Rotas
+│   │   ├── src/components/       Componentes, incluindo shadcn/ui portados do painel atual
+│   │   ├── Dockerfile            Build standalone
+│   │   └── package.json
+│   └── api/                      Backend Python: pacote `autosales`
+│       ├── pyproject.toml
+│       ├── Dockerfile            Uma imagem para api, webhooks, worker e jobs
+│       ├── alembic.ini
+│       ├── migrations/           Migrações Alembic
+│       ├── src/autosales/
+│       │   ├── core/             Infra compartilhada: config, db e tenancy, outbox, idempotência, tasks, auth, telemetria
+│       │   ├── modules/          Um pacote por contexto de domínio do PRD (lista em backend-e-modulos.md)
+│       │   └── entrypoints/      api.py, webhooks.py, worker.py (apps ASGI) e jobs/ (migrate, seed, etl_clinic)
+│       └── tests/                unit/, integration/, contract/
+├── packages/
+│   └── api-client/               Cliente TypeScript gerado do OpenAPI da `api`
+├── evals/                        Datasets e suites de avaliação do agente (membro do uv workspace)
+│   ├── pyproject.toml
+│   ├── datasets/                 Conversas sintéticas e anonimizadas, versionadas
+│   └── suites/
+├── infra/
+│   └── terraform/
+│       ├── modules/              Módulos reutilizáveis
+│       ├── envs/staging/
+│       ├── envs/prod/
+│       └── ops/                  Projeto autosales-ops (state, Artifact Registry, WIF)
+├── docs/                         Esta documentação
+├── .github/workflows/            CI/CD
+├── compose.yaml                  Dependências locais
+├── pyproject.toml                Raiz do uv workspace, config do ruff
+├── uv.lock
+├── pnpm-workspace.yaml
+├── package.json                  Scripts de conveniência da raiz
+├── pnpm-lock.yaml
+├── .python-version               3.12
+└── .nvmrc                        Node LTS vigente
+```
+
+### Propósito de cada pasta
+
+| Pasta | Propósito | Dono |
+|---|---|---|
+| `apps/web` | Interface. Fala só com a `api`, nunca com o banco | Frontend ([frontend.md](../03-arquitetura/frontend.md)) |
+| `apps/api/src/autosales/entrypoints` | Composição: cada arquivo monta os routers do seu serviço. `jobs/etl_clinic.py` é temporário e sai após desligar o Supabase | Backend |
+| `apps/api/src/autosales/core` | Código técnico usado por todos os módulos. Não importa nenhum módulo | Backend |
+| `apps/api/src/autosales/modules/<contexto>` | Domínio, aplicação e adapters de um contexto. Fronteiras e estrutura em [backend-e-modulos.md](../03-arquitetura/backend-e-modulos.md) | Backend |
+| `apps/api/migrations` | Migrações Alembic, uma por PR que muda schema | Backend |
+| `packages/api-client` | Tipos e cliente gerados. Não editar à mão | Gerado |
+| `evals` | Datasets e suites do agente. Separado para que dependências de avaliação não entrem na imagem de produção | Agente ([agent-runtime.md](../03-arquitetura/agent-runtime.md)) |
+| `infra/terraform` | Toda a infra GCP ([ambientes-e-deploy.md](ambientes-e-deploy.md)) | Infra |
+
+## Ferramentas
+
+| Área | Ferramenta | Uso |
+|---|---|---|
+| Python | `uv` (workspace) | Membros: `apps/api`, `evals`. Um `uv.lock` na raiz |
+| Lint e formatação Python | `ruff` (`uvx ruff check`, `uvx ruff format`) | Config única no `pyproject.toml` da raiz |
+| Testes Python | `pytest` | Contra Postgres real (container), para testar RLS |
+| Migrações | Alembic | Rodadas pelo job `migrate` (`python -m autosales.entrypoints.jobs.migrate`) |
+| TypeScript | `pnpm` workspaces | Membros: `apps/web`, `packages/*` |
+| Lint TS | ESLint + `tsc --noEmit` | |
+| Contêineres | Docker, `compose.yaml` | Dependências locais e build das imagens |
+| Infra | Terraform | `infra/terraform` |
+
+Comandos de referência:
+
+```bash
+uv sync                                   # instala o workspace Python
+uvx ruff check . && uvx ruff format --check .
+uv run --package autosales pytest
+uv run --package autosales python -m autosales.entrypoints.jobs.migrate
+pnpm install
+pnpm --filter web dev
+pnpm --filter api-client generate        # regenera o cliente a partir do OpenAPI
+```
+
+## Convenções
+
+- **Nomes:** codinome `autosales` em pacotes, imagens, recursos e variáveis de ambiente (`AUTOSALES_*`). "Glow Hub" só em texto de UI e docs de produto ([ADR-0005](../adr/0005-codinome-neutro.md)).
+- **Idioma:** código, identificadores e mensagens de log em inglês. Docs em português.
+- **Configuração:** `pydantic-settings` no backend, lida de variáveis de ambiente. Segredos chegam como variáveis montadas do Secret Manager pelo Cloud Run. Nenhum `.env` commitado; `.env.example` sem valores.
+- **Imagem do backend:** uma só. O serviço escolhe o entrypoint pelo comando (`uvicorn autosales.entrypoints.api:app`, `...webhooks:app`, `...worker:app`).
+- **Health check:** `GET /health` em todos os serviços. Nunca caminho terminado em `z` (`/healthz`, `/livez`): o Cloud Run reserva alguns e responde com o 404 do Google sem chegar ao container ([observabilidade.md](observabilidade.md#alertas)).
+- **Portas locais:** `web` 3000, `api` 8000, `webhooks` 8001, `worker` 8002, Postgres 5432.
+- **Fronteiras de módulo:** um contexto não importa internals de outro, só o `public.py`. `import-linter` no CI desde o início ([backend-e-modulos.md](../03-arquitetura/backend-e-modulos.md#regras-de-dependência)).
+- **Contrato api ↔ web:** o OpenAPI gerado pelo FastAPI é a fonte. O CI falha se `packages/api-client` estiver desatualizado.
+- **Branches:** trunk-based. PR para `main`, squash merge, PR pequeno.
+- **Migrações:** expand/contract. Uma migração nunca quebra a versão anterior do código ([ambientes-e-deploy.md](ambientes-e-deploy.md#migrações)).
+- **Segredos e dados reais:** nunca no repositório. Fixtures de webhook e datasets de eval só com dados sintéticos ou anonimizados.
+
+## Rodar localmente
+
+`compose.yaml` sobe só as dependências. Os serviços rodam no host, com reload.
+
+| Serviço no compose | Imagem | Papel |
+|---|---|---|
+| `postgres` | `postgres:16` | Banco. Mesma versão de prod |
+| `auth` | Node com `firebase-tools` (`emulators:start --only auth`) | Emulador do Firebase Auth, compatível com os tokens do Identity Platform |
+| `gcs` | `fsouza/fake-gcs-server` | Storage compatível com a API do GCS |
+
+Dependências sem emulador oficial usam implementações locais escolhidas por variável de ambiente:
+
+| Dependência | Local | Testes |
+|---|---|---|
+| Cloud Tasks | `AUTOSALES_TASKS_BACKEND=http`: o enfileirador faz POST direto no `worker` local, respeitando `schedule_time` com um timer em processo | `inline`: executa o handler na mesma transação de teste |
+| Cloud Scheduler | Loop em segundo plano no `worker` local chamando `/cron/outbox-sweep` e `/cron/scheduled-jobs-sweep` a cada minuto (só com `AUTOSALES_ENV=local`) | Chamada direta |
+| Cloud KMS | Chave local fixa (`AUTOSALES_KMS_BACKEND=local`) | Idem |
+| WhatsApp, Google Calendar, Meta | Fakes que gravam chamadas e devolvem respostas de fixtures | Idem |
+| LLM | Provider real com chave de dev, ou fake com respostas gravadas | Fake |
+
+Fluxo:
+
+```bash
+docker compose up -d
+uv run --package autosales python -m autosales.entrypoints.jobs.migrate
+uv run --package autosales python -m autosales.entrypoints.jobs.seed   # tenant demo, serviços, profissionais fictícios
+uv run --package autosales uvicorn autosales.entrypoints.api:app --port 8000 --reload
+uv run --package autosales uvicorn autosales.entrypoints.webhooks:app --port 8001 --reload
+uv run --package autosales uvicorn autosales.entrypoints.worker:app --port 8002 --reload
+pnpm --filter web dev
+```
+
+Para testar com o número de teste da Meta, expor `webhooks` por um túnel (cloudflared ou ngrok) e apontar o webhook do app de teste para a URL do túnel. Contas de teste em [ambientes-e-deploy.md](ambientes-e-deploy.md#contas-de-teste-dos-providers).
+
+## O que não adicionar ainda
+
+| Item | Por quê | Quando reconsiderar |
+|---|---|---|
+| Turborepo, Nx, Bazel | Dois apps e um pacote. Scripts do pnpm e do uv bastam | Build do CI acima de ~10 min por falta de cache |
+| Redis | O PRD o trata como opcional. Buffer e pausa do agente ficam no Postgres e no Cloud Tasks; o Redis atual já gerou divergência de estado ([operacao-e-licoes.md](../01-estado-atual/operacao-e-licoes.md)) | Rate limit distribuído com carga real |
+| Celery, RQ, Dramatiq | Cloud Tasks já entrega, faz retry e limita taxa | Não previsto |
+| Temporal | Fora do P0 (ADR-007 do PRD) | Fluxos de várias etapas com compensação ficarem difíceis de manter em `scheduled_jobs` |
+| Pub/Sub | Sem fan-out real hoje | Evento com mais de um consumidor independente |
+| Microsserviços, repositórios separados | Modular monolith ([ADR-0003](../adr/0003-modular-monolith-fastapi.md)) | Necessidade demonstrada de deploy ou escala independentes |
+| Helm, Kubernetes | Cloud Run | Não previsto |
+| Widget de chat web (`apps/widget`) | O PRD prevê, mas a fase depende de [escopo-e-fases.md](../00-visao/escopo-e-fases.md). Criar a pasta antes do épico é scaffolding sem uso | No épico do chat web |
+| Pacote TS de UI compartilhado | Só existe um app web | Segundo app consumindo os mesmos componentes |
+| Dockerfile por entrypoint | Mesma imagem serve todos | Se a imagem do worker precisar de dependências pesadas que a api não usa |

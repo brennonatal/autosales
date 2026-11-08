@@ -1,0 +1,203 @@
+# Arquitetura alvo: visão geral
+
+Como a plataforma `autosales` fica depois da migração para GCP. Tudo neste grupo é **proposta/alvo**; o que existe hoje está em [01-estado-atual](../01-estado-atual/arquitetura-atual.md).
+
+Os requisitos vêm do [System PRD](../02-requisitos/system-prd.md). Pontos do PRD revisados estão em [revisão do PRD](../02-requisitos/revisao-do-prd.md).
+
+## Documentos deste grupo
+
+| Documento | Conteúdo |
+|---|---|
+| [backend-e-modulos.md](backend-e-modulos.md) | Pacote Python `autosales`, módulos, camadas, entrypoints, outbox, idempotência, erros |
+| [agent-runtime.md](agent-runtime.md) | Pipeline do agente, substituição do n8n, persona e policy, evals |
+| [dados-e-tenancy.md](dados-e-tenancy.md) | Convenções de dados, RLS, entidades, índices, retenção |
+| [frontend.md](frontend.md) | Next.js, rotas, auth, SSE, design system, área admin, widget |
+| [integracoes.md](integracoes.md) | WhatsApp, Google Calendar, Meta, Stripe, e-mail, LLM |
+| [seguranca-e-lgpd.md](seguranca-e-lgpd.md) | RBAC, RLS, KMS, LGPD, modelo de ameaças |
+
+Infra (projetos, rede, deploy, custos) fica em [04-infra](../04-infra/gcp-topologia.md).
+
+## Contexto (C4 nível 1)
+
+```mermaid
+flowchart LR
+  subgraph Pessoas
+    OW[Owner da clínica]
+    ST[Staff da clínica]
+    PA[Paciente / contato]
+    OP[Operação da plataforma]
+  end
+  AS[[autosales<br/>SaaS multi-tenant]]
+  WA[WhatsApp Cloud API<br/>app Meta por clínica]
+  GC[Google Calendar<br/>OAuth por clínica]
+  META[Meta CAPI e<br/>Marketing API]
+  LLM[Provider de LLM<br/>OpenAI / Vertex AI / Anthropic]
+  STR[Stripe]
+  EM[E-mail transacional]
+  IDP[Identity Platform]
+
+  OW -->|console| AS
+  ST -->|console| AS
+  OP -->|área admin| AS
+  PA <-->|mensagens| WA
+  PA -.->|widget web, M6| AS
+  WA <-->|webhooks / envio| AS
+  AS <-->|free/busy, eventos, watch| GC
+  AS -->|conversões, campanhas P1| META
+  AS -->|geração, transcrição, visão| LLM
+  AS <-->|assinatura, webhooks| STR
+  AS -->|convites, avisos| EM
+  AS <-->|login, MFA| IDP
+```
+
+## Containers (C4 nível 2)
+
+```mermaid
+flowchart TB
+  subgraph Borda
+    LB[HTTPS Load Balancer<br/>+ Cloud Armor]
+  end
+  subgraph CloudRun[Cloud Run, southamerica-east1]
+    WEB[web<br/>Next.js standalone<br/>console + admin]
+    API[api<br/>FastAPI autenticada<br/>SSE do inbox]
+    WH[webhooks<br/>mesma imagem do backend<br/>verifica, persiste, enfileira]
+    WK[worker<br/>mesma imagem<br/>recebe Cloud Tasks]
+    JOB[Cloud Run Jobs<br/>migrações Alembic, ETL]
+  end
+  subgraph Async
+    CT[Cloud Tasks<br/>filas por tipo]
+    SCH[Cloud Scheduler<br/>sweeper, reconciliação, sync]
+  end
+  subgraph Dados
+    SQL[(Cloud SQL PostgreSQL 16<br/>RLS por tenant, outbox,<br/>scheduled_jobs)]
+    GCS[(Cloud Storage<br/>mídia e assets, privado)]
+    SM[Secret Manager]
+    KMS[Cloud KMS]
+  end
+  IDP[Identity Platform]
+  OBS[Cloud Logging / Trace /<br/>Monitoring / Error Reporting]
+
+  Browser((Navegador)) --> LB
+  Meta((Meta)) --> LB
+  Google((Google)) --> LB
+  Stripe((Stripe)) --> LB
+  LB -->|app.dominio /*| WEB
+  LB -->|app.dominio /api/*| API
+  LB -->|hooks.dominio| WH
+  WEB -->|SSR com cookie,<br/>via domínio do LB| LB
+  API --> SQL
+  WH --> SQL
+  WK --> SQL
+  JOB --> SQL
+  API -->|após commit,<br/>antes da resposta| CT
+  WH -->|após commit,<br/>antes da resposta| CT
+  WK -->|após commit,<br/>antes da resposta| CT
+  CT -->|HTTP + OIDC| WK
+  SCH -->|HTTP + OIDC| WK
+  API --> GCS
+  WK --> GCS
+  API --> IDP
+  API -->|cifra credencial;<br/>chave pii-fields| KMS
+  WK --> KMS
+  WH --> KMS
+  API --> SM
+  WK --> SM
+  CloudRun --> OBS
+  SQL -.->|LISTEN/NOTIFY| API
+```
+
+| Container | Papel | Exposição |
+|---|---|---|
+| `web` | Console da clínica e área admin da plataforma. Sem segredos de negócio | Público via LB |
+| `api` | API `/api/v1` autenticada (sessão Identity Platform), RBAC, SSE do inbox. Não chama provider externo | Público via LB, só path `/api/*` |
+| `webhooks` | Ingress de WhatsApp, Google, Meta e Stripe. Valida assinatura, deduplica, grava o evento bruto e enfileira. Não lê conversa, não chama LLM | Público via LB, host separado |
+| `worker` | Turnos do agente, envio de mensagens, agenda, lembretes, sync, reconciliação | Privado. Só Cloud Tasks e Cloud Scheduler invocam (IAM) |
+| Cloud Run Jobs | `alembic upgrade`, ETL de migração por clínica | Execução manual ou pelo pipeline |
+
+`api`, `webhooks` e `worker` são **a mesma imagem** com entrypoints diferentes ([backend-e-modulos.md](backend-e-modulos.md#entrypoints)). A separação em `worker-inbound`, `worker-scheduling` e `worker-marketing` (PRD 12.1) só acontece quando a escala pedir; as filas já nascem separadas, então a divisão é configuração de destino da fila. Decisão em [ADR-0006](../adr/0006-cloud-run-como-compute.md).
+
+## Fluxo de uma mensagem do WhatsApp até a resposta
+
+Equivale ao "Fluxo A" do PRD (4.4) e ao pipeline 7.1. Detalhes do agente em [agent-runtime.md](agent-runtime.md).
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant P as Paciente
+  participant M as WhatsApp Cloud API
+  participant H as webhooks
+  participant DB as Cloud SQL
+  participant Q as Cloud Tasks
+  participant W as worker
+  participant L as LLM provider
+  participant G as Google Calendar
+  participant A as api (SSE)
+
+  P->>M: mensagem
+  M->>H: POST /webhooks/whatsapp/{channel_account_id}
+  H->>H: valida X-Hub-Signature-256 com o App Secret da conta
+  H->>DB: tx: provider_event_dedup, inbound_events, outbox
+  H->>Q: task inbound-process (nome = hash da dedup_key)
+  H-->>M: 200 (alvo p95 < 2s)
+  Q->>W: POST /tasks/inbound-process
+  W->>DB: tx: contato, conversa, janela 24h, origem, mensagem,<br/>outbox (agent-turn, media-prepare se houver), NOTIFY
+  W->>Q: task agent-turn (schedule = agora + debounce)<br/>e media-prepare
+  DB-->>A: NOTIFY (ids) → SSE para o inbox
+  Note over Q: novas mensagens no intervalo geram nova task;<br/>a anterior vira no-op
+  Q->>W: POST /tasks/media-prepare (em paralelo ao debounce)
+  W->>L: transcrição / descrição
+  Q->>W: POST /tasks/agent-turn
+  W->>DB: tx curta: lease da conversa, confere se é a última mensagem,<br/>kill switch, ai_mode, opt-out, handoff
+  Note over W: mídia ainda não pronta: reagenda, até 3 vezes
+  W->>L: plano estruturado (tools tipadas), fora de transação
+  W->>W: PolicyDecisionService autoriza ou nega
+  W->>DB: tx: intent pending (PRD 8.2)
+  W->>G: get_availability / book_appointment (via Scheduling), fora de transação
+  W->>DB: tx: resultado da reserva
+  W->>DB: tx final: estado, mensagens de saída, outbox, libera lease
+  Q->>W: POST /tasks/message-send
+  W->>W: elegibilidade de canal (ai_mode, janela, template, consentimento)
+  W->>M: envio (blocos em ordem, "digitando" entre eles)
+  M-->>H: status sent/delivered/read
+  H->>DB: provider_event_dedup, inbound_events, outbox
+  Q->>W: POST /tasks/inbound-process (status)
+  W->>DB: delivery_state sem rebaixar
+```
+
+Diferenças em relação ao caminho atual (n8n + edge functions):
+
+| Hoje | Alvo |
+|---|---|
+| Webhook cai no WhatsApp Trigger do workflow da clínica | Webhook cai no serviço `webhooks`, um endpoint por conta de canal |
+| Buffer no Redis + `Wait` de 15s ou 5s | Task agendada no Cloud Tasks com chave por conversa; janela é configuração por tenant |
+| Memória de chat do n8n em Postgres, chave de sessão no workflow | Estado curto estruturado em `conversation_state` + últimas mensagens |
+| Ferramentas são chamadas HTTP do n8n para edge functions | Tools tipadas chamando casos de uso dos módulos no mesmo processo. Cada fase em transação curta; chamada externa fora de transação ([agent runtime](agent-runtime.md#transações-do-turno)) |
+| Prompt fixo no nó `AI Agent1` de cada workflow | Persona e policy versionadas por tenant, publicadas com gate de eval |
+| Pausa da IA às vezes no Redis, às vezes no banco | Uma fonte: `conversations.ai_mode` no Postgres |
+| Queda de 24 a 26/10/2026 sem alerta | Alerta de "agente silencioso" e backlog de filas ([observabilidade](../04-infra/observabilidade.md)) |
+
+## Princípios
+
+### Invariantes do PRD (seção 0) e onde cada um é garantido
+
+| # | Invariante | Mecanismo alvo |
+|---|---|---|
+| 1 | Agente não afirma agendamento sem confirmação verificada | Resposta composta a partir de `AppointmentActionResult.status`; validador pós-LLM bloqueia texto que afirma reserva sem `confirmed` no turno ([agent-runtime](agent-runtime.md#composição-da-resposta)) |
+| 2 | LLM só muta estado por tools tipadas e políticas determinísticas | Tools com schema Pydantic; `PolicyDecisionService` antes de cada execução. O LLM não tem acesso ao banco; só o tool executor muta estado, via casos de uso |
+| 3 | Nenhuma informação de saúde vinculada a pessoa vai para ads | Adapter de CAPI só aceita payload de allowlist; marketing recebe agregados ([integrações](integracoes.md#meta-conversions-api)) |
+| 4 | Tudo pertence a exatamente um `tenant_id` | RLS com `set_config('app.tenant_id', :tenant_id, true)` por transação + filtro no repositório + testes cross-tenant ([dados](dados-e-tenancy.md#rls)) |
+| 5 | Dedup e idempotência em evento externo e mutação crítica | `provider_event_dedup`, `Idempotency-Key`, `consumer_dedup` por consumidor, `agent_turns.id` por turno; nome de task só no curto prazo ([backend](backend-e-modulos.md#idempotência)) |
+| 6 | Marketing propõe, mas não publica ou gasta fora da política | Aprovação de revisão imutável com hash; `BudgetGuard` no executor (P1) |
+| 7 | `appointment.confirmed` não prova comparecimento | `attended`/`no_show` exigem `attendance_source` confiável |
+| 8 | Consentimento e elegibilidade validados antes do envio | Checagem no `message-send`, no instante do envio, não no momento do agendamento do job |
+
+### Princípios de construção
+
+- **Monolito modular primeiro.** Um pacote Python, módulos por contexto do PRD, sem chamadas de rede entre módulos ([ADR-0003](../adr/0003-modular-monolith-fastapi.md)).
+- **Postgres é a fonte de verdade.** Fila, cache e provider externo nunca são o único registro de estado crítico. Redis não entra no P0.
+- **Efeito externo só pelo worker.** `api` e `webhooks` gravam e enfileiram. Quem fala com Google, Meta e LLM é o `worker`. Única exceção: a `api` troca o código do callback OAuth (Google, Meta) por tokens e grava a credencial cifrada, sem decifrar nenhuma ([ADR-0011](../adr/0011-segredos-kms-e-secret-manager.md)). O copilot também roda no `worker`, como task, com resultado por SSE. No console, disponibilidade lê a projeção `calendar_busy_blocks`; reservar, remarcar e cancelar viram task com resposta 202 e resultado por SSE. Por isso a `api` não decifra credencial de integração ([segurança](seguranca-e-lgpd.md#segredos-e-credenciais)).
+- **At least once + idempotência.** Nenhuma etapa depende de entrega única de webhook ou de fila.
+- **Regra crítica no servidor, não no prompt.** Lição registrada em [operação e lições](../01-estado-atual/operacao-e-licoes.md): o modelo nem sempre obedece só ao prompt.
+- **Configuração por tenant, código único.** Nada de um fluxo por clínica. Diferenças entre clínicas são dados versionados.
+- **Sem PII em logs e traces.** `tenant_hash`, IDs e códigos; conteúdo de mensagem nunca.
+- **Extrair só com necessidade medida.** Novo serviço, Pub/Sub, Redis ou Temporal entram por ADR quando houver evidência ([ADR-0008](../adr/0008-filas-outbox-cloud-tasks.md)).
