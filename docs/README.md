@@ -45,7 +45,7 @@ Plataforma SaaS para clínicas de estética. Um agente de IA atende o paciente n
 - [Dívidas e riscos](01-estado-atual/dividas-e-riscos.md)
 
 **02 Requisitos**
-- [System PRD](02-requisitos/system-prd.md) (rascunho v1.0, título de trabalho "Clinic Autopilot")
+- [System PRD](02-requisitos/system-prd.md) (documento vivo: é corrigido conforme o escopo é acertado; v1.0 tinha o título de trabalho "Clinic Autopilot")
 - [Revisão do PRD](02-requisitos/revisao-do-prd.md)
 - [Matriz de paridade](02-requisitos/matriz-de-paridade.md)
 - [Catálogo de features](02-requisitos/catalogo-de-features.md)

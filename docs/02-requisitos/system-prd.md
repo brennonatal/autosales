@@ -848,6 +848,8 @@ Ambientes independentes: `local`, `staging`, `production`; provedores externos c
 
 ## 15. Decisões em aberto / ADR backlog
 
+Status consolidado em [Pendências](../pendencias.md).
+
 | ADR | Decisão a registrar | Default proposto |
 |---|---|---|
 | ADR-001 | Infra cloud e regiões de dados | Escolher conforme DPA, custo e suporte dos providers |
