@@ -1,0 +1,86 @@
+# 0019. Retenção e dados sensíveis
+
+- **Status:** Em aberto
+- **Data:** 08/11/2026
+- **Relacionadas:** [0002](0002-regiao-e-residencia-de-dados.md), [0007](0007-cloud-sql-postgres-e-rls.md), [0011](0011-segredos-kms-e-secret-manager.md), [0012](0012-provider-de-llm.md), [0017](0017-migracao-por-clinica-sem-dual-write.md), PRD seções 1.3, 5.1, 10.2, ADR-009 e ADR-014
+
+## Contexto
+
+As-is (glow-hub-docs, `SECURITY.md`, `banco-de-dados.md`, `relatorio-semanal.md`):
+
+- `patients` guarda CPF e RG. Uma tabela legada de leads, fora do fluxo atual, tem coluna de CPF.
+- Pendência registrada: "Definir política de retenção conforme a LGPD". Não há política documentada para mensagens, mídia ou cadastro.
+- Mídia do WhatsApp no bucket privado `wa-media`, por clínica.
+- Relatórios compartilhados só com números e trechos anonimizados.
+- Conversas podem conter dados de saúde espontâneos (procedimentos, condições, fotos).
+
+PRD: coleta mínima, evitar CPF e histórico clínico no MVP, retenção configurável por tipo de dado, pedidos do titular com auditoria, logs sem PII, DPA com provedores de modelo (5.1, 10.2). ADR-014 do PRD propõe "política por tipo de dado e finalidade"; ADR-009 (bases legais) depende de revisão jurídica.
+
+## Decisão
+
+Prazos e bases legais estão **em aberto** até parecer jurídico. Fica decidido o mecanismo técnico, que precisa existir desde o P0:
+
+1. **Classes de dado com retenção configurável** (valores abaixo são proposta para discussão, não decisão):
+
+| Classe | Classe no modelo ([dados e tenancy](../03-arquitetura/dados-e-tenancy.md#retenção)) | Exemplos | Proposta inicial |
+|---|---|---|---|
+| Conteúdo de mensagem | `CONTEÚDO` | Texto, transcrição, descrição de imagem | Configurável por tenant; propor 24 meses após a última interação |
+| Mídia | `MÍDIA` | Áudio, imagem, PDF | Mais curto que texto; propor 12 meses |
+| Cadastro e CRM | `TRANSACIONAL` | Nome, telefone, status, oportunidade | Enquanto houver relação com a clínica + prazo legal |
+| Agenda | `TRANSACIONAL` | Agendamentos, comparecimento | Enquanto houver relação + prazo legal |
+| Auditoria | `LEGAL` | `audit_logs`, decisões de policy | Prazo fixo da plataforma; sem conteúdo de mensagem |
+| Logs e traces | Fora do banco | Cloud Logging, Cloud Trace | Curto (ex.: 30 dias); sem PII por regra |
+| Backups | Fora do banco | Cloud SQL, exports | Retenção do backup; exclusões propagam ao expirar |
+| Datasets de eval | Fora do banco (`SANDBOX` para conversas simuladas) | Conversas anonimizadas | Só após anonimização revisada |
+
+As classes técnicas `JOURNAL`, `PROJEÇÃO`, `OPERACIONAL`, `HORAS` e `CREDENCIAL` não guardam conteúdo de titular além do que as classes acima cobrem; prazos em [dados e tenancy](../03-arquitetura/dados-e-tenancy.md#retenção).
+
+2. **Job de expurgo** por classe e tenant (Cloud Scheduler + worker), auditado.
+3. **Pedido do titular** (acesso, correção, exclusão): fluxo no console da clínica e no admin, com registro em auditoria. Exclusão apaga conteúdo e mídia e anonimiza agregados.
+4. **CPF e RG não entram no schema novo e não migram no P0.** Se uma clínica documentar finalidade, o campo entra por ADR própria ou mudança no [modelo de dados](../03-arquitetura/modelo-de-dados.md#contacts); o ETL nunca ganha coluna ad hoc ([0020](0020-plataforma-do-zero-com-piso-de-features.md), item 4). A tabela legada de leads não é migrada ([mapeamento de dados](../05-migracao/mapeamento-de-dados.md#legado)).
+5. **Identificadores de contato** (telefone) com hash para busca e dedup ([`contact_channel_identities.external_id_hash`](../03-arquitetura/modelo-de-dados.md#contact_channel_identities), HMAC; `external_user_id_hash` no PRD 5.2); valor em claro só onde o envio exige.
+6. **Logs sem PII:** sem conteúdo de mensagem, telefone, e-mail ou token. `tenant_hash` e IDs para correlação.
+7. **Provider de LLM:** preferir opções sem retenção e sem uso para treino; isso entra nos critérios de [0012](0012-provider-de-llm.md).
+8. **Export final do as-is** (Supabase, n8n) antes do desligamento: arquivado cifrado, com prazo de exclusão definido.
+
+### Critérios
+
+| Critério | Pergunta |
+|---|---|
+| Base legal | Qual hipótese da LGPD cobre cada finalidade e por quanto tempo (PRD ADR-009) |
+| Obrigação de guarda das clínicas | Prazo legal ou de conselho profissional para registros de atendimento e agenda |
+| Custo | Armazenamento de mensagens, mídia e backups por prazo |
+| Impacto no eval e no agente | Histórico disponível para contexto e para datasets anonimizados |
+
+### Recomendação
+
+Implementar o mecanismo (itens 1 a 8) no P0, com prazos configuráveis e as propostas da tabela como default provisório. Fixar os prazos com o parecer jurídico antes do primeiro cutover com dados reais (M3b). Até lá, o job de expurgo roda sem apagar nada (só relatório).
+
+## Alternativas consideradas
+
+| Alternativa | Por que não |
+|---|---|
+| Guardar tudo indefinidamente (como hoje) | Contraria minimização da LGPD e aumenta o impacto de um vazamento |
+| Fixar prazos agora, sem jurídico | Prazos dependem de base legal e de obrigações das clínicas que ainda não foram analisadas |
+| Criptografia por coluna de todo conteúdo de mensagem | Busca e inbox ficam caras. Isolamento por RLS, acesso por papel e criptografia at-rest cobrem o P0; reavaliar com o jurídico |
+| Migrar CPF/RG por compatibilidade | Sem finalidade documentada; o PRD pede evitar CPF no MVP |
+
+## Consequências
+
+**Positivas**
+- Mecanismo pronto quando os prazos forem definidos; só configuração muda.
+- Menos dados sensíveis migrados e armazenados.
+
+**Negativas**
+- Clínicas que usam CPF no cadastro perdem o campo sem decisão explícita.
+- Expurgo de mídia e conteúdo reduz histórico disponível para o agente e para eval.
+
+## Pontos a validar
+
+Status consolidado em [Pendências](../pendencias.md).
+
+- [ ] Papéis controlador/operador entre plataforma e clínica, e cláusulas no contrato.
+- [ ] Bases legais por finalidade (atendimento, agendamento, marketing) (PRD ADR-009).
+- [ ] Prazos de retenção por classe.
+- [ ] Se alguma clínica usa CPF/RG hoje e para quê.
+- [ ] Registro de operações de tratamento e lista de subprocessadores (Google Cloud, provider de LLM, Meta).

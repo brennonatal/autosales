@@ -1,0 +1,282 @@
+# Backend e módulos
+
+Estrutura proposta do backend: pacote Python `autosales`, um monolito modular servido por três entrypoints (`api`, `webhooks`, `worker`). Base: PRD seções 0, 2, 5.1, 6 e 12; decisões em [ADR-0003](../adr/0003-modular-monolith-fastapi.md) e [ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md). Módulos e casos de uso nascem dos contextos do PRD e do [Catálogo de features](../02-requisitos/catalogo-de-features.md), não das funções da v0.
+
+## Stack
+
+| Item | Escolha | Observação |
+|---|---|---|
+| Linguagem | Python 3.12+ | |
+| HTTP | FastAPI + Pydantic v2 | OpenAPI gerado do código |
+| Banco | SQLAlchemy 2 (async) + asyncpg | Sem ORM mágico em domínio: repositórios explícitos |
+| Migrações | Alembic | Executadas por Cloud Run Job, nunca no boot do serviço |
+| Cliente HTTP | httpx | Timeouts explícitos em todo adapter |
+| Config | pydantic-settings | Segredos vêm do Secret Manager como variáveis do Cloud Run |
+| Telemetria | OpenTelemetry | Exporta para Cloud Trace; logs JSON para Cloud Logging |
+| Pacotes | uv (workspace) | Ver [monorepo](../04-infra/monorepo.md) |
+| Lint e formato | `uvx ruff check`, `uvx ruff format` | |
+| Fronteiras | import-linter no CI | Garante as regras de dependência abaixo |
+| Testes | pytest + Postgres real (container) | RLS e locks não se testam com SQLite |
+
+## Módulos
+
+Um módulo por contexto do PRD (seção 2). O nome do pacote é o identificador em inglês.
+
+| Módulo (`autosales.modules.*`) | Contexto PRD | Responsabilidades | Tabelas próprias (resumo) |
+|---|---|---|---|
+| `identity` | Identity & Tenancy | Tenants, usuários, memberships, convites, RBAC, quotas, sessão | `tenants`, `users`, `memberships`, `invitations`, `platform_roles`, `support_grants`, `user_preferences`, `product_feedback` |
+| `clinic_config` | Clinic Configuration | Registro de unidades, profissionais e serviços; rascunho, releases versionados (persona, policy, conhecimento, agenda, automações) e resolvedor `EffectiveConfig` ([Configurações](configuracoes.md)) | `locations`, `professionals`, `services`, `notification_recipients`, `availability_exceptions`, `notification_rules`, `kpi_alert_rules`, `config_drafts`, `config_releases`, `config_deployments`, `config_deployment_log` |
+| `channels` | Channel Gateway | Contas de canal, verificação de webhook, normalização, envio, templates, mídia, status de entrega, janela de 24h e elegibilidade de envio | `channel_accounts`, `channel_sessions`, `message_templates`, `provider_event_dedup`, `inbound_events`, `pending_delivery_status`, `media_objects`, `whatsapp_rate_cards` |
+| `conversations` | Conversation & Agent | Conversas, mensagens, handoff, estado curto, agent runtime, copilot, sandbox | `conversations`, `messages`, `message_contents`, `conversation_read_cursors`, `handoffs`, `agent_memory`, `agent_turns`, `tool_calls`, `reply_suggestions`, `sandbox_sessions`, `sandbox_messages`, `eval_runs` |
+| `scheduling` | Scheduling | Disponibilidade, intents, reserva, remarcação, cancelamento, reconciliação, comparecimento | `appointments`, `appointment_intents`, `verified_slots`, `calendar_mappings`, `calendar_busy_blocks` |
+| `crm` | CRM | Contatos, identidades por canal, oportunidades, funis, etiquetas, notas, timeline, fila de trabalho (`work_items`), pesquisa de satisfação | `contacts`, `contact_channel_identities`, `tags`, `contact_tags`, `funnels`, `funnel_stages`, `opportunities`, `opportunity_state_history`, `notes`, `work_items`, `survey_responses` |
+| `messaging_automation` | Messaging Automation | Jobs agendados (`job_kind`: reengajamento, lembrete, confirmação de presença (`attendance_confirmation_due`), inatividade, aniversário, pesquisa, reativação, devolução de handoff, alerta de indicador), planejador diário dos jobs por data e avisos à equipe. Regras vêm do release (`automations`) e de `notification_rules` | `scheduled_jobs`, `notification_deliveries` |
+| `marketing` | Marketing | Objetivos, briefs, revisões, aprovações, campanhas, verba, sync de métricas (P1); eventos de conversão (D2) | `marketing_goals`, `campaign_briefs`, `campaign_brief_revisions`, `campaign_assets`, `campaign_approvals`, `campaigns`, `campaign_budget_changes`, `campaign_metric_snapshots`, `optimization_proposals`, `budget_cap_reductions`, `conversion_events` |
+| `analytics` | Attribution & Analytics | Origem do lead, atribuição, projeções, funil, relatórios | `attribution_touches`, `projection_checkpoints`, projeções `*_daily` |
+| `billing` | Billing & Usage | Planos, entitlements, assinatura Stripe, franquias, medição | `plans`, `plan_entitlements`, `entitlement_overrides`, `billing_customers`, `subscriptions`, `payments`, `usage_records`, `referral_codes`, `tenant_referrals` |
+| `policy` | Policy & Compliance | `PolicyDecisionService` sobre o `EffectiveConfig`, kill switches, consentimento, auditoria | `kill_switches`, `test_allowlist_entries`, `consent_records`, `contact_consents`, `data_subject_requests`, `retention_runs`, `audit_logs` |
+| `integrations` | Integrations | OAuth, credenciais cifradas (`credential_ref`), adapters de provider (inclusive `EmailSender`), mapeamento de erros | `integration_credentials`, `calendar_connections`, `ad_account_connections`, `conversion_api_connections`, `oauth_states` |
+
+Infra compartilhada (não é contexto de negócio) fica em `autosales.core`: config, sessão de banco e tenancy, IDs, erros, outbox, idempotência, enfileiramento, auth, telemetria, relógio.
+
+Tabelas, campos e estados detalhados em [Modelo de dados](modelo-de-dados.md). `core` guarda `outbox`, `consumer_dedup`, `idempotency_keys`, `domain_events`, `feature_flags` e `feature_flag_targets`.
+
+## Regras de dependência
+
+1. Um módulo só importa de outro módulo pelo seu `public.py` (application interface). `domain/`, `infra/` e `http/` de outro módulo são proibidos.
+2. Nenhum módulo grava em tabela de outro. Leitura cruzada também passa pelo `public.py`.
+3. Efeito assíncrono entre módulos vai por evento na outbox, não por chamada direta.
+4. O grafo de dependências síncronas é acíclico. Quem precisa compor dois módulos que não se conhecem é o entrypoint.
+5. `core` não importa nenhum módulo.
+
+Dependências síncronas permitidas (proposta inicial; o import-linter guarda esta tabela):
+
+| Módulo | Pode chamar |
+|---|---|
+| `conversations` | `clinic_config`, `scheduling`, `crm`, `policy`, `channels`, `integrations` (LLM) |
+| `scheduling` | `clinic_config`, `policy`, `integrations` (CalendarProvider) |
+| `messaging_automation` | `channels`, `policy`, `clinic_config` (release, `kpi_alert_rules`), `integrations` (`EmailSender`), `conversations` (só leitura de `ai_mode`, para suspender jobs em handoff), `crm` (leitura de contato e oportunidade; perda por inatividade e gravação de `survey_responses` pelos casos de uso de `crm.public`), `scheduling` (releitura do agendamento antes do lembrete, último agendamento na reativação), `analytics` (agregados para `kpi_alert_evaluation`) |
+| `channels` | `integrations`, `policy` (consentimento, opt-out, kill switch). Janela de 24h é tabela própria (`channel_sessions`) |
+| `marketing` | `clinic_config`, `policy`, `integrations` (AdPlatform), `analytics` (agregados) |
+| `crm`, `analytics`, `billing` | Só `core`. São chamados pelo entrypoint e por outros módulos via `public.py`, e recebem o resto por eventos. A origem declarada na conversa chega ao `analytics` pelo evento `contact.origin_stated`, publicado por `crm` |
+| `identity` | `integrations` (só `EmailSender`, no handler `invitation-send` do `worker`; a `api` grava o convite e a outbox) |
+| `policy` | `clinic_config` (`EffectiveConfig`) |
+| `clinic_config` | `billing` (entitlements no resolvedor). Validação referencial e publicação são compostas no entrypoint ([Configurações](configuracoes.md#armazenamento)) |
+| `integrations` | Só `core` |
+
+Alerta de indicador: o job `kpi_alert_evaluation` lê a regra em `clinic_config`, pede o valor agregado a `analytics.public` e avisa a equipe. O `analytics` não conhece regra de alerta.
+
+Composições no entrypoint:
+
+| Handler | Sequência |
+|---|---|
+| `webhooks` WhatsApp | `channels.public.verify_and_parse()` (material de verificação vindo da função de resolução) e `channels.public.record_raw_inbound()`: grava `provider_event_dedup`, `inbound_events` e outbox. Depois do commit, `create_task` e `mark_outbox_enqueued`. Nada mais |
+| `worker` `/tasks/inbound-process` | `crm.public.upsert_contact()` (contato e identidade), `channels.public.touch_session()` (janela 24h, chaveada pela identidade), `conversations.public.record_inbound()`, `analytics.public.record_touch()` (origem), na mesma transação. Agenda `agent-turn` e, se houver mídia, `media-prepare`. Evento de status: `conversations.public.apply_delivery_status()`; com `wamid` ainda desconhecido, `channels.public.park_delivery_status()` (`pending_delivery_status`) |
+| `worker` `/tasks/message-send` | Para mensagem do agente, `conversations.public.agent_send_allowed()` (`ai_mode = auto`). `conversations.public.begin_send()` grava `send_state = sending`. `channels.public.send()` checa janela, consentimento, opt-out e kill switch, chama o provider e devolve `SendResult` (`wamid` ou `block_reason`) sem gravar em `messages`. `conversations.public.record_send_result()` grava o resultado e aplica os status que `channels.public.take_pending_statuses(wamid)` devolver |
+
+`channels` não conhece `conversations`, e `conversations` usa `channels.public.send()` só via outbox. As colunas de envio e entrega de `messages` são gravadas só por `conversations`; `channels` devolve resultados e grava apenas as tabelas dele (`channel_sessions`, `pending_delivery_status`).
+
+## Camadas dentro de um módulo
+
+```text
+modules/scheduling/
+  public.py        # interface para outros módulos e entrypoints (funções e DTOs Pydantic)
+  domain/          # entidades, state machines, regras puras. Sem I/O
+  application/     # casos de uso: abrem transação, chamam domain e repositórios, gravam outbox
+  infra/           # repositórios SQLAlchemy, adapters de provider
+  http/            # routers FastAPI (api) e handlers de task (worker)
+  events.py        # schemas dos eventos que o módulo publica (versionados)
+```
+
+Regras:
+
+- `domain` não importa SQLAlchemy, FastAPI nem httpx.
+- `application` recebe repositórios e adapters por parâmetro (injeção simples por função; sem container de DI).
+- `http` não contém regra de negócio: valida entrada, chama `application`, traduz erro.
+- Módulos pequenos podem começar com arquivos (`domain.py`, `service.py`) e virar pasta quando crescerem.
+
+## Estrutura de pastas proposta
+
+```text
+apps/api/
+  pyproject.toml              # membro do uv workspace
+  alembic.ini
+  migrations/                 # Alembic, uma linha de migrações para o schema todo
+  src/autosales/
+    core/
+      config.py  db.py  tenancy.py  ids.py  errors.py  outbox.py
+      idempotency.py  tasks.py  auth.py  telemetry.py  clock.py
+    modules/
+      identity/  clinic_config/  channels/  conversations/  scheduling/
+      crm/  messaging_automation/  marketing/  analytics/  billing/
+      policy/  integrations/
+    entrypoints/
+      api.py         # FastAPI pública /v1
+      webhooks.py    # FastAPI de ingress externo
+      worker.py      # FastAPI de tasks /tasks/* e crons /cron/*
+      jobs/
+        migrate.py   # alembic upgrade head
+        etl_clinic.py  # importação de uma clínica da v0 para o modelo novo (ver 05-migracao); removido na F5
+  tests/
+    unit/  integration/  contract/   # contract = fixtures de webhook e de provider
+```
+
+O layout do monorepo inteiro está em [monorepo.md](../04-infra/monorepo.md).
+
+## Entrypoints
+
+Mesma imagem de container. O comando define o papel.
+
+| Serviço Cloud Run | Comando | Monta | Auth de entrada |
+|---|---|---|---|
+| `api` | `uvicorn autosales.entrypoints.api:app` | Routers `http/` de cada módulo sob `/api/v1`, SSE `/api/v1/stream` | Cookie de sessão Identity Platform; RBAC por rota |
+| `webhooks` | `uvicorn autosales.entrypoints.webhooks:app` | `/webhooks/whatsapp/{channel_account_id}` (`own_app`), `/webhooks/whatsapp` (`tech_provider`), `/webhooks/google/calendar`, `/webhooks/meta/...`, `/webhooks/stripe` | Assinatura do provider. Sem sessão de usuário |
+| `worker` | `uvicorn autosales.entrypoints.worker:app` | `/tasks/{kind}`, `/cron/{name}` | Token OIDC do Cloud Tasks/Scheduler; Cloud Run sem acesso público, `run.invoker` só para as service accounts das filas |
+| Job `migrate` | `python -m autosales.entrypoints.jobs.migrate` | | Service account de migração (dono do schema) |
+
+O `webhooks` faz o mínimo: verifica, deduplica, grava o evento bruto normalizado, enfileira e responde. Contato, conversa, janela, origem, download de mídia, LLM e chamadas a provider ficam no `worker`. Isso mantém o ack abaixo de 2s (NFR-02), isola a superfície pública e permite um papel de banco restrito (`autosales_ingress`, [dados](dados-e-tenancy.md#rls), [segurança](seguranca-e-lgpd.md#webhooks-isolados)).
+
+**Prefixo de rota.** A `api` monta tudo em `/api/v1`, nos três ambientes. O PRD (6.1) escreve `/v1/...`; aqui o caminho completo é `/api/v1/...`. O Load Balancer encaminha `app.<domínio>/api/*` para a `api` sem reescrever caminho. Staging tem o mesmo Load Balancer. Em local, o `next.config` do `web` repassa `/api/:path*` para a `api` local com o mesmo caminho ([frontend](frontend.md#auth-com-identity-platform)). Uma forma só, sem `root_path` nem `urlRewrite`.
+
+## Transações e tenancy
+
+Todo caso de uso roda em uma transação com o tenant fixado:
+
+```python
+async with tenant_tx(tenant_id) as tx:   # BEGIN; SELECT set_config('app.tenant_id', :tenant_id, true)
+    appt = await repo.get(tx, appointment_id)
+    ...
+    await outbox.add(tx, event)           # mesma transação
+# COMMIT; em seguida, ainda dentro da request, cria as tasks que a transação gerou
+```
+
+- `SET LOCAL` não aceita parâmetro de bind. `set_config(..., true)` tem o mesmo escopo de transação e aceita. Interpolar o tenant em string SQL é proibido.
+- Na `api`, o `tenant_id` vem da membership ativa da sessão. No `webhooks`, das funções de resolução (`resolve_channel_account`, `resolve_whatsapp_number`, `resolve_watch_channel`, `resolve_stripe_customer`) ([dados](dados-e-tenancy.md#operações-cross-tenant)). No `worker`, do payload da task, que foi gerado pelo próprio sistema. Nunca do corpo enviado pelo cliente (PRD 6.1).
+- Repositórios também filtram por `tenant_id`. RLS é a segunda barreira, não a única.
+- Detalhes de RLS e papéis de banco em [dados-e-tenancy.md](dados-e-tenancy.md#rls).
+
+## Outbox e filas
+
+Decisão em [ADR-0008](../adr/0008-filas-outbox-cloud-tasks.md). Resumo do mecanismo:
+
+```mermaid
+flowchart LR
+  TX[Transação de negócio] -->|INSERT outbox<br/>status=pending| OB[(outbox)]
+  TX -->|COMMIT| AC[antes de responder:<br/>create_task nome=hash dedup_key:geração]
+  AC -->|ok ou ALREADY_EXISTS| EN[status=enqueued]
+  AC -->|falhou| P[fica pending]
+  SW[Cloud Scheduler 1/min<br/>/cron/outbox-sweep] -->|pending > 30s| AC
+  SW -->|enqueued além da janela de retry:<br/>geração+1, até um teto| AC
+  SW -->|acima do teto| DEAD
+  CT[Cloud Tasks] -->|POST /tasks/kind| H[handler idempotente]
+  H -->|consumer_dedup + efeito<br/>na mesma tx| DONE[status=done]
+  H -->|retry count = max_attempts - 1 e falhou| DEAD[status=dead + alerta]
+```
+
+| Campo de `outbox` | Uso |
+|---|---|
+| `id` (UUIDv7), `tenant_id` | |
+| `kind` | Tipo da task (`agent-turn`, `message-send`, `appointment-booked`...) e fila de destino |
+| `dedup_key` | Único. Chave de dedup do efeito |
+| `enqueue_generation` | O nome da task no Cloud Tasks é hash(`dedup_key`:`enqueue_generation`) (sha256 truncado). Incrementa só quando a task anterior foi perdida ou no replay |
+| `payload` | IDs e dados mínimos. Sem conteúdo de mensagem |
+| `schedule_at` | Para tasks com atraso (debounce do agente) |
+| `status` | `pending`, `enqueued`, `done`, `dead` |
+| `attempts`, `last_error_code` | Diagnóstico |
+
+Regras:
+
+- **Enfileirar antes de responder.** A task é criada depois do commit e antes de a request devolver a resposta, em `api`, `webhooks` e `worker`. No Cloud Run a CPU é estrangulada depois da resposta, então nada de `BackgroundTasks` do FastAPI para enqueue. A chamada leva dezenas de ms e cabe no orçamento de 2s do NFR-02. Quem cria a task marca a linha `enqueued`; o `webhooks`, sem `UPDATE` em tabela, usa a função `mark_outbox_enqueued` ([dados](dados-e-tenancy.md#operações-cross-tenant)). O sweeper é só rede de segurança.
+- **Nome da task = hash(`dedup_key`:`enqueue_generation`).** Hash evita prefixo sequencial (UUIDv7 ordenado por tempo aumenta latência no Cloud Tasks). O Cloud Tasks recusa nome repetido por cerca de 1 h após a execução ou exclusão em filas criadas pela API (cerca de 9 dias em filas de `queue.yaml`). O sweeper reenvia `pending` com a mesma geração, e `ALREADY_EXISTS` conta como sucesso. A dedup permanente é `consumer_dedup` `(consumer, event_id)`, gravada na mesma transação do efeito, e `agent_turns.trigger_key` para turnos. Nunca o nome da task.
+- **Sem DLQ nativa no Cloud Tasks.** As filas não usam `max_retry_duration`; o limite é `max_attempts`. O handler compara `X-CloudTasks-TaskRetryCount` com `max_attempts` lido da mesma config do Terraform; na última tentativa marca `dead`, registra o erro e retorna 2xx.
+- **Task perdida sem `dead`.** Timeout do handler, OOM, crash da instância ou 5xx da plataforma na última tentativa fazem o Cloud Tasks apagar a task sem o handler marcar nada. O `outbox-sweep` também procura `enqueued` mais antigo que `schedule_at` + janela máxima de retry da fila: incrementa `enqueue_generation` e reenfileira até um teto; acima dele marca `dead` e alerta. `dead` tem replay manual pelo admin, também com nova geração; sem ela o nome repetido daria `ALREADY_EXISTS` e a task não rodaria.
+- **Retry:** backoff exponencial configurado por fila no Terraform. Erro `retryable=false` responde 2xx com `dead` direto, para não queimar tentativas.
+- **Filas iniciais:** `agent-turns`, `messages` (inclui `inbound-process`, `media-prepare` e `message-send`), `scheduling`, `automation`, `default`. `marketing` no P1. Cada fila com taxa máxima própria para proteger o provider. Parâmetros em [gcp-topologia](../04-infra/gcp-topologia.md#cloud-tasks).
+- **Jobs agendados** (tipos em `job_kind` no [Modelo de dados](modelo-de-dados.md#automação-e-entrega)) ficam em `scheduled_jobs (status, due_at)`. Um cron por minuto move os vencidos para a outbox. Cancelar um lembrete é um `UPDATE` de status, sem caçar task no Cloud Tasks.
+- **Pub/Sub** só quando houver fan-out real para vários consumidores independentes. Temporal fora do P0 (ADR-007 do PRD).
+
+### Crons (Cloud Scheduler → `worker /cron/*`)
+
+A lista completa (nome, horário, o que faz, o que substitui) fica só em [gcp-topologia](../04-infra/gcp-topologia.md#cloud-scheduler). Do lado do backend, cada nome é um handler em `/cron/{name}`: `outbox-sweep`, `scheduled-jobs-sweep`, `automation-planner`, `calendar-reconcile`, `calendar-watch-renew`, `templates-sync`, `projections-rebuild`, `retention-purge`, `dedup-cleanup` (limpeza de `outbox`, `provider_event_dedup`, `consumer_dedup`, `idempotency_keys` e `pending_delivery_status`, [retenção](dados-e-tenancy.md#retenção)) e `ads-sync` (P1). Inatividade é `scheduled_jobs` (`inactivity_close`), recriado a cada mensagem da conversa e movido pelo `scheduled-jobs-sweep`. Jobs por data que nenhum evento dispara (`birthday`, `reactivation`, `kpi_alert_evaluation`) são criados uma vez por dia pelo `automation-planner`, a partir do release ativo e de `kpi_alert_rules`, com a `dedup_key` do [modelo](modelo-de-dados.md#scheduled_jobs). Nenhum deles tem cron próprio.
+
+## Idempotência
+
+| Ponto | Chave | Onde |
+|---|---|---|
+| Webhook de provider | `(provider, channel_account_id, provider_event_id)` | Índice único em `provider_event_dedup` |
+| Status de entrega | `provider_message_id` + regra de não rebaixar `delivery_state` | `channels`. `wamid` ainda desconhecido: vai para `pending_delivery_status` e é aplicado quando o `wamid` for gravado |
+| Mutação HTTP crítica | `(tenant_id, operation_type, Idempotency-Key)` | Tabela `idempotency_keys` com `request_hash` e resposta |
+| Ação de agenda (agente e console) | Chave determinística por ação: `book:{contact_id}:{verified_slot_id}`, `reschedule:{appointment_id}:{version}:{verified_slot_id}`, `cancel:{appointment_id}:{version}`. Mais um `book` não resolvido por contato e serviço | `appointment_intents` ([agent runtime](agent-runtime.md#retry-de-turno)) |
+| Turno do agente | `agent_turns.trigger_key` derivado da task | Único `(tenant_id, trigger_key)` em `agent_turns`; `tool_calls` único por `(turn_id, seq)` |
+| Consumidor de evento | `(consumer, event_id)` | `consumer_dedup` |
+| Task | Hash de `dedup_key`:`enqueue_generation` | Nome da task no Cloud Tasks. Dedup de curto prazo apenas |
+| Envio de mensagem | `outbound_key` por job ou turno + `send_state` | `messages` de saída, único por tenant. Ver abaixo |
+
+**Envio ao WhatsApp não é idempotente no provider.** A Cloud API não aceita chave de idempotência. `outbound_key` só deduplica a linha no banco. Regra do `message-send`:
+
+1. Transação própria grava `messages.send_state = sending` antes da chamada.
+2. Chamada à Graph API fora de transação.
+3. Transação grava `wamid` e `send_state = sent`, e aplica status que estiver em `pending_delivery_status`.
+4. Em retry, linha em `sending` sem `wamid` é ambígua: não reenvia sozinha. Vira `ambiguous`, aparece no console com opção de reenviar, e conta em métrica. Risco aceito: na dúvida, a plataforma prefere não mandar duas vezes ao paciente.
+
+Detalhe do lado do provider em [integrações](integracoes.md#whatsapp-cloud-api).
+
+Mesma chave com corpo diferente retorna `409 IDEMPOTENCY_CONFLICT` (PRD 6.3).
+
+## Convenção de erros
+
+Formato de resposta do PRD 6.1:
+
+```json
+{ "error": { "code": "SLOT_UNAVAILABLE", "message": "O horário não está mais disponível.", "retryable": false, "correlation_id": "..." } }
+```
+
+- `core/errors.py` define `AppError(code, http_status, retryable, message)`. Cada módulo declara seus códigos em um enum.
+- `correlation_id` é o trace ID do OpenTelemetry. Aparece no log e na resposta.
+- `message` é segura para exibir ao usuário em pt-BR. Detalhe técnico vai só para o log, sem PII.
+- Erros de provider são mapeados no adapter para códigos estáveis (`PROVIDER_UNAVAILABLE`, `PROVIDER_AUTH_REVOKED`, `CHANNEL_POLICY_BLOCKED`, `WINDOW_EXPIRED`...). O código cru do provider fica em `metadata` do log.
+- O enum de códigos entra no OpenAPI para o frontend tratar por código, não por texto.
+
+| HTTP | Uso |
+|---|---|
+| 400 | Payload inválido (Pydantic) |
+| 401 / 403 | Sem sessão / sem papel |
+| 404 | Recurso inexistente **ou de outro tenant** (não revelar existência) |
+| 409 | Conflito: slot, versão (`version` otimista), idempotência |
+| 422 | `POLICY_DENIED` e regras de negócio |
+| 202 | Aceito com estado pendente (`needs_reconciliation`, ou ação de agenda do console processada no `worker`) |
+
+## OpenAPI e cliente TypeScript
+
+1. FastAPI gera o schema da `api`. Rotas de `webhooks` e `worker` ficam fora do schema público.
+2. Um comando exporta `openapi.json` para `packages/api-client/`.
+3. `openapi-typescript` gera os tipos; o cliente usa `openapi-fetch`. Nada escrito à mão.
+4. O CI regenera e falha se houver diff não commitado. Mudança de contrato aparece no PR.
+
+`operation_id` estável por rota (`module_action`), para nomes legíveis no cliente.
+
+## Cobertura das capacidades da v0
+
+Nenhuma edge function, trigger ou workflow da v0 é portado. Cada capacidade da v0 tem uma feature no [catálogo](../02-requisitos/catalogo-de-features.md) e um caso de uso no módulo dono; a correspondência completa está na [matriz de paridade](../02-requisitos/matriz-de-paridade.md). Tabela de conferência para o inventário da F0 (inventário da v0 em [arquitetura atual](../01-estado-atual/arquitetura-atual.md)):
+
+| Capacidade da v0 (função, rotina ou workflow) | Feature que cobre | Módulo dono |
+|---|---|---|
+| `inbox-ingest` | F-IAG-01, F-ATD-01 | `channels`, `conversations` |
+| `whatsapp-send`, `whatsapp-send-media`, `whatsapp-send-template` | F-ATD-05, F-ATD-06, F-ATD-08 | `channels` |
+| `wa-status`, `wa-typing` | F-ATD-11, F-ATD-14 | `channels` |
+| `submit-template`, `refresh-templates` | F-CFG-12 | `channels` |
+| `admin-connect-whatsapp` | F-OPS-02, F-ONB-04 | `channels`, `integrations` |
+| `available-slots`, `book-evaluation`, `manage-appointment` | F-IAG-05, F-AGN-02, F-AGN-03 | `scheduling` |
+| `request-human` | F-IAG-07, F-ATD-04 | `conversations` |
+| `crm-move`, `classify-conversation`, `save-lead-name` | F-IAG-06 | `crm` |
+| `suggest-reply` | F-ATD-12 | `conversations` |
+| `send-nudges`, `send-followups` | F-AUT-01, F-AUT-02 | `messaging_automation` |
+| `create-reminder-tasks` | F-ATD-16 | `crm` (`work_items`), `messaging_automation` |
+| `kpi-alert-check` | F-ANL-07 | `analytics`, `messaging_automation` |
+| `mark-lost-inactive-daily` (pg_cron) | F-AUT-04 | `messaging_automation` (`inactivity_close`), `crm` |
+| Workflow do agente por clínica (n8n) | F-IAG-* | `conversations` |
+| Sync de agenda (n8n) | F-AGN-* | `scheduling` |
+| `send-meta-conversion` | F-MKT-11 | `marketing` (adapter em `integrations`) |
+| `meta-ads-sync`, `meta-ads-analyze` | F-MKT-02, F-MKT-04 | `marketing` (P1) |
+
+Por design, regra de negócio não mora em trigger de banco. Na v0, triggers criavam e moviam oportunidades e sincronizavam etiquetas ([dados atuais](../01-estado-atual/dados-atuais.md#funções-triggers-e-visões)). No alvo, efeito entre módulos é consumidor de evento idempotente; trigger fica só para o mecânico (`updated_at`, `NOTIFY`, imutabilidade de `config_releases.document`).

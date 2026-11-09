@@ -1,0 +1,163 @@
+# Dados e tenancy
+
+Convenções de persistência, isolamento por tenant (RLS e papéis de banco), projeções, realtime e retenção no Cloud SQL for PostgreSQL 16. Base: PRD 5.1 a 5.4. Decisões em [ADR-0007](../adr/0007-cloud-sql-postgres-e-rls.md) e [ADR-0019](../adr/0019-retencao-e-dados-sensiveis.md).
+
+Tabelas, colunas, estados e índices estão no [Modelo de dados](modelo-de-dados.md), que é a fonte de verdade do schema, desenhado do zero ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md)). O schema da v0 está em [dados atuais](../01-estado-atual/dados-atuais.md) e só interessa à importação: o ETL se adapta ao modelo novo e registra as perdas ([mapeamento de dados](../05-migracao/mapeamento-de-dados.md)).
+
+## Convenções (PRD 5.1)
+
+| Regra | Aplicação |
+|---|---|
+| IDs | UUIDv7, gerados na aplicação (`core/ids.py`). Ordenáveis por tempo, bons para índice. O ETL também grava UUIDv7, determinístico a partir do `created_at` e do ID de origem ([Modelo de dados, importação](modelo-de-dados.md#importação-da-v0)); não há exceção para linhas importadas. Paginação usa `(created_at, id)` |
+| Tempo | `timestamptz` em UTC. Fuso IANA por unidade no release de configuração; `tenants.timezone` é projeção do release ativo ([Configurações](configuracoes.md#armazenamento)). Conversão só na borda e nas regras de agenda |
+| Colunas obrigatórias | `tenant_id`, `created_at`, `updated_at` em toda tabela de negócio |
+| Concorrência | `version int` em entidades mutáveis críticas (`appointments`, `opportunities`, `conversations`, `contacts`, `config_deployments`; `config_drafts` por seção). `UPDATE ... WHERE version = :v` |
+| Referência entre tenants | PK `(tenant_id, id)` e FKs compostas: a tabela filha referencia `(tenant_id, parent_id)`. Referência cruzada falha no banco |
+| Chave natural | Telefone, e-mail e nome nunca são chave primária |
+| Hash de busca | Hash usado para buscar telefone ou e-mail é **HMAC-SHA256** com chave por ambiente (Secret Manager), sobre o valor normalizado (E.164 para telefone). SHA-256 sem chave de telefone brasileiro se reverte por força bruta. SHA-256 sem chave só no payload da Meta CAPI, que exige esse formato |
+| Upsert | `ON CONFLICT` exige índice único. Toda migração com upsert traz o índice junto, e o teste de integração cobre o upsert (lição L11: upsert sem índice único falhou por meses sem ninguém ver) |
+| Dinheiro | Inteiro em centavos + `currency`. Nunca float |
+| Enums | `text` + `CHECK`, para migrar sem `ALTER TYPE` |
+| Nomes | Tabelas e colunas em inglês, `snake_case`, plural |
+| Outbox | Gravada na mesma transação da mudança de negócio |
+
+## RLS
+
+Duas barreiras: o repositório filtra por `tenant_id` e o Postgres aplica RLS.
+
+```sql
+ALTER TABLE appointments ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY tenant_isolation ON appointments
+  USING (tenant_id = current_setting('app.tenant_id')::uuid)
+  WITH CHECK (tenant_id = current_setting('app.tenant_id')::uuid);
+```
+
+Cada transação começa com `SELECT set_config('app.tenant_id', :tenant_id, true)`. O terceiro argumento `true` limita o valor à transação, como `SET LOCAL`, e aceita parâmetro de bind. `SET LOCAL` não aceita bind; montar o comando por interpolação de string fica proibido (lint no repositório). Conexão reaproveitada pelo pool não carrega tenant de outra request. Sem a variável, `current_setting` falha (ou devolve vazio, e o cast para `uuid` falha): a query dá erro em vez de vazar. O padrão é negar.
+
+Papéis de banco (proposta, a validar em staging antes de fechar o [ADR-0007](../adr/0007-cloud-sql-postgres-e-rls.md)):
+
+| Papel | Quem usa | Privilégios |
+|---|---|---|
+| `autosales_migrator` | Job de migração (`sa-migrator`) | Dono do schema e das funções cross-tenant abaixo. Não usado por serviço em runtime nem pelo ETL |
+| `autosales_app` | `api`, `worker` | Sujeito a RLS. `EXECUTE` nas funções cross-tenant de sweeper e de plataforma |
+| `autosales_ingress` | `webhooks` | Sujeito a RLS. Só `INSERT` em `provider_event_dedup`, `inbound_events` e `outbox`. `EXECUTE` nas funções de resolução (que devolvem também o material de verificação) e em `mark_outbox_enqueued`. Sem `SELECT` em tabela: não lê conversa, contato, mensagem, `channel_accounts` nem `integration_credentials` |
+| `autosales_etl` | Job de importação (`sa-etl`), só durante a migração | Sujeito a RLS. Fixa `app.tenant_id` da clínica em cada transação. `INSERT`, `UPDATE` e `DELETE` (para o `reload`) nas tabelas de domínio que o [mapeamento](../05-migracao/mapeamento-de-dados.md) preenche; dono do schema `migration`. Removido na F5 |
+| `autosales_importer` | Job `etl_clinic` da importação da v0 (`sa-importer`) | Sujeito a RLS, com `app.tenant_id` por transação. Escreve nas tabelas de tenant de `autosales` e no schema `migration`. `users` e `platform_roles` só pela função `import_upsert_platform_user(...)` (`SECURITY DEFINER`, assinatura estreita), usada pelo passo global `platform_users` ([Mapeamento](../05-migracao/mapeamento-de-dados.md#modos)). Removido na F5 |
+| `autosales_readonly` | Consultas de operação e ETL de verificação | Sujeito a RLS, só leitura |
+
+Nenhum papel tem `BYPASSRLS`. No Cloud SQL não há superuser, e `cloudsqlsuperuser` não concede esse atributo. Cada serviço Cloud Run tem uma service account, ou seja, um único usuário IAM no banco ([gcp-topologia](../04-infra/gcp-topologia.md)); por isso não há `SET ROLE` em runtime.
+
+### Operações cross-tenant
+
+O que precisa enxergar mais de um tenant vira função `SECURITY DEFINER` pertencente ao `autosales_migrator`, com `SET search_path = autosales, pg_temp`, assinatura estreita e `EXECUTE` concedido só ao papel que usa:
+
+| Função | Papel | Devolve |
+|---|---|---|
+| `resolve_channel_account(channel_account_id)` | `autosales_ingress` | `tenant_id`, `verify_token_hash` e o App Secret cifrado do `app_secret_ref` (`ciphertext`, `wrapped_dek`, `kms_key_version` e o ID da credencial, para o AAD). Só contas `own_app` ativas |
+| `resolve_whatsapp_number(phone_number_id)` | `autosales_ingress` | `tenant_id`, `channel_account_id`, `waba_id`. Só contas `tech_provider`, chamada depois de validar a assinatura com o app secret da plataforma ([Modelo de dados](modelo-de-dados.md#channel_accounts)) |
+| `resolve_watch_channel(watch_channel_id)` | `autosales_ingress` | `tenant_id`, `calendar_mapping_id`, `watch_token_hash` |
+| `resolve_stripe_customer(customer_id)` | `autosales_ingress` | `tenant_id`, por `billing_customers` |
+| `claim_pending_outbox(limit)`, `claim_stale_enqueued(limit)` | `autosales_app` (worker) | IDs, `tenant_id`, `kind`, `dedup_key`. Usa `FOR UPDATE SKIP LOCKED` |
+| `claim_due_jobs(limit)` | `autosales_app` (worker) | Idem para `scheduled_jobs` |
+| `mark_outbox_enqueued(ids)` | `autosales_ingress` | Nada. Só passa `pending` → `enqueued` com `enqueued_at` nas linhas indicadas |
+| `list_tenants_for_job(job, limit)` | `autosales_app` (worker) | `tenant_id` com trabalho para o cron (`calendar-watch-renew` por `watch_expires_at`, `calendar-reconcile`, `templates-sync`, `projections-rebuild`, `retention-purge`, `dedup-cleanup`, `automation-planner`). O cron trata cada tenant numa transação com o tenant fixado |
+| `resolve_session_user(idp_uid)` | `autosales_app` (api) | `user_id`, `status`, `mfa_enrolled_at`. Login, antes de existir `app.user_id` |
+| `list_user_memberships(user_id)` | `autosales_app` (api) | `tenant_id`, nome do tenant, `role` e `status` das memberships do usuário. `GET /me` e troca de clínica; a `api` passa só o `user_id` da sessão |
+| `resolve_invitation(token_hash)` | `autosales_app` (api) | `invitation_id`, `tenant_id`, `email`, `role`, `status`, `expires_at`. Aceite de convite |
+| `platform_*` (ver abaixo) | `autosales_app` (api) | Só metadados |
+
+O `webhooks` verifica assinatura e desafio só com o que a função de resolução devolve: decifra o App Secret com KMS e compara o hash do token recebido (`hub.verify_token`, `X-Goog-Channel-Token`) em tempo constante. Segredos do modo `tech_provider` e do Stripe vêm do Secret Manager. Depois do `create_task`, marca a linha por `mark_outbox_enqueued`.
+
+As tabelas não usam `FORCE ROW LEVEL SECURITY`: o dono (`autosales_migrator`) precisa ler entre tenants dentro dessas funções. Um teste no CI garante que nenhum papel de runtime é dono de tabela ou função. Alternativa registrada: deixar `outbox` e `scheduled_jobs` sem RLS (não guardam conteúdo) com `GRANT` restrito.
+
+### Acesso de plataforma
+
+A área admin ([frontend](frontend.md#área-admin)) lê dados de vários tenants por dois caminhos:
+
+| Caminho | Como | Controle |
+|---|---|---|
+| Metadados entre tenants | Funções `platform_*` (`SECURITY DEFINER`) que devolvem views sem conteúdo: tenant, plano, status de canal e agenda, contagem de `outbox` `dead`, `needs_reconciliation`, saúde por tenant | A `api` só chama a partir de rotas `/api/v1/admin/*` com papel de plataforma. Cada chamada grava `audit_logs` |
+| Conteúdo de um tenant | A `api` valida um `support_grants` ativo (tenant, motivo, aprovador, expiração), fixa `app.tenant_id` com o tenant da concessão e grava `audit_logs` na mesma transação | RLS normal. Sem concessão ativa, 404 |
+
+A barreira de quem pode chamar as funções `platform_*` é o RBAC da `api` mais a auditoria. O banco limita o que elas devolvem a metadados.
+
+### Tabelas sem tenant
+
+- `plans`, `plan_entitlements`, `feature_flags`, `whatsapp_rate_cards`, `platform_roles`: só leitura para `autosales_app`; escrita por função `platform_*` auditada.
+- `kill_switches`, `outbox` e `audit_logs` aceitam `tenant_id` nulo para escopo de plataforma. A policy de leitura de `kill_switches` inclui `tenant_id IS NULL`; linhas sem tenant só são escritas por função `platform_*` ([Modelo de dados](modelo-de-dados.md#kill_switches)). Policy packs vivem no `platform_bundle` (Git), não no banco ([Configurações](configuracoes.md#escopos-e-precedência)).
+- `users`: RLS própria. Leitura do próprio usuário (`app.user_id`) e de membros do tenant da transação. `INSERT` e `UPDATE` só pelos casos de uso de `identity` (cadastro, aceite de convite, perfil), com `app.user_id` fixado. Um bug numa rota de tenant não lista e-mail de usuário de outro tenant.
+- `user_preferences`: mesma regra de `users`. Leitura e escrita só do próprio usuário (`app.user_id`), pelos casos de uso de `identity`.
+
+**Testes obrigatórios (NFR-06):** para cada rota e cada repositório, um teste com dois tenants que tenta ler e mutar o recurso do outro e espera 404/zero linhas. Roda no CI contra Postgres real.
+
+### Requisitos vindos da v0
+
+| Lição da v0 ([dívidas e riscos](../01-estado-atual/dividas-e-riscos.md)) | Requisito de desenho |
+|---|---|
+| S9: o navegador escrevia direto nas tabelas, com regra só na RLS | O banco não é exposto. O `web` só fala com a `api` |
+| Edge functions e workflows com chave de serviço ignoravam RLS | Nenhum papel com `BYPASSRLS`. Cross-tenant só por funções `SECURITY DEFINER` estreitas |
+| S13: admin de plataforma com acesso amplo | Papéis de plataforma sem acesso a conteúdo; conteúdo só por concessão ([segurança](seguranca-e-lgpd.md#rbac)) |
+
+## Tabelas e índices
+
+Lista de tabelas, colunas, enums de estado, constraints, índices obrigatórios (PRD 5.3), módulo dono, classificação de dados e plano de particionamento: [Modelo de dados](modelo-de-dados.md). A seção [Diferenças](modelo-de-dados.md#diferenças-para-a-versão-anterior-de-dados-e-tenancy) registra o que mudou em relação à lista que ficava aqui.
+
+## Projeções (PRD 5.4)
+
+| Projeção | Fonte | Features |
+|---|---|---|
+| `appointment_funnel_daily` | `opportunity_state_history`, `opportunities`, `appointments`, `attribution_touches` | F-ANL-02, F-ANL-05 |
+| `appointment_volume_daily` | `appointments` | F-ANL-03 |
+| `staff_performance_daily` | `handoffs`, `messages`, `appointments` | F-ANL-04 |
+| `channel_metrics_daily` | `messages`, `whatsapp_rate_cards` | F-ANL-06 |
+| `campaign_attribution_daily` (P1) | `attribution_touches`, `campaign_metric_snapshots` | F-MKT-09 |
+
+Grão e colunas em [Modelo de dados, projeções](modelo-de-dados.md#projeções).
+
+- Idempotentes e reconstruíveis por janela (`projections-rebuild`). Rebuild gera as mesmas contagens (SYS-AUT-03).
+- Toda projeção tem `data_freshness_at` por tenant (`projection_checkpoints`); o dashboard mostra o atraso.
+- "Compareceu" só conta com `appointments.attendance_source` preenchido (`manual_verified`, `check_in`, `trusted_provider`). Sem registro, a métrica aparece como indisponível, não como zero (AT-14).
+
+## Realtime
+
+O inbox recebe atualizações por SSE servido pela `api`, alimentado por `LISTEN/NOTIFY` ([ADR-0010](../adr/0010-realtime-sse-listen-notify.md)).
+
+- Quem grava chama `pg_notify('autosales_events', '{"t":"<tenant_id>","k":"message","id":"<uuid>"}')` dentro da transação. O Postgres só entrega no commit.
+- Payload só com IDs e tipo. O limite de 8000 bytes do NOTIFY não importa, e nada sensível passa pelo canal.
+- Cada instância da `api` mantém **uma** conexão dedicada com `LISTEN` e distribui para as conexões SSE do mesmo tenant cujo usuário tem permissão.
+- O cliente recebe o aviso e busca o dado pela API, onde RLS e RBAC se aplicam.
+- Perda de notificação (instância reiniciou, reconexão) é coberta por refetch ao reconectar. Não há replay de eventos ([ADR-0010](../adr/0010-realtime-sse-listen-notify.md)).
+- Quem emite: a `api` (ações do console) e o `worker` (inbound processado, turno, status). O `webhooks` não emite, porque não grava conversa nem mensagem.
+
+## Retenção
+
+Política por tipo de dado. Prazos finais dependem de validação jurídica ([ADR-0019](../adr/0019-retencao-e-dados-sensiveis.md), PRD 10.2).
+
+Cada tabela do [Modelo de dados](modelo-de-dados.md) declara uma classe:
+
+| Classe | Dado | Retenção proposta | Mecanismo |
+|---|---|---|---|
+| `CONTEÚDO` | Texto de mensagem, transcrição e descrição (`message_contents`), notas, `agent_memory`, argumentos e resultados de tools (têm PII, ex.: nome em `save_contact_name`), sugestões de resposta, textos livres marcados nas tabelas | Configurável por tenant (`privacy.retention.message_content_days`), com teto da plataforma | `retention-purge`: `DELETE` em `message_contents` e `notes`, `UPDATE` para nulo nas colunas de conteúdo. Metadados ficam |
+| `MÍDIA` | Arquivos no GCS (`media_objects`) | Configurável, menor ou igual ao conteúdo | Lifecycle do bucket + `media_objects.retention_until` |
+| `TRANSACIONAL` | Metadados de conversa, mensagem, agenda, CRM, registro, configuração | Enquanto o tenant estiver ativo | Eliminação do tenant |
+| `LEGAL` | `audit_logs`, `consent_records`, `agent_turns`, aprovações, dados fiscais | Prazo legal ou de auditoria (ADR-0019) | Append-only. Exportação para GCS antes do expurgo |
+| `JOURNAL` | `domain_events` | 25 meses (proposta), cobrindo o rebuild de projeções | Descarte por partição quando particionada |
+| `PROJEÇÃO` | Tabelas `*_daily`, `projection_checkpoints` | Enquanto o tenant estiver ativo | Reconstruível |
+| `OPERACIONAL` | `outbox`, `provider_event_dedup`, `consumer_dedup`, `idempotency_keys`, `scheduled_jobs` terminais, convites | Dias, por tabela | `dedup-cleanup` ([gcp-topologia](../04-infra/gcp-topologia.md#cloud-scheduler)) |
+| `HORAS` | `inbound_events.payload`, `pending_delivery_status`, `verified_slots`, `oauth_states` | Horas | `dedup-cleanup` e `retention-purge` |
+| `SANDBOX` | Conversas simuladas | 30 dias (proposta) | `retention-purge` |
+| `CREDENCIAL` | `integration_credentials` | Até revogação + 30 dias | Apagada após rotação |
+
+Outros casos:
+
+| Dado | Regra |
+|---|---|
+| CPF, RG | Não existem no modelo novo ([segurança](seguranca-e-lgpd.md#cpf-rg-e-dados-de-cadastro)) |
+| Data de nascimento e cidade do contato | Só com base legal (D1); retenção `TRANSACIONAL` |
+| Pedido de eliminação do titular | Anonimização do contato ([Modelo de dados, `contacts`](modelo-de-dados.md#contacts)) |
+| Tenant encerrado | Exportação + eliminação após prazo contratual (`tenants.erasure_due_at`). Job de eliminação com auditoria |
+
+Até os prazos do ADR-0019 serem fixados, o expurgo roda em modo relatório (`retention_runs.mode = report_only`).
+
+Backups do Cloud SQL (PITR) seguem a política do [ADR-0002](../adr/0002-regiao-e-residencia-de-dados.md). Eliminação de titular precisa considerar que o dado sobrevive em backup até o vencimento; isso entra no texto da política de privacidade.

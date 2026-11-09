@@ -1,0 +1,77 @@
+# 0002. Região e residência de dados
+
+- **Status:** Proposta (cópia de backup fora da região: Em aberto)
+- **Data:** 08/11/2026
+- **Relacionadas:** [0001](0001-migracao-total-para-gcp.md), [0007](0007-cloud-sql-postgres-e-rls.md), [0011](0011-segredos-kms-e-secret-manager.md), [0012](0012-provider-de-llm.md), [0019](0019-retencao-e-dados-sensiveis.md), PRD ADR-001 e ADR-010
+
+## Contexto
+
+- O Supabase atual está em `sa-east-1` (glow-hub-docs, `docs/02-arquitetura/banco-de-dados.md`). Os dados de pacientes já ficam no Brasil hoje.
+- Conversas podem conter dados de saúde espontâneos. O PRD trata esse conteúdo como sensível (seções 1.3 e 10.2) e pede avaliação de processamento internacional.
+- A LGPD só permite transferência internacional nas hipóteses do art. 33. O regulamento da ANPD sobre o tema (Resolução CD/ANPD nº 19/2024) define cláusulas-padrão contratuais.
+- Alguns serviços do GCP gravam fora da região por padrão:
+  - Cloud SQL: sem local de backup configurado, o Google escolhe o local, possivelmente uma multirregião (`us`, `eu`, `asia`). Não existe multirregião da América do Sul. A documentação não é explícita para `southamerica-east1` (ver Pontos a validar), por isso o local é sempre configurado.
+  - Secret Manager: replicação automática pode guardar em qualquer região.
+  - Cloud Logging: o bucket `_Default` fica em `global` se nada for configurado, e o local de um bucket já criado não muda. O bucket `_Required` (audit logs de Admin Activity) não aceita mudança de local nem de sink.
+  - Identity Platform é serviço global.
+
+## Decisão
+
+1. **Região primária:** `southamerica-east1` (São Paulo) para dados e compute: Cloud SQL, Cloud Run, Cloud Tasks, Cloud Scheduler, Cloud Storage, Artifact Registry, Cloud KMS.
+2. **Local explícito em todo recurso que aceitar:**
+   - Cloud SQL com backup location customizado `southamerica-east1`.
+   - Secret Manager com replicação gerenciada pelo usuário em `southamerica-east1`.
+   - Logs: storage location padrão do Cloud Logging em `southamerica-east1`, definido na Organization. Em projeto criado antes dessa configuração, criar bucket de log regional e redirecionar o sink `_Default` para ele. Exceção: `_Required` não muda de local e fica fora do controle de região.
+   - Buckets do Cloud Storage regionais, sem dual-region.
+   - Política de organização `constraints/gcp.resourceLocations` restringindo a `southamerica-east1`, com exceções nomeadas para serviços globais.
+   - **Ordem (passo 0 do Terraform em `ops`):** Organization ativa (Cloud Identity ou Workspace), local padrão do Logging na org, org policy de localização e só então criação dos projetos `autosales-*`. O local padrão da org vale só para projetos criados depois.
+   - **Sem Organization:** org policy e local padrão não existem. Local explícito em todo recurso do Terraform e check no CI que rejeita recurso sem local ou fora de `southamerica-east1`.
+3. **Alta disponibilidade:** dentro da região, via HA regional do Cloud SQL (duas zonas) e Cloud Run regional.
+4. **Cópia fora da região:** em aberto. Ver abaixo.
+
+### Cópia de backup fora da região (em aberto)
+
+Status consolidado em [Pendências](../pendencias.md) (DEC-35).
+
+| Opção | Protege contra | Transferência internacional | Custo/complexidade |
+|---|---|---|---|
+| A. Só `southamerica-east1`, backups automáticos + PITR + export lógico diário para bucket de backup com retenção travada (destino abaixo) | Erro humano, exclusão de projeto, corrupção lógica | Não | Baixo |
+| B. A + cópia em `southamerica-west1` (Santiago) | Perda total da região de São Paulo | Sim (Chile) | Médio |
+| C. A + cópia em multirregião `us` | Idem B | Sim (EUA) | Médio |
+
+**Destino do export lógico (opção A):** bucket `autosales-prod-db-backup` no projeto de prod, regional, com retention policy travada (Bucket Lock). Escrita só pela identidade do export; leitura só por grupo de break-glass. Nenhuma identidade de CI (WIF, deployer do Terraform) recebe leitura de objetos. Fica fora do `autosales-ops`, que concentra o acesso do CI ([0015](0015-terraform-e-github-actions.md)). O bucket ainda precisa entrar em [gcp-topologia](../04-infra/gcp-topologia.md#cloud-storage).
+
+Critérios: RPO/RTO acordados (PRD ADR-010, ainda em aberto), parecer jurídico sobre art. 33 e cláusulas-padrão com o Google, custo, histórico de indisponibilidade regional.
+
+**Recomendação:** opção A no P0 e até o lançamento público (M4 do [roadmap](../06-planejamento/roadmap.md); no PRD, M4 é Marketing P1). Reavaliar B quando RPO/RTO forem fixados e o jurídico se manifestar. Perda total de uma região é improvável perto dos riscos já observados no as-is (erro de configuração, credencial expirada).
+
+## Alternativas consideradas
+
+| Alternativa | Por que não |
+|---|---|
+| `us-central1` ou `us-east1` | Mais barato e com mais modelos de IA, mas toda a base passa a ser transferência internacional. Latência maior para usuários no Brasil |
+| Multirregião (Spanner, buckets dual-region) | Custo e complexidade sem requisito que justifique |
+| Manter defaults dos serviços | Backups e logs sairiam do Brasil sem decisão explícita |
+
+## Consequências
+
+**Positivas**
+- Mantém a residência que o as-is já tem.
+- Dados de pacientes no Brasil por padrão, o que simplifica o registro de operações de tratamento.
+
+**Negativas**
+- `southamerica-east1` custa mais que regiões dos EUA para a maioria dos serviços.
+- Nem todos os modelos de IA têm endpoint regional em São Paulo. O processamento de LLM pode ser a principal transferência internacional ([0012](0012-provider-de-llm.md)).
+- Serviços globais (Identity Platform, Cloud Load Balancing, Cloud Armor) processam fora da região. Precisam constar no registro de subprocessadores.
+
+## Pontos a validar
+
+Status consolidado em [Pendências](../pendencias.md).
+
+- [ ] Default atual de backup do Cloud SQL para instâncias em `southamerica-east1` (a documentação não é explícita; configurar o local de qualquer forma).
+- [ ] Onde o Identity Platform armazena dados de usuários (e-mail, hash de senha, fatores de MFA).
+- [ ] Lista de serviços que a org policy de localização precisa liberar.
+- [ ] Existe Organization GCP (Cloud Identity ou Workspace) para aplicar org policies e local padrão de logs. Sem ela, vale o fallback da Decisão.
+- [ ] Bucket Lock no bucket de backup impede apagar o projeto de prod enquanto houver objeto retido (lien).
+- [ ] Parecer jurídico sobre transferência internacional para backup e para LLM.
+- [ ] RPO/RTO alvo (PRD ADR-010).
