@@ -7,6 +7,7 @@ Registro das decisões de arquitetura da plataforma `autosales`. Cada ADR guarda
 - Um arquivo por decisão: `NNNN-titulo-curto.md`, numeração sequencial, nunca reaproveitada.
 - Para propor uma decisão nova, copie o template abaixo, use o próximo número livre e abra um PR. A discussão acontece no PR.
 - Uma ADR aceita não é editada para mudar a decisão. Crie uma nova ADR que a substitua e marque a antiga como `Substituída por NNNN`.
+- Se a ADR nova revê só um trecho, o trecho da antiga é reescrito com link para a nova e o status vira `Aceita (revista em parte por NNNN)`. O resto da decisão continua valendo.
 - Correções de texto, links e pontos a validar podem ser feitas na própria ADR.
 
 ## Status
@@ -16,6 +17,7 @@ Registro das decisões de arquitetura da plataforma `autosales`. Cada ADR guarda
 | Aceita | Decisão tomada pelo dono do produto. Vale para implementação |
 | Proposta | Recomendação técnica com base no PRD e no as-is. Vale como default até ser aceita, alterada ou rejeitada |
 | Em aberto | Faltam dados, avaliação ou parecer externo. A ADR lista opções, critérios e recomendação |
+| Revista em parte por NNNN | Continua valendo, com trechos alterados por outra ADR. O trecho alterado aponta para ela |
 | Substituída por NNNN | Trocada por outra ADR |
 | Rejeitada | Avaliada e descartada. Mantida para registro |
 
@@ -61,8 +63,8 @@ O que foi decidido, com escopo e limites.
 | [0001](0001-migracao-total-para-gcp.md) | Migração total para GCP | Aceita |
 | [0002](0002-regiao-e-residencia-de-dados.md) | Região e residência de dados | Proposta (cópia fora da região: Em aberto) |
 | [0003](0003-modular-monolith-fastapi.md) | Modular monolith em Python/FastAPI | Aceita |
-| [0004](0004-frontend-nextjs.md) | Frontend reescrito em Next.js | Aceita |
-| [0005](0005-codinome-neutro.md) | Codinome neutro `autosales` | Aceita |
+| [0004](0004-frontend-nextjs.md) | Frontend reescrito em Next.js | Aceita (revista em parte por 0020) |
+| [0005](0005-codinome-neutro.md) | Codinome neutro `autosales` | Aceita (revista em parte por 0020) |
 | [0006](0006-cloud-run-como-compute.md) | Cloud Run como compute | Proposta |
 | [0007](0007-cloud-sql-postgres-e-rls.md) | Cloud SQL for PostgreSQL e RLS por tenant | Proposta |
 | [0008](0008-filas-outbox-cloud-tasks.md) | Outbox no Postgres e Cloud Tasks | Proposta |
@@ -71,12 +73,13 @@ O que foi decidido, com escopo e limites.
 | [0011](0011-segredos-kms-e-secret-manager.md) | Segredos: Secret Manager e envelope com Cloud KMS | Proposta |
 | [0012](0012-provider-de-llm.md) | Provider de LLM | Em aberto |
 | [0013](0013-whatsapp-cloud-api-direta-e-tech-provider.md) | WhatsApp Cloud API direta e Tech Provider | Em aberto (API direta na migração: Proposta) |
-| [0014](0014-calendar-provider-google.md) | CalendarProvider com Google Calendar | Proposta |
+| [0014](0014-calendar-provider-google.md) | CalendarProvider com Google Calendar | Proposta (nomes e estados alinhados ao modelo de dados por 0020) |
 | [0015](0015-terraform-e-github-actions.md) | Terraform e GitHub Actions | Proposta |
 | [0016](0016-monorepo-uv-pnpm.md) | Monorepo com uv e pnpm workspaces | Proposta (uv e ruff: Aceita) |
-| [0017](0017-migracao-por-clinica-sem-dual-write.md) | Migração por clínica, sem dual-write | Proposta |
-| [0018](0018-substituicao-do-n8n.md) | Substituição do n8n pelo agent runtime | Aceita |
+| [0017](0017-migracao-por-clinica-sem-dual-write.md) | Migração por clínica, sem dual-write | Proposta (migração entendida como importação para o modelo novo, ver 0020) |
+| [0018](0018-substituicao-do-n8n.md) | Substituição do n8n pelo agent runtime | Aceita (revista em parte por 0020) |
 | [0019](0019-retencao-e-dados-sensiveis.md) | Retenção e dados sensíveis | Em aberto |
+| [0020](0020-plataforma-do-zero-com-piso-de-features.md) | Plataforma do zero com piso de features | Aceita |
 
 ## Mapeamento do backlog de ADRs do PRD
 

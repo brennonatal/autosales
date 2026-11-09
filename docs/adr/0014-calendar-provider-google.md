@@ -1,8 +1,8 @@
 # 0014. CalendarProvider com Google Calendar
 
-- **Status:** Proposta
+- **Status:** Proposta (nomes e estados alinhados ao [modelo de dados](../03-arquitetura/modelo-de-dados.md) por [0020](0020-plataforma-do-zero-com-piso-de-features.md))
 - **Data:** 08/11/2026
-- **Relacionadas:** [0008](0008-filas-outbox-cloud-tasks.md), [0011](0011-segredos-kms-e-secret-manager.md), [0018](0018-substituicao-do-n8n.md), PRD seções 3.4, 4.3, 8 e ADR-004, ADR-005, AT-03 a AT-06, AT-15
+- **Relacionadas:** [0008](0008-filas-outbox-cloud-tasks.md), [0011](0011-segredos-kms-e-secret-manager.md), [0018](0018-substituicao-do-n8n.md), [0020](0020-plataforma-do-zero-com-piso-de-features.md), PRD seções 3.4, 4.3, 8 e ADR-004, ADR-005, AT-03 a AT-06, AT-15
 
 ## Contexto
 
@@ -21,15 +21,15 @@ O PRD define contrato `CalendarProvider`, Google no P0, best effort + reconcilia
 - Interface `CalendarProvider` no módulo `scheduling` com operações `free_busy`, `create_event`, `update_event`, `cancel_event`, `get_event`, `list_changes`. P0: só `GoogleCalendarProvider`. A interface existe porque o PRD prevê adapters de software de clínica; não criar outros antes de demanda.
 - **OAuth** com cliente OAuth da plataforma (projeto `autosales-prod`), consentimento pela clínica no console, refresh token cifrado ([0011](0011-segredos-kms-e-secret-manager.md)). Scopes mínimos de Calendar.
 - **Disponibilidade:** `freeBusy` + regras da clínica (janela do agente, duração, buffers, antecedência). `VerifiedSlot` com TTL curto (PRD 8.1). Se o Google não responder, o agente não oferece horário (AT-05).
-- **Reserva** pelo fluxo do PRD 8.2, com um desvio: a exclusividade interna vem de constraint no banco, não de advisory lock por calendário e intervalo (intervalos sobrepostos diferentes geram chaves diferentes e não se excluem). `appointments` tem `EXCLUDE USING gist (tenant_id WITH =, calendar_id WITH =, tstzrange(start_at, end_at) WITH &&) WHERE (status IN ('pending_provider','booked'))`, com a extensão `btree_gist`. Sequência:
+- **Reserva** pelo fluxo do PRD 8.2, com um desvio: a exclusividade interna vem de constraint no banco, não de advisory lock por calendário e intervalo (intervalos sobrepostos diferentes geram chaves diferentes e não se excluem). `appointments` tem `EXCLUDE USING gist` por profissional e intervalo bloqueado, só entre reservas vivas, com a extensão `btree_gist`. Colunas, estados e constraint exatos no [modelo de dados](../03-arquitetura/modelo-de-dados.md#appointments), que prevalece sobre nomes citados aqui. Sequência:
   1. `appointment_intent` idempotente.
   2. Transação curta: revalida e grava `pending_provider` (a constraint rejeita sobreposição). Commit.
   3. Fora de transação: criação no Google com ID de correlação e leitura de confirmação.
-  4. Transação curta: marca `booked` e só então emite `appointment.booked`.
+  4. Transação curta: marca `confirmed` e só então emite `appointment.booked`.
   Link do Meet via `conferenceData` quando o serviço for online. O desvio do texto do PRD entra na [revisão do PRD](../02-requisitos/revisao-do-prd.md).
-- **Exclusividade (PRD ADR-005):** garantida só entre reservas feitas pelo SaaS. Conflitos criados direto no Google são detectados na reconciliação e marcados `needs_reconciliation`.
+- **Exclusividade (PRD ADR-005):** garantida só entre reservas feitas pelo SaaS. Conflitos criados direto no Google são detectados na reconciliação. O agendamento fica `confirmed` (o PRD 4.3 não tem `confirmed → needs_reconciliation`, e o [modelo de dados](../03-arquitetura/modelo-de-dados.md#appointments) segue o PRD sem desvio) e a reconciliação abre um `work_items` de kind `appointment_reconciliation` para a equipe decidir. `needs_reconciliation` fica para resposta ambígua do provider numa mutação nossa.
 - **Sync:** watch channel do Google apontando para o serviço `webhooks` + sync incremental por `syncToken`; `410` dispara full sync sem apagar estado de negócio (AT-15). Reconciliação periódica por Cloud Scheduler, porque o watch não é garantia.
-- **Saúde da conexão:** refresh falhando ou token revogado marca a conexão `revoked` (`calendar_connections.connection_status`), alerta a equipe da clínica e a operação, e bloqueia oferta de horários.
+- **Saúde da conexão:** refresh falhando ou token revogado marca a conexão como `broken` (`calendar_connections.status`, enum `connection_status`), alerta a equipe da clínica e a operação, e bloqueia oferta de horários.
 - **Verificação do app OAuth** (tela de consentimento em produção, domínio verificado, política de privacidade, justificativa de scopes) é pré-requisito bloqueante do primeiro cutover com dados reais (M3b). O processo abre em M0/M1, como o Tech Provider em [0013](0013-whatsapp-cloud-api-direta-e-tech-provider.md).
 - Títulos de evento neutros por padrão (PRD 8.3).
 - Staging usa contas e agendas Google de teste, nunca a agenda real de profissional.

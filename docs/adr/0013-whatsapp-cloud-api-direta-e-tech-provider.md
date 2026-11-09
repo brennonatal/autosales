@@ -23,7 +23,7 @@ O PRD deixa em aberto Cloud API direta vs BSP (ADR-006) e pede webhook isolado, 
 
 - Manter Cloud API direta com o app de cada clínica.
 - O serviço `webhooks` recebe em `/webhooks/whatsapp/{channel_account_id}`, com ID opaco por conta de canal. O ID no caminho seleciona o app secret da clínica para validar `X-Hub-Signature-256` **antes** de interpretar o corpo, e o verify token do desafio `GET`.
-- Depois de validar: dedup por `(provider, channel_account_id, provider_message_id)`, persistência, enqueue e resposta 200.
+- Depois de validar: dedup por `(provider, channel_account_id, provider_event_id)` em [`provider_event_dedup`](../03-arquitetura/modelo-de-dados.md#provider_event_dedup) (`{wamid}` para mensagem, `{wamid}:{status}` para status), persistência, enqueue e resposta 200.
 - O cutover de uma clínica é trocar a URL de callback no app dela. O rollback é voltar a URL para o n8n e republicar o workflow de rollback, conforme o runbook ([0017](0017-migracao-por-clinica-sem-dual-write.md), [cutover](../05-migracao/cutover-por-clinica.md#rollback)).
 - O Channel Gateway modela `channel_accounts` com `onboarding_mode` (`own_app`, `tech_provider`) e `credential_ref`, para suportar os dois modelos.
 

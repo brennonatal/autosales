@@ -1,6 +1,8 @@
 # Arquitetura atual (as-is)
 
-Como o Glow Hub roda em produção em 08/11/2026. Base para a migração: tudo aqui descreve o sistema existente, não o alvo. O alvo está em [03-arquitetura/visao-geral.md](../03-arquitetura/visao-geral.md).
+**Referência da v0, não base do desenho.** Descreve o Glow Hub (v0) como está em produção. Serve de piso de features, fonte de lições e fonte de dados da importação. Modelo de dados, interface e configuração da plataforma nova são feitos do zero ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md)). Alvo: [Visão geral da arquitetura](../03-arquitetura/visao-geral.md).
+
+Como o Glow Hub roda em produção em 08/11/2026.
 
 Fontes: repositório privado `glow-hub-docs` (`docs/02-arquitetura/*`, `docs/03-operacao/*`) e código do frontend `glow-hub-frontend` (`src/`).
 

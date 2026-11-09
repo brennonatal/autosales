@@ -9,7 +9,7 @@ auto-sales-platform/
 ├── apps/
 │   ├── web/                      Next.js (App Router, TypeScript): console da clínica e área admin
 │   │   ├── src/app/              Rotas
-│   │   ├── src/components/       Componentes, incluindo shadcn/ui portados do painel atual
+│   │   ├── src/components/       Componentes do design system novo (base Radix/shadcn gerada do zero)
 │   │   ├── Dockerfile            Build standalone
 │   │   └── package.json
 │   └── api/                      Backend Python: pacote `autosales`

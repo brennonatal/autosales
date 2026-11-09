@@ -22,21 +22,23 @@ Prazos e bases legais estão **em aberto** até parecer jurídico. Fica decidido
 
 1. **Classes de dado com retenção configurável** (valores abaixo são proposta para discussão, não decisão):
 
-| Classe | Exemplos | Proposta inicial |
-|---|---|---|
-| Conteúdo de mensagem | Texto, transcrição, descrição de imagem | Configurável por tenant; propor 24 meses após a última interação |
-| Mídia | Áudio, imagem, PDF | Mais curto que texto; propor 12 meses |
-| Cadastro e CRM | Nome, telefone, status, oportunidade | Enquanto houver relação com a clínica + prazo legal |
-| Agenda | Agendamentos, comparecimento | Enquanto houver relação + prazo legal |
-| Auditoria | `audit_logs`, decisões de policy | Prazo fixo da plataforma; sem conteúdo de mensagem |
-| Logs e traces | Cloud Logging, Cloud Trace | Curto (ex.: 30 dias); sem PII por regra |
-| Backups | Cloud SQL, exports | Retenção do backup; exclusões propagam ao expirar |
-| Datasets de eval | Conversas anonimizadas | Só após anonimização revisada |
+| Classe | Classe no modelo ([dados e tenancy](../03-arquitetura/dados-e-tenancy.md#retenção)) | Exemplos | Proposta inicial |
+|---|---|---|---|
+| Conteúdo de mensagem | `CONTEÚDO` | Texto, transcrição, descrição de imagem | Configurável por tenant; propor 24 meses após a última interação |
+| Mídia | `MÍDIA` | Áudio, imagem, PDF | Mais curto que texto; propor 12 meses |
+| Cadastro e CRM | `TRANSACIONAL` | Nome, telefone, status, oportunidade | Enquanto houver relação com a clínica + prazo legal |
+| Agenda | `TRANSACIONAL` | Agendamentos, comparecimento | Enquanto houver relação + prazo legal |
+| Auditoria | `LEGAL` | `audit_logs`, decisões de policy | Prazo fixo da plataforma; sem conteúdo de mensagem |
+| Logs e traces | Fora do banco | Cloud Logging, Cloud Trace | Curto (ex.: 30 dias); sem PII por regra |
+| Backups | Fora do banco | Cloud SQL, exports | Retenção do backup; exclusões propagam ao expirar |
+| Datasets de eval | Fora do banco (`SANDBOX` para conversas simuladas) | Conversas anonimizadas | Só após anonimização revisada |
+
+As classes técnicas `JOURNAL`, `PROJEÇÃO`, `OPERACIONAL`, `HORAS` e `CREDENCIAL` não guardam conteúdo de titular além do que as classes acima cobrem; prazos em [dados e tenancy](../03-arquitetura/dados-e-tenancy.md#retenção).
 
 2. **Job de expurgo** por classe e tenant (Cloud Scheduler + worker), auditado.
 3. **Pedido do titular** (acesso, correção, exclusão): fluxo no console da clínica e no admin, com registro em auditoria. Exclusão apaga conteúdo e mídia e anonimiza agregados.
-4. **CPF e RG não entram no schema novo por padrão.** Migrar só se a clínica tiver finalidade documentada. A tabela legada de leads não é migrada ([mapeamento de dados](../05-migracao/mapeamento-de-dados.md#legado)).
-5. **Identificadores de contato** (telefone) com hash para busca e dedup (`external_user_id_hash`, PRD 5.2); valor em claro só onde o envio exige.
+4. **CPF e RG não entram no schema novo e não migram no P0.** Se uma clínica documentar finalidade, o campo entra por ADR própria ou mudança no [modelo de dados](../03-arquitetura/modelo-de-dados.md#contacts); o ETL nunca ganha coluna ad hoc ([0020](0020-plataforma-do-zero-com-piso-de-features.md), item 4). A tabela legada de leads não é migrada ([mapeamento de dados](../05-migracao/mapeamento-de-dados.md#legado)).
+5. **Identificadores de contato** (telefone) com hash para busca e dedup ([`contact_channel_identities.external_id_hash`](../03-arquitetura/modelo-de-dados.md#contact_channel_identities), HMAC; `external_user_id_hash` no PRD 5.2); valor em claro só onde o envio exige.
 6. **Logs sem PII:** sem conteúdo de mensagem, telefone, e-mail ou token. `tenant_hash` e IDs para correlação.
 7. **Provider de LLM:** preferir opções sem retenção e sem uso para treino; isso entra nos critérios de [0012](0012-provider-de-llm.md).
 8. **Export final do as-is** (Supabase, n8n) antes do desligamento: arquivado cifrado, com prazo de exclusão definido.

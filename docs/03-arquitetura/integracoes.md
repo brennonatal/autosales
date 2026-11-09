@@ -1,13 +1,13 @@
 # Integrações
 
-Cada provider externo no alvo: contrato do adapter, como entra e sai do sistema e o que muda em relação a hoje. Adapters vivem em `autosales.modules.integrations` (ou no módulo dono, quando só ele usa) e mapeiam erros para códigos estáveis ([backend](backend-e-modulos.md#convenção-de-erros)).
+Cada provider externo no alvo: contrato do adapter, como entra e sai do sistema e quais lições da v0 o desenho trata. Adapters vivem em `autosales.modules.integrations` (ou no módulo dono, quando só ele usa) e mapeiam erros para códigos estáveis ([backend](backend-e-modulos.md#convenção-de-erros)). Conexões, credenciais e estados estão no [Modelo de dados](modelo-de-dados.md#integrações); o que a configuração aponta, em [Configurações, integrações](configuracoes.md#integrações).
 
-Estado atual das integrações em [arquitetura atual](../01-estado-atual/arquitetura-atual.md).
+Como a v0 integra hoje está em [arquitetura atual](../01-estado-atual/arquitetura-atual.md); serve de lição, não de desenho ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md)).
 
 ## Regras comuns
 
 - Credencial por tenant cifrada com KMS e referenciada por `credential_ref` ([segurança](seguranca-e-lgpd.md#segredos-e-credenciais)). Nunca em log.
-- Toda chamada a provider de integração sai do `worker`. Exceção: a troca do código no callback OAuth, feita pela `api`, que só cifra e grava a credencial ([ADR-0011](../adr/0011-segredos-kms-e-secret-manager.md)). Só o `worker` decifra credencial de integração ([segurança](seguranca-e-lgpd.md#segredos-e-credenciais)); o `webhooks` decifra apenas o segredo de verificação de assinatura. Ações de agenda do console viram task no `worker` (202 + resultado por SSE).
+- Toda chamada a provider de integração sai do `worker`. Exceção: a troca do código no callback OAuth, feita pela `api`, que só cifra e grava a credencial ([ADR-0011](../adr/0011-segredos-kms-e-secret-manager.md)). Só o `worker` decifra credencial de integração ([segurança](seguranca-e-lgpd.md#segredos-e-credenciais)); o `webhooks` decifra apenas o App Secret de verificação, que recebe da função de resolução ([dados](dados-e-tenancy.md#operações-cross-tenant)). Ações de agenda do console viram task no `worker` (202 + resultado por SSE).
 - Timeout explícito, retry com backoff e jitter só em erro retryable, circuit breaker por provider.
 - Webhook de entrada chega no serviço `webhooks`, é verificado antes de qualquer parse de negócio, deduplicado e enfileirado.
 - Fixtures versionadas de payload real (anonimizado) para teste de contrato de cada adapter (PRD 13.2).
@@ -34,12 +34,13 @@ class ChannelAdapter(Protocol):
 
 ### Webhooks
 
-- Um endpoint por conta de canal: `POST /webhooks/whatsapp/{channel_account_id}`, com `GET` para o desafio de verificação (`hub.verify_token`).
-- Hoje cada clínica tem app Meta, WABA e System User próprios. Por isso o ID da conta vai na URL: o `webhooks` sabe qual App Secret usar **antes** de interpretar o corpo e valida `X-Hub-Signature-256` sobre o corpo bruto.
-- Com Tech Provider (um app da plataforma), passa a haver um App Secret só, e o roteamento vai por `phone_number_id` dentro do payload.
+- A resolução do tenant depende do `channel_accounts.onboarding_mode` ([Modelo de dados](modelo-de-dados.md#channel_accounts), [ADR-0013](../adr/0013-whatsapp-cloud-api-direta-e-tech-provider.md)):
+  - `own_app` (app Meta da clínica): `POST /webhooks/whatsapp/{channel_account_id}`, com `GET` para o desafio (`hub.verify_token`). O ID na URL diz qual App Secret usar **antes** de interpretar o corpo; `X-Hub-Signature-256` é validado sobre o corpo bruto.
+  - `tech_provider` (app da plataforma): uma URL e um App Secret da plataforma. Depois da assinatura, cada `change` é roteado por `metadata.phone_number_id`.
+- Requisito (lição L4): o tenant vem só dessa resolução, nunca de valor configurado em fluxo.
 - Eventos tratados: mensagem recebida, status de entrega, atualização de status de template.
 - O `webhooks` só grava o evento bruto e enfileira `inbound-process`; contato, conversa e mensagem são resolvidos no `worker` ([backend](backend-e-modulos.md#regras-de-dependência)).
-- Status aplicado de forma monotônica: `sent → delivered → read`, sem rebaixar (regra do `apply_message_status` atual). `failed` registra o código Meta mapeado.
+- `delivery_state` é monotônico: `accepted` < `sent` < `delivered` < `read`; transição para trás é ignorada; `failed` só a partir de `accepted` ou `sent`, com o código Meta mapeado em `delivery_error_code` ([Modelo de dados](modelo-de-dados.md#canais-e-mensagens)).
 - Status pode chegar antes de o `wamid` ser gravado. Status com `wamid` desconhecido vai para `pending_delivery_status` e é aplicado quando o envio gravar o `wamid`.
 
 ### Envio sem idempotência no provider
@@ -54,34 +55,34 @@ A Cloud API não aceita chave de idempotência. Se a Meta aceitar o envio e o wo
 | Depois disso, ou número novo | Só template aprovado |
 
 - `channel_sessions.window_expires_at` (módulo `channels`) atualizado a cada inbound pelo `inbound-process`.
-- A checagem acontece no `message-send`, no momento do envio. Fora da janela, texto livre retorna `WINDOW_EXPIRED` (hoje `window_expired`) e o console oferece template.
+- A checagem acontece no `message-send`, no momento do envio. Fora da janela, texto livre retorna `WINDOW_EXPIRED` e o console oferece template.
 - Opt-out, consentimento e kill switch também são checados ali (`CHANNEL_POLICY_BLOCKED`). Mensagem do agente também exige `ai_mode = auto` no instante do envio; a checagem é composta no handler ([backend](backend-e-modulos.md#regras-de-dependência)).
 
 ### Templates
 
-- Criação e submissão pelo console (`/templates`), como hoje.
-- Status sincronizado pelo webhook de template e por um cron horário. Corrige o caso atual de template aprovado que seguia "pendente".
+- Criação, submissão e acompanhamento pelo console (F-CFG-12). `message_templates` é registro sincronizado da Meta.
+- Status sincronizado pelo webhook de template e pelo cron `templates-sync`. A tela mostra `last_synced_at`. Requisito da lição L12 (template aprovado aparecendo como pendente).
 - Envio iniciado pela empresa sem forma de pagamento na WABA (erro Meta 141006) vira `CHANNEL_BILLING_MISSING`, com aviso no admin.
-- Templates usados pelo sistema (handoff, follow-up, lembrete) são referenciados por papel na policy, não por nome fixo em código.
+- Templates usados pelo sistema são escolhidos por finalidade no release (`channels.template_bindings.<purpose>`), nunca por nome em código. Finalidade ligada sem template `approved` bloqueia a publicação ([Configurações, validação](configuracoes.md#validação)).
 
 ### Mídia e voz
 
-- Inbound: `fetch_media` na task `media-prepare` do worker, grava no Cloud Storage em `tenants/{tenant_id}/media/{uuid}.{ext}` (hoje `wa-media/{clinic_id}/{uuid}.{ext}`).
+- Inbound: `fetch_media` na task `media-prepare` do worker, grava no Cloud Storage em `tenants/{tenant_id}/media/{uuid}.{ext}` e registra `media_objects`.
 - Outbound: upload pela Graph API a partir do objeto no GCS.
-- Áudio como mensagem de voz: ogg/opus com `voice: true`. Sem isso chega como arquivo (lição atual).
+- Áudio como mensagem de voz (F-ATD-06): ogg/opus com `voice: true`. Sem isso o WhatsApp entrega como arquivo.
 
 ### Origem de anúncio
 
-Em Click-to-WhatsApp, `messages[0].referral` (`ctwa_clid`, `source_id`, `headline`, `body`) vira `attribution_touches` com `capture_method=ctwa_referral`. Sem referral, origem é `unknown` (SYS-MKT-03), sem inferência por texto da mensagem. Hoje existe heurística por "mensagem padrão"; ela pode continuar como `confidence=low`, marcada como inferida.
+Em Click-to-WhatsApp, `messages[0].referral` (`ctwa_clid`, `source_id`, `headline`, `body`) vira `attribution_touches` com `capture_method=ctwa_referral`. Sem referral, origem é `unknown` (SYS-MKT-03). Origem declarada pelo contato na conversa é observação: a tool `update_opportunity` publica `contact.origin_stated` e o `analytics` grava o toque com `capture_method = message_text` e `confidence = low` ([agent runtime](agent-runtime.md#tools-tipadas)). Nada é inferido.
 
-### O que muda
+### Lições da v0 aplicadas
 
-| Hoje | Alvo |
+| Lição | Requisito |
 |---|---|
-| Webhook no WhatsApp Trigger do n8n de cada clínica | Endpoint do serviço `webhooks` por conta |
-| Token em `whatsapp_instances.access_token` em texto puro | `credential_ref` cifrado com KMS |
-| Envio por várias edge functions | Uma task `message-send` com checagens centralizadas |
-| Conexão manual pelo admin | Manual no início; Embedded Signup como objetivo |
+| L4: mensagem caiu em outra clínica | Tenant resolvido pela conta de canal, antes do parse de negócio |
+| S3: token em texto puro no banco | `credential_ref` para `integration_credentials`, cifrado com KMS ([segurança](seguranca-e-lgpd.md#segredos-e-credenciais)) |
+| L20: conexão manual com pré-requisitos fora de ordem | Checklist de ativação com pré-requisitos bloqueantes (F-ONB-02); Embedded Signup como objetivo (F-ONB-04) |
+| L22: assinatura de webhook gerida por efeito colateral | Assinatura do app gerida explicitamente pela plataforma (Graph API ou runbook) |
 
 ## Google Calendar
 
@@ -103,58 +104,46 @@ class CalendarProvider(Protocol):
 
 ### Comportamento
 
-- **OAuth por tenant** direto com o Google, sem n8n no meio. Escopos mínimos para eventos e free/busy das agendas mapeadas. Refresh token cifrado.
-- **Ocupado:** a fonte (`events.list` ou `freeBusy`) é decidida no [ADR-0014](../adr/0014-calendar-provider-google.md). Restrição para a decisão: a regra atual ignora eventos de dia inteiro, cancelados e marcados como livres, e `freeBusy` não distingue dia inteiro.
+- **OAuth por tenant** direto com o Google, pelo client OAuth da plataforma em produção (lição L7). Escopos mínimos para eventos e free/busy das agendas mapeadas. Refresh token cifrado.
+- **Ocupado:** a fonte (`events.list` ou `freeBusy`) é decidida no [ADR-0014](../adr/0014-calendar-provider-google.md), junto com a regra de evento de dia inteiro. Evento cancelado ou `transparent` não ocupa. `freeBusy` não distingue dia inteiro, o que pesa na decisão.
 - **Projeção de ocupado:** o sync incremental e a reconciliação mantêm `calendar_busy_blocks`. O console lê disponibilidade dali, com `data_freshness_at`. O agente consulta o provider no `worker` e a reserva sempre revalida no provider.
 - **Reserva:** fluxo do PRD 8.2. Idempotência no provider: `events.insert` com `id` de evento definido pelo cliente (base32hex derivado do intent); duplicata retorna 409, tratada como "já criado" e resolvida com `get_event`. `correlation_id` também vai em `extendedProperties.private`, como apoio para `find_by_correlation`.
-- **Meet:** quando `appointments.mode = online`, `conferenceData.createRequest` com `requestId = correlation_id` e o parâmetro `conferenceDataVersion=1` na chamada (substitui `create_meet` do n8n). A conferência pode voltar com status `pending` e sem link; nesse caso o worker relê o evento antes de enviar o link ao paciente. Link em `appointments.meeting_url`.
-- **Título neutro** por padrão (PRD 8.3), sem nome de procedimento.
-- **Sync incremental:** `syncToken` por agenda em `calendar_connections.sync_cursor`. Resposta `410` dispara full sync seguro, que não apaga estado de negócio (AT-15).
-- **Watch:** `events.watch` aponta para `POST /webhooks/google/calendar`. O `webhooks` valida `X-Goog-Channel-Token` e enfileira um sync daquela agenda. Canais renovados por cron antes de expirar. Watch acelera, mas não substitui a reconciliação periódica.
-- **Token revogado ou expirado:** `PROVIDER_AUTH_REVOKED`, `calendar_connections.connection_status=revoked`, agente para de oferecer horário daquele profissional e faz handoff, alerta para o owner e para a operação. Hoje uma credencial expirada no n8n faz nenhum agendamento concluir sem aviso.
-- `google_calendar_checked` (sinal atual de que a agenda foi consultada) vira regra: sem leitura bem-sucedida do provider, `get_availability` falha com `PROVIDER_UNAVAILABLE` em vez de retornar slots só da janela interna.
-
-### O que muda
-
-| Hoje | Alvo |
-|---|---|
-| Ações `busy/create/update/cancel/create_meet` via webhook de workflow n8n por clínica, com `calendar_sync_secret` | Chamadas diretas à API do Google pelo adapter |
-| Credencial OAuth no n8n | Refresh token por tenant cifrado com KMS |
-| Sem sync incremental nem watch | `syncToken`, watch e reconciliação |
-| Sem estado `needs_reconciliation` | State machine do PRD 4.3 |
+- **Link de vídeo:** quando `appointments.mode = online` e `scheduling.create_video_link_online`, `conferenceData.createRequest` com `requestId = correlation_id` e o parâmetro `conferenceDataVersion=1` na chamada. A conferência pode voltar com status `pending` e sem link; nesse caso o worker relê o evento antes de enviar o link ao paciente. Link em `appointments.meeting_url`.
+- **Título neutro** (`scheduling.calendar_event_title`, PRD 8.3), sem nome de procedimento nem de pessoa.
+- **Sync incremental:** `syncToken` por agenda em `calendar_mappings.sync_token`. Resposta `410` dispara full sync seguro, que não apaga estado de negócio (AT-15).
+- **Watch:** `events.watch` aponta para `POST /webhooks/google/calendar`. O `webhooks` resolve a agenda por `resolve_watch_channel`, valida `X-Goog-Channel-Token` contra o `watch_token_hash` que a função devolve e enfileira um sync daquela agenda. Canais renovados por cron antes de expirar. Watch acelera, mas não substitui a reconciliação periódica.
+- **Token revogado ou expirado** (lição L7: credencial expirada parou todos os agendamentos sem aviso): `calendar_connections.status = broken` com `status_reason = PROVIDER_AUTH_REVOKED`, `work_items` do tipo `connection_broken`, aviso pela regra `connection_broken` de `notification_rules` e alerta para a operação. O agente para de oferecer horário daquele profissional e faz handoff.
+- **Sem leitura, sem oferta** (lição L8): sem leitura bem-sucedida do provider, `get_availability` falha com `PROVIDER_UNAVAILABLE` em vez de oferecer horário não verificado.
 
 ## Meta Conversions API
 
-- Hoje: `send-meta-conversion` envia evento com dados em hash e `event_id` quando um agendamento é confirmado; sem Pixel e token configurados, retorna `skipped`.
-- Hoje dispara quando a equipe confirma o agendamento (status `agendado` → `confirmado`) ao resolver a tarefa do painel D-1, com evento `Schedule` (`agenda.tsx`). Não é confirmação de presença (comparecimento, invariante 7).
-- Alvo: consumidor, no módulo `marketing`, do evento definido em D2 (`appointment.booked`, `appointment.confirmed` ou `appointment.attended`); adapter em `integrations`. D2 da [revisão do PRD](../02-requisitos/revisao-do-prd.md#decisões-pendentes-do-dono-do-produto) decide se a CAPI continua e com quais dados; o momento do disparo precisa entrar na mesma decisão. Pixel e token por tenant em `credential_ref`.
-- Hash dos identificadores enviados: SHA-256 sem chave, formato exigido pela Meta. É o único lugar onde esse hash é usado ([dados](dados-e-tenancy.md#índices-obrigatórios-prd-53)).
+- Opt-in por tenant (F-MKT-11, `marketing.conversions_api`). Consumidor, no módulo `marketing`, do evento escolhido em D2 (`appointment.booked`, `appointment.confirmed` ou `appointment.attended`); adapter em `integrations`. Cada envio grava `conversion_events` com `event_id` determinístico e só os nomes dos campos enviados. Pixel e token em `conversion_api_connections`, com `credential_ref`.
+- Entrada para D2 ([revisão do PRD](../02-requisitos/revisao-do-prd.md#decisões-pendentes-do-dono-do-produto)): na v0, o evento sai quando a equipe confirma o agendamento na véspera, o que não prova comparecimento (invariante 7). D2 decide se a CAPI continua, com quais campos e em que momento.
+- Hash dos identificadores enviados: SHA-256 sem chave, formato exigido pela Meta. É o único lugar onde esse hash é usado ([dados](dados-e-tenancy.md#convenções-prd-51)).
 - Payload por allowlist: nome de evento genérico, `event_id` para dedup, identificadores em hash permitidos pela política, origem. **Nunca** nome de serviço, procedimento ou qualquer dado de saúde (invariante 3, PRD 9.3).
 - Envio só se o tenant tiver habilitado e a base legal/consentimento do contato permitir ([ADR-0019](../adr/0019-retencao-e-dados-sensiveis.md)).
 
 ## Meta Marketing API (P1)
 
-- Hoje: tela de Gestão de Tráfego, tabelas `ads_*`, funções `meta-ads-sync` e `meta-ads-analyze` sem agendamento e token global `META_ADS_TOKEN`.
 - Alvo: `AdPlatformAdapter` do PRD 9.1 com operações `draft`, `create_paused`, `activate`, `update`, `pause`, `get_metrics`, sem decisão de LLM no adapter.
-- Conta de anúncios **da clínica**, conectada por OAuth do tenant (`ad_account_connections`), não token global.
-- Execução só com aprovação de revisão imutável e `BudgetGuard`. Pausa tem prioridade sobre qualquer outra mutação.
+- Por design, conta de anúncios e credencial por tenant (`ad_account_connections`, OAuth da clínica); nunca token global (lição da v0, que usava um token único para todas as clínicas).
+- Execução só com aprovação da revisão imutável (`campaign_approvals`) e `BudgetGuard`; mudança de verba em `campaign_budget_changes`. Pausa tem prioridade sobre qualquer outra mutação.
 - Sync de métricas por cron, respeitando quota; métricas exibidas como "reportado pelo provider" com timestamp.
 - Até o M5 só existe captura de origem. Briefs e rascunhos entram junto com a Marketing API no M5 ([roadmap](../06-planejamento/roadmap.md#mudanças-em-relação-ao-prd)).
 
 ## Stripe
 
-- Hoje: previsto; estado de preços e checkout a confirmar. Planos da plataforma: Start R$ 449, Pro R$ 647, Clínica R$ 997, Enterprise personalizado. Sem trial.
-- Alvo: módulo `billing`.
-  - Checkout para assinar e Customer Portal para trocar plano e forma de pagamento.
-  - Webhook em `POST /webhooks/stripe`, validado por `Stripe-Signature` (inclui timestamp, com tolerância contra replay) e deduplicado pelo `event.id`.
-  - `tenants.plan_status` derivado dos eventos de assinatura. `pending` até WhatsApp configurado e pagamento confirmado, como hoje.
-  - Contas cortesia (`is_courtesy`) ficam fora do Stripe e das métricas de receita.
+- Planos e preços do produto novo estão em aberto (F-COB-02). Referência da v0: Start R$ 449, Pro R$ 647, Clínica R$ 997, Enterprise sob consulta, sem trial.
+- Alvo: módulo `billing` ([Modelo de dados, billing](modelo-de-dados.md#billing)).
+  - Checkout para assinar e Customer Portal para trocar plano e forma de pagamento. Cliente Stripe em `billing_customers`.
+  - Webhook em `POST /webhooks/stripe`, validado por `Stripe-Signature` (inclui timestamp, com tolerância contra replay) e deduplicado pelo `event.id` em `provider_event_dedup`.
+  - `subscriptions.status` vem dos eventos de assinatura. `tenants.status` sai de `onboarding` para `active` quando os requisitos de ativação (D10 da [revisão](../02-requisitos/revisao-do-prd.md#decisões-pendentes-do-dono-do-produto)) são cumpridos; `past_due` leva a `restricted` ([estados](modelo-de-dados.md#identity-billing-e-plataforma)).
+  - Cortesia é `subscriptions.billing_mode = courtesy`, fora do Stripe e das métricas de receita.
 - Uso medido (`usage_records`) fica pronto para franquias; cobrança por uso só quando houver plano que use.
 
 ## E-mail transacional
 
-- Hoje: Resend previsto, sem uso confirmado.
-- Alvo: adapter `EmailSender.send(template_id, to, params)` no módulo `integrations`, chamado por `identity` (convites) e `messaging_automation` (avisos). Um provider (Resend continua candidato). Templates no repo.
+- Adapter `EmailSender.send(template_id, to, params)` no módulo `integrations`, chamado no `worker`: task `invitation-send` (convites gravados por `identity`) e `messaging_automation` (`notification_deliveries` com canal `email`). Um provider, a escolher (Resend é candidato). Templates no repo.
 - E-mails de autenticação (verificação, redefinição de senha) saem pelo Identity Platform com templates customizados e link para `/auth/action` do `web`.
 - Domínio de envio com SPF, DKIM e DMARC. Conteúdo sem dado de saúde.
 
@@ -162,9 +151,7 @@ class CalendarProvider(Protocol):
 
 Interface, roteamento por capacidade, budgets e evals em [agent runtime](agent-runtime.md#interface-de-llm-provider). Seleção em [ADR-0012](../adr/0012-provider-de-llm.md).
 
-| Hoje | Alvo |
-|---|---|
-| OpenAI no nó AI Agent do n8n e no `suggest-reply`, chave global | `LLMProvider` com adapters; chave da plataforma no Secret Manager |
-| Modelo escolhido no workflow da clínica | `model_profile` na policy publicada, escolhido por eval |
-| Transcrição e descrição de imagem dentro do workflow | `transcribe` e `describe_image` pela mesma interface |
-| Sem medição de custo por conversa | Tokens e custo por turno em `agent_turns` |
+- Chave da plataforma no Secret Manager; nenhuma chave de LLM por tenant.
+- `agent.policy.model_profile` no release, escolhido por eval.
+- Transcrição e descrição de imagem pela mesma interface (`transcribe`, `describe_image`).
+- Tokens e custo por turno em `agent_turns`, base de NFR-12 e `usage_records`.

@@ -1,21 +1,28 @@
 # autosales: documentação
 
-Plataforma SaaS para clínicas de estética. Um agente de IA atende o paciente no WhatsApp, qualifica, tira dúvidas e agenda com confirmação na agenda real. A equipe acompanha conversas, agenda, CRM e marketing em um console. `autosales` é o codinome técnico; a marca comercial atual é **Glow Hub** ([ADR-0005](adr/0005-codinome-neutro.md)).
+Plataforma SaaS para clínicas de estética. Um agente de IA atende o paciente no WhatsApp, qualifica, tira dúvidas e agenda com confirmação na agenda real. A equipe acompanha conversas, agenda, CRM e marketing em um console. `autosales` é o codinome técnico ([ADR-0005](adr/0005-codinome-neutro.md)). **Glow Hub** é a marca da v0; a marca do produto novo está em aberto.
 
-**Estado atual vs. alvo.** Hoje o Glow Hub roda com 2 clínicas em produção sobre painel Lovable (TanStack Start), Supabase (Postgres, Auth, edge functions, Realtime) e um workflow n8n por clínica ([arquitetura atual](01-estado-atual/arquitetura-atual.md)). O alvo é este monorepo: backend Python/FastAPI em monolito modular com workers, frontend reescrito em Next.js e infra 100% GCP (Cloud Run, Cloud SQL, Cloud Tasks, Identity Platform) em `southamerica-east1`. A migração é feita clínica a clínica, sem dual-write, e termina com o desligamento de Supabase e n8n ([estratégia](05-migracao/estrategia.md)). Estado desta documentação: **08/11/2026**. Nenhum código foi escrito ainda.
+**Estado atual vs. alvo.** O Glow Hub é a v0: roda com 2 clínicas em produção sobre painel Lovable (TanStack Start), Supabase (Postgres, Auth, edge functions, Realtime) e um workflow n8n por clínica ([arquitetura atual](01-estado-atual/arquitetura-atual.md)). O alvo é uma plataforma nova feita do zero neste monorepo: domínio, modelo de dados, interface, configuração e agente desenhados sem herdar nomes, schema ou telas da v0 ([ADR 0020](adr/0020-plataforma-do-zero-com-piso-de-features.md)). A v0 serve como piso de features (paridade de capacidade, não de tela), fonte de lições e fonte de dados. Stack: backend Python/FastAPI em monolito modular com workers, frontend Next.js e infra 100% GCP (Cloud Run, Cloud SQL, Cloud Tasks, Identity Platform) em `southamerica-east1`. As clínicas existentes entram por importação, uma de cada vez, sem dual-write, e Supabase e n8n são desligados ao fim ([estratégia](05-migracao/estrategia.md)). Estado desta documentação: **08/11/2026**. Nenhum código foi escrito ainda.
 
 ## Por onde começar
 
 | Quero entender... | Leia |
 |---|---|
 | O que é a plataforma e para onde vai | [Visão da plataforma](00-visao/visao-da-plataforma.md) e [Escopo e fases](00-visao/escopo-e-fases.md) |
-| Como o Glow Hub funciona hoje | [Arquitetura atual](01-estado-atual/arquitetura-atual.md) e [Funcionalidades atuais](01-estado-atual/funcionalidades-atuais.md) |
+| Por que a plataforma é feita do zero e qual o papel do Glow Hub | [ADR 0020](adr/0020-plataforma-do-zero-com-piso-de-features.md) |
+| O que o produto novo faz, por ator e fase | [Catálogo de features](02-requisitos/catalogo-de-features.md) |
+| Como o Glow Hub (v0) funciona hoje, como referência | [Arquitetura atual](01-estado-atual/arquitetura-atual.md) e [Funcionalidades atuais](01-estado-atual/funcionalidades-atuais.md) |
 | O comportamento esperado do sistema | [System PRD](02-requisitos/system-prd.md) e a [revisão do PRD](02-requisitos/revisao-do-prd.md) |
-| O que precisa existir antes de migrar uma clínica | [Matriz de paridade](02-requisitos/matriz-de-paridade.md) |
+| O que precisa existir antes de migrar uma clínica | [Matriz de paridade](02-requisitos/matriz-de-paridade.md) e [checagem de piso](02-requisitos/catalogo-de-features.md#checagem-de-piso) |
 | Como o sistema novo se organiza | [Arquitetura alvo](03-arquitetura/visao-geral.md) e [Backend e módulos](03-arquitetura/backend-e-modulos.md) |
+| Tabelas, colunas e estados do sistema novo | [Modelo de dados](03-arquitetura/modelo-de-dados.md) |
+| O que a clínica configura e como versiona | [Configurações](03-arquitetura/configuracoes.md) |
+| Telas, navegação, fluxos e design system | [UX e interface](03-arquitetura/ux-e-interface.md) |
 | Como o agente roda sem n8n | [Agent runtime](03-arquitetura/agent-runtime.md) |
 | O que sobe no GCP e quanto custa | [Topologia no GCP](04-infra/gcp-topologia.md) e [Custos](04-infra/custos.md) |
 | Como o repositório e o deploy funcionam | [Monorepo](04-infra/monorepo.md) e [Ambientes e deploy](04-infra/ambientes-e-deploy.md) |
+| O que a v0 ensinou e como o desenho evita | [Operação e lições](01-estado-atual/operacao-e-licoes.md) e [Dívidas e riscos](01-estado-atual/dividas-e-riscos.md) |
+| Como os dados das clínicas atuais entram no modelo novo e o que se perde | [Mapeamento de dados](05-migracao/mapeamento-de-dados.md) e [Estratégia de migração](05-migracao/estrategia.md) |
 | Como uma clínica muda de sistema | [Cutover por clínica](05-migracao/cutover-por-clinica.md) |
 | O que vem primeiro | [Roadmap](06-planejamento/roadmap.md) e [Épicos](06-planejamento/epicos.md) |
 | Por que algo foi decidido | [ADRs](adr/README.md) |
@@ -27,7 +34,7 @@ Plataforma SaaS para clínicas de estética. Um agente de IA atende o paciente n
 - [Glossário](00-visao/glossario.md)
 - [Escopo e fases](00-visao/escopo-e-fases.md)
 
-**01 Estado atual (Glow Hub em produção)**
+**01 Estado atual (Glow Hub, v0: referência, não base do desenho)**
 - [Arquitetura atual](01-estado-atual/arquitetura-atual.md)
 - [Funcionalidades atuais](01-estado-atual/funcionalidades-atuais.md)
 - [Dados atuais](01-estado-atual/dados-atuais.md)
@@ -38,6 +45,7 @@ Plataforma SaaS para clínicas de estética. Um agente de IA atende o paciente n
 - [System PRD](02-requisitos/system-prd.md) (rascunho v1.0, título de trabalho "Clinic Autopilot")
 - [Revisão do PRD](02-requisitos/revisao-do-prd.md)
 - [Matriz de paridade](02-requisitos/matriz-de-paridade.md)
+- [Catálogo de features](02-requisitos/catalogo-de-features.md)
 
 **03 Arquitetura alvo**
 - [Visão geral](03-arquitetura/visao-geral.md)
@@ -47,6 +55,9 @@ Plataforma SaaS para clínicas de estética. Um agente de IA atende o paciente n
 - [Frontend](03-arquitetura/frontend.md)
 - [Integrações](03-arquitetura/integracoes.md)
 - [Segurança e LGPD](03-arquitetura/seguranca-e-lgpd.md)
+- [Modelo de dados](03-arquitetura/modelo-de-dados.md)
+- [Configurações](03-arquitetura/configuracoes.md)
+- [UX e interface](03-arquitetura/ux-e-interface.md)
 
 **04 Infra**
 - [Topologia no GCP](04-infra/gcp-topologia.md)
@@ -85,6 +96,7 @@ Plataforma SaaS para clínicas de estética. Um agente de IA atende o paciente n
 - [0017. Migração por clínica, sem dual-write](adr/0017-migracao-por-clinica-sem-dual-write.md)
 - [0018. Substituição do n8n pelo agent runtime](adr/0018-substituicao-do-n8n.md)
 - [0019. Retenção e dados sensíveis](adr/0019-retencao-e-dados-sensiveis.md)
+- [0020. Plataforma do zero com piso de features](adr/0020-plataforma-do-zero-com-piso-de-features.md)
 
 ## Regras deste repositório de docs
 
@@ -98,6 +110,7 @@ Outras convenções:
 
 - Português do Brasil; identificadores de código em inglês.
 - Tudo que descreve o sistema atual cita a fonte (glow-hub-docs ou glow-hub-frontend). Tudo que é alvo está marcado como proposta.
+- O alvo não herda nomes, schema, rotas ou telas da v0 ([ADR 0020](adr/0020-plataforma-do-zero-com-piso-de-features.md)). Nome igual ao da v0 só quando vem do PRD ou do provider.
 - Um assunto, um dono: em vez de repetir conteúdo de outro doc, link para ele.
 
 ## Como propor mudanças

@@ -44,14 +44,15 @@ Uma VPC por projeto de ambiente. Sem VPC compartilhada até haver mais de dois a
 | Cloud NAT | **Não criar agora.** Só se algum provider exigir IP fixo de saída (allowlist). Nesse caso: `egress=all-traffic`, Cloud NAT com IP estático reservado |
 | Firewall | Padrão negar entrada. Nenhuma VM |
 
-Conexão ao banco: Cloud SQL Python Connector com `ip_type=PRIVATE` e IAM database authentication, sem senha. Cada service account é um usuário IAM do Cloud SQL e recebe só os papéis de banco de que precisa (`GRANT autosales_app TO ...`). Papéis (`autosales_migrator`, `autosales_app`, `autosales_system`, `autosales_readonly`) e regras de RLS em [dados-e-tenancy.md](../03-arquitetura/dados-e-tenancy.md).
+Conexão ao banco: Cloud SQL Python Connector com `ip_type=PRIVATE` e IAM database authentication, sem senha. Cada service account é um usuário IAM do Cloud SQL e recebe só os papéis de banco de que precisa (`GRANT autosales_app TO ...`). Papéis (`autosales_migrator`, `autosales_app`, `autosales_ingress`, `autosales_etl`, `autosales_readonly`) e regras de RLS em [dados-e-tenancy.md](../03-arquitetura/dados-e-tenancy.md).
 
 | Service account | Papéis de banco |
 |---|---|
 | `sa-api` | `autosales_app` |
-| `sa-webhooks`, `sa-worker` | `autosales_app`, `autosales_system` (roteamento de tenant e sweepers) |
+| `sa-webhooks` | `autosales_ingress` (resolução de tenant por função `SECURITY DEFINER`) |
+| `sa-worker` | `autosales_app` (sweepers por função `SECURITY DEFINER`) |
 | `sa-migrator` | `autosales_migrator` |
-| `sa-etl` | `autosales_migrator` durante o cutover ([mapeamento-de-dados.md](../05-migracao/mapeamento-de-dados.md)) |
+| `sa-etl` | `autosales_etl` durante a migração, sujeito a RLS com o tenant da clínica fixado ([mapeamento-de-dados.md](../05-migracao/mapeamento-de-dados.md)) |
 
 ## Diagrama
 
@@ -200,7 +201,7 @@ Valores iniciais, iguais em staging e prod. Limites relevantes do serviço:
 - Nomes sequenciais (timestamp ou UUIDv7 como prefixo) aumentam latência. O nome é sempre o hash da chave de dedup, inclusive em `agent-turns` (hash de `conversation_id` + `message_id`); IDs legíveis vão no payload e nos headers, para rastreio.
 - Até 500 dispatches/s e 5.000 concorrentes por fila; `dispatch_deadline` de HTTP entre 15 s e 30 min.
 - Ao esgotar as tentativas, a task é descartada. Não há dead letter nativa: na última tentativa o handler marca a linha do `outbox` como `dead` e responde 2xx. `dead` gera alerta e tem replay pelo admin ([backend-e-modulos.md](../03-arquitetura/backend-e-modulos.md#outbox-e-filas)).
-- A última tentativa pode não chegar ao handler: estouro de `dispatch_deadline`, instância derrubada ou 5xx antes de ler `X-CloudTasks-TaskRetryCount`. A linha ficaria em `enqueued` para sempre. Por isso o `outbox-sweep` também procura linhas `enqueued` mais antigas que a duração máxima de retry da fila (soma dos backoffs + deadline × tentativas, calculada a partir da tabela abaixo), marca `dead` e incrementa `outbox_enqueued_stale_total`, que tem alerta. O replay pelo admin re-enfileira com nome = hash(`dedup_key`, geração), porque o nome antigo pode seguir bloqueado.
+- A última tentativa pode não chegar ao handler: estouro de `dispatch_deadline`, instância derrubada ou 5xx antes de ler `X-CloudTasks-TaskRetryCount`. A linha ficaria em `enqueued` para sempre. Por isso o `outbox-sweep` também procura linhas `enqueued` mais antigas que a duração máxima de retry da fila (soma dos backoffs + deadline × tentativas, calculada a partir da tabela abaixo; as filas não usam `max_retry_duration`), reenfileira com nova `enqueue_generation` até um teto, acima dele marca `dead`, e incrementa `outbox_enqueued_stale_total`, que tem alerta. O replay pelo admin também re-enfileira com nome = hash(`dedup_key`:`enqueue_generation`) e geração nova, porque o nome antigo pode seguir bloqueado ([ADR 0008](../adr/0008-filas-outbox-cloud-tasks.md)).
 - Não há limite por tenant na fila. Justiça entre tenants é feita na aplicação (NFR-10).
 
 | Fila | Conteúdo | Rate (disp/s) | Concorrência | Tentativas | Backoff mín/máx | Doublings | Deadline |
@@ -216,17 +217,16 @@ Todas apontam para o `worker` com token OIDC de `sa-tasks-invoker`. O worker é 
 
 ### Cloud Scheduler
 
-Todos chamam `/cron/{name}` do `worker` com OIDC de `sa-tasks-invoker`. Cron em UTC, como o pg_cron atual (Brasília é UTC-3). Intervalo mínimo do Cloud Scheduler é 1 minuto. Esta tabela é a lista de referência; o mapeamento das edge functions para módulos está em [backend-e-modulos.md](../03-arquitetura/backend-e-modulos.md#mapeamento-das-edge-functions-atuais). Horários iniciais, a ajustar com os horários reais do pg_cron no inventário da F0.
+Todos chamam `/cron/{name}` do `worker` com OIDC de `sa-tasks-invoker`. Cron em UTC, como o pg_cron atual (Brasília é UTC-3). Intervalo mínimo do Cloud Scheduler é 1 minuto. Esta tabela é a lista de referência; a cobertura das funções da v0 por feature e módulo está em [backend-e-modulos.md](../03-arquitetura/backend-e-modulos.md#cobertura-das-capacidades-da-v0). Horários iniciais, a ajustar com os horários reais do pg_cron no inventário da F0.
 
 | Job | Cron (UTC) | O que faz | Substitui (legado) |
 |---|---|---|---|
-| `outbox-sweep` | `* * * * *` | Reenfileira outbox `pending` e marca `enqueued` vencida como `dead`. Grava heartbeat e métricas de estado ([observabilidade.md](observabilidade.md#métricas)) | — |
-| `scheduled-jobs-sweep` | `* * * * *` | Move `scheduled_jobs` vencidos para a outbox (nudges, follow-ups, tarefas D-1) | `send-nudges`, `send-followups`, `create-reminder-tasks` |
+| `outbox-sweep` | `* * * * *` | Reenfileira outbox `pending` com a mesma geração. `enqueued` além da janela de retry ganha `enqueue_generation + 1` e é reenfileirada até um teto; acima dele, `dead` ([ADR-0008](../adr/0008-filas-outbox-cloud-tasks.md)). Grava heartbeat e métricas de estado ([observabilidade.md](observabilidade.md#métricas)) | — |
+| `scheduled-jobs-sweep` | `* * * * *` | Move `scheduled_jobs` vencidos para a outbox (`reengagement_*`, `appointment_reminder`, `attendance_confirmation_due`, `inactivity_close`, `satisfaction_survey`, `birthday`, `reactivation`, `handoff_auto_return`, `kpi_alert_evaluation`) | `send-nudges`, `send-followups`, `create-reminder-tasks`, `mark-lost-inactive`, execução do `kpi-alert-check` |
+| `automation-planner` | `0 9 * * *` | Cria os jobs por data que nenhum evento dispara, a partir do release ativo de cada tenant: `birthday`, `reactivation` e `kpi_alert_evaluation` (pelo `schedule_days` e `schedule_time` de `kpi_alert_rules`) | Horário fixo do `kpi-alert-check` |
 | `calendar-reconcile` | `*/15 * * * *` | Resolve `pending_provider` e `needs_reconciliation`, sync incremental | Workflow de sync de agenda no n8n |
 | `calendar-watch-renew` | `0 6 * * *` | Renova canais de watch do Google Calendar | — |
 | `templates-sync` | `0 * * * *` | Sincroniza status de templates WhatsApp | `refresh-templates` |
-| `inactivity-mark-lost` | `30 13 * * *` | Marca perdido por inatividade (ROT-05) | `mark-lost-inactive` |
-| `kpi-alerts` | `0 12 * * 1-5` | Alerta de KPI para a equipe (ROT-04) | `kpi-alert-check` |
 | `projections-rebuild` | `0 7 * * *` | Reprocessa projeções de funil e relatórios | SQL manual do relatório semanal |
 | `retention-purge` | `0 6 * * *` | Retenção de mensagens, mídia e `inbound_events.payload` ([ADR-0019](../adr/0019-retencao-e-dados-sensiveis.md)) | — |
 | `dedup-cleanup` | `30 6 * * *` | Limpa `outbox`, `provider_event_dedup`, `consumer_dedup`, `idempotency_keys`, `pending_delivery_status` ([retenção](../03-arquitetura/dados-e-tenancy.md#retenção)) | — |
@@ -318,7 +318,7 @@ Uma SA por serviço, papéis mínimos. Papéis de Cloud SQL valem para o papel d
 | `sa-worker` | Os três de telemetria; `cloudsql.client`, `cloudsql.instanceUser`; `secretmanager.secretAccessor` nos segredos do worker; `cloudkms.cryptoKeyEncrypterDecrypter` em `tenant-credentials` e `pii-fields`; `storage.objectAdmin` em `media`, `assets`, `exports`; `iam.serviceAccountTokenCreator` em si mesma; `cloudtasks.enqueuer`; `iam.serviceAccountUser` em `sa-tasks-invoker` |
 | `sa-tasks-invoker` | `run.invoker` só no serviço `worker`. Identidade dos tokens OIDC do Cloud Tasks e do Cloud Scheduler |
 | `sa-migrator` | `cloudsql.client`, `cloudsql.instanceUser` (papel `autosales_migrator`) |
-| `sa-etl` | `cloudsql.client`, `cloudsql.instanceUser`; acesso a `supabase-legacy-db-url`; `storage.objectAdmin` no bucket `autosales-prod-etl` e em `media`; `cloudkms.cryptoKeyEncrypter` em `tenant-credentials` e `pii-fields`. Apagada após a migração |
+| `sa-etl` | `cloudsql.client`, `cloudsql.instanceUser`; acesso a `supabase-legacy-db-url`; `storage.objectAdmin` no bucket `autosales-prod-etl` e em `media`; `cloudkms.cryptoKeyEncrypter` em `tenant-credentials` e `cryptoKeyEncrypterDecrypter` em `pii-fields` (abre a DEK já existente do tenant). Apagada após a migração |
 | `sa-deployer-staging`, `sa-deployer-prod` (em `autosales-ops`, via WIF) | Uma por ambiente ([ADR-0015](../adr/0015-terraform-e-github-actions.md)): `run.developer` e `iam.serviceAccountUser` nas SAs de runtime só do seu projeto. Staging: `artifactregistry.writer` no repositório `autosales` (build e push). Prod: papel customizado só com `artifactregistry.tags.create`, `tags.update`, `tags.get`, `tags.list` no repositório `autosales` (tag `prod-<short_sha>`, sem push de imagem) e `monitoring.viewer` em `autosales-prod` (decisão do canary). A de prod só pode ser assumida com token cujo `environment` seja `prod` ([ambientes-e-deploy.md](ambientes-e-deploy.md#pipeline)) |
 | `sa-terraform` (em `autosales-ops`, via WIF) | Permissões amplas nos projetos de ambiente. Só pode ser assumida da `main` com token cujo `environment` seja `prod` (apply em prod) ou `staging` (apply em staging) |
 | `sa-terraform-plan` (em `autosales-ops`, via WIF) | Só leitura: `roles/viewer` nos projetos de ambiente e leitura no bucket de state. Sem acesso a valores de segredo. Usada pelo `plan` de PR e pelo plan semanal de drift. Assumível por PR do próprio repositório; forks excluídos |

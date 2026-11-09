@@ -20,6 +20,7 @@ O PRD define 12 contextos de domínio (seção 2), proíbe um módulo de gravar 
 
 - Backend em **Python 3.12+, FastAPI e Pydantic**, num único pacote `autosales` em `apps/api` ([monorepo](../04-infra/monorepo.md)).
 - Um módulo por contexto do PRD: `identity`, `clinic_config`, `channels`, `conversations` (agente), `scheduling`, `crm`, `messaging_automation`, `marketing`, `analytics`, `billing`, `policy`, `integrations`.
+- Mais `core`, infraestrutura transversal que não é contexto de domínio do PRD: outbox, eventos de domínio, idempotência, flags, sessão de banco e tenancy. Dono de `outbox`, `domain_events`, `consumer_dedup`, `idempotency_keys`, `feature_flags` e `feature_flag_targets`. Não importa nenhum módulo ([backend e módulos](../03-arquitetura/backend-e-modulos.md#regras-de-dependência)).
 - Cada módulo expõe uma interface de aplicação (funções/serviços Python). Outros módulos chamam essa interface, nunca as tabelas ou o ORM do vizinho. Efeitos assíncronos passam pela outbox ([0008](0008-filas-outbox-cloud-tasks.md)).
 - Uma imagem de container, três entrypoints, cada um um serviço Cloud Run ([0006](0006-cloud-run-como-compute.md)):
 

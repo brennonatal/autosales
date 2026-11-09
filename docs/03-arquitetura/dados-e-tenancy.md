@@ -1,19 +1,21 @@
 # Dados e tenancy
 
-Modelo de dados alvo no Cloud SQL for PostgreSQL 16 e o isolamento por tenant. Base: PRD 5.1 a 5.4. Decisões em [ADR-0007](../adr/0007-cloud-sql-postgres-e-rls.md) e [ADR-0019](../adr/0019-retencao-e-dados-sensiveis.md).
+Convenções de persistência, isolamento por tenant (RLS e papéis de banco), projeções, realtime e retenção no Cloud SQL for PostgreSQL 16. Base: PRD 5.1 a 5.4. Decisões em [ADR-0007](../adr/0007-cloud-sql-postgres-e-rls.md) e [ADR-0019](../adr/0019-retencao-e-dados-sensiveis.md).
 
-O schema atual (Supabase) está em [dados atuais](../01-estado-atual/dados-atuais.md). A correspondência tabela a tabela fica em [mapeamento de dados](../05-migracao/mapeamento-de-dados.md).
+Tabelas, colunas, estados e índices estão no [Modelo de dados](modelo-de-dados.md), que é a fonte de verdade do schema, desenhado do zero ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md)). O schema da v0 está em [dados atuais](../01-estado-atual/dados-atuais.md) e só interessa à importação: o ETL se adapta ao modelo novo e registra as perdas ([mapeamento de dados](../05-migracao/mapeamento-de-dados.md)).
 
 ## Convenções (PRD 5.1)
 
 | Regra | Aplicação |
 |---|---|
-| IDs | UUIDv7, gerados na aplicação (`core/ids.py`). Ordenáveis por tempo, bons para índice. Exceção: linhas migradas mantêm o UUID do Supabase (aleatório, não ordenável) e linhas derivadas no ETL usam UUIDv5 ([mapeamento](../05-migracao/mapeamento-de-dados.md#regras-gerais-do-etl)). Nenhum código ordena ou pagina por `id`; ordem é por `created_at` (ou `(created_at, id)` como desempate) |
-| Tempo | `timestamptz` em UTC. Cada tenant guarda `timezone` IANA; conversão só na borda e nas regras de agenda |
+| IDs | UUIDv7, gerados na aplicação (`core/ids.py`). Ordenáveis por tempo, bons para índice. O ETL também grava UUIDv7, determinístico a partir do `created_at` e do ID de origem ([Modelo de dados, importação](modelo-de-dados.md#importação-da-v0)); não há exceção para linhas importadas. Paginação usa `(created_at, id)` |
+| Tempo | `timestamptz` em UTC. Fuso IANA por unidade no release de configuração; `tenants.timezone` é projeção do release ativo ([Configurações](configuracoes.md#armazenamento)). Conversão só na borda e nas regras de agenda |
 | Colunas obrigatórias | `tenant_id`, `created_at`, `updated_at` em toda tabela de negócio |
-| Concorrência | `version int` em entidades mutáveis críticas (`appointments`, `opportunities`, `agent_policies`, `budget_policies`). `UPDATE ... WHERE version = :v` |
-| Referência entre tenants | FKs compostas `(tenant_id, id)`: a tabela filha referencia `(tenant_id, parent_id)`. Referência cruzada falha no banco |
+| Concorrência | `version int` em entidades mutáveis críticas (`appointments`, `opportunities`, `conversations`, `contacts`, `config_deployments`; `config_drafts` por seção). `UPDATE ... WHERE version = :v` |
+| Referência entre tenants | PK `(tenant_id, id)` e FKs compostas: a tabela filha referencia `(tenant_id, parent_id)`. Referência cruzada falha no banco |
 | Chave natural | Telefone, e-mail e nome nunca são chave primária |
+| Hash de busca | Hash usado para buscar telefone ou e-mail é **HMAC-SHA256** com chave por ambiente (Secret Manager), sobre o valor normalizado (E.164 para telefone). SHA-256 sem chave de telefone brasileiro se reverte por força bruta. SHA-256 sem chave só no payload da Meta CAPI, que exige esse formato |
+| Upsert | `ON CONFLICT` exige índice único. Toda migração com upsert traz o índice junto, e o teste de integração cobre o upsert (lição L11: upsert sem índice único falhou por meses sem ninguém ver) |
 | Dinheiro | Inteiro em centavos + `currency`. Nunca float |
 | Enums | `text` + `CHECK`, para migrar sem `ALTER TYPE` |
 | Nomes | Tabelas e colunas em inglês, `snake_case`, plural |
@@ -37,9 +39,11 @@ Papéis de banco (proposta, a validar em staging antes de fechar o [ADR-0007](..
 
 | Papel | Quem usa | Privilégios |
 |---|---|---|
-| `autosales_migrator` | Job de migração (`sa-migrator`) | Dono do schema e das funções cross-tenant abaixo. Não usado por serviço em runtime |
+| `autosales_migrator` | Job de migração (`sa-migrator`) | Dono do schema e das funções cross-tenant abaixo. Não usado por serviço em runtime nem pelo ETL |
 | `autosales_app` | `api`, `worker` | Sujeito a RLS. `EXECUTE` nas funções cross-tenant de sweeper e de plataforma |
-| `autosales_ingress` | `webhooks` | Sujeito a RLS. Só `INSERT` em `provider_event_dedup`, `inbound_events` e `outbox`. `EXECUTE` nas funções de resolução de tenant. Não lê conversa, contato nem mensagem |
+| `autosales_ingress` | `webhooks` | Sujeito a RLS. Só `INSERT` em `provider_event_dedup`, `inbound_events` e `outbox`. `EXECUTE` nas funções de resolução (que devolvem também o material de verificação) e em `mark_outbox_enqueued`. Sem `SELECT` em tabela: não lê conversa, contato, mensagem, `channel_accounts` nem `integration_credentials` |
+| `autosales_etl` | Job de importação (`sa-etl`), só durante a migração | Sujeito a RLS. Fixa `app.tenant_id` da clínica em cada transação. `INSERT`, `UPDATE` e `DELETE` (para o `reload`) nas tabelas de domínio que o [mapeamento](../05-migracao/mapeamento-de-dados.md) preenche; dono do schema `migration`. Removido na F5 |
+| `autosales_importer` | Job `etl_clinic` da importação da v0 (`sa-importer`) | Sujeito a RLS, com `app.tenant_id` por transação. Escreve nas tabelas de tenant de `autosales` e no schema `migration`. `users` e `platform_roles` só pela função `import_upsert_platform_user(...)` (`SECURITY DEFINER`, assinatura estreita), usada pelo passo global `platform_users` ([Mapeamento](../05-migracao/mapeamento-de-dados.md#modos)). Removido na F5 |
 | `autosales_readonly` | Consultas de operação e ETL de verificação | Sujeito a RLS, só leitura |
 
 Nenhum papel tem `BYPASSRLS`. No Cloud SQL não há superuser, e `cloudsqlsuperuser` não concede esse atributo. Cada serviço Cloud Run tem uma service account, ou seja, um único usuário IAM no banco ([gcp-topologia](../04-infra/gcp-topologia.md)); por isso não há `SET ROLE` em runtime.
@@ -50,12 +54,20 @@ O que precisa enxergar mais de um tenant vira função `SECURITY DEFINER` perten
 
 | Função | Papel | Devolve |
 |---|---|---|
-| `resolve_channel_account(channel_account_id)` | `autosales_ingress` | `tenant_id`, `credential_ref` do App Secret |
-| `resolve_watch_channel(watch_channel_id)` | `autosales_ingress` | `tenant_id`, `calendar_connection_id` |
-| `resolve_stripe_customer(customer_id)` | `autosales_ingress` | `tenant_id` |
+| `resolve_channel_account(channel_account_id)` | `autosales_ingress` | `tenant_id`, `verify_token_hash` e o App Secret cifrado do `app_secret_ref` (`ciphertext`, `wrapped_dek`, `kms_key_version` e o ID da credencial, para o AAD). Só contas `own_app` ativas |
+| `resolve_whatsapp_number(phone_number_id)` | `autosales_ingress` | `tenant_id`, `channel_account_id`, `waba_id`. Só contas `tech_provider`, chamada depois de validar a assinatura com o app secret da plataforma ([Modelo de dados](modelo-de-dados.md#channel_accounts)) |
+| `resolve_watch_channel(watch_channel_id)` | `autosales_ingress` | `tenant_id`, `calendar_mapping_id`, `watch_token_hash` |
+| `resolve_stripe_customer(customer_id)` | `autosales_ingress` | `tenant_id`, por `billing_customers` |
 | `claim_pending_outbox(limit)`, `claim_stale_enqueued(limit)` | `autosales_app` (worker) | IDs, `tenant_id`, `kind`, `dedup_key`. Usa `FOR UPDATE SKIP LOCKED` |
 | `claim_due_jobs(limit)` | `autosales_app` (worker) | Idem para `scheduled_jobs` |
+| `mark_outbox_enqueued(ids)` | `autosales_ingress` | Nada. Só passa `pending` → `enqueued` com `enqueued_at` nas linhas indicadas |
+| `list_tenants_for_job(job, limit)` | `autosales_app` (worker) | `tenant_id` com trabalho para o cron (`calendar-watch-renew` por `watch_expires_at`, `calendar-reconcile`, `templates-sync`, `projections-rebuild`, `retention-purge`, `dedup-cleanup`, `automation-planner`). O cron trata cada tenant numa transação com o tenant fixado |
+| `resolve_session_user(idp_uid)` | `autosales_app` (api) | `user_id`, `status`, `mfa_enrolled_at`. Login, antes de existir `app.user_id` |
+| `list_user_memberships(user_id)` | `autosales_app` (api) | `tenant_id`, nome do tenant, `role` e `status` das memberships do usuário. `GET /me` e troca de clínica; a `api` passa só o `user_id` da sessão |
+| `resolve_invitation(token_hash)` | `autosales_app` (api) | `invitation_id`, `tenant_id`, `email`, `role`, `status`, `expires_at`. Aceite de convite |
 | `platform_*` (ver abaixo) | `autosales_app` (api) | Só metadados |
+
+O `webhooks` verifica assinatura e desafio só com o que a função de resolução devolve: decifra o App Secret com KMS e compara o hash do token recebido (`hub.verify_token`, `X-Goog-Channel-Token`) em tempo constante. Segredos do modo `tech_provider` e do Stripe vêm do Secret Manager. Depois do `create_task`, marca a linha por `mark_outbox_enqueued`.
 
 As tabelas não usam `FORCE ROW LEVEL SECURITY`: o dono (`autosales_migrator`) precisa ler entre tenants dentro dessas funções. Um teste no CI garante que nenhum papel de runtime é dono de tabela ou função. Alternativa registrada: deixar `outbox` e `scheduled_jobs` sem RLS (não guardam conteúdo) com `GRANT` restrito.
 
@@ -72,120 +84,40 @@ A barreira de quem pode chamar as funções `platform_*` é o RBAC da `api` mais
 
 ### Tabelas sem tenant
 
-- `plans` e catálogo de policy packs: só leitura para `autosales_app`.
+- `plans`, `plan_entitlements`, `feature_flags`, `whatsapp_rate_cards`, `platform_roles`: só leitura para `autosales_app`; escrita por função `platform_*` auditada.
+- `kill_switches`, `outbox` e `audit_logs` aceitam `tenant_id` nulo para escopo de plataforma. A policy de leitura de `kill_switches` inclui `tenant_id IS NULL`; linhas sem tenant só são escritas por função `platform_*` ([Modelo de dados](modelo-de-dados.md#kill_switches)). Policy packs vivem no `platform_bundle` (Git), não no banco ([Configurações](configuracoes.md#escopos-e-precedência)).
 - `users`: RLS própria. Leitura do próprio usuário (`app.user_id`) e de membros do tenant da transação. `INSERT` e `UPDATE` só pelos casos de uso de `identity` (cadastro, aceite de convite, perfil), com `app.user_id` fixado. Um bug numa rota de tenant não lista e-mail de usuário de outro tenant.
+- `user_preferences`: mesma regra de `users`. Leitura e escrita só do próprio usuário (`app.user_id`), pelos casos de uso de `identity`.
 
 **Testes obrigatórios (NFR-06):** para cada rota e cada repositório, um teste com dois tenants que tenta ler e mutar o recurso do outro e espera 404/zero linhas. Roda no CI contra Postgres real.
 
-### Diferença para o Supabase atual
+### Requisitos vindos da v0
 
-| Hoje | Alvo |
+| Lição da v0 ([dívidas e riscos](../01-estado-atual/dividas-e-riscos.md)) | Requisito de desenho |
 |---|---|
-| RLS via `get_my_clinic_id()` lendo o JWT do usuário | RLS via `app.tenant_id` definido pelo backend |
-| Frontend acessa tabelas direto com a chave anon + RLS | Frontend só fala com a `api`; banco não é exposto |
-| Edge functions e n8n com service role ignoram RLS | Nenhum papel com `BYPASSRLS`. Cross-tenant só por funções `SECURITY DEFINER` estreitas |
-| `is_admin()` para admin da plataforma | Papéis de plataforma no backend, com acesso a conteúdo só por concessão ([segurança](seguranca-e-lgpd.md#rbac)) |
+| S9: o navegador escrevia direto nas tabelas, com regra só na RLS | O banco não é exposto. O `web` só fala com a `api` |
+| Edge functions e workflows com chave de serviço ignoravam RLS | Nenhum papel com `BYPASSRLS`. Cross-tenant só por funções `SECURITY DEFINER` estreitas |
+| S13: admin de plataforma com acesso amplo | Papéis de plataforma sem acesso a conteúdo; conteúdo só por concessão ([segurança](seguranca-e-lgpd.md#rbac)) |
 
-## Entidades
+## Tabelas e índices
 
-As entidades centrais e de marketing seguem PRD 5.2 e 5.3. Abaixo, agrupadas por módulo dono, com o que foi acrescentado para paridade com o produto atual ([matriz de paridade](../02-requisitos/matriz-de-paridade.md)).
-
-### Identity, configuração e políticas
-
-| Tabela | Notas |
-|---|---|
-| `tenants` | PRD. + `plan_id` e `plan_status` (`pending`, `active`, `payment_failed`, `cancelled`, `expired`; E7 da [revisão do PRD](../02-requisitos/revisao-do-prd.md)). Hoje `clinics.plan` mistura tier e status (`start`, `pro`, `clinica`, `enterprise`, `active`, `pending`, `expired`...; `PlanBlocker.tsx`, `TrialBanner.tsx`); o alvo separa os dois. Cortesia (`is_courtesy`, `courtesy_reason`) vai para `subscriptions`, como no [mapeamento](../05-migracao/mapeamento-de-dados.md#clinics) |
-| `users` | Global. `idp_uid` (Identity Platform), e-mail normalizado. Sem `tenant_id` |
-| `memberships` | PRD. Único `(tenant_id, user_id)`. Papel: `owner`, `staff`, `read_only` |
-| `platform_roles`, `support_grants` | Acesso da operação da plataforma. Concessão por tenant com motivo e expiração |
-| `invites` | Hoje `clinic_invites` |
-| `clinics`, `professionals`, `services`, `service_professionals`, `availability_policies` | PRD. `availability_policies.rules_json` absorve `business_hours`, `ai_booking_hours`, `online_hours` e `schedules`. `procedure_durations` vai para `services.duration_min` e buffers (PRD 5.2, [mapeamento](../05-migracao/mapeamento-de-dados.md)) |
-| `faq_entries`, `config_versions` | Catálogo aprovado com rascunho e publicado (SYS-CFG-01/04) |
-| `agent_personas`, `agent_policies` | Ver [agent runtime](agent-runtime.md#persona-e-policy-versionadas). `status` `draft`/`published`/`archived`, `version`, `published_by` |
-| `kill_switches` | Escopo global, tenant, canal, agente, campanha |
-| `consent_records`, `audit_logs` | PRD |
-
-### Canal e conversa
-
-| Tabela | Notas |
-|---|---|
-| `channel_accounts` | Hoje `whatsapp_instances`. `provider`, `onboarding_mode` (`own_app`, `tech_provider`; [ADR-0013](../adr/0013-whatsapp-cloud-api-direta-e-tech-provider.md)), `phone_number_id`, `waba_id`, `credential_ref` (token cifrado fora da linha), `webhook_secret_ref` |
-| `channel_sessions` | Janela de 24h por contato e conta: `window_expires_at`, atualizada a cada inbound. Dona: `channels` |
-| `message_templates` | Nome, idioma, categoria, status Meta, `last_synced_at` |
-| `provider_event_dedup` | Único `(provider, channel_account_id, provider_event_id)`. Gravada pelo `webhooks` |
-| `inbound_events` | Evento normalizado recebido pelo `webhooks`, antes de virar contato, conversa e mensagem. Payload apagado depois do processamento |
-| `pending_delivery_status` | Status de entrega cujo `wamid` ainda não foi gravado. Aplicado quando o `wamid` aparece; expira em horas |
-| `contacts`, `contact_channel_identities` | PRD. Telefone em `contact_channel_identities`: `external_user_id_hash` (HMAC, ver abaixo) para busca e valor cifrado com a chave `pii-fields` ([segurança](seguranca-e-lgpd.md#segredos-e-credenciais)) |
-| `conversations` | PRD + `ai_mode` (`auto`, `paused`, `handoff`), `assumed_by`, `assumed_at`, `tags`, `turn_lease_until`, `turn_owner` ([agent runtime](agent-runtime.md#debounce-de-mensagens)). Na migração, `ai_paused = true` vira `ai_mode = handoff` com handoff aberto ([mapeamento](../05-migracao/mapeamento-de-dados.md#conversations)) |
-| `messages` | PRD + `turn_id`, `media_object_id`, `transcript_ref`, ordem de bloco, `send_state` (`queued`, `sending`, `sent`, `ambiguous`, `failed`; [backend](backend-e-modulos.md#idempotência)). `content` com retenção |
-| `media_objects` | Caminho no GCS, tipo, tamanho, hash, `retention_until` |
-| `conversation_state` | Estado curto estruturado do agente |
-| `conversation_reads` | Última leitura por usuário (não lidas por usuário, como hoje) |
-| `handoffs` | PRD |
-| `agent_turns`, `tool_calls` | Auditoria do agente: versões, modelo, tokens, custo, decisão de policy, fase do turno. `agent_turns.id` derivado da task (único). `tool_calls` único por `(turn_id, seq)`, com argumentos e resultado. Prompt montado e saída bruta do LLM não são guardados; o turno é reconstruível pelas versões e pelas mensagens referenciadas |
-
-### Agenda e CRM
-
-| Tabela | Notas |
-|---|---|
-| `calendar_connections`, `calendar_mappings` | PRD. + `watch_channel_id`, `watch_expires_at` |
-| `calendar_busy_blocks` | Projeção dos intervalos ocupados das agendas mapeadas, mantida pelo sync incremental e pela reconciliação. Leitura de disponibilidade no console sem chamar o Google. Tem `data_freshness_at` |
-| `appointments` | PRD + `meeting_url` (Meet), `attendance_source`, `mode` (`online`, `in_person`) |
-| `appointment_intents` | PRD |
-| `opportunities` | PRD. `state` segue a state machine do PRD 4.2 (dona do sistema) |
-| `pipelines`, `pipeline_stages` | Funis configuráveis da clínica (hoje até 3). Cada estágio mapeia para um ou mais `opportunities.state`. O kanban mostra estágios; regras usam `state` |
-| `staff_tasks` | Hoje `operator_tasks` (painel D-1) |
-| `lead_sources`, `attribution_touches` | PRD. Absorve `conversations.lead_source` e campos de referral CTWA |
-
-### Automação, plataforma e marketing
-
-| Tabela | Notas |
-|---|---|
-| `scheduled_jobs` | PRD. Índice `(status, due_at)` |
-| `outbox`, `consumer_dedup`, `idempotency_keys` | Ver [backend](backend-e-modulos.md#outbox-e-filas). `consumer_dedup` é o `inbox_dedup` do PRD 5.3, renomeado para não confundir com `provider_event_dedup` |
-| `domain_events` | Journal de eventos selecionados (PRD 5.4), não event sourcing |
-| `subscriptions`, `usage_records` | PRD. Ligados a Stripe |
-| Tabelas de marketing do PRD 5.3 | Todas no M5 (o PRD põe `marketing_goals`, `campaign_briefs` e `campaign_assets` no P0; ver [roadmap](../06-planejamento/roadmap.md#mudanças-em-relação-ao-prd)). Absorvem `ads_accounts`, `ads_metrics_daily`, `ads_config`, `ads_suggestions`, `ads_decisions_log` |
-
-Relacionamento (`nps_responses`, `referrals`, `suggestions`) e o simulador financeiro dependem da decisão de paridade em [matriz de paridade](../02-requisitos/matriz-de-paridade.md). Se mantidos, entram como tabelas simples do módulo `crm`.
-
-## Índices obrigatórios (PRD 5.3)
-
-| Índice | Tipo |
-|---|---|
-| `(tenant_id, ...)` nos filtros frequentes de cada tabela | B-tree |
-| `provider_event_dedup (provider, channel_account_id, provider_event_id)` | Único |
-| `consumer_dedup (consumer, event_id)` | Único |
-| `idempotency_keys (tenant_id, operation_type, idempotency_key)` | Único |
-| `outbox (dedup_key)` | Único |
-| `outbox (status, created_at) WHERE status = 'pending'` | Parcial |
-| `scheduled_jobs (status, due_at)` | B-tree, parcial em `pending` |
-| `scheduled_jobs (tenant_id, dedup_key)` | Único |
-| `domain_events (tenant_id, occurred_at, event_type)` | B-tree |
-| `appointments (tenant_id, professional_id, starts_at)` | B-tree, para disponibilidade e conflito |
-| `calendar_mappings (tenant_id, professional_id, provider_calendar_id)` | Único |
-| `messages (tenant_id, conversation_id, created_at)` | B-tree, inbox |
-| `conversations (tenant_id, last_message_at DESC)` | B-tree, lista do inbox |
-| `contact_channel_identities (tenant_id, provider, external_user_id_hash)` | Único |
-| `memberships (tenant_id, user_id)` | Único |
-
-`external_user_id_hash` e qualquer hash usado para buscar telefone ou e-mail é **HMAC-SHA256** com chave por ambiente (Secret Manager), sobre o valor normalizado (E.164 para telefone). SHA-256 sem chave de telefone brasileiro se reverte por força bruta. SHA-256 sem chave fica restrito ao payload da Meta CAPI, que exige esse formato.
-
-Lição registrada hoje: `upsert` com `ON CONFLICT` exige índice único. Toda migração com upsert traz o índice junto, e o teste de integração cobre o upsert.
-
-Particionamento de `messages` e `domain_events` por mês só quando o volume justificar. Com duas clínicas, não.
+Lista de tabelas, colunas, enums de estado, constraints, índices obrigatórios (PRD 5.3), módulo dono, classificação de dados e plano de particionamento: [Modelo de dados](modelo-de-dados.md). A seção [Diferenças](modelo-de-dados.md#diferenças-para-a-versão-anterior-de-dados-e-tenancy) registra o que mudou em relação à lista que ficava aqui.
 
 ## Projeções (PRD 5.4)
 
-| Projeção | Fonte | Substitui |
+| Projeção | Fonte | Features |
 |---|---|---|
-| `appointment_funnel_daily` | Eventos de conversa, oportunidade e agendamento | `vw_lead_marcos` e o relatório semanal manual |
-| `channel_metrics_daily` | Mensagens, status, templates | KPIs do dashboard |
-| `campaign_attribution_daily` (P1) | `attribution_touches` + `campaign_metric_snapshots` | Gestão de Tráfego |
+| `appointment_funnel_daily` | `opportunity_state_history`, `opportunities`, `appointments`, `attribution_touches` | F-ANL-02, F-ANL-05 |
+| `appointment_volume_daily` | `appointments` | F-ANL-03 |
+| `staff_performance_daily` | `handoffs`, `messages`, `appointments` | F-ANL-04 |
+| `channel_metrics_daily` | `messages`, `whatsapp_rate_cards` | F-ANL-06 |
+| `campaign_attribution_daily` (P1) | `attribution_touches`, `campaign_metric_snapshots` | F-MKT-09 |
+
+Grão e colunas em [Modelo de dados, projeções](modelo-de-dados.md#projeções).
 
 - Idempotentes e reconstruíveis por janela (`projections-rebuild`). Rebuild gera as mesmas contagens (SYS-AUT-03).
-- Toda projeção tem `data_freshness_at`; o dashboard mostra o atraso.
-- "Compareceu" só conta com `attendance_source` confiável. Hoje depende de a equipe marcar como concluída; o alvo mantém a marcação manual como fonte `manual_verified` e mostra métrica indisponível quando não há registro (AT-14).
+- Toda projeção tem `data_freshness_at` por tenant (`projection_checkpoints`); o dashboard mostra o atraso.
+- "Compareceu" só conta com `appointments.attendance_source` preenchido (`manual_verified`, `check_in`, `trusted_provider`). Sem registro, a métrica aparece como indisponível, não como zero (AT-14).
 
 ## Realtime
 
@@ -202,18 +134,30 @@ O inbox recebe atualizações por SSE servido pela `api`, alimentado por `LISTEN
 
 Política por tipo de dado. Prazos finais dependem de validação jurídica ([ADR-0019](../adr/0019-retencao-e-dados-sensiveis.md), PRD 10.2).
 
-| Dado | Retenção proposta | Mecanismo |
-|---|---|---|
-| Conteúdo de mensagem (texto, transcrição, descrição) | Configurável por tenant, com teto da plataforma | Job apaga `content` e mantém metadados |
-| Mídia (GCS) | Configurável, menor que texto | Lifecycle do bucket + `media_objects.retention_until` |
-| Metadados de mensagem e conversa | Enquanto o tenant estiver ativo | |
-| `agent_turns` | Prazo de auditoria definido no ADR | Sem conteúdo de mensagem |
-| `tool_calls.arguments` e `result` | Mesma retenção do conteúdo de mensagem: têm PII (ex.: nome em `save_contact_name`) | Job apaga argumentos e resultado e mantém tool, status e decisão de policy |
-| `inbound_events.payload` | Horas, após processado | `retention-purge` |
-| Notas de contato (`patients.notes` hoje) | Mesma do conteúdo de mensagem | Texto livre, pode ter dado de saúde ([segurança](seguranca-e-lgpd.md#cpf-rg-e-dados-de-cadastro)) |
-| `audit_logs`, `consent_records` | Prazo legal | Append-only |
-| `outbox`, `provider_event_dedup`, `consumer_dedup`, `idempotency_keys`, `pending_delivery_status` | Dias | Limpeza por cron (`dedup-cleanup`, [gcp-topologia](../04-infra/gcp-topologia.md#cloud-scheduler)) |
-| CPF, RG, data de nascimento | Ver [segurança](seguranca-e-lgpd.md#cpf-rg-e-dados-de-cadastro) | |
-| Tenant cancelado | Exportação + eliminação após prazo contratual | Job de eliminação com auditoria |
+Cada tabela do [Modelo de dados](modelo-de-dados.md) declara uma classe:
+
+| Classe | Dado | Retenção proposta | Mecanismo |
+|---|---|---|---|
+| `CONTEÚDO` | Texto de mensagem, transcrição e descrição (`message_contents`), notas, `agent_memory`, argumentos e resultados de tools (têm PII, ex.: nome em `save_contact_name`), sugestões de resposta, textos livres marcados nas tabelas | Configurável por tenant (`privacy.retention.message_content_days`), com teto da plataforma | `retention-purge`: `DELETE` em `message_contents` e `notes`, `UPDATE` para nulo nas colunas de conteúdo. Metadados ficam |
+| `MÍDIA` | Arquivos no GCS (`media_objects`) | Configurável, menor ou igual ao conteúdo | Lifecycle do bucket + `media_objects.retention_until` |
+| `TRANSACIONAL` | Metadados de conversa, mensagem, agenda, CRM, registro, configuração | Enquanto o tenant estiver ativo | Eliminação do tenant |
+| `LEGAL` | `audit_logs`, `consent_records`, `agent_turns`, aprovações, dados fiscais | Prazo legal ou de auditoria (ADR-0019) | Append-only. Exportação para GCS antes do expurgo |
+| `JOURNAL` | `domain_events` | 25 meses (proposta), cobrindo o rebuild de projeções | Descarte por partição quando particionada |
+| `PROJEÇÃO` | Tabelas `*_daily`, `projection_checkpoints` | Enquanto o tenant estiver ativo | Reconstruível |
+| `OPERACIONAL` | `outbox`, `provider_event_dedup`, `consumer_dedup`, `idempotency_keys`, `scheduled_jobs` terminais, convites | Dias, por tabela | `dedup-cleanup` ([gcp-topologia](../04-infra/gcp-topologia.md#cloud-scheduler)) |
+| `HORAS` | `inbound_events.payload`, `pending_delivery_status`, `verified_slots`, `oauth_states` | Horas | `dedup-cleanup` e `retention-purge` |
+| `SANDBOX` | Conversas simuladas | 30 dias (proposta) | `retention-purge` |
+| `CREDENCIAL` | `integration_credentials` | Até revogação + 30 dias | Apagada após rotação |
+
+Outros casos:
+
+| Dado | Regra |
+|---|---|
+| CPF, RG | Não existem no modelo novo ([segurança](seguranca-e-lgpd.md#cpf-rg-e-dados-de-cadastro)) |
+| Data de nascimento e cidade do contato | Só com base legal (D1); retenção `TRANSACIONAL` |
+| Pedido de eliminação do titular | Anonimização do contato ([Modelo de dados, `contacts`](modelo-de-dados.md#contacts)) |
+| Tenant encerrado | Exportação + eliminação após prazo contratual (`tenants.erasure_due_at`). Job de eliminação com auditoria |
+
+Até os prazos do ADR-0019 serem fixados, o expurgo roda em modo relatório (`retention_runs.mode = report_only`).
 
 Backups do Cloud SQL (PITR) seguem a política do [ADR-0002](../adr/0002-regiao-e-residencia-de-dados.md). Eliminação de titular precisa considerar que o dado sobrevive em backup até o vencimento; isso entra no texto da política de privacidade.

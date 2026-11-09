@@ -1,6 +1,6 @@
 # Segurança e LGPD
 
-Controles de segurança e privacidade da arquitetura alvo. Base: PRD seção 10 e pendências do `SECURITY.md` do glow-hub-docs. Riscos de projeto ficam em [riscos](../06-planejamento/riscos.md); dívidas atuais em [dívidas e riscos](../01-estado-atual/dividas-e-riscos.md).
+Controles de segurança e privacidade da arquitetura alvo. Base: PRD seção 10, features PRV e EQP do [catálogo](../02-requisitos/catalogo-de-features.md) e, como lições, as pendências do `SECURITY.md` do glow-hub-docs e as [dívidas da v0](../01-estado-atual/dividas-e-riscos.md#segurança). Riscos de projeto ficam em [riscos](../06-planejamento/riscos.md).
 
 Este documento descreve arquitetura. Não substitui a avaliação jurídica de bases legais, papéis de controlador/operador e regras de publicidade por profissão.
 
@@ -10,21 +10,27 @@ Papéis do PRD 10.1, guardados em `memberships` (tenant) e `platform_roles` (pla
 
 | Capacidade | `owner` | `staff` | `read_only` | `platform_support_scoped` |
 |---|:---:|:---:|:---:|:---:|
-| Ver inbox e conversas | ✅ | ✅ | ✅ | Só com concessão |
+| Ver inbox e conversas | ✅ | ✅ | ✅ | Concessão `content_read` |
 | Responder, assumir e devolver conversa | ✅ | ✅ | | |
-| Agenda: criar, remarcar, cancelar, registrar comparecimento | ✅ | ✅ | | |
-| CRM e clientes | ✅ | ✅ | leitura | Só com concessão |
-| Persona, policy, catálogo: editar rascunho | ✅ | ✅ | | ✅ (suporte de onboarding) |
-| Persona, policy, catálogo: publicar | ✅ | | | Com concessão e registro |
+| Agenda: criar, remarcar, cancelar, registrar comparecimento; exceções de agenda | ✅ | ✅ | | |
+| Contatos e CRM | ✅ | ✅ | leitura | Concessão `content_read` |
+| Rascunho de `agent.*`, `knowledge`, `handoff`, `automations`, `professionals`, `services`, `scheduling` | ✅ | ✅ | | Concessão `config` |
+| Rascunho de `clinic`, `locations`, `channels`, `crm`, `privacy`, `marketing` | ✅ | | | Concessão `config` |
+| Publicar release e rollback | ✅ | | | Concessão `config`, com registro |
+| `agent.policy.model_profile`, canary | | | | ✅ |
 | Conexões (WhatsApp, Google, Meta) | ✅ | | | ✅ |
+| Notificações, plantão, destinatários de aviso | ✅ | | | |
 | Usuários e convites | ✅ | | | Reset de MFA |
 | Plano e pagamento | ✅ | | | Leitura |
 | Marketing com gasto (P1) | ✅ + MFA | | | |
-| Kill switch do tenant | ✅ | | | ✅ |
+| Kill switch do agente (tenant e canal) | ✅ | | | ✅ |
+| Pausar automações e bloquear outbound do tenant (`kill_switches` `automations`, `all_outbound`) | ✅ | | | ✅ |
 | Metadados operacionais (filas, erros, status de integração) | | | | ✅ |
 
-- `platform_support_scoped` substitui o `is_admin()` atual. Não existe papel com acesso irrestrito a conteúdo.
-- Conteúdo de conversa e dados de cliente de um tenant exigem `support_grants`: tenant, motivo, quem aprovou, expiração curta. Todo acesso com concessão gera `audit_logs`.
+Edição por seção da configuração segue [Configurações, quem edita](configuracoes.md#quem-edita); o `PATCH` do rascunho recusa com 403 a seção que o papel não edita. Os papéis de plataforma `platform_billing` e `platform_admin` (proposta) cuidam de cobrança e de planos e entitlements, também sem acesso a conteúdo ([Modelo de dados](modelo-de-dados.md#platform_roles-global)).
+
+- Não existe papel com acesso irrestrito a conteúdo (requisito da S13 da v0, admin com acesso amplo).
+- Conteúdo de conversa e dados de contato de um tenant exigem `support_grants`: escopo (`config`, `content_read`, `content_write`), motivo, quem aprovou, expiração curta. Conteúdo de saúde (notas, texto de mensagem) só com `include_health_content`. Todo acesso com concessão gera `audit_logs`.
 - Papel do agente (`sales_agent`) e do worker (`system_worker`) não são usuários: são atores de auditoria com permissões fixas no código das tools.
 - 404 para recurso de outro tenant, para não revelar existência.
 
@@ -32,25 +38,19 @@ Papéis do PRD 10.1, guardados em `memberships` (tenant) e `platform_roles` (pla
 
 | Quem | MFA |
 |---|---|
-| `owner` | Obrigatório (TOTP no Identity Platform). Exigido de novo (step-up) para marketing com gasto, troca de conexões e publicação de policy |
+| `owner` | Obrigatório (TOTP no Identity Platform). Exigido de novo (step-up) para marketing com gasto, troca de conexões, rollback e publicação de release quando o gate da seção pede ([gates por seção](configuracoes.md#ciclo-de-vida)) |
 | `platform_support_scoped` | Obrigatório |
 | `staff`, `read_only` | Opcional, configurável pelo owner |
 
 O Identity Platform não obriga MFA por papel. A imposição é da `api`:
 
-- **Obrigatoriedade:** para `owner` e `platform_support_scoped`, a criação da sessão exige o claim `firebase.sign_in_second_factor` no ID token. Sem ele, a `api` não cria o cookie e o `web` leva ao cadastro do segundo fator.
+- **Obrigatoriedade:** para `owner` e todo `platform_role` (`platform_support_scoped`, `platform_billing`, `platform_admin`), como decide o [ADR 0009](../adr/0009-identity-platform.md), a criação da sessão exige o claim `firebase.sign_in_second_factor` no ID token. Sem ele, a `api` não cria o cookie e o `web` leva ao cadastro do segundo fator.
 - **Step-up:** o session cookie guarda o `auth_time` do login original, então não serve para provar autenticação recente. Nas operações sensíveis, o cliente reautentica com segundo fator, envia o ID token fresco junto da chamada e a `api` valida `auth_time` recente (proposta: 5 min) e o claim de segundo fator na própria operação.
 - **Sessão e revogação:** cookie com validade definida (proposta: 5 dias para console, 8 h para papel de plataforma). A `api` verifica com `verify_session_cookie(check_revoked=True)`, com cache curto (proposta: 60 s) para não consultar a revogação em toda request. Logout e troca de senha revogam os refresh tokens; a revogação vale no fim do cache.
 
 Usuários migrados do Supabase Auth entram com o hash bcrypt importado, sem reset de senha, e cadastram MFA no primeiro login se forem owner ([ADR-0009](../adr/0009-identity-platform.md)).
 
-Exceção (proposta): contas com senha inicial criada manualmente e nunca trocada (pendência atual). A lista sai do repositório privado glow-hub-docs e do checklist do [cutover](../05-migracao/cutover-por-clinica.md); não é inferida pelo ETL. O Identity Platform não tem flag nativa de "trocar no próximo login", então:
-
-1. O ETL grava `users.must_change_password = true` para as contas da lista e um custom claim equivalente no Identity Platform.
-2. A `api` cria a sessão, mas só libera a rota de troca de senha enquanto a flag estiver ativa.
-3. A troca de senha zera a flag e o claim e revoga as sessões anteriores.
-
-Alternativa: enviar e-mail de redefinição a essas contas antes do cutover. Todas as outras contas seguem a decisão: import sem reset.
+Exceção (proposta): contas da v0 com senha inicial criada manualmente e nunca trocada. A lista sai do repositório privado glow-hub-docs e do checklist do [cutover](../05-migracao/cutover-por-clinica.md); não é inferida pelo ETL. Essas contas são importadas sem hash de senha e recebem o link de redefinição do Identity Platform antes do cutover. O modelo não tem coluna para isso: `users.must_change_password` foi descartado, porque existiria só para a importação ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md)). Troca forçada de senha como recurso geral, se for pedida, entra como requisito próprio da plataforma. Todas as outras contas seguem a decisão: import sem reset.
 
 ## RLS e isolamento entre tenants
 
@@ -65,8 +65,9 @@ Alternativa: enviar e-mail de redefinição a essas contas antes do cutover. Tod
 ## Webhooks isolados
 
 - Serviço `webhooks` separado da `api`: outro host no Load Balancer, outra service account, sem rota de usuário.
-- O `webhooks` grava só `provider_event_dedup`, `inbound_events` (evento normalizado) e `outbox`, e cria a task `inbound-process`. Contato, conversa, janela e origem são resolvidos no `worker` ([backend](backend-e-modulos.md#regras-de-dependência)).
-- A restrição vale no banco: o `webhooks` usa o papel `autosales_ingress`, com `INSERT` só nessas tabelas e `EXECUTE` só nas funções de resolução de tenant ([dados](dados-e-tenancy.md#rls)). Não lê conversas. No IAM, decifra só para obter o segredo de verificação e não tem acesso a LLM nem a Google.
+- O `webhooks` grava só `provider_event_dedup`, `inbound_events` (evento normalizado) e `outbox`, cria a task `inbound-process` e marca a linha `enqueued` por `mark_outbox_enqueued`. Contato, conversa, janela e origem são resolvidos no `worker` ([backend](backend-e-modulos.md#regras-de-dependência)).
+- A restrição vale no banco: o `webhooks` usa o papel `autosales_ingress`, com `INSERT` só nessas tabelas e `EXECUTE` só nas funções de resolução de tenant e em `mark_outbox_enqueued` ([dados](dados-e-tenancy.md#operações-cross-tenant)). Não faz `SELECT` em tabela nenhuma.
+- O material de verificação vem da própria função de resolução: `resolve_channel_account` devolve o App Secret cifrado do `app_secret_ref` (`ciphertext`, `wrapped_dek`, `kms_key_version`) e o `verify_token_hash`; `resolve_watch_channel` devolve o `watch_token_hash`. Token recebido é comparado por hash, em tempo constante. Segredos do modo `tech_provider` e do Stripe vêm do Secret Manager. No IAM, o `webhooks` decifra só esse App Secret (`tenant-credentials`) e não tem acesso a LLM nem a Google.
 - Verificação de assinatura antes de qualquer parse de negócio (Meta `X-Hub-Signature-256`, Stripe `Stripe-Signature`, Google `X-Goog-Channel-Token`). Falha = 401 sem efeito colateral (SYS-CH-01).
 - Replay: dedup por ID de evento do provider; Stripe também por janela de timestamp.
 - Corpo máximo limitado.
@@ -94,13 +95,13 @@ Duas chaves KMS por ambiente, com papéis diferentes:
 | Chave | Protege | `api` | `webhooks` | `worker` |
 |---|---|---|---|---|
 | `tenant-credentials` | Tokens WhatsApp, App Secret, refresh token Google, token CAPI, token de anúncios | Só cifra (grava credencial nova) | Decifra (só para obter o segredo de verificação) | Cifra e decifra |
-| `pii-fields` | Valor cifrado de telefone e e-mail em `contact_channel_identities` e campos de cadastro que migrarem cifrados | Cifra e decifra (o console exibe o telefone) | Nenhum | Cifra e decifra (cria contato no `inbound-process`) |
+| `pii-fields` | Colunas `*_ciphertext`: `contact_channel_identities.external_id_ciphertext`, `users.phone_ciphertext`, `notification_recipients.phone_ciphertext` | Cifra e decifra (o console exibe o telefone) | Nenhum | Cifra e decifra (cria contato no `inbound-process`) |
 
 - Modelo escolhido: a `api` nunca decifra credencial de integração. Disponibilidade no console lê a projeção `calendar_busy_blocks`; reservar, remarcar e cancelar pelo console viram task no `worker` com resposta 202 e resultado por SSE ([integrações](integracoes.md#regras-comuns)).
-- `pii-fields`: DEK por tenant, cifrada pela chave KMS, decifrada uma vez e mantida em cache curto na memória da instância. Não há chamada ao KMS por linha.
-- IAM refletido em [gcp-topologia](../04-infra/gcp-topologia.md#service-accounts): `sa-api` com `cryptoKeyEncrypter` em `tenant-credentials` e `cryptoKeyEncrypterDecrypter` em `pii-fields`; `sa-webhooks` só `cryptoKeyDecrypter` em `tenant-credentials`; `sa-worker` com `cryptoKeyEncrypterDecrypter` nas duas; `sa-etl` com `cryptoKeyEncrypter` nas duas.
+- `pii-fields`: DEK por tenant, cifrada pela chave KMS, decifrada uma vez e mantida em cache curto na memória da instância. Não há chamada ao KMS por linha. O ETL cifra com a DEK que o tenant já tiver (ou cria a primeira), por isso `sa-etl` também decifra `pii-fields` enquanto durar a migração.
+- IAM refletido em [gcp-topologia](../04-infra/gcp-topologia.md#service-accounts): `sa-api` com `cryptoKeyEncrypter` em `tenant-credentials` e `cryptoKeyEncrypterDecrypter` em `pii-fields`; `sa-webhooks` só `cryptoKeyDecrypter` em `tenant-credentials`; `sa-worker` com `cryptoKeyEncrypterDecrypter` nas duas; `sa-etl` com `cryptoKeyEncrypter` em `tenant-credentials` e `cryptoKeyEncrypterDecrypter` em `pii-fields`, apagada na F5.
 
-Mudança em relação a hoje: `whatsapp_instances.access_token`, `agent_configs.meta_capi_token` e `agent_configs.calendar_sync_secret` estão em texto puro, protegidos só por RLS. Na migração **nenhuma credencial é copiada como está**: tokens são reemitidos ou re-cifrados no ETL. O App Secret já exposto é rotacionado na F0; os demais segredos compartilhados com o legado, na F5 ([rotação de credenciais](../05-migracao/estrategia.md#rotação-de-credenciais)). A lista de rotações pendentes fica no `SECURITY.md` do repositório privado glow-hub-docs. A autorização fixa em nós HTTP do n8n desaparece com o n8n.
+Lição da v0 (S3): tokens de WhatsApp, de conversões da Meta e o segredo de sincronização de agenda ficavam em texto puro, protegidos só por RLS, e um deles chegava ao navegador. Por design, o schema de configuração não tem campo de segredo e a API nunca devolve credencial ([Configurações, segredos](configuracoes.md#segredos)). Na importação **nenhuma credencial é copiada como está**: o padrão é token novo na janela de cutover; cópia cifrada só como fallback documentado ([mapeamento](../05-migracao/mapeamento-de-dados.md)). O App Secret já exposto é rotacionado na F0; os demais segredos compartilhados com o legado, na F5 ([rotação de credenciais](../05-migracao/estrategia.md#rotação-de-credenciais)). A lista de rotações pendentes fica no `SECURITY.md` do repositório privado glow-hub-docs. A autorização fixa em nós HTTP do n8n desaparece com o n8n.
 
 ## Logs sem PII
 
@@ -108,20 +109,20 @@ Mudança em relação a hoje: `whatsapp_instances.access_token`, `agent_configs.
 - Proibido em log, trace e atributo de span: texto de mensagem, transcrição, telefone, e-mail, nome, CPF, token, payload bruto de webhook.
 - Um filtro de redação no logger remove padrões de telefone, e-mail e CPF como segunda barreira. Teste unitário com exemplos.
 - Payload de webhook para depuração só em fixture anonimizada, nunca em log de produção.
-- Prompt montado e saída bruta do LLM não são guardados nem logados. O turno é reconstruível por `agent_turns` (versões de template, policy, persona, catálogo e modelo) e pelas mensagens referenciadas. Argumentos e resultados de tools ficam em `tool_calls`, com a retenção do conteúdo de mensagem ([dados](dados-e-tenancy.md#retenção)). Traces carregam só IDs e contagens de tokens.
+- Prompt montado e saída bruta do LLM não são guardados nem logados. O turno é reconstruível por `agent_turns` (`config_release_id`, `platform_bundle_version`, `effective_hash`, modelo) e pelas mensagens referenciadas. Argumentos e resultados de tools ficam em `tool_calls`, com a retenção do conteúdo de mensagem ([dados](dados-e-tenancy.md#retenção)). Traces carregam só IDs e contagens de tokens.
 - Detalhes de stack e alertas em [observabilidade](../04-infra/observabilidade.md).
 
 ## CPF, RG e dados de cadastro
 
-Hoje a tabela `patients` guarda CPF, RG, data de nascimento e notas em texto livre (campos editáveis na tela de clientes), e uma tabela legada de leads de uma clínica tem coluna de CPF. O PRD (10.2) pede evitar CPF no MVP.
+Requisito: coleta mínima (PRD 10.2). `contacts` não tem CPF, RG nem campo clínico estruturado; campos extras só com base legal ([Modelo de dados, `contacts`](modelo-de-dados.md#contacts)).
 
-Proposta, alinhada ao [mapeamento de dados](../05-migracao/mapeamento-de-dados.md#patients) e a fechar no [ADR-0019](../adr/0019-retencao-e-dados-sensiveis.md):
+Na v0, o cadastro de pacientes guarda CPF, RG, data de nascimento e observações em texto livre, e uma tabela legada de leads de uma clínica tem coluna de CPF. Destino na importação (proposta, alinhada ao [mapeamento de dados](../05-migracao/mapeamento-de-dados.md#patients) e a fechar no [ADR-0019](../adr/0019-retencao-e-dados-sensiveis.md)):
 
-| Dado | Destino |
+| Dado da v0 | Destino |
 |---|---|
-| CPF, RG | Descartados no ETL. Não existem no cadastro alvo. Se uma clínica pedir o recurso depois, entra por ADR próprio com campo cifrado (`pii-fields`), exibição mascarada e fora de busca, export, prompt e integrações |
-| Notas do contato (`patients.notes`) | Migram como nota do contato. Texto livre que pode ter dado de saúde: retenção do conteúdo de mensagem, fora de log, de prompt do LLM, de CAPI e de qualquer integração |
-| Data de nascimento | Dado pessoal comum, usado em aniversários na tela Relacionamento. Migra só se o recurso ficar na [matriz de paridade](../02-requisitos/matriz-de-paridade.md) |
+| CPF, RG | Descartados no ETL. Se uma clínica pedir o recurso depois, entra por ADR próprio com campo cifrado (`pii-fields`), exibição mascarada e fora de busca, export, prompt e integrações |
+| Observações do paciente | `notes` com `contact_id` e `author_type = import`. Classe SAÚDE: retenção de conteúdo, fora de log, de prompt de marketing, de CAPI e de qualquer integração |
+| Data de nascimento | `contacts.birth_date`, só se a clínica ligar `birth_date` em `privacy.contact_optional_fields` com base legal (D1). Usada por F-AUT-07 |
 | Tabela legada de leads | Não migra. Fica só no backup final do Supabase até o fim da retenção ([mapeamento](../05-migracao/mapeamento-de-dados.md#legado)) |
 
 ## LGPD (PRD 10.2)
@@ -132,12 +133,12 @@ Proposta, alinhada ao [mapeamento de dados](../05-migracao/mapeamento-de-dados.m
 | Dados de saúde são sensíveis | Texto livre tratado como potencialmente sensível: retenção própria, sem log, sem envio a ads; nenhum campo clínico estruturado | Bases legais por finalidade |
 | Coleta mínima | Agente coleta nome, canal e interesse; sem CPF, anamnese ou histórico no P0 | |
 | Retenção, exportação, eliminação | Política por tipo ([dados](dados-e-tenancy.md#retenção)); jobs de expurgo; exportação por contato e por tenant | Prazos finais |
-| Direitos do titular | Fluxo no console para acesso, correção, exclusão de um contato, com `audit_logs` | Canal de atendimento ao titular |
+| Direitos do titular | `data_subject_requests` (acesso, correção, exportação, eliminação, oposição) e anonimização do contato (F-PRV-05), com `audit_logs` | Canal de atendimento ao titular |
 | Subprocessadores e transferência internacional | Dados e compute em `southamerica-east1`; provider de LLM avaliado por residência e retenção ([ADR-0002](../adr/0002-regiao-e-residencia-de-dados.md), [ADR-0012](../adr/0012-provider-de-llm.md)) | Lista de subprocessadores, avaliação de transferência |
 | Incidentes | Auditoria, logs sem PII, runbook "isolamento entre tenants / vazamento" | Responsável, notificação à ANPD |
 | Publicidade de profissão regulamentada | Policy pack por conselho e aprovação humana de criativo | Revisão por profissional responsável |
 
-Consentimento: `consent_records` por finalidade e canal; checagem no instante do envio (invariante 8). Opt-out ("pare" e equivalentes) é regra do router, não decisão do modelo, e cancela jobs futuros (AT-07).
+Consentimento: `consent_records` (eventos, append-only) e `contact_consents` (estado atual por finalidade), finalidades em `privacy.purposes_enabled`; checagem no instante do envio (invariante 8). Opt-out (`privacy.opt_out.keywords` e classificador de intenção) é regra do router, não decisão do modelo: revoga as finalidades para envio automático e cancela jobs futuros (AT-07).
 
 ## Modelo de ameaças (PRD 10.3)
 
@@ -147,9 +148,9 @@ Consentimento: `consent_records` por finalidade e canal; checagem no instante do
 | Webhook forjado | Assinatura por conta, verificação antes do parse, serviço isolado | Fixture com assinatura inválida não gera efeito |
 | SSRF ao importar URL (SYS-CFG-03) | Fetch só no worker, allowlist de esquema e porta, bloqueio de IP privado e metadata, sem seguir redirect para rede interna, limite de tamanho | Teste com URL interna e redirect |
 | Prompt injection | Conteúdo externo como dado; tools allowlisted; policy fora do modelo; validador de saída | Suite adversarial do eval (AT-09, AT-10) |
-| Abuso de cadastro (trial não existe, mas cadastro é aberto) | Rate limit no Cloud Armor, verificação de e-mail, tenant `pending` sem canal até ativação | Teste de limite |
+| Abuso de cadastro (trial não existe, mas cadastro é aberto) | Rate limit no Cloud Armor, verificação de e-mail, tenant em `onboarding` sem canal até a ativação | Teste de limite |
 | Manipulação de orçamento (P1) | Aprovação de revisão com hash, `BudgetGuard`, MFA step-up | AT-11, AT-12, AT-13 |
-| Replay de tool call | `intent_id` e `Idempotency-Key` | AT-02, AT-04 |
+| Replay de tool call | `appointment_intents.idempotency_key`, `agent_turns.trigger_key` e `Idempotency-Key` | AT-02, AT-04 |
 | Roubo de credencial | Envelope KMS com AAD; `tenant-credentials` decifrada só por `worker` e `webhooks`; rotação; nada em log | Teste de que a `api` não decifra `tenant-credentials` (IAM e caminho de código) |
 | Alteração maliciosa de agenda | Verificação do contato para remarcar/cancelar (PRD 4.5, SYS-SCH-05), auditoria | Teste novo (o PRD não tem AT para isso): remarcar ou cancelar sem verificação do contato é negado |
 | Exposição em agenda compartilhada | Título neutro, mínimo de dado no evento | Revisão de payload do adapter |

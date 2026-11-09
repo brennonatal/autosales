@@ -22,7 +22,7 @@ O PRD pede OIDC gerenciado, sessões curtas, MFA para owner em operações sens�
 - **Autorização no Postgres**, não em claims: `users` (com `idp_uid`) e `memberships (tenant_id, user_id, role, status)`. A `api` valida o ID token, resolve o usuário e carrega as memberships a cada request (com cache curto). O tenant ativo vem da rota ou de header e é conferido contra as memberships.
 - Cadastro e convite por endpoints da `api`: criar clínica, convidar membro, aceitar convite. Sem trigger no banco de auth.
 - **Migração de usuários:** exportar `auth.users` do Supabase (e-mail, hash bcrypt, status de verificação) e importar no Identity Platform com algoritmo `BCRYPT`, que não exige parâmetros extras. Usuários entram com a senha atual, sem reset. Importar com o mesmo UID do Supabase para simplificar o mapeamento. Lotes de até 1.000 usuários por chamada.
-- Contas com senha inicial nunca trocada recebem `users.must_change_password = true` no import. O Identity Platform não tem flag nativa para isso; a `api` confere o campo e só libera o resto após a troca.
+- Contas com senha inicial nunca trocada são importadas sem hash de senha e recebem link de redefinição antes do cutover. O modelo não tem coluna para isso ([segurança](../03-arquitetura/seguranca-e-lgpd.md#mfa)).
 
 ## Alternativas consideradas
 

@@ -1,5 +1,7 @@
 # Dados atuais
 
+**Referência da v0, não base do desenho.** Descreve o Glow Hub (v0) como está em produção. Serve de piso de features, fonte de lições e fonte de dados da importação. Modelo de dados, interface e configuração da plataforma nova são feitos do zero ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md)). Alvo: [Modelo de dados](../03-arquitetura/modelo-de-dados.md). Nenhuma tabela, coluna ou status daqui passa para o modelo novo por existir na v0.
+
 Modelo de dados do Supabase em produção: tabelas, campos que controlam comportamento, funções, triggers e storage. Sem dados reais. Entrada para o [mapeamento de dados](../05-migracao/mapeamento-de-dados.md).
 
 Fontes: `glow-hub-docs/docs/02-arquitetura/banco-de-dados.md` (lista oficial de tabelas e funções) e colunas observadas nas consultas do frontend (`glow-hub-frontend/src`). A lista de colunas abaixo não é o schema completo: é o que o código lê ou grava. Antes do ETL, extrair o schema real com `pg_dump --schema-only`.

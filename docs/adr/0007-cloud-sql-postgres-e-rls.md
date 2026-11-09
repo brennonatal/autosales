@@ -25,15 +25,16 @@ O PRD pede `tenant_id` em toda entidade de negócio, RLS quando aplicável, vali
 
 | Papel | Uso | RLS |
 |---|---|---|
-| `autosales_migrator` | Dono do schema, só migrações | Não se aplica |
-| `autosales_app` | `api`, `webhooks`, `worker` | Sujeito a RLS, sem `BYPASSRLS` |
-| `autosales_system` | Rotinas cross-tenant (sweepers, resolução de tenant no webhook) | Sem `BYPASSRLS` (Cloud SQL não dá superuser). Políticas `TO autosales_system USING (true) WITH CHECK (true)` só nas tabelas de roteamento e filas (`outbox`, `scheduled_jobs`, roteamento de canal), com `GRANT` restrito ([dados e tenancy](../03-arquitetura/dados-e-tenancy.md#rls)) |
-| `autosales_readonly` | Suporte e análise | Somente leitura |
+| `autosales_migrator` | Dono do schema e das funções cross-tenant, só migrações | Não usado em runtime nem pelo ETL |
+| `autosales_app` | `api`, `worker` | Sujeito a RLS, sem `BYPASSRLS`. `EXECUTE` nas funções de sweeper e de plataforma |
+| `autosales_ingress` | `webhooks` | Sujeito a RLS. Só `INSERT` em `provider_event_dedup`, `inbound_events` e `outbox`, e `EXECUTE` nas funções de resolução de tenant (que devolvem o material de verificação) e em `mark_outbox_enqueued` |
+| `autosales_etl` | Importação por clínica (`sa-etl`), só durante a migração | Sujeito a RLS, tenant fixado por transação. Removido na F5 |
+| `autosales_readonly` | Suporte e análise | Sujeito a RLS, somente leitura |
 
-- **Troca de papel:** o usuário IAM de cada serviço herda `autosales_app`. Em `webhooks` e `worker` ele também é membro `NOINHERIT` de `autosales_system` (`GRANT ... WITH INHERIT FALSE`). Só um helper de sistema executa `SET LOCAL ROLE autosales_system`, em transação própria; o resto do código roda como `autosales_app`. Se a separação precisar ser por identidade, as rotinas de sistema vão para serviço com SA própria.
+- **Operações cross-tenant** (resolução de tenant no webhook, claim de `outbox` e `scheduled_jobs`, enumeração de tenants pelos crons, login, memberships do usuário e aceite de convite antes de haver tenant, metadados de plataforma): funções `SECURITY DEFINER` pertencentes ao `autosales_migrator`, com `search_path` fixo, assinatura estreita e `EXECUTE` só para o papel que usa. Nenhum papel tem `BYPASSRLS` (Cloud SQL não dá superuser). Cada serviço tem uma service account, ou seja, um único usuário IAM no banco, então não há `SET ROLE` em runtime. Lista de funções em [dados e tenancy](../03-arquitetura/dados-e-tenancy.md#operações-cross-tenant).
 - **Tenancy em duas camadas:**
   1. Backend: todo repositório recebe `tenant_id` do contexto autenticado e filtra explicitamente.
-  2. Banco: cada transação começa com `SET LOCAL app.tenant_id = '<uuid>'`; políticas `USING (tenant_id = current_setting('app.tenant_id')::uuid)` com `FORCE ROW LEVEL SECURITY`. Sem `app.tenant_id` definido, a consulta falha com erro em vez de vazar.
+  2. Banco: cada transação começa com `SELECT set_config('app.tenant_id', :tenant_id, true)`, com parâmetro de bind e escopo de transação. `SET LOCAL` montado por interpolação de string é proibido. Políticas `USING (tenant_id = current_setting('app.tenant_id')::uuid)`. Sem `app.tenant_id` definido, a consulta falha com erro em vez de vazar. Sem `FORCE ROW LEVEL SECURITY`: o dono das tabelas (`autosales_migrator`) precisa ler entre tenants dentro das funções `SECURITY DEFINER`, e um teste no CI garante que nenhum papel de runtime é dono de tabela ou função.
 - FKs compostas `(tenant_id, id)` entre entidades de negócio, como pede o PRD (5.1).
 - Autenticação no banco por IAM database authentication das service accounts, sem senha estática.
 - Pool de conexões por instância limitado e `max-instances` dos serviços dimensionado contra `max_connections`.
@@ -56,8 +57,8 @@ Detalhes em [dados e tenancy](../03-arquitetura/dados-e-tenancy.md).
 
 **Positivas**
 - Isolamento por tenant testável e com defesa em profundidade.
-- PITR e HA gerenciados. `SET LOCAL` vale só na transação e funciona com pool.
-- Sem service role que ignore tudo: rotinas cross-tenant usam papel próprio e auditado.
+- PITR e HA gerenciados. `set_config(..., true)` vale só na transação e funciona com pool.
+- Sem service role que ignore tudo: rotinas cross-tenant passam por funções estreitas e auditadas.
 
 **Negativas**
 - Toda sessão precisa abrir transação e definir o tenant. Um helper único no backend evita esquecimento.
@@ -68,6 +69,6 @@ Detalhes em [dados e tenancy](../03-arquitetura/dados-e-tenancy.md).
 
 - [ ] Tamanho de instância e edição (Enterprise vs Enterprise Plus) após medir volume.
 - [ ] Necessidade de pooler (pooling gerenciado do Cloud SQL ou PgBouncer) quando o número de instâncias crescer. A conexão de `LISTEN` do realtime ([0010](0010-realtime-sse-listen-notify.md)) fica fora do pooler em modo transação.
-- [ ] Papel `autosales_system` e políticas `TO` testados numa instância Cloud SQL real, com `SET LOCAL ROLE` a partir de usuário IAM.
+- [ ] Papéis `autosales_app` e `autosales_ingress` e funções `SECURITY DEFINER` testados numa instância Cloud SQL real, com usuário IAM por serviço.
 - [ ] Particionamento de `messages` e `domain_events` (PRD 5.3) só com volume real.
 - [ ] Aceite do RPO/RTO propostos (PRD ADR-010) e teste de restore antes do primeiro cutover com dados reais (EP-38, NFR-09).

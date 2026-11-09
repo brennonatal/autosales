@@ -28,7 +28,7 @@ Restrições do alvo:
   - Cada instância da `api` mantém uma conexão dedicada com `LISTEN autosales_events`, direta ao Cloud SQL e fora do pool. LISTEN/NOTIFY não funciona através de pooler em modo transação. Se entrar pooler ([0007](0007-cloud-sql-postgres-e-rls.md)), ele atende só o tráfego transacional e esta conexão continua direta (ou em session mode).
   - Mudanças relevantes emitem `NOTIFY` dentro da transação de negócio (entregue só no commit), com payload mínimo: `tenant_id`, `kind` (ex.: `message.created`, `conversation.updated`), `id`. Sem PII e bem abaixo do limite de 8.000 bytes do NOTIFY.
   - A instância repassa o evento aos clientes conectados daquele tenant, conferindo papel e escopo.
-- O cliente reage como hoje: busca o recurso pela API REST.
+- O evento só avisa. O cliente busca o recurso pela API REST.
 - Reconexão: o cliente reconecta ao cair (timeout de 60 min, deploy, rede) e refaz as consultas da tela. Não há replay de eventos perdidos; o refetch cobre a lacuna.
 - Autenticação do stream pelo cookie de sessão HttpOnly, com `web` e `api` na mesma origem ([0004](0004-frontend-nextjs.md), [frontend](../03-arquitetura/frontend.md#auth-com-identity-platform)). `EventSource` nativo envia o cookie; header `Authorization` não é necessário.
 - Polling com intervalo longo como fallback quando o stream falhar.

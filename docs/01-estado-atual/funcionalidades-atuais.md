@@ -1,5 +1,7 @@
 # Funcionalidades atuais
 
+**Referência da v0, não base do desenho.** Descreve o Glow Hub (v0) como está em produção. Serve de piso de features, fonte de lições e fonte de dados da importação. Modelo de dados, interface e configuração da plataforma nova são feitos do zero ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md)). Alvo: [Catálogo de features](../02-requisitos/catalogo-de-features.md) e [UX e interface](../03-arquitetura/ux-e-interface.md). Telas, rotas e menu daqui não são referência de interface.
+
 Inventário do que o Glow Hub faz hoje, conferido no código do frontend (`glow-hub-frontend/src/routes`) e nos docs de produto (`glow-hub-docs/docs/01-produto/funcionalidades.md`). Serve de entrada para a [matriz de paridade](../02-requisitos/matriz-de-paridade.md).
 
 Legenda de estado: **Funciona** (usado em produção), **Parcial** (funciona com lacunas), **Placeholder** (tela sem dado real ou só visual), **Legado** (código de um fluxo abandonado).
@@ -37,7 +39,7 @@ São 17 telas autenticadas (`src/routes/_app/*.tsx`) e 5 rotas públicas. A barr
 | Tela | Rota | O que faz | Chamadas | Estado |
 |---|---|---|---|---|
 | Gestão de Tráfego | `/gestao-trafego` | Lê contas de anúncio e guardrails (CPA alvo, CPA de alerta, teto diário, autopilot). Abas Visão geral, Sugestões e Log mostram só textos fixos e "—" | `ads_accounts`, `ads_config` | **Placeholder**. `meta-ads-sync` e `meta-ads-analyze` existem, sem rotina agendada; `ads_metrics_daily` vazia no último levantamento |
-| Relatórios | `/relatorios` | Por período: total de agendamentos, confirmados, taxa de confirmação, fim de semana, gráfico por dia, conversas assumidas por atendente humano | `appointments`, `conversations`, `profiles` | Parcial. A métrica por atendente filtra `assumed_at` no período e `assumed_by` não nulo (`relatorios.tsx`), mas devolver ao agente zera os dois (`conversas.tsx`). Só contam conversas ainda assumidas. Bloqueado na tela para planos fora de Pro, Clínica e Enterprise |
+| Relatórios | `/relatorios` | Por período: total de agendamentos, confirmados, "Taxa de conversão" (confirmados ÷ total de agendamentos do período), fim de semana, gráfico por dia, por especialista, conversas assumidas por atendente humano, agendamentos recentes | `appointments`, `conversations`, `profiles` | Parcial. A métrica por atendente filtra `assumed_at` no período e `assumed_by` não nulo (`relatorios.tsx`), mas devolver ao agente zera os dois (`conversas.tsx`). Só contam conversas ainda assumidas. Bloqueado na tela para planos fora de Pro, Clínica e Enterprise |
 | Gestão Financeira | `/gestao-financeira` | Simulador de receita e lucro com parâmetros digitados. A própria tela avisa que não usa dados reais | nenhuma | **Placeholder** (simulador) |
 | Relacionamento | `/relacionamento` | Abas Aniversários (pacientes com nascimento), NPS (últimas 20 respostas) e Reativações (pacientes com agendamento confirmado entre 14 e 180 dias atrás e sem agendamento futuro, com atalho para a conversa) | `patients`, `nps_responses`, `appointments`, `conversations` | Parcial: a tela só lê NPS; o envio de pesquisa NPS não aparece nas fontes. Aba NPS bloqueada para planos fora de Pro, Clínica e Enterprise. Reativação usa "confirmado" como aproximação de "avaliou" |
 
@@ -81,7 +83,7 @@ Fonte: `docs/02-arquitetura/n8n.md`, `docs/04-agentes/como-funcionam.md`, `docs/
 | CRM e classificação | `crm-move` (qualificação, procedimento, etiqueta de campanha) e `classify-conversation` (desfecho) | Funciona desde 03/11/2026. Antes falhava por `=` literal no corpo |
 | Captura de nome | `save-lead-name` recusa o que não parece nome | Funciona |
 | Anti-loop | `inbox-ingest` detecta ping-pong com outro robô e marca `bot_loop_detected` | Funciona. Não aparece no painel |
-| Identidade | Nome e persona por clínica (Iara na clínica A, Teresa na clínica B). Agendamento autônomo nas duas | Configurado no prompt de cada workflow |
+| Identidade | Nome e persona próprios por clínica (repositório privado `glow-hub-docs`, `docs/04-agentes/`). Agendamento autônomo nas duas | Configurado no prompt de cada workflow |
 | Origem do lead | `lead_source` e dados de anúncio CTWA gravados na primeira mensagem, desde 06/11/2026 | Funciona |
 
 ## Automações e rotinas
