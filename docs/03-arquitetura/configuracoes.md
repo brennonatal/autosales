@@ -806,17 +806,19 @@ Fontes: [Dados atuais](../01-estado-atual/dados-atuais.md) e o workflow n8n de c
 
 ## Em aberto
 
+Status consolidado em [Pendências](../pendencias.md).
+
 | Tema | Dependência |
 |---|---|
-| Piso de `agent.persona.ai_disclosure` | D4 |
-| Bases aceitas em `privacy.outbound_start_bases` | D3 |
-| Campos de `marketing.conversions_api.events` e se a seção existe | D2 |
-| `automations.appointment_reminder` antes ou depois do cutover | D6 |
-| Tetos globais de retenção | [ADR 0019](../adr/0019-retencao-e-dados-sensiveis.md) |
-| Default de `inbound_debounce_s` para tenant novo | Eval |
-| Valores de entitlement por plano | Decisão comercial (F-COB-02) |
-| Se esta decisão de armazenamento vira ADR próprio | Revisão de arquitetura |
-| Defaults marcados "v0" (reengajamento, inatividade, `slots_per_offer`, `confirmation_lead_h`) | Dado do histórico importado e eval |
+| Piso de `agent.persona.ai_disclosure` (DEC-15) | D4 |
+| Bases aceitas em `privacy.outbound_start_bases` (JUR-10) | D3 |
+| Campos de `marketing.conversions_api.events` e se a seção existe (DEC-13) | D2 |
+| `automations.appointment_reminder` antes ou depois do cutover (DEC-17) | D6 |
+| Tetos globais de retenção (JUR-12) | [ADR 0019](../adr/0019-retencao-e-dados-sensiveis.md) |
+| Default de `inbound_debounce_s` para tenant novo (VAL-17) | Eval |
+| Valores de entitlement por plano (DEC-19) | Decisão comercial (F-COB-02) |
+| Se esta decisão de armazenamento vira ADR próprio (VAL-40) | Revisão de arquitetura |
+| Defaults marcados "v0" (reengajamento, inatividade, `slots_per_offer`, `confirmation_lead_h`) (VER-44) | Dado do histórico importado e eval |
 
 ## Documentos afetados
 

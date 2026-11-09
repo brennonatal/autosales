@@ -710,12 +710,14 @@ Fontes das lições: [Operação e lições](../01-estado-atual/operacao-e-licoe
 
 ## Em aberto
 
+Status consolidado em [Pendências](../pendencias.md).
+
 | Tema | Decisão pendente |
 |---|---|
-| Marca | Nome, logotipo, paleta e tipografia do produto novo (dono) |
-| Profissional | Papel próprio ou `staff`/`read_only` com vínculo a profissional |
-| Usuário com várias clínicas | Tenant fora da URL basta para o P0; rever se redes ou agências precisarem de abas por clínica |
-| Dark mode | Data de lançamento depois da marca |
-| Piso de declaração de IA | D4 ([Revisão do PRD](../02-requisitos/revisao-do-prd.md#decisões-pendentes-do-dono-do-produto)) |
-| Simulador antes do pagamento | Confirmar que não conflita com "sem trial" (C2 da revisão) |
-| Papéis de plataforma | Proposta: `platform_admin` aprova concessão de suporte (`/admin/access`) e `platform_billing` vê receita (`/admin/billing`) ([Modelo de dados](modelo-de-dados.md#platform_roles-global)). Confirmar com o dono |
+| Marca (DEC-03) | Nome, logotipo, paleta e tipografia do produto novo (dono) |
+| Profissional (DEC-08) | Papel próprio ou `staff`/`read_only` com vínculo a profissional |
+| Usuário com várias clínicas (DEC-09) | Tenant fora da URL basta para o P0; rever se redes ou agências precisarem de abas por clínica |
+| Dark mode (DEC-39) | Data de lançamento depois da marca |
+| Piso de declaração de IA (DEC-15) | D4 ([Revisão do PRD](../02-requisitos/revisao-do-prd.md#decisões-pendentes-do-dono-do-produto)) |
+| Simulador antes do pagamento (DEC-07) | Confirmar que não conflita com "sem trial" (C2 da revisão) |
+| Papéis de plataforma (ACE-10) | Proposta: `platform_admin` aprova concessão de suporte (`/admin/access`) e `platform_billing` vê receita (`/admin/billing`) ([Modelo de dados](modelo-de-dados.md#platform_roles-global)). Confirmar com o dono |

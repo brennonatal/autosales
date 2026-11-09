@@ -58,6 +58,8 @@ O PRD define contrato `CalendarProvider`, Google no P0, best effort + reconcilia
 
 ## Pontos a validar
 
+Status consolidado em [Pendências](../pendencias.md).
+
 - [ ] Prazo e requisitos da verificação do app OAuth para scopes de Calendar.
 - [ ] Scope mínimo que permite `freeBusy`, eventos e criação de Meet.
 - [ ] Verificação de domínio para o endpoint de watch no serviço `webhooks`.

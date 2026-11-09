@@ -64,6 +64,8 @@ infra/terraform/
 
 ## Pontos a validar
 
+Status consolidado em [Pendências](../pendencias.md).
+
 - [ ] Versão de Terraform e provider `google` fixadas.
 - [ ] Gestão de feature flags (tabela no Postgres por tenant ou serviço externo). Começar por tabela.
 - [ ] Canary automático por métrica de erro ou manual no início.

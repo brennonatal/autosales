@@ -70,6 +70,8 @@ As rotações pendentes do as-is fecham na F5.
 
 ## Pontos a validar
 
+Status consolidado em [Pendências](../pendencias.md).
+
 - [ ] Cotas de requests do Cloud KMS para o volume de envios de WhatsApp (cada envio decifra o token, ou cache curto em memória).
 - [ ] Biblioteca: Tink (com KMS) ou `cryptography` + cliente KMS.
 - [ ] Inventário completo de segredos do as-is antes do cutover, sem copiar valores para docs.

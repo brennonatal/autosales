@@ -4,10 +4,13 @@ Plataforma SaaS para clínicas de estética. Um agente de IA atende o paciente n
 
 **Estado atual vs. alvo.** O Glow Hub é a v0: roda com 2 clínicas em produção sobre painel Lovable (TanStack Start), Supabase (Postgres, Auth, edge functions, Realtime) e um workflow n8n por clínica ([arquitetura atual](01-estado-atual/arquitetura-atual.md)). O alvo é uma plataforma nova feita do zero neste monorepo: domínio, modelo de dados, interface, configuração e agente desenhados sem herdar nomes, schema ou telas da v0 ([ADR 0020](adr/0020-plataforma-do-zero-com-piso-de-features.md)). A v0 serve como piso de features (paridade de capacidade, não de tela), fonte de lições e fonte de dados. Stack: backend Python/FastAPI em monolito modular com workers, frontend Next.js e infra 100% GCP (Cloud Run, Cloud SQL, Cloud Tasks, Identity Platform) em `southamerica-east1`. As clínicas existentes entram por importação, uma de cada vez, sem dual-write, e Supabase e n8n são desligados ao fim ([estratégia](05-migracao/estrategia.md)). Estado desta documentação: **08/11/2026**. Nenhum código foi escrito ainda.
 
+> **Decisões, aceites e verificações em aberto estão num lugar só: [Pendências](pendencias.md).** Comece pelo resumo "o que bloqueia o quê". Item novo entra lá primeiro.
+
 ## Por onde começar
 
 | Quero entender... | Leia |
 |---|---|
+| O que preciso decidir ou verificar | [Pendências](pendencias.md) |
 | O que é a plataforma e para onde vai | [Visão da plataforma](00-visao/visao-da-plataforma.md) e [Escopo e fases](00-visao/escopo-e-fases.md) |
 | Por que a plataforma é feita do zero e qual o papel do Glow Hub | [ADR 0020](adr/0020-plataforma-do-zero-com-piso-de-features.md) |
 | O que o produto novo faz, por ator e fase | [Catálogo de features](02-requisitos/catalogo-de-features.md) |

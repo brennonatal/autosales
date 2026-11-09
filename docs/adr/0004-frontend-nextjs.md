@@ -52,6 +52,8 @@ Detalhes em [frontend](../03-arquitetura/frontend.md).
 
 ## Pontos a validar
 
+Status consolidado em [Pendências](../pendencias.md).
+
 - [ ] Sessão por cookie HttpOnly emitido pela `api`, com SSE e rewrite de `/api` no Load Balancer, testada em staging.
 - [ ] Gerador do cliente OpenAPI (ex.: `openapi-typescript` + `openapi-fetch`).
 - [ ] Domínio do admin: proposta atual é o mesmo host com `/admin` ([frontend](../03-arquitetura/frontend.md#área-admin)). Host separado só se o Cloud Armor precisar de regra própria.

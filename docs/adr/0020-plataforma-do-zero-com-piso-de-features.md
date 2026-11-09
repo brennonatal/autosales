@@ -52,6 +52,8 @@
 
 ## Pontos a validar
 
+Status consolidado em [Pendências](../pendencias.md).
+
 - [ ] Marca do produto novo e identidade visual (dono do produto).
 - [ ] Lista de perdas da importação aceita por clínica (inclui a decisão D1 da [revisão do PRD](../02-requisitos/revisao-do-prd.md) sobre quais campos do cadastro migram).
 - [ ] Revisão do PRD com os desvios de estado propostos no [Modelo de dados](../03-arquitetura/modelo-de-dados.md#estados-e-enums).

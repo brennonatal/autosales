@@ -56,6 +56,8 @@ O PRD pede outbox na mesma transação, entrega at-least-once com dedup, retries
 
 ## Pontos a validar
 
+Status consolidado em [Pendências](../pendencias.md).
+
 - [ ] Limite de 30 dias de `scheduleTime` e `dispatchDeadline` máximo para HTTP targets na documentação vigente.
 - [ ] Cotas de criação de tasks e taxa por fila no volume esperado.
 - [ ] Janela de debounce por clínica (o as-is usa 15 s e 5 s) como configuração.

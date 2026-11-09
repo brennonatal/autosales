@@ -68,6 +68,8 @@ Mapa de substituição:
 
 ## Pontos a validar
 
+Status consolidado em [Pendências](../pendencias.md).
+
 - [ ] Elegibilidade a créditos do Google for Startups Cloud Program.
 - [ ] Aceite do Cloud Data Processing Addendum do Google Cloud na conta de faturamento.
 - [ ] Estado real de Stripe e Resend no as-is antes de desenhar billing e e-mail.

@@ -1894,14 +1894,16 @@ Documentos alinhados a este modelo nesta rodada: [Mapeamento de dados](../05-mig
 
 ## Em aberto
 
+Status consolidado em [Pendências](../pendencias.md).
+
 | Tema | Dependência |
 |---|---|
-| Campos opcionais do contato (`birth_date`, `city`, e-mail) | D1, [ADR 0019](../adr/0019-retencao-e-dados-sensiveis.md) |
-| Oportunidades abertas em paralelo em funis diferentes | D9. Contar na F0. Se for uso real, a unique passa a `(tenant_id, contact_id, funnel_id)` |
-| `conversion_events` e `conversion_api_connections` existem | D2 |
-| Bases legais aceitas e registro do contato ativo | D3, revisão jurídica |
-| `survey_responses` no P0 lançamento | D5 |
-| Prazos das classes de retenção | [ADR 0019](../adr/0019-retencao-e-dados-sensiveis.md) |
-| `EXCLUDE` de sobreposição em `appointments` com encaixe intencional | Validar com as clínicas |
-| Estados `qualified`, `won` e `attendance_confirmed`, remoção de `needs_human` | E35 da [revisão](../02-requisitos/revisao-do-prd.md#edições-recomendadas-ao-prd); falta só o aceite do dono para a edição do PRD 4.2 |
-| Busca por texto de mensagem | Fora do P0; exigiria índice sobre conteúdo sensível |
+| Campos opcionais do contato (`birth_date`, `city`, e-mail) (DEC-10) | D1, [ADR 0019](../adr/0019-retencao-e-dados-sensiveis.md) |
+| Oportunidades abertas em paralelo em funis diferentes (DEC-06, VER-27) | D9. Contar na F0. Se for uso real, a unique passa a `(tenant_id, contact_id, funnel_id)` |
+| `conversion_events` e `conversion_api_connections` existem (DEC-13) | D2 |
+| Bases legais aceitas e registro do contato ativo (JUR-10) | D3, revisão jurídica |
+| `survey_responses` no P0 lançamento (DEC-23) | D5 |
+| Prazos das classes de retenção (JUR-12) | [ADR 0019](../adr/0019-retencao-e-dados-sensiveis.md) |
+| `EXCLUDE` de sobreposição em `appointments` com encaixe intencional (VER-13) | Validar com as clínicas |
+| Estados `qualified`, `won` e `attendance_confirmed`, remoção de `needs_human` (ACE-04) | E35 da [revisão](../02-requisitos/revisao-do-prd.md#edições-recomendadas-ao-prd); falta só o aceite do dono para a edição do PRD 4.2 |
+| Busca por texto de mensagem (DEC-40) | Fora do P0; exigiria índice sobre conteúdo sensível |

@@ -58,6 +58,8 @@ O que foi decidido, com escopo e limites.
 
 ## Índice
 
+Status consolidado em [Pendências](../pendencias.md).
+
 | ADR | Título | Status |
 |---|---|---|
 | [0001](0001-migracao-total-para-gcp.md) | Migração total para GCP | Aceita |
@@ -83,6 +85,8 @@ O que foi decidido, com escopo e limites.
 
 ## Mapeamento do backlog de ADRs do PRD
 
+Status consolidado em [Pendências](../pendencias.md).
+
 O [System PRD](../02-requisitos/system-prd.md), seção 15, listava ADR-001 a ADR-015. A tabela abaixo mostra onde cada um foi tratado. Os que não dependem de arquitetura continuam em aberto e ficam no [registro de riscos](../06-planejamento/riscos.md) e na [revisão do PRD](../02-requisitos/revisao-do-prd.md).
 
 | PRD | Tema | Destino | Nota |
@@ -95,10 +99,10 @@ O [System PRD](../02-requisitos/system-prd.md), seção 15, listava ADR-001 a AD
 | ADR-006 | WhatsApp Cloud API direta vs BSP | [0013](0013-whatsapp-cloud-api-direta-e-tech-provider.md) | API direta na migração. Tech Provider em aberto |
 | ADR-007 | Engine de workflows duráveis | [0008](0008-filas-outbox-cloud-tasks.md), [0018](0018-substituicao-do-n8n.md) | Jobs no Postgres + Cloud Tasks. Temporal fora do P0 |
 | ADR-008 | Provedor/modelo de LLM e retenção | [0012](0012-provider-de-llm.md), [0019](0019-retencao-e-dados-sensiveis.md) | Escolha por eval. Retenção no provider entra no critério |
-| ADR-009 | Consentimento e bases legais | Permanece em aberto | Depende de parecer jurídico. [0019](0019-retencao-e-dados-sensiveis.md) registra as entradas técnicas |
-| ADR-010 | SLA, RPO e RTO | Permanece em aberto | Com a região e o Cloud SQL definidos ([0002](0002-regiao-e-residencia-de-dados.md), [0007](0007-cloud-sql-postgres-e-rls.md)), dá para estimar custo. Fixar antes do primeiro cutover com dados reais (EP-38) |
-| ADR-011 | Primeiro segmento e policy pack | Permanece em aberto | Decisão de produto. As 2 clínicas atuais seguem conselhos profissionais diferentes (ver glow-hub-docs privado, `docs/04-agentes/`) |
-| ADR-012 | Tracking de campanhas por WhatsApp | Permanece em aberto | O as-is já grava `referral`/`ctwa_clid` de Click-to-WhatsApp. Decidir no épico de atribuição |
-| ADR-013 | Critérios de promoção L1→L2→L3 de anúncios | Permanece em aberto | Escopo P1/P2. Hoje a Gestão de Tráfego só sugere (`autopilot_enabled=false`) |
+| ADR-009 | Consentimento e bases legais | Permanece em aberto (JUR-01) | Depende de parecer jurídico. [0019](0019-retencao-e-dados-sensiveis.md) registra as entradas técnicas |
+| ADR-010 | SLA, RPO e RTO | Permanece em aberto (DEC-28) | Com a região e o Cloud SQL definidos ([0002](0002-regiao-e-residencia-de-dados.md), [0007](0007-cloud-sql-postgres-e-rls.md)), dá para estimar custo. Fixar antes do primeiro cutover com dados reais (EP-38) |
+| ADR-011 | Primeiro segmento e policy pack | Permanece em aberto (DEC-14) | Decisão de produto. As 2 clínicas atuais seguem conselhos profissionais diferentes (ver glow-hub-docs privado, `docs/04-agentes/`) |
+| ADR-012 | Tracking de campanhas por WhatsApp | Permanece em aberto (DEC-41) | O as-is já grava `referral`/`ctwa_clid` de Click-to-WhatsApp. Decidir no épico de atribuição |
+| ADR-013 | Critérios de promoção L1→L2→L3 de anúncios | Permanece em aberto (DEC-42) | Escopo P1/P2. Hoje a Gestão de Tráfego só sugere (`autopilot_enabled=false`) |
 | ADR-014 | Retenção de mensagens e dados de saúde | [0019](0019-retencao-e-dados-sensiveis.md) | Proposta técnica. Prazos dependem do jurídico |
-| ADR-015 | Depósitos e pré-pagamento de avaliações | Permanece em aberto | Fora do P0, como no PRD |
+| ADR-015 | Depósitos e pré-pagamento de avaliações | Permanece em aberto (DEC-45) | Fora do P0, como no PRD |

@@ -344,6 +344,8 @@ Widget de chat web para o site da clínica (PRD 1.2 e 12.1): F-IAG-13, P2 sob de
 
 ## Checagem de piso
 
+Status consolidado em [Pendências](../pendencias.md) (DEC-12).
+
 Todo ID da [matriz de paridade](matriz-de-paridade.md) e a feature nova que o cobre. "Descontinuado" diz por quê e onde está a decisão.
 
 | v0 | Feature nova | Nota |
@@ -369,7 +371,7 @@ Todo ID da [matriz de paridade](matriz-de-paridade.md) e a feature nova que o co
 | INB-08 | F-ATD-06 | |
 | INB-09 | F-ATD-07 | |
 | INB-10 | F-ATD-08 | |
-| INB-11 | F-ATD-09, F-PRV-03 | D3. Do F-PRV-03, só o mínimo entra no gate |
+| INB-11 | F-ATD-09, F-PRV-03 | D3 (JUR-10). Do F-PRV-03, só o mínimo entra no gate |
 | INB-12 | F-ATD-10 | |
 | INB-13 | F-ATD-11 | |
 | INB-14 | F-ATD-05 | |
@@ -399,7 +401,7 @@ Todo ID da [matriz de paridade](matriz-de-paridade.md) e a feature nova que o co
 | AGT-20 | F-CFG-08 | |
 | AGT-21 | F-CFG-09 | |
 | AGT-22 | F-CFG-07 | |
-| AGT-23 | — | Descontinuado (a decidir, [D7](revisao-do-prd.md#decisões-pendentes-do-dono-do-produto)): desenho n8n fora de uso, sem capacidade para o usuário |
+| AGT-23 | — | Descontinuado (a decidir, [D7](revisao-do-prd.md#decisões-pendentes-do-dono-do-produto), DEC-11): desenho n8n fora de uso, sem capacidade para o usuário |
 | AGD-01 | F-AGN-01 | |
 | AGD-02 | F-AGN-02 | |
 | AGD-03 | F-AGN-03 | |
@@ -415,7 +417,7 @@ Todo ID da [matriz de paridade](matriz-de-paridade.md) e a feature nova que o co
 | AGD-13 | F-AGN-08 | |
 | AGD-14 | F-CFG-04 | |
 | AGD-15 | F-AGN-10, F-CFG-03 | |
-| AGD-16 | — | Descontinuado (a decidir, [D7](revisao-do-prd.md#decisões-pendentes-do-dono-do-produto)): tabela legada sem uso; não é importada ([mapeamento](../05-migracao/mapeamento-de-dados.md)) |
+| AGD-16 | — | Descontinuado (a decidir, [D7](revisao-do-prd.md#decisões-pendentes-do-dono-do-produto), DEC-11): tabela legada sem uso; não é importada ([mapeamento](../05-migracao/mapeamento-de-dados.md)) |
 | FUN-01 | F-CRM-04 | Restrições do quadro em D9 |
 | FUN-02 | F-CRM-03 | Inclui escolher o funil que recebe leads novos. Restrições do funil em D9 |
 | FUN-03 | F-CRM-03 | |
@@ -435,13 +437,13 @@ Todo ID da [matriz de paridade](matriz-de-paridade.md) e a feature nova que o co
 | AGC-04 | F-CFG-07 | |
 | AGC-05 | F-CFG-06 | |
 | AGC-06 | F-ONB-02 | Paridade: F-ONB-02 já está no gate por DSH-03 e TPL-06 |
-| AGC-07 | F-CFG-10 | Descontinuado (a decidir, [D7](revisao-do-prd.md#decisões-pendentes-do-dono-do-produto)) como mecanismo; a necessidade (configuração vira comportamento do agente) é coberta pela publicação |
+| AGC-07 | F-CFG-10 | Descontinuado (a decidir, [D7](revisao-do-prd.md#decisões-pendentes-do-dono-do-produto), DEC-11) como mecanismo; a necessidade (configuração vira comportamento do agente) é coberta pela publicação |
 | AGC-08 | F-IAG-09 | |
 | AGC-09 | F-AUT-02 | |
 | AGC-10 | F-AUT-01 | |
 | AGC-11 | F-MKT-11, F-CFG-11 | D2 |
 | AGC-12 | F-ANL-07 | Paridade* |
-| AGC-13 | — | Descontinuado (a decidir, [D7](revisao-do-prd.md#decisões-pendentes-do-dono-do-produto)): WhatsApp por QR code contradiz "só API oficial" ([Visão, princípios](../00-visao/visao-da-plataforma.md#princípios-de-produto)). Conexão coberta por F-CFG-11, F-OPS-02 e F-ONB-04 |
+| AGC-13 | — | Descontinuado (a decidir, [D7](revisao-do-prd.md#decisões-pendentes-do-dono-do-produto), DEC-11): WhatsApp por QR code contradiz "só API oficial" ([Visão, princípios](../00-visao/visao-da-plataforma.md#princípios-de-produto)). Conexão coberta por F-CFG-11, F-OPS-02 e F-ONB-04 |
 | AGC-14 | F-CFG-11, F-OPS-02 | |
 | TPL-01 | F-CFG-12 | |
 | TPL-02 | F-CFG-12 | |
@@ -472,7 +474,7 @@ Todo ID da [matriz de paridade](matriz-de-paridade.md) e a feature nova que o co
 | MAR-04 | F-MKT-04 | |
 | MAR-05 | F-MKT-11 | D2 |
 | MAR-06 | F-IAG-06, F-CRM-07 | |
-| MAR-07 | — | Descontinuado (a decidir): simulador financeiro sem dados reais, D5 ([revisão](revisao-do-prd.md#decisões-pendentes-do-dono-do-produto)) |
+| MAR-07 | — | Descontinuado (a decidir): simulador financeiro sem dados reais, D5, DEC-23 ([revisão](revisao-do-prd.md#decisões-pendentes-do-dono-do-produto)) |
 | BIL-01 | F-COB-02 | |
 | BIL-02 | F-COB-01 | |
 | BIL-03 | F-COB-03 | |
@@ -488,5 +490,5 @@ Todo ID da [matriz de paridade](matriz-de-paridade.md) e a feature nova que o co
 | PLT-01 | F-IAG-01 | Descontinuado (decidido) como mecanismo ([ADR 0018](../adr/0018-substituicao-do-n8n.md)); um runtime para todas as clínicas |
 | PLT-02 | F-CFG-11, F-OPS-02 | Credenciais cifradas ([ADR 0011](../adr/0011-segredos-kms-e-secret-manager.md)) |
 | PLT-03 | — | Descontinuado (decidido): infraestrutura Supabase, sem capacidade própria. As capacidades que ela sustentava estão nas linhas acima ([ADR 0001](../adr/0001-migracao-total-para-gcp.md)) |
-| PLT-04 | — | Descontinuado (a decidir, D1): não migra, fica só no backup final ([mapeamento](../05-migracao/mapeamento-de-dados.md#legado), [ADR 0019](../adr/0019-retencao-e-dados-sensiveis.md)) |
+| PLT-04 | — | Descontinuado (a decidir, D1, JUR-05): não migra, fica só no backup final ([mapeamento](../05-migracao/mapeamento-de-dados.md#legado), [ADR 0019](../adr/0019-retencao-e-dados-sensiveis.md)) |
 | PLT-05 | F-OPS-07 | Descontinuado (decidido) como mecanismo; erros vão para a observabilidade do GCP |

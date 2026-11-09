@@ -154,13 +154,15 @@ União do PRD (seção 1.2) com o fora de escopo e as decisões de produto tomad
 
 ## Em aberto
 
+Status consolidado em [Pendências](../pendencias.md).
+
 Pontos em que o PRD e as decisões da v0 divergem. Resolução em [Revisão do PRD](../02-requisitos/revisao-do-prd.md).
 
 | Ponto | PRD | Glow Hub |
 |---|---|---|
-| Termo de consentimento do procedimento | Fora da fronteira administrativa (implícito) | Alta prioridade no backlog |
-| Prontuário, anamnese, vertical cirúrgico | Excluídos | Backlog de média prioridade e grande escopo |
-| Importar dados do site da clínica como rascunho (SYS-CFG-03) | P0 | Sem base de conhecimento por upload |
-| Meta CAPI dispara conversão quando o agendamento é confirmado (D2) | Invariante 3: nada de saúde vinculado a pessoa vai para ads | Função `send-meta-conversion` pronta (dados em hash, `event_id`). Uso real por clínica não confirmado (`funcionalidades.md`). Hash é dado pseudonimizado, não anonimiza |
+| Termo de consentimento do procedimento (DEC-37) | Fora da fronteira administrativa (implícito) | Alta prioridade no backlog |
+| Prontuário, anamnese, vertical cirúrgico (DEC-38) | Excluídos | Backlog de média prioridade e grande escopo |
+| Importar dados do site da clínica como rascunho (SYS-CFG-03) (DEC-34) | P0 | Sem base de conhecimento por upload |
+| Meta CAPI dispara conversão quando o agendamento é confirmado (D2, DEC-13) | Invariante 3: nada de saúde vinculado a pessoa vai para ads | Função `send-meta-conversion` pronta (dados em hash, `event_id`). Uso real por clínica não confirmado (`funcionalidades.md`). Hash é dado pseudonimizado, não anonimiza |
 
 Resolvidos na revisão: onboarding self-service (C6, ver P0 lançamento) e funis configuráveis (C5, ver P0 técnico).

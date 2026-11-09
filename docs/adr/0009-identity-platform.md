@@ -48,6 +48,8 @@ O PRD pede OIDC gerenciado, sessões curtas, MFA para owner em operações sens�
 
 ## Pontos a validar
 
+Status consolidado em [Pendências](../pendencias.md).
+
 - [ ] Formato do hash exportado do Supabase (`$2a$`/`$2b$`) aceito pelo import `BCRYPT` (testar com conta de teste em staging).
 - [ ] Suporte e preço de TOTP e SMS para MFA no Identity Platform.
 - [ ] Localização de armazenamento dos dados de usuário no Identity Platform.

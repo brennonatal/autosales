@@ -77,6 +77,8 @@ Implementar o mecanismo (itens 1 a 8) no P0, com prazos configuráveis e as prop
 
 ## Pontos a validar
 
+Status consolidado em [Pendências](../pendencias.md).
+
 - [ ] Papéis controlador/operador entre plataforma e clínica, e cláusulas no contrato.
 - [ ] Bases legais por finalidade (atendimento, agendamento, marketing) (PRD ADR-009).
 - [ ] Prazos de retenção por classe.

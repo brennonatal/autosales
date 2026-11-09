@@ -8,7 +8,7 @@ Fontes do schema atual: `docs/02-arquitetura/banco-de-dados.md` do glow-hub-docs
 
 Convenções desta página:
 - **Proposta**: tudo o que descreve o destino.
-- **A decidir**: item sem destino fechado. Bloqueia o ETL só se indicado.
+- **A decidir**: item sem destino fechado. Bloqueia o ETL só se indicado. Status consolidado em [Pendências](../pendencias.md).
 - **A confirmar na F0**: afirmação sobre o sistema atual que as fontes não sustentam por inteiro.
 - Entidades sem equivalente no PRD estão marcadas com "fora do PRD" e devem entrar em [revisao-do-prd.md](../02-requisitos/revisao-do-prd.md).
 
@@ -523,16 +523,18 @@ O relatório do ETL, por tenant, traz para cada tabela: linhas lidas, gravadas, 
 
 ## Perdas da importação
 
+Status consolidado em [Pendências](../pendencias.md) (aceite: ACE-21).
+
 O que a v0 tem e o modelo novo não recebe, ou recebe só com decisão pendente. A lista é apresentada a cada clínica e aceita por ela antes do T-7 ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md), [pré-requisitos do cutover](cutover-por-clinica.md#pré-requisitos)). Perdas de configuração estão em [Configurações, importação da v0](../03-arquitetura/configuracoes.md#importação-da-v0).
 
 | Item da v0 | Decisão | Onde |
 |---|---|---|
 | CPF, RG, endereço do paciente | Descarta. Fica só no backup final até o fim da retenção | [ADR-0019](../adr/0019-retencao-e-dados-sensiveis.md) |
 | Profissão e Instagram do paciente | Descarta | [`patients`](#patients) |
-| Data de nascimento, cidade e e-mail do paciente | Em aberto (D1). Sem base legal registrada, descarta | [`patients`](#patients) |
+| Data de nascimento, cidade e e-mail do paciente | Em aberto (D1, DEC-10). Sem base legal registrada, descarta | [`patients`](#patients) |
 | E-mail e telefone de profissional | Descarta | [`doctors` e `schedules`](#doctors-e-schedules) |
 | Telefone comercial, `owner_name`, trial da clínica | Descarta | [`clinics`](#clinics) |
-| Tier do plano da v0 | Em aberto: de-para para os planos novos (F-COB-02) | [`clinics`](#clinics) |
+| Tier do plano da v0 | Em aberto: de-para para os planos novos (F-COB-02, DEC-19) | [`clinics`](#clinics) |
 | Convites pendentes, `app_config`, sessões, `raw_user_meta_data` | Descarta. Convites refeitos no console novo | [Conta e acesso](#conta-e-acesso) |
 | Mensagens `tool`, prévia e papel da última mensagem | Descarta | [`messages`](#messages), [`conversations`](#conversations) |
 | Autor humano de mensagem enviada pela equipe | Nulo, salvo se a F0 achar a coluna | [`messages`](#messages) |
@@ -541,14 +543,14 @@ O que a v0 tem e o modelo novo não recebe, ou recebe só com decisão pendente.
 | Estágio de agenda sem agendamento | Vira `qualified` (`booking_state_without_appointment`) | [CRM](#crm) |
 | Ciclos de handoff anteriores ao último | Perda. A v0 sobrescreve `assumed_by` | [`conversations`](#conversations) |
 | Etiquetas de status (`lead`, `agendado`, `perdido`, `descartado`) | Viram estado; a etiqueta some | [Etiquetas](#etiquetas) |
-| Oportunidades abertas em mais de um funil | Fusão (proposta, depende da contagem da F0 e da D9): sobra uma, o resto vira nota | [CRM](#crm) |
+| Oportunidades abertas em mais de um funil | Fusão (proposta, depende da contagem da F0 e da D9, DEC-06): sobra uma, o resto vira nota | [CRM](#crm) |
 | Sobreposição de agendamentos passados | O mais recente vira `cancelled` (`import_overlap`) | [Modelo, importação](../03-arquitetura/modelo-de-dados.md#importação-da-v0) |
-| Agendamentos sem serviço | A decidir, bloqueia o ETL: serviço indicado pela clínica ou "Avaliação" arquivado (proposta) | [`appointments`](#appointments) |
-| `concluido` como comparecimento verificado; `confirmado` passado na Reativação | Em aberto (PRD 5.4) | [`appointments.status`](#appointmentsstatus) |
+| Agendamentos sem serviço | A decidir (DEC-21), bloqueia o ETL: serviço indicado pela clínica ou "Avaliação" arquivado (proposta) | [`appointments`](#appointments) |
+| `concluido` como comparecimento verificado; `confirmado` passado na Reativação | Em aberto (PRD 5.4, DEC-20) | [`appointments.status`](#appointmentsstatus) |
 | `pending_appointments`, `leads_<clinica>` | Descarta | [`pending_appointments`](#pending_appointments), [Legado](#legado) |
 | Tarefas D-1 abertas | Regeneradas como `work_items`; conferência manual no T0 | [`operator_tasks`](#operator_tasks) |
 | Status de template, corpo do template na v0 | Descarta. Vem da Meta | [`message_templates`](#message_templates) |
-| NPS, indicações, sugestões | Em aberto (D5, F-COB-06, F-BAS-03) | [Relacionamento e tráfego](#relacionamento-e-tráfego) |
+| NPS, indicações, sugestões | Em aberto (D5, F-COB-06, F-BAS-03; DEC-23, DEC-24, DEC-25) | [Relacionamento e tráfego](#relacionamento-e-tráfego) |
 | Métricas, sugestões e log de anúncios | Descarta | [Relacionamento e tráfego](#relacionamento-e-tráfego) |
 | Memória do agente no n8n, buffer Redis, execuções | Descarta | [estrategia.md](estrategia.md#o-que-acontece-com-cada-tipo-de-dado) |
-| Opt-out e base legal de contato | Não existem na v0. Consentimento `service` (e `relationship`, se a D3 permitir) gravado com `source = 'import'`; base definida na D3, bloqueante | [`conversations.status`](#conversationsstatus) |
+| Opt-out e base legal de contato | Não existem na v0. Consentimento `service` (e `relationship`, se a D3 permitir) gravado com `source = 'import'`; base definida na D3 (JUR-04), bloqueante | [`conversations.status`](#conversationsstatus) |

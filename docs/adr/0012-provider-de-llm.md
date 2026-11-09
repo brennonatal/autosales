@@ -83,6 +83,8 @@ Duas decisões, em momentos diferentes:
 
 ## Pontos a validar
 
+Status consolidado em [Pendências](../pendencias.md).
+
 - [ ] Disponibilidade regional de Claude no Vertex AI em `southamerica-east1`.
 - [ ] Versões Gemini disponíveis em `southamerica-east1` e se exigem provisioned throughput.
 - [ ] Termos de retenção, treino e DPA de cada provider.

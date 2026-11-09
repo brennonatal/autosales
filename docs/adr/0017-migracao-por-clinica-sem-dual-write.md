@@ -49,6 +49,8 @@
 
 ## Pontos a validar
 
+Status consolidado em [Pendências](../pendencias.md).
+
 - [ ] Lista de perdas da importação aceita por clínica.
 - [ ] Duração aceitável da janela para cada clínica e horário de menor volume.
 - [ ] Se o histórico de memória do n8n precisa ser migrado ou se `messages` basta como contexto do agente.

@@ -29,6 +29,8 @@ O PRD deixa em aberto Cloud API direta vs BSP (ADR-006) e pede webhook isolado, 
 
 ### Parte 2: modelo para novas clínicas (Em aberto)
 
+Status consolidado em [Pendências](../pendencias.md) (DEC-31).
+
 | Opção | Como funciona | Prós | Contras |
 |---|---|---|---|
 | A. App por clínica (atual) | Cada clínica cria app, WABA e System User com ajuda da equipe | Já funciona; isolamento total entre clínicas | Onboarding manual de dias a semanas; impede trial e self-service |
@@ -60,6 +62,8 @@ Critérios: tempo de onboarding, viabilidade de self-service e trial (PRD 17, it
 - Tech Provider cria dependência de um app único da plataforma: suspensão do app afeta todas as clínicas conectadas por ele.
 
 ## Pontos a validar
+
+Status consolidado em [Pendências](../pendencias.md).
 
 - [ ] Requisitos e prazo vigentes do programa Tech Provider e do Embedded Signup para WhatsApp.
 - [ ] Permissões e revisão de app necessárias (gestão e mensagens do WhatsApp Business).

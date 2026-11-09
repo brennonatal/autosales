@@ -42,6 +42,8 @@
 
 ## Pontos a validar
 
+Status consolidado em [Pendências](../pendencias.md).
+
 - [ ] Disponibilidade dos IDs de projeto `autosales-*` no GCP (IDs são globais). Se ocupados, usar sufixo curto e registrar aqui.
 - [ ] Domínios do produto (ainda ligados à marca) ficam fora desta regra.
 - [ ] Marca do produto novo (nome, logotipo, domínio). Decisão do dono, registrada em [0020](0020-plataforma-do-zero-com-piso-de-features.md).

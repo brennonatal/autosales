@@ -31,6 +31,8 @@
 
 ### Cópia de backup fora da região (em aberto)
 
+Status consolidado em [Pendências](../pendencias.md) (DEC-35).
+
 | Opção | Protege contra | Transferência internacional | Custo/complexidade |
 |---|---|---|---|
 | A. Só `southamerica-east1`, backups automáticos + PITR + export lógico diário para bucket de backup com retenção travada (destino abaixo) | Erro humano, exclusão de projeto, corrupção lógica | Não | Baixo |
@@ -63,6 +65,8 @@ Critérios: RPO/RTO acordados (PRD ADR-010, ainda em aberto), parecer jurídico 
 - Serviços globais (Identity Platform, Cloud Load Balancing, Cloud Armor) processam fora da região. Precisam constar no registro de subprocessadores.
 
 ## Pontos a validar
+
+Status consolidado em [Pendências](../pendencias.md).
 
 - [ ] Default atual de backup do Cloud SQL para instâncias em `southamerica-east1` (a documentação não é explícita; configurar o local de qualquer forma).
 - [ ] Onde o Identity Platform armazena dados de usuários (e-mail, hash de senha, fatores de MFA).
