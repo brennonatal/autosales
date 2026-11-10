@@ -22,9 +22,13 @@
    - O agente só diz "pago" ou "confirmado" depois do evento do provider. Valor e condição vêm da configuração publicada, nunca do modelo.
 4. **Subcontas da plataforma.** Cada clínica recebe numa subconta Asaas criada pela plataforma. O dinheiro do paciente vai para a subconta da clínica; a plataforma não guarda saldo de clínica em conta própria. Taxa da plataforma por transação (split) é decisão comercial em aberto (DEC-49).
 5. **Sem CPF no nosso banco.** O paciente informa os dados de pagador na página hospedada do Asaas. A plataforma guarda só o ID da cobrança, valor, estado e o link. Se a API exigir CPF na criação da cobrança, a decisão volta (VER-27, JUR-05).
-6. **Gestão financeira (P1).** A clínica vê recebimentos, a receber, estornos e saldo da subconta, por serviço e profissional. Liberada por plano (entitlement). O que vai além de recebíveis da própria plataforma (contas a pagar, fluxo de caixa, comissões, nota fiscal) está em DEC-50. O simulador financeiro do M4 (F-ANL-08, DEC-23) não muda.
+6. **Gestão financeira (P1).** A clínica vê recebimentos, a receber, estornos e saldo da subconta, por serviço e profissional. Liberada por plano (entitlement). O que vai além de recebíveis da própria plataforma (contas a pagar, fluxo de caixa, comissões) está em DEC-50. O simulador financeiro do M4 (F-ANL-08, DEC-23) não muda.
 7. **Mesmas regras de integração.** Webhook no serviço `webhooks` (autentica, deduplica pelo ID do evento, grava, enfileira); toda chamada ao Asaas sai do `worker`; idempotência em todo ponto ([0008](0008-filas-outbox-cloud-tasks.md)). A chave de API da subconta é credencial do tenant, cifrada por envelope ([0011](0011-segredos-kms-e-secret-manager.md)).
-8. **Módulos.** A assinatura fica em `billing`. O pagamento do paciente é dinheiro da clínica, não receita da plataforma: proposta de módulo próprio `payments` no P1, com o grafo de dependências fechado no desenho do épico (EP-56).
+8. **Validação de pagamento é do sistema, não do agente.** O `worker` valida o pagamento contra o provider (evento mais reconsulta da cobrança) e muda o estado. Quando o paciente diz que pagou ou manda comprovante, o agente de conversa só lê esse estado (tool de leitura) e responde. Comprovante (imagem ou PDF) nunca confirma pagamento: é fácil de forjar. Pagamento feito fora do link (Pix direto para a clínica) não é verificável pela plataforma: o agente avisa que a equipe vai conferir e abre item na fila de trabalho; a equipe registra a confirmação manual, auditada.
+9. **Nota fiscal.** Duas notas, as duas pelo Asaas (VER-57):
+   - Da clínica para o paciente (P1): NFS-e emitida pela subconta da clínica sobre a cobrança paga. Por clínica: desligada, manual ou automática ao confirmar o pagamento. A clínica é a emitente e responde pelos dados fiscais (inscrição municipal, código de serviço, alíquota); a plataforma só dispara e mostra o estado. Quem dispara é o sistema, no pagamento validado, ou a equipe pelo console; o agente de conversa não emite nota. Os dados do tomador ficam no Asaas.
+   - Da plataforma para a clínica (M4): NFS-e da assinatura, emitida pela conta da plataforma a cada cobrança paga.
+10. **Módulos.** A assinatura fica em `billing`. O pagamento do paciente é dinheiro da clínica, não receita da plataforma: proposta de módulo próprio `payments` no P1, com o grafo de dependências fechado no desenho do épico (EP-56).
 
 ## Alternativas consideradas
 
@@ -53,6 +57,7 @@
 ## Pontos a validar
 
 - [ ] VER-27: API do Asaas (subcontas e aprovação, webhook por subconta e sua autenticação, ID de evento, página hospedada coletando os dados do pagador, assinatura com cupom e troca de plano, split, tarifas).
+- [ ] VER-57: emissão de NFS-e pelo Asaas (municípios cobertos, o que a subconta precisa cadastrar, custo por nota, dados do tomador, cancelamento).
 - [ ] VER-45: conta Asaas da plataforma.
 - [ ] JUR-23: responsabilidade da plataforma com subcontas, termos, Asaas como suboperador, classe e retenção do dado financeiro do paciente.
 - [ ] VAL-42: estado de reserva aguardando pagamento, expiração e corrida entre pagamento e expiração.

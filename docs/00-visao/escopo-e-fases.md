@@ -104,7 +104,8 @@ Pronto quando: itens 1 a 10 da Definition of Done do PRD (seção 17), exceto a 
 | Capacidade de agenda agregada para planejar campanhas | Sem identificar pacientes |
 | Atribuição: gasto da plataforma vs agendamentos internos | Medidas separadas |
 | Pagamento do paciente pelo chat (F-FIN-01 a F-FIN-05) | O agente envia link de pagamento (Asaas, subconta da clínica). Por serviço: sem cobrança, sinal obrigatório ou cobrança sem bloquear a agenda ([ADR 0022](../adr/0022-asaas-como-provider-de-pagamentos.md); DEC-45, DEC-47, 10/11/2026) |
-| Gestão financeira (F-FIN-06) | Recebimentos, a receber, estornos e saldo, liberada por plano. Escopo além disso em DEC-50 |
+| Validação de pagamento pelo sistema (F-FIN-07) | O sistema valida contra o Asaas; o agente só lê o estado. Comprovante não confirma; pagamento fora do link vai para a equipe |
+| Gestão financeira (F-FIN-06) e nota fiscal ao paciente (F-FIN-08) | Recebimentos, a receber, estornos e saldo, liberada por plano. NFS-e pela subconta da clínica (VER-57). Escopo além disso em DEC-50 |
 
 Pronto quando: gate do Marketing P1 do PRD (seção 17).
 

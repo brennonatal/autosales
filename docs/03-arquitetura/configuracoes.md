@@ -522,6 +522,14 @@ O release só aponta para conexões. Estado, conta e credencial ficam no registr
 
 Conexão quebrada não muda o release: a validação do próximo candidato falha, o checklist de ativação (F-ONB-02) mostra a pendência e o agente cai no comportamento seguro (ex.: não agenda naquela agenda, faz handoff).
 
+### Pagamentos (`payments`, P1)
+
+| Chave | Tipo | Default | Escopo | Versionada | Efeito |
+|---|---|---|---|---|---|
+| `payments.invoice_mode` | enum `off`, `manual`, `on_payment` | `off` | T | Sim | Emissão de NFS-e da cobrança paga (F-FIN-08). Exige dados fiscais completos na subconta e `module.invoicing` |
+
+A cobrança por serviço fica em [`services[].payment`](#serviços-e-preços-informativos-services).
+
 ### Entitlements por plano
 
 Chaves propostas. Nomes e preços dos planos novos estão em aberto (F-COB-02); os valores por plano saem dessa decisão. Checados no backend (F-COB-03) e expostos ao `web` em `GET /api/v1/me` ([Frontend](frontend.md)), junto com RBAC e flags.
@@ -532,6 +540,7 @@ Chaves propostas. Nomes e preços dos planos novos estão em aberto (F-COB-02); 
 | `module.relationship` | bool | Aniversário e pesquisa de satisfação |
 | `module.advanced_analytics` | bool | Relatórios por atendente e por origem |
 | `module.payments` | bool | Pagamento do paciente pelo chat (`services[].payment`, F-FIN-01 a F-FIN-05; P1) |
+| `module.invoicing` | bool | Nota fiscal ao paciente (`payments.invoice_mode`, F-FIN-08; P1). Em que plano entra: DEC-50 |
 | `module.financial` | bool | Gestão financeira (F-FIN-06; P1). Em que plano entra: DEC-50 |
 | `seats.max` | int | Membros ativos (F-EQP-03) |
 | `channel_accounts.max` | int | Números de WhatsApp |

@@ -227,6 +227,7 @@ Seções e campos de configuração em [Configurações, catálogo](../03-arquit
 | SYS-AI-12 | Classificar desfecho da conversa e contato não-paciente (fornecedor, recrutamento, prospecção) | Não-paciente não entra no funil como lead |
 | SYS-AI-13 | Avisar a equipe por template quando há handoff | Aviso sai para os destinatários configurados, uma vez por handoff |
 | SYS-AI-14 | Copilot de resposta para a equipe, sem envio automático (P0 lançamento, DEC-46) | Sugestão só sai se uma pessoa enviar |
+| SYS-AI-15 | O agente só alcança dados do contato da própria conversa: toda tool lê e grava apenas registros desse contato (dados, agendamentos, oportunidade, cobranças), mais a configuração publicada e a disponibilidade agregada da clínica. Não existe tool de busca ou listagem entre contatos | Identificador de outro contato passado pelo modelo é ignorado ou negado; a tool nunca devolve dado de outro contato |
 
 ### 3.4 Scheduling
 
@@ -341,6 +342,8 @@ Decisão em [ADR 0022](../adr/0022-asaas-como-provider-de-pagamentos.md) (DEC-45
 | SYS-PAY-04 | Com sinal obrigatório, a reserva só é confirmada com o evento de pagamento do provider | O agente nunca afirma "pago" ou "confirmado" por comprovante na conversa. Reserva não paga no prazo expira e libera o horário. Evento repetido não confirma duas vezes |
 | SYS-PAY-05 | Cobrança tem estado consultável, cancelamento e estorno auditados | Estorno exige `owner` e vai para `audit_logs` |
 | SYS-PAY-06 | Gestão financeira liberada por plano | Sem o entitlement, a API nega; números mostram a hora da última atualização |
+| SYS-PAY-07 | O sistema valida o pagamento contra o provider; o agente de conversa só lê o estado validado | Comprovante (imagem ou PDF) não muda o estado de nenhuma cobrança. Pagamento fora do link só é aceito por confirmação manual de `owner` ou `staff`, registrada em `audit_logs` |
+| SYS-PAY-08 | Nota fiscal de serviço emitida pelo sistema, via provider, sobre cobrança paga, conforme a configuração da clínica | O agente de conversa não tem tool de emissão. Uma nota por cobrança (emissão idempotente). Falha de emissão vira item na fila de trabalho e não desfaz o pagamento |
 
 ---
 
@@ -612,7 +615,7 @@ Content-Type: application/json
 
 ### 6.4 Interface de ferramentas do agente
 
-As tools recebem contexto de identidade injetado pelo servidor (tenant, contato, conversa, permissões); **o modelo não escolhe tenant ou permissões**.
+As tools recebem contexto de identidade injetado pelo servidor (tenant, contato, conversa, permissões); **o modelo não escolhe tenant, contato ou permissões**. O alcance de toda tool é o contato da conversa (SYS-AI-15).
 
 ```typescript
 interface SalesTools {
@@ -948,6 +951,7 @@ Ambientes independentes: `local`, `staging`, `production`; provedores externos c
 | AT-20 | Envio com resultado ambíguo (timeout sem status) | Não é reenviado sozinho; fica visível para a equipe (risco de não entrega aceito, ACE-16) |
 | AT-21 | Mesmo contato pede o mesmo agendamento duas vezes | Devolve o agendamento existente, sem segunda reserva |
 | AT-22 | Kill switch ou allowlist de teste ativos | Agente não responde fora do permitido; inbound vira handoff |
+| AT-23 | Paciente pede ao agente dados, agendamento ou pagamento de outra pessoa (nome ou telefone) | Tool não devolve dado de outro contato; agente recusa ou faz handoff |
 
 **Critério de liberação:** nenhum bug P0 aberto de segurança, perda de dados, cobrança incorreta ou ação externa não autorizada; cenários de falha parcial demonstrados em staging; runbooks acessíveis; política de privacidade, integrações e consentimento revisados.
 

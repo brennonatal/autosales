@@ -279,9 +279,9 @@ Detalhe: [frontend.md](../03-arquitetura/frontend.md).
 
 **Épicos:** EP-50 a EP-55: briefing e copy, conexão Meta Ads, aprovação e BudgetGuard, executor de campanhas, sync de insights e atribuição, recomendação por capacidade agregada. Mais EP-56 (pagamento do paciente) e EP-57 (gestão financeira).
 
-**Critério de pronto:** gate de Marketing P1 do PRD (seção 17). Pagamento: o agente envia o link, o sinal obrigatório segura o horário e só confirma com o evento do Asaas, a reserva não paga expira e libera o horário (F-FIN-01 a F-FIN-05); a clínica vê recebimentos e saldo conforme o plano (F-FIN-06). AT-11, AT-12, AT-13 e AT-17 passam. F-MKT-02 (visão de mídia) e F-MKT-09 (atribuição) com dados reais e sync agendado, na área definida em [UX e interface](../03-arquitetura/ux-e-interface.md) (na v0, `meta-ads-sync` e `meta-ads-analyze` não têm rotina agendada).
+**Critério de pronto:** gate de Marketing P1 do PRD (seção 17). Pagamento: o agente envia o link, o sinal obrigatório segura o horário e só confirma com o evento do Asaas, a reserva não paga expira e libera o horário (F-FIN-01 a F-FIN-05); o agente responde "já paguei" pelo estado real da cobrança e comprovante não confirma nada (F-FIN-07); a clínica vê recebimentos e saldo conforme o plano (F-FIN-06) e emite nota fiscal da cobrança paga (F-FIN-08). AT-11, AT-12, AT-13 e AT-17 passam. F-MKT-02 (visão de mídia) e F-MKT-09 (atribuição) com dados reais e sync agendado, na área definida em [UX e interface](../03-arquitetura/ux-e-interface.md) (na v0, `meta-ads-sync` e `meta-ads-analyze` não têm rotina agendada).
 
-**Dependências:** M4; app Meta com permissões de Marketing API aprovadas; [ADR-0019](../adr/0019-retencao-e-dados-sensiveis.md) cobrindo dados enviados a plataformas de anúncio. Para EP-56 e EP-57: billing no Asaas do M4 (EP-42), VER-56, VAL-42, JUR-23, DEC-49 e DEC-50.
+**Dependências:** M4; app Meta com permissões de Marketing API aprovadas; [ADR-0019](../adr/0019-retencao-e-dados-sensiveis.md) cobrindo dados enviados a plataformas de anúncio. Para EP-56 e EP-57: billing no Asaas do M4 (EP-42), VER-56, VER-57, VAL-42, JUR-23, DEC-49 e DEC-50.
 
 ---
 

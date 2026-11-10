@@ -139,7 +139,7 @@ Provider único de pagamentos ([ADR 0022](../adr/0022-asaas-como-provider-de-pag
 
 - Planos e preços do produto novo estão em aberto (F-COB-02, DEC-19). Referência da v0: Start R$ 449, Pro R$ 647, Clínica R$ 997, Enterprise sob consulta, sem trial.
 - Alvo: módulo `billing` ([Modelo de dados, billing](modelo-de-dados.md#billing)).
-  - Assinatura recorrente na conta Asaas da plataforma. Cliente Asaas em `billing_customers`. Assinar, trocar plano e ver faturas em `/settings/billing`, tela própria; o pagamento acontece na página hospedada do Asaas (Pix, boleto ou cartão).
+  - Assinatura recorrente na conta Asaas da plataforma. Cliente Asaas em `billing_customers`. Assinar, trocar plano e ver faturas em `/settings/billing`, tela própria; o pagamento acontece na página hospedada do Asaas (Pix, boleto ou cartão). NFS-e da assinatura emitida pela conta da plataforma a cada cobrança paga (VER-57).
   - Webhook em `POST /webhooks/asaas`, autenticado pelo token do cabeçalho `asaas-access-token` (comparação em tempo constante) e deduplicado pelo ID do evento em `provider_event_dedup`. O token não protege contra replay: antes de qualquer efeito, o `worker` reconsulta a cobrança na API.
   - `subscriptions.status` vem dos eventos de cobrança e de assinatura. `tenants.status` sai de `onboarding` para `active` com WhatsApp conectado e pagamento; não há trial (DEC-07, 10/11/2026); `past_due` leva a `restricted` ([estados](modelo-de-dados.md#identity-billing-e-plataforma)).
   - Cortesia é `subscriptions.billing_mode = courtesy`, fora do Asaas e das métricas de receita.
@@ -151,7 +151,8 @@ Provider único de pagamentos ([ADR 0022](../adr/0022-asaas-como-provider-de-pag
 - Contrato do adapter `PaymentProvider` no módulo `integrations`, chamado só no `worker`: `create_account`, `create_charge` (devolve o link da página hospedada), `get_charge`, `refund_charge`. Toda chamada leva chave de idempotência derivada do ID da cobrança interna.
 - O paciente informa os dados de pagador na página do Asaas. CPF não passa pela plataforma (JUR-05).
 - Webhook da subconta na mesma rota, com token próprio; o tenant é resolvido por `resolve_payment_account`. Evento de pagamento confirmado atualiza `patient_charges` e publica `payment.confirmed` na outbox; `scheduling` confirma a reserva que esperava o sinal.
-- Sem evento não há "pago": o agente não confirma pagamento por comprovante enviado na conversa.
+- Sem evento não há "pago": o agente não confirma pagamento por comprovante enviado na conversa. A tool `get_payment_status` lê `patient_charges`; se a cobrança está pendente há mais que o atraso normal do webhook, o `worker` reconsulta o Asaas (`get_charge`) antes de responder.
+- Nota fiscal (F-FIN-08, VER-57): `PaymentProvider.issue_invoice` e `cancel_invoice`, chamados pelo `worker` depois de `payment.confirmed` quando `payments.invoice_mode = on_payment`, ou por ação da equipe. A subconta da clínica é a emitente; os dados do tomador ficam no Asaas.
 
 ## E-mail transacional
 

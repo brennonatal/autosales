@@ -1430,7 +1430,7 @@ Proposta do [ADR 0022](../adr/0022-asaas-como-provider-de-pagamentos.md) (DEC-45
 | Tabela | Propósito | Colunas principais | Constraints e índices |
 |---|---|---|---|
 | `payment_accounts` | Subconta Asaas da clínica | `provider_account_id`; `status` (`pending`, `active`, `rejected`, `disabled`); `credential_ref` | PK `tenant_id`; `UNIQUE (provider_account_id)`. Lida por `resolve_payment_account` |
-| `patient_charges` | Cobrança enviada ao paciente | `contact_id`; `appointment_id` (nulo se avulsa); `service_id`; `kind` (`deposit`, `charge`); `amount_minor`, `currency`; `status` (`pending`, `paid`, `expired`, `refunded`, `cancelled`); `provider_charge_id`; `payment_url`; `expires_at`; `paid_at` | `UNIQUE (provider_charge_id)`; uma cobrança `pending` de sinal por agendamento. Sem CPF nem dado de cartão |
+| `patient_charges` | Cobrança enviada ao paciente | `contact_id`; `appointment_id` (nulo se avulsa); `service_id`; `kind` (`deposit`, `charge`); `amount_minor`, `currency`; `status` (`pending`, `paid`, `expired`, `refunded`, `cancelled`); `provider_charge_id`; `payment_url`; `expires_at`; `paid_at`; `confirmation_source` (`provider`, `manual`), `confirmed_by_user_id` (pagamento fora do link, F-FIN-07); `invoice_status` (`none`, `pending`, `issued`, `failed`, `cancelled`), `provider_invoice_id` (F-FIN-08) | `UNIQUE (provider_charge_id)`; uma cobrança `pending` de sinal por agendamento. Sem CPF nem dado de cartão |
 
 Cortesia é `subscriptions.billing_mode = 'courtesy'`, fora das métricas de receita (F-OPS-01).
 

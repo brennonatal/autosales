@@ -31,7 +31,7 @@ Edição por seção da configuração segue [Configurações, quem edita](confi
 
 - Não existe papel com acesso irrestrito a conteúdo (requisito da S13 da v0, admin com acesso amplo).
 - Conteúdo de conversa e dados de contato de um tenant exigem `support_grants`: escopo (`config`, `content_read`, `content_write`), motivo, quem aprovou, expiração curta. Conteúdo de saúde (notas, texto de mensagem) só com `include_health_content`. Todo acesso com concessão gera `audit_logs`.
-- Papel do agente (`sales_agent`) e do worker (`system_worker`) não são usuários: são atores de auditoria com permissões fixas no código das tools.
+- Papel do agente (`sales_agent`) e do worker (`system_worker`) não são usuários: são atores de auditoria com permissões fixas no código das tools. O agente fica restrito ao contato da conversa (SYS-AI-15, AT-23).
 - 404 para recurso de outro tenant, para não revelar existência.
 
 ## MFA

@@ -210,9 +210,9 @@ Depois do go-live, `/setup` redireciona para `/today`. Itens que ficarem pendent
 | `/settings/team` | Equipe e convites | F-EQP-03, F-EQP-04 | P0 técnico |
 | `/settings/notifications` | Notificações e plantão | F-BAS-02 | P0 técnico |
 | `/settings/billing` | Plano, assinatura, faturas | F-COB-01, F-COB-02, F-COB-03, F-COB-05 | P0 técnico (estado da conta, F-COB-01) / P0 lançamento (plano, checkout e gating por plano; DEC-46) |
-| `/settings/payments` | Conta de recebimento (subconta Asaas) e estado da aprovação. A cobrança por serviço é editada em Serviços | F-FIN-01, F-FIN-02 | P1 |
+| `/settings/payments` | Conta de recebimento (subconta Asaas) e estado da aprovação; dados fiscais e modo de emissão da nota. A cobrança por serviço é editada em Serviços | F-FIN-01, F-FIN-02 | P1 |
 | `/finance` | Gestão financeira: recebido, a receber, estornos, saldo. Só com `module.financial` | F-FIN-06 | P1 |
-| `/finance/charges` | Cobranças: estado, reenviar link, cancelar, estornar. Também no painel do contato na conversa | F-FIN-03, F-FIN-05 | P1 |
+| `/finance/charges` | Cobranças: estado, reenviar link, cancelar, estornar, confirmar pagamento feito fora do link, emitir e baixar nota fiscal. Também no painel do contato na conversa | F-FIN-03, F-FIN-05, F-FIN-07, F-FIN-08 | P1 |
 | `/settings/usage` | Uso e franquia | F-COB-04 | P0 lançamento |
 | `/settings/referrals` | Indicações | F-COB-06 | P0 lançamento |
 | `/settings/privacy` | Finalidades, bases de contato ativo, opt-out, retenção, campos opcionais do contato, pedidos do titular | F-PRV-02, F-PRV-03, F-PRV-05, F-PRV-06, F-CRM-02 | P0 lançamento (mínimo no P0 técnico) |
