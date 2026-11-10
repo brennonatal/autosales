@@ -1,6 +1,6 @@
 # 0010. Realtime com SSE e LISTEN/NOTIFY
 
-- **Status:** Proposta
+- **Status:** Aceita (10/11/2026, ACE-02)
 - **Data:** 08/11/2026
 - **Relacionadas:** [0004](0004-frontend-nextjs.md), [0006](0006-cloud-run-como-compute.md), [0007](0007-cloud-sql-postgres-e-rls.md)
 

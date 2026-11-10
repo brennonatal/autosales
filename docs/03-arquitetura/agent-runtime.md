@@ -86,7 +86,7 @@ O Cloud Tasks entrega pelo menos uma vez e reentrega após timeout, crash ou 5xx
 - Retry com efeito commitado ou mensagens de saída já gravadas: **não replaneja**. Retoma a composição a partir dos resultados persistidos, ou encerra se a fase final já ocorreu.
 - A chave do intent é determinística por ação ([`appointment_intents`](modelo-de-dados.md#appointment_intents)): `book:{contact_id}:{verified_slot_id}`, `reschedule:{appointment_id}:{version}:{verified_slot_id}`, `cancel:{appointment_id}:{version}`.
 - A linha de `tool_calls` é commitada junto com o intent (fase (a)). Um retry depois disso vê o efeito e não replaneja, então não escolhe outro slot.
-- Um índice parcial admite um só `book` não resolvido (`pending`, `needs_reconciliation`) por contato e serviço, o que barra uma segunda reserva concorrente em outro slot. Agendamento futuro do mesmo serviço já existente: a tool devolve o existente e o agente oferece remarcar (proposta).
+- Um índice parcial admite um só `book` não resolvido (`pending`, `needs_reconciliation`) por contato e serviço, o que barra uma segunda reserva concorrente em outro slot. Agendamento futuro do mesmo serviço já existente: a tool devolve o existente e o agente oferece remarcar (aceito em ACE-16, 10/11/2026).
 
 ## Mídia
 
@@ -149,7 +149,7 @@ O prompt é montado pelo runtime a partir de camadas. A clínica só aperta limi
 | Template de sistema | Plataforma (`platform_bundle`) | Git + eval de todos os tenants | Regras globais, formato de saída, uso de tools, fronteira clínica, ações proibidas |
 | Policy pack por conselho profissional | Plataforma (`platform_bundle`), escolhido por `clinic.policy_pack` | Git + eval | Restrições de publicidade em saúde por profissão |
 | `agent.policy`, `handoff`, `scheduling` | Clínica | `config_releases`, via `EffectiveConfig` | Ações permitidas, coleta, debounce, limites, gatilhos de handoff, regras de agenda do agente |
-| `agent.persona` | Clínica | `config_releases`, via `EffectiveConfig` | Nome, tom, idioma de resposta, estilo e blocos, saudação, declaração de IA, exemplos com placeholders, respostas padrão |
+| `agent.persona` | Clínica | `config_releases`, via `EffectiveConfig` | Nome, tom, idioma de resposta, estilo e blocos, saudação, declaração de IA (piso `when_asked` da plataforma, modo restrict, DEC-15), exemplos com placeholders, respostas padrão |
 
 Perfil da clínica, unidades, serviços e `knowledge` (inclusive avisos com `valid_until`) entram como dados estruturados, não como texto livre de prompt. Horário de agenda nunca está no texto: vem só de `scheduling` e da grade dos profissionais (lição L10).
 
@@ -186,7 +186,7 @@ Ao detectar: handoff com `reason_code = automated_sender_loop`. `conversations.s
 
 ## Controles de ativação
 
-Proposta. Usados no go-live da clínica piloto e de cada clínica nova. Checados na pré-checagem do turno (passo 4 do pipeline), no handler de `scheduled_jobs` e no `message-send`. Tabelas em [Modelo de dados](modelo-de-dados.md#kill_switches).
+Aceitos em ACE-16 (10/11/2026). Pausa de automações por tenant e allowlist de teste do agente têm feature própria no catálogo, F-IAG-14, P0 técnico (DEC-46). O kill switch entra no M1. Usados no go-live da clínica piloto e de cada clínica nova. Checados na pré-checagem do turno (passo 4 do pipeline), no handler de `scheduled_jobs` e no `message-send`. Tabelas em [Modelo de dados](modelo-de-dados.md#kill_switches).
 
 | Controle | Escopo | Efeito |
 |---|---|---|
@@ -225,8 +225,8 @@ class LLMProvider(Protocol):
 - `GenerateResult`: saída validada, tool calls, uso (entrada, saída, cache), modelo, provider, latência.
 - Roteamento **por capacidade**: geração, transcrição e visão podem usar providers diferentes. Nem todo provider cobre áudio.
 - `agent.policy.model_profile` (provider + modelo + parâmetros, perfis do bundle) é parte do release e só a operação edita.
-- Candidatos: OpenAI, Claude via Vertex AI ou API Anthropic (`claude-haiku-5-5`, `claude-sonnet-5-5`, `claude-opus-5-5`), Gemini no Vertex AI. Residência de dados, retenção e DPA de cada um são critério eliminatório antes do custo.
-- No go-live da clínica piloto vale o provider decidido em DEC-29. Os demais providers entram quando o eval comparativo rodar ([ADR-0012](../adr/0012-provider-de-llm.md)).
+- Candidatos: OpenAI, Claude via Vertex AI ou API Anthropic (`claude-haiku-5-5`, `claude-sonnet-5-5`, `claude-opus-5-5`), Gemini no Vertex AI. Residência de dados, retenção e DPA de cada um são critério eliminatório antes do custo (JUR-13).
+- Provider do go-live escolhido por eval comparativo no M1 entre os três candidatos, por qualidade, custo e residência (DEC-29, 10/11/2026). O eval é o VAL-16, antecipado para o M1 ([ADR-0012](../adr/0012-provider-de-llm.md)).
 - Implementações em `integrations` (adapters).
 
 ## Sandbox

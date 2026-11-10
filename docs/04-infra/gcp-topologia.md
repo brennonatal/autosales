@@ -1,6 +1,6 @@
 # Topologia no GCP
 
-Projetos, região, rede e a lista de recursos por ambiente da plataforma `autosales` no Google Cloud. **Proposta**, a validar no M0. Decisões de base em [ADR-0001](../adr/0001-migracao-total-para-gcp.md), [ADR-0002](../adr/0002-regiao-e-residencia-de-dados.md) e [ADR-0006](../adr/0006-cloud-run-como-compute.md).
+Projetos, região, rede e a lista de recursos por ambiente da plataforma `autosales` no Google Cloud. **Aceito** (ACE-02, 10/11/2026); itens VAL-* abertos podem reabrir um ponto. Decisões de base em [ADR-0001](../adr/0001-migracao-total-para-gcp.md), [ADR-0002](../adr/0002-regiao-e-residencia-de-dados.md) e [ADR-0006](../adr/0006-cloud-run-como-compute.md).
 
 ## Projetos
 
@@ -28,7 +28,7 @@ Exceções conhecidas:
 | Cloud Logging: `_Required` | Fica na localização original (`global`) | **Exceção**: logs de auditoria de atividade de admin e de eventos de sistema. Não contêm conteúdo de conversa. Registrar em [ADR-0002](../adr/0002-regiao-e-residencia-de-dados.md) |
 | Provedores de LLM | Depende do provider | Ver [ADR-0012](../adr/0012-provider-de-llm.md) |
 
-Cópia de backup em outra região só depois da análise de transferência internacional ([ADR-0002](../adr/0002-regiao-e-residencia-de-dados.md)).
+Backup só em `southamerica-east1` até o M4 (DEC-35, opção A, 10/11/2026); reavaliar no M4. Cópia em outra região só depois da análise de transferência internacional ([ADR-0002](../adr/0002-regiao-e-residencia-de-dados.md)).
 
 ## Rede
 
@@ -73,7 +73,7 @@ flowchart LR
     TQ[Cloud Tasks]
     SCH[Cloud Scheduler]
     JOB[Cloud Run Jobs<br/>migrate]
-    SQL[(Cloud SQL Postgres 16<br/>HA, IP privado)]
+    SQL[(Cloud SQL Postgres 16<br/>HA a partir do go-live, IP privado)]
     GCS[(GCS privado)]
     KMS[Cloud KMS]
     SM[Secret Manager]
@@ -158,7 +158,7 @@ Os jobs usam Direct VPC egress (`private-ranges-only`) para alcançar o IP priva
 |---|---|---|
 | Versão | PostgreSQL 16, edição Enterprise | Idem |
 | Máquina | `db-g1-small` (shared core, sem SLA) | `db-custom-1-3840` (1 vCPU, 3,75 GB) no início; subir para 2 vCPU com carga |
-| Disponibilidade | Zonal | **HA regional** |
+| Disponibilidade | Zonal | Zonal até perto do go-live da clínica piloto; **HA regional** a partir do go-live (DEC-05, 10/11/2026) |
 | Disco | SSD 10 GB, auto-crescimento | SSD 20 GB, auto-crescimento |
 | Backups | Diários, 7 retidos | Diários, 30 retidos |
 | PITR | Ligado, 3 dias de logs | Ligado, 7 dias de logs |
@@ -186,7 +186,7 @@ Regra: soma de `max instâncias × (pool + LISTEN)` de todos os serviços, mais 
 
 Para crescer: subir para 2 vCPU (o padrão de `max_connections` sobe com a memória) ou aumentar `max_connections` por flag acompanhando a memória. Revisar esta tabela a cada mudança de `max` nos serviços.
 
-Restore testado é pré-requisito do go-live da clínica piloto (EP-38, NFR-09). RPO e RTO em [ADR-0007](../adr/0007-cloud-sql-postgres-e-rls.md); valores iniciais sugeridos: RPO 5 min (PITR), RTO 1 h.
+Restore testado é pré-requisito do go-live da clínica piloto (EP-38, NFR-09). RPO 5 min (PITR) e RTO 1 h (DEC-28, 10/11/2026), registrados em [ADR-0007](../adr/0007-cloud-sql-postgres-e-rls.md).
 
 ### Cloud Tasks
 
@@ -288,6 +288,8 @@ Keyring por projeto de ambiente, em `southamerica-east1`, proteção `SOFTWARE`.
 ### Load balancer e Cloud Armor
 
 Nos dois ambientes. Cloud Armor só em prod.
+
+`<dominio>` é um domínio provisório neutro, congelado até depois do M3 (DEC-04, 10/11/2026). O nome ainda não foi registrado: VER-54 ([pendencias.md](../pendencias.md)).
 
 | Item | Configuração |
 |---|---|

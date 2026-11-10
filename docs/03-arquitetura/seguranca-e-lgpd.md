@@ -27,7 +27,7 @@ Papéis do PRD 10.1, guardados em `memberships` (tenant) e `platform_roles` (pla
 | Pausar automações e bloquear outbound do tenant (`kill_switches` `automations`, `all_outbound`) | ✅ | | | ✅ |
 | Metadados operacionais (filas, erros, status de integração) | | | | ✅ |
 
-Edição por seção da configuração segue [Configurações, quem edita](configuracoes.md#quem-edita); o `PATCH` do rascunho recusa com 403 a seção que o papel não edita. Os papéis de plataforma `platform_billing` e `platform_admin` (proposta) cuidam de cobrança e de planos e entitlements, também sem acesso a conteúdo ([Modelo de dados](modelo-de-dados.md#platform_roles-global)).
+Edição por seção da configuração segue [Configurações, quem edita](configuracoes.md#quem-edita); o `PATCH` do rascunho recusa com 403 a seção que o papel não edita. Os papéis de plataforma `platform_billing` e `platform_admin` (ACE-10, 10/11/2026) cuidam de cobrança e de planos e entitlements, também sem acesso a conteúdo ([Modelo de dados](modelo-de-dados.md#platform_roles-global)).
 
 - Não existe papel com acesso irrestrito a conteúdo (requisito da S13 da v0, admin com acesso amplo).
 - Conteúdo de conversa e dados de contato de um tenant exigem `support_grants`: escopo (`config`, `content_read`, `content_write`), motivo, quem aprovou, expiração curta. Conteúdo de saúde (notas, texto de mensagem) só com `include_health_content`. Todo acesso com concessão gera `audit_logs`.
@@ -45,8 +45,8 @@ Edição por seção da configuração segue [Configurações, quem edita](confi
 O Identity Platform não obriga MFA por papel. A imposição é da `api`:
 
 - **Obrigatoriedade:** para `owner` e todo `platform_role` (`platform_support_scoped`, `platform_billing`, `platform_admin`), como decide o [ADR 0009](../adr/0009-identity-platform.md), a criação da sessão exige o claim `firebase.sign_in_second_factor` no ID token. Sem ele, a `api` não cria o cookie e o `web` leva ao cadastro do segundo fator.
-- **Step-up:** o session cookie guarda o `auth_time` do login original, então não serve para provar autenticação recente. Nas operações sensíveis, o cliente reautentica com segundo fator, envia o ID token fresco junto da chamada e a `api` valida `auth_time` recente (proposta: 5 min) e o claim de segundo fator na própria operação.
-- **Sessão e revogação:** cookie com validade definida (proposta: 5 dias para console, 8 h para papel de plataforma). A `api` verifica com `verify_session_cookie(check_revoked=True)`, com cache curto (proposta: 60 s) para não consultar a revogação em toda request. Logout e troca de senha revogam os refresh tokens; a revogação vale no fim do cache.
+- **Step-up:** o session cookie guarda o `auth_time` do login original, então não serve para provar autenticação recente. Nas operações sensíveis, o cliente reautentica com segundo fator, envia o ID token fresco junto da chamada e a `api` valida `auth_time` recente (≤ 5 min, ACE-17, 10/11/2026) e o claim de segundo fator na própria operação.
+- **Sessão e revogação:** cookie com validade definida (5 dias para console, 8 h para papel de plataforma; ACE-17). A `api` verifica com `verify_session_cookie(check_revoked=True)`, com cache curto (60 s, ACE-17) para não consultar a revogação em toda request. Logout e troca de senha revogam os refresh tokens; a revogação vale no fim do cache.
 
 ## RLS e isolamento entre tenants
 
@@ -110,15 +110,15 @@ Lição da v0 (S3): tokens de WhatsApp, de conversões da Meta e o segredo de si
 
 ## CPF, RG e dados de cadastro
 
-Requisito: coleta mínima (PRD 10.2). `contacts` não tem CPF, RG nem campo clínico estruturado; campos extras só com base legal ([Modelo de dados, `contacts`](modelo-de-dados.md#contacts)).
+Requisito: coleta mínima (PRD 10.2, DEC-10, 10/11/2026). `contacts` não tem CPF, RG, endereço nem campo clínico estruturado; campos extras só por tenant em `privacy.contact_optional_fields`, com base legal ([Modelo de dados, `contacts`](modelo-de-dados.md#contacts)).
 
-Na v0, o cadastro de pacientes guarda CPF, RG, data de nascimento e observações em texto livre. Tratamento no modelo novo (proposta, a fechar no [ADR-0019](../adr/0019-retencao-e-dados-sensiveis.md)):
+Na v0, o cadastro de pacientes guarda CPF, RG, data de nascimento e observações em texto livre. Tratamento no modelo novo (DEC-10 e JUR-05, 10/11/2026; fecha esse ponto do [ADR-0019](../adr/0019-retencao-e-dados-sensiveis.md)):
 
 | Dado da v0 | No modelo novo |
 |---|---|
-| CPF, RG | Não existem. Se uma clínica pedir o recurso depois, entra por ADR próprio com campo cifrado (`pii-fields`), exibição mascarada e fora de busca, export, prompt e integrações |
+| CPF, RG, endereço | Não existem (JUR-05). Se uma clínica pedir o recurso depois, entra por ADR próprio com finalidade e campo cifrado (`pii-fields`), exibição mascarada e fora de busca, export, prompt e integrações |
 | Observações do paciente | `notes` com `contact_id`. Classe SAÚDE: retenção de conteúdo, fora de log, de prompt de marketing, de CAPI e de qualquer integração |
-| Data de nascimento | `contacts.birth_date`, só se a clínica ligar `birth_date` em `privacy.contact_optional_fields` com base legal (D1). Usada por F-AUT-07 |
+| Data de nascimento | `contacts.birth_date`, só se a clínica ligar `birth_date` em `privacy.contact_optional_fields` com base legal (DEC-10). Usada por F-AUT-07 |
 
 ## LGPD (PRD 10.2)
 
@@ -135,6 +135,8 @@ Na v0, o cadastro de pacientes guarda CPF, RG, data de nascimento e observaçõe
 
 Consentimento: `consent_records` (eventos, append-only) e `contact_consents` (estado atual por finalidade), finalidades em `privacy.purposes_enabled`; checagem no instante do envio (invariante 8). Opt-out (`privacy.opt_out.keywords` e classificador de intenção) é regra do router, não decisão do modelo: revoga as finalidades para envio automático e cancela jobs futuros (AT-07).
 
+Termo de consentimento do procedimento: entra no produto até o M4 (DEC-37, 10/11/2026). Base legal, classe de dado (saúde), retenção e forma de coleta do termo estão pendentes em JUR-22, que bloqueia a feature.
+
 ## Modelo de ameaças (PRD 10.3)
 
 | Ameaça | Controle | Teste que bloqueia release |
@@ -147,7 +149,7 @@ Consentimento: `consent_records` (eventos, append-only) e `contact_consents` (es
 | Manipulação de orçamento (P1) | Aprovação de revisão com hash, `BudgetGuard`, MFA step-up | AT-11, AT-12, AT-13 |
 | Replay de tool call | `appointment_intents.idempotency_key`, `agent_turns.trigger_key` e `Idempotency-Key` | AT-02, AT-04 |
 | Roubo de credencial | Envelope KMS com AAD; `tenant-credentials` decifrada só por `worker` e `webhooks`; rotação; nada em log | Teste de que a `api` não decifra `tenant-credentials` (IAM e caminho de código) |
-| Alteração maliciosa de agenda | Verificação do contato para remarcar/cancelar (PRD 4.5, SYS-SCH-05), auditoria | Teste novo (o PRD não tem AT para isso): remarcar ou cancelar sem verificação do contato é negado |
+| Alteração maliciosa de agenda | Verificação do contato para remarcar/cancelar (PRD 4.5, SYS-SCH-05), auditoria | AT novo, aceito em ACE-16 (10/11/2026): remarcar ou cancelar sem verificação do contato é negado |
 | Exposição em agenda compartilhada | Título neutro, mínimo de dado no evento | Revisão de payload do adapter |
 | Mensagem sem permissão | Checagem de janela, template, consentimento e opt-out no envio (SYS-CH-04) | AT-07 |
 | Exfiltração para ads | Allowlist de payload CAPI; marketing só com agregados | Teste de contrato do adapter |

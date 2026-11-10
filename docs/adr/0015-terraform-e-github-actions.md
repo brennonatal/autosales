@@ -1,6 +1,6 @@
 # 0015. Terraform e GitHub Actions
 
-- **Status:** Proposta
+- **Status:** Aceita (10/11/2026, ACE-02)
 - **Data:** 08/11/2026
 - **Relacionadas:** [0005](0005-codinome-neutro.md), [0006](0006-cloud-run-como-compute.md), [0016](0016-monorepo-uv-pnpm.md), PRD seção 12.1, NFR-14, NFR-15
 

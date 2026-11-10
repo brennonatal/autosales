@@ -31,7 +31,7 @@ Um módulo por contexto do PRD (seção 2). O nome do pacote é o identificador 
 | `scheduling` | Scheduling | Disponibilidade, intents, reserva, remarcação, cancelamento, reconciliação, comparecimento | `appointments`, `appointment_intents`, `verified_slots`, `calendar_mappings`, `calendar_busy_blocks` |
 | `crm` | CRM | Contatos, identidades por canal, oportunidades, funis, etiquetas, notas, timeline, fila de trabalho (`work_items`), pesquisa de satisfação | `contacts`, `contact_channel_identities`, `tags`, `contact_tags`, `funnels`, `funnel_stages`, `opportunities`, `opportunity_state_history`, `notes`, `work_items`, `survey_responses` |
 | `messaging_automation` | Messaging Automation | Jobs agendados (`job_kind`: reengajamento, lembrete, confirmação de presença (`attendance_confirmation_due`), inatividade, aniversário, pesquisa, reativação, devolução de handoff, alerta de indicador), planejador diário dos jobs por data e avisos à equipe. Regras vêm do release (`automations`) e de `notification_rules` | `scheduled_jobs`, `notification_deliveries` |
-| `marketing` | Marketing | Objetivos, briefs, revisões, aprovações, campanhas, verba, sync de métricas (P1); eventos de conversão (D2) | `marketing_goals`, `campaign_briefs`, `campaign_brief_revisions`, `campaign_assets`, `campaign_approvals`, `campaigns`, `campaign_budget_changes`, `campaign_metric_snapshots`, `optimization_proposals`, `budget_cap_reductions`, `conversion_events` |
+| `marketing` | Marketing | Objetivos, briefs, revisões, aprovações, campanhas, verba, sync de métricas (P1); eventos de conversão (DEC-13, M4) | `marketing_goals`, `campaign_briefs`, `campaign_brief_revisions`, `campaign_assets`, `campaign_approvals`, `campaigns`, `campaign_budget_changes`, `campaign_metric_snapshots`, `optimization_proposals`, `budget_cap_reductions`, `conversion_events` |
 | `analytics` | Attribution & Analytics | Origem do lead, atribuição, projeções, funil, relatórios | `attribution_touches`, `projection_checkpoints`, projeções `*_daily` |
 | `billing` | Billing & Usage | Planos, entitlements, assinatura Stripe, franquias, medição | `plans`, `plan_entitlements`, `entitlement_overrides`, `billing_customers`, `subscriptions`, `payments`, `usage_records`, `referral_codes`, `tenant_referrals` |
 | `policy` | Policy & Compliance | `PolicyDecisionService` sobre o `EffectiveConfig`, kill switches, consentimento, auditoria | `kill_switches`, `test_allowlist_entries`, `consent_records`, `contact_consents`, `data_subject_requests`, `retention_runs`, `audit_logs` |
@@ -49,7 +49,7 @@ Tabelas, campos e estados detalhados em [Modelo de dados](modelo-de-dados.md). `
 4. O grafo de dependências síncronas é acíclico. Quem precisa compor dois módulos que não se conhecem é o entrypoint.
 5. `core` não importa nenhum módulo.
 
-Dependências síncronas permitidas (proposta inicial; o import-linter guarda esta tabela):
+Dependências síncronas permitidas (aceitas em ACE-18, 10/11/2026; o import-linter guarda esta tabela):
 
 | Módulo | Pode chamar |
 |---|---|
@@ -111,7 +111,7 @@ apps/api/
       crm/  messaging_automation/  marketing/  analytics/  billing/
       policy/  integrations/
     entrypoints/
-      api.py         # FastAPI pública /v1
+      api.py         # FastAPI pública /api/v1
       webhooks.py    # FastAPI de ingress externo
       worker.py      # FastAPI de tasks /tasks/* e crons /cron/*
       jobs/
@@ -135,7 +135,7 @@ Mesma imagem de container. O comando define o papel.
 
 O `webhooks` faz o mínimo: verifica, deduplica, grava o evento bruto normalizado, enfileira e responde. Contato, conversa, janela, origem, download de mídia, LLM e chamadas a provider ficam no `worker`. Isso mantém o ack abaixo de 2s (NFR-02), isola a superfície pública e permite um papel de banco restrito (`autosales_ingress`, [dados](dados-e-tenancy.md#rls), [segurança](seguranca-e-lgpd.md#webhooks-isolados)).
 
-**Prefixo de rota.** A `api` monta tudo em `/api/v1`, nos três ambientes. O PRD (6.1) escreve `/v1/...`; aqui o caminho completo é `/api/v1/...`. O Load Balancer encaminha `app.<domínio>/api/*` para a `api` sem reescrever caminho. Staging tem o mesmo Load Balancer. Em local, o `next.config` do `web` repassa `/api/:path*` para a `api` local com o mesmo caminho ([frontend](frontend.md#auth-com-identity-platform)). Uma forma só, sem `root_path` nem `urlRewrite`.
+**Prefixo de rota.** A `api` monta tudo em `/api/v1`, nos três ambientes (ACE-18, 10/11/2026). O PRD (6.1) escreve `/v1/...`; aqui o caminho completo é `/api/v1/...`. O Load Balancer encaminha `app.<domínio>/api/*` para a `api` sem reescrever caminho. Staging tem o mesmo Load Balancer. Em local, o `next.config` do `web` repassa `/api/:path*` para a `api` local com o mesmo caminho ([frontend](frontend.md#auth-com-identity-platform)). Uma forma só, sem `root_path` nem `urlRewrite`.
 
 ## Transações e tenancy
 
@@ -216,7 +216,7 @@ A lista completa (nome, horário, o que faz, o que substitui) fica só em [gcp-t
 1. Transação própria grava `messages.send_state = sending` antes da chamada.
 2. Chamada à Graph API fora de transação.
 3. Transação grava `wamid` e `send_state = sent`, e aplica status que estiver em `pending_delivery_status`.
-4. Em retry, linha em `sending` sem `wamid` é ambígua: não reenvia sozinha. Vira `ambiguous`, aparece no console com opção de reenviar, e conta em métrica. Risco aceito: na dúvida, a plataforma prefere não mandar duas vezes ao paciente.
+4. Em retry, linha em `sending` sem `wamid` é ambígua: não reenvia sozinha. Vira `ambiguous`, aparece no console com opção de reenviar, e conta em métrica. Risco aceito em ACE-16 (10/11/2026): na dúvida, a plataforma prefere não mandar duas vezes ao paciente.
 
 Detalhe do lado do provider em [integrações](integracoes.md#whatsapp-cloud-api).
 

@@ -31,7 +31,7 @@ Severidade: **Alta** (exposição de dados, perda de atendimento ou de agendamen
 
 | # | Item | Severidade | Destino |
 |---|---|---|---|
-| D1 | `patients` guarda CPF e RG sem política de retenção. A tela de clientes exibe os dois para qualquer membro | Alta | Não vem para o alvo (sem migração). Proposta: o alvo só tem CPF ou RG com finalidade documentada ([ADR 0019](../adr/0019-retencao-e-dados-sensiveis.md)) |
+| D1 | `patients` guarda CPF e RG sem política de retenção. A tela de clientes exibe os dois para qualquer membro | Alta | Não vem para o alvo (sem migração). Decidido (JUR-05, 10/11/2026): CPF, RG e endereço ficam fora do schema; entram só por ADR próprio com finalidade e campo cifrado ([ADR 0019](../adr/0019-retencao-e-dados-sensiveis.md)) |
 | D2 | Tabela legada `leads_<clínica>` com coluna de CPF, fora do fluxo | Alta | Não vem para o alvo (sem migração). O destino dos dados da v0 fica fora do plano da plataforma nova ([ADR 0021](../adr/0021-sem-migracao-da-v0.md)) |
 | D3 | Conversas, mídia e memória do agente sem prazo de retenção, em três lugares (Supabase, Postgres do n8n, Redis) | Alta | Retenção por tipo de dado. No alvo, o histórico é `messages` |
 | D4 | Instância n8n compartilhada com outros clientes processa conversas de pacientes | Alta | O alvo não usa n8n ([ADR 0018](../adr/0018-substituicao-do-n8n.md)). O desligamento da v0 e o destino dos dados dela ficam fora do plano da plataforma nova ([ADR 0021](../adr/0021-sem-migracao-da-v0.md)) |
@@ -82,7 +82,7 @@ Itens que não esperam o sistema novo:
 2. Trocar as senhas iniciais (S2).
 3. Desativar ou proteger os webhooks públicos do n8n chamados pelo painel (S6), ao menos com segredo compartilhado.
 4. Criar um alerta mínimo de agente silencioso no sistema atual (A2), já que a v0 segue rodando por meses enquanto o sistema novo é construído.
-5. Confirmar se alguma clínica usa CPF e RG e para quê (D1), como insumo da proposta do ADR 0019.
+5. Confirmar se alguma clínica usa CPF e RG e para quê (D1), como insumo de um eventual ADR próprio (JUR-05, VER-12).
 6. Confirmar no código se `kpi-alert-check` aceita chamada sem `x-cron-key` (S14). Se aceitar, exigir a chave ou tirar o botão de teste.
 
 ## Ver também

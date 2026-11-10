@@ -68,7 +68,7 @@ sequenceDiagram
 - SSR: o `web` chama a `api` por `API_ORIGIN`, repassando o cookie. Em prod, `API_ORIGIN` é o domínio público do Load Balancer (`https://app.<domínio>`), porque a `api` tem ingress `internal-and-cloud-load-balancing` e o `web` tem egress `private-ranges-only`: a URL `run.app` seria recusada. Em staging, `https://app-staging.<domínio>`; em local, `localhost`.
 - O proxy do Next.js (`proxy.ts`, antigo middleware) só checa presença do cookie e redireciona para `/login`. Quem valida a sessão é a `api`.
 - Mutação exige cabeçalho `X-Requested-With` além do cookie `SameSite=Lax` (proteção contra CSRF).
-- Membership ativa, papel e entitlements do plano vêm de `GET /api/v1/me`. O seletor de clínica fica pronto para usuário com mais de um tenant, mas o P0 assume uma.
+- Membership ativa, papel e entitlements do plano vêm de `GET /api/v1/me`. O seletor de clínica fica pronto para usuário com mais de um tenant, mas o P0 tem uma clínica por usuário, com o tenant vindo da sessão (DEC-09, 10/11/2026).
 - Logout revoga os refresh tokens no Identity Platform e apaga o cookie.
 
 ## Plano e bloqueio
@@ -117,7 +117,7 @@ Envio otimista e âncora de novas mensagens: [fluxo de atendimento](ux-e-interfa
 
 ## Mídia no console
 
-- Exibição: `GET /api/v1/media/{id}` responde com redirect para URL assinada do Cloud Storage, curta (proposta: 1h, o bastante para uma sessão de atendimento e curta o suficiente para limitar o dano de um link vazado; o console pede uma nova ao expirar).
+- Exibição: `GET /api/v1/media/{id}` responde com redirect para URL assinada do Cloud Storage, curta (1 h, ACE-18, 10/11/2026; o bastante para uma sessão de atendimento e curta o suficiente para limitar o dano de um link vazado; o console pede uma nova ao expirar).
 - Upload (imagem, PDF, áudio gravado): a `api` devolve URL assinada de upload; o navegador envia direto ao bucket; depois chama o envio da mensagem com o `media_object_id`.
 - Gravação de voz em ogg/opus no navegador, para chegar como mensagem de voz no WhatsApp. Biblioteca a escolher no EP-30 (a v0 usa `opus-recorder`).
 

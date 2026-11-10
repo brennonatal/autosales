@@ -35,7 +35,7 @@ CREATE POLICY tenant_isolation ON appointments
 
 Cada transação começa com `SELECT set_config('app.tenant_id', :tenant_id, true)`. O terceiro argumento `true` limita o valor à transação, como `SET LOCAL`, e aceita parâmetro de bind. `SET LOCAL` não aceita bind; montar o comando por interpolação de string fica proibido (lint no repositório). Conexão reaproveitada pelo pool não carrega tenant de outra request. Sem a variável, `current_setting` falha (ou devolve vazio, e o cast para `uuid` falha): a query dá erro em vez de vazar. O padrão é negar.
 
-Papéis de banco (proposta, a validar em staging antes de fechar o [ADR-0007](../adr/0007-cloud-sql-postgres-e-rls.md)):
+Papéis de banco ([ADR-0007](../adr/0007-cloud-sql-postgres-e-rls.md), aceito em ACE-02, 10/11/2026). A validação numa instância real segue em VAL-04 e pode reabrir o ADR:
 
 | Papel | Quem usa | Privilégios |
 |---|---|---|
@@ -152,10 +152,10 @@ Outros casos:
 | Dado | Regra |
 |---|---|
 | CPF, RG | Não existem no modelo novo ([segurança](seguranca-e-lgpd.md#cpf-rg-e-dados-de-cadastro)) |
-| Data de nascimento e cidade do contato | Só com base legal (D1); retenção `TRANSACIONAL` |
+| Data de nascimento e cidade do contato | Só com base legal (DEC-10); retenção `TRANSACIONAL` |
 | Pedido de eliminação do titular | Anonimização do contato ([Modelo de dados, `contacts`](modelo-de-dados.md#contacts)) |
 | Tenant encerrado | Exportação + eliminação após prazo contratual (`tenants.erasure_due_at`). Job de eliminação com auditoria |
 
 Até os prazos do ADR-0019 serem fixados, o expurgo roda em modo relatório (`retention_runs.mode = report_only`).
 
-Backups do Cloud SQL (PITR) seguem a política do [ADR-0002](../adr/0002-regiao-e-residencia-de-dados.md). Eliminação de titular precisa considerar que o dado sobrevive em backup até o vencimento; isso entra no texto da política de privacidade.
+Backups do Cloud SQL (PITR) seguem a política do [ADR-0002](../adr/0002-regiao-e-residencia-de-dados.md). Produção: RPO 5 min (PITR) e RTO 1 h (DEC-28, 10/11/2026, [ADR-0007](../adr/0007-cloud-sql-postgres-e-rls.md)). Backup só em `southamerica-east1` até o M4, com reavaliação no M4 (DEC-35, 10/11/2026). Eliminação de titular precisa considerar que o dado sobrevive em backup até o vencimento; isso entra no texto da política de privacidade.

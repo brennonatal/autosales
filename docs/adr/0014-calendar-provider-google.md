@@ -1,6 +1,6 @@
 # 0014. CalendarProvider com Google Calendar
 
-- **Status:** Proposta (nomes e estados alinhados ao [modelo de dados](../03-arquitetura/modelo-de-dados.md) por [0020](0020-plataforma-do-zero-com-piso-de-features.md))
+- **Status:** Aceita (10/11/2026, ACE-19; nomes e estados alinhados ao [modelo de dados](../03-arquitetura/modelo-de-dados.md) por [0020](0020-plataforma-do-zero-com-piso-de-features.md))
 - **Data:** 08/11/2026
 - **Relacionadas:** [0008](0008-filas-outbox-cloud-tasks.md), [0011](0011-segredos-kms-e-secret-manager.md), [0018](0018-substituicao-do-n8n.md), [0020](0020-plataforma-do-zero-com-piso-de-features.md), PRD seções 3.4, 4.3, 8 e ADR-004, ADR-005, AT-03 a AT-06, AT-15
 
@@ -20,7 +20,8 @@ O PRD define contrato `CalendarProvider`, Google no P0, best effort + reconcilia
 
 - Interface `CalendarProvider` no módulo `scheduling` com operações `free_busy`, `create_event`, `update_event`, `cancel_event`, `get_event`, `list_changes`. P0: só `GoogleCalendarProvider`. A interface existe porque o PRD prevê adapters de software de clínica; não criar outros antes de demanda.
 - **OAuth** com cliente OAuth da plataforma (projeto `autosales-prod`), consentimento pela clínica no console, refresh token cifrado ([0011](0011-segredos-kms-e-secret-manager.md)). Scopes mínimos de Calendar.
-- **Disponibilidade:** `freeBusy` + regras da clínica (janela do agente, duração, buffers, antecedência). `VerifiedSlot` com TTL curto (PRD 8.1). Se o Google não responder, o agente não oferece horário (AT-05).
+- **Disponibilidade:** ocupado lido por `events.list` filtrado na agenda do profissional, não por `freeBusy`, que não distingue evento de dia inteiro (VAL-21, 10/11/2026), + regras da clínica (janela do agente, duração, buffers, antecedência).
+- **Férias e bloqueios:** por evento na agenda Google. Evento de dia inteiro ou bloqueio conta como ocupado. Sem tela de bloqueios no console (DEC-18, 10/11/2026). `VerifiedSlot` com TTL curto (PRD 8.1). Se o Google não responder, o agente não oferece horário (AT-05).
 - **Reserva** pelo fluxo do PRD 8.2, com um desvio: a exclusividade interna vem de constraint no banco, não de advisory lock por calendário e intervalo (intervalos sobrepostos diferentes geram chaves diferentes e não se excluem). `appointments` tem `EXCLUDE USING gist` por profissional e intervalo bloqueado, só entre reservas vivas, com a extensão `btree_gist`. Colunas, estados e constraint exatos no [modelo de dados](../03-arquitetura/modelo-de-dados.md#appointments), que prevalece sobre nomes citados aqui. Sequência:
   1. `appointment_intent` idempotente.
   2. Transação curta: revalida e grava `pending_provider` (a constraint rejeita sobreposição). Commit.
@@ -61,7 +62,7 @@ O PRD define contrato `CalendarProvider`, Google no P0, best effort + reconcilia
 Status consolidado em [Pendências](../pendencias.md).
 
 - [ ] Prazo e requisitos da verificação do app OAuth para scopes de Calendar.
-- [ ] Scope mínimo que permite `freeBusy`, eventos e criação de Meet.
+- [ ] Scope mínimo que permite ler eventos (`events.list`), criar eventos e criar Meet.
 - [ ] Verificação de domínio para o endpoint de watch no serviço `webhooks`.
 - [ ] Limite de 3 horários por oferta e janela do agente como configuração da policy da clínica.
-- [ ] `freeBusy` não distingue evento de dia inteiro, que a regra atual ignora. Escolher entre `freeBusy` e `events.list` filtrado para a agenda do profissional ([integrações](../03-arquitetura/integracoes.md#comportamento)).
+- [x] Fonte de ocupado: `events.list` filtrado, porque `freeBusy` não distingue evento de dia inteiro (VAL-21 e DEC-18, 10/11/2026; [integrações](../03-arquitetura/integracoes.md#comportamento)).

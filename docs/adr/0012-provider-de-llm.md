@@ -1,6 +1,6 @@
 # 0012. Provider de LLM
 
-- **Status:** Em aberto
+- **Status:** Aceita (10/11/2026, DEC-29: provider do go-live escolhido por eval no M1)
 - **Data:** 08/11/2026
 - **Relacionadas:** [0002](0002-regiao-e-residencia-de-dados.md), [0018](0018-substituicao-do-n8n.md), [0019](0019-retencao-e-dados-sensiveis.md), PRD seções 7 e ADR-008, NFR-03, NFR-12
 
@@ -26,7 +26,7 @@ O conteúdo enviado ao LLM inclui mensagens de pacientes, que podem ter dados de
 1. **Interface de provider agnóstica** no agent runtime, com quatro capacidades: geração com structured output, tool calling, transcrição de áudio, descrição de imagem/PDF. Cada capacidade pode usar um provider diferente.
 2. **Escolha por eval**, não por preferência. A suíte em `evals/` (PRD 7.4) roda os mesmos cenários contra cada candidato.
 3. **Modelo e provider fazem parte da versão da policy/persona** ([0018](0018-substituicao-do-n8n.md)). Trocar de modelo passa pelo mesmo gate de promoção que trocar o prompt.
-4. A escolha final está **em aberto**. Abaixo, opções, critérios e recomendação.
+4. **Provider do go-live da clínica piloto escolhido por eval no M1** entre OpenAI, Claude e Gemini (via Vertex), por qualidade, custo e residência. JUR-13 é critério eliminatório (DEC-29, 10/11/2026). Abaixo, opções, critérios e sequência.
 
 ### Opções
 
@@ -56,10 +56,10 @@ Duas decisões, em momentos diferentes:
 
 | Decisão | Quando | Conteúdo |
 |---|---|---|
-| 1. Provider no go-live da clínica piloto | Antes do M3b | Recomendação (a rever, DEC-29/DEC-46): OpenAI com os modelos que as clínicas usam na v0. A justificativa original (não misturar troca de runtime e de modelo) vinha da migração ([ADR 0021](0021-sem-migracao-da-v0.md)). Pré-requisito: checagem jurídica mínima do envio de conversas a provider fora do Brasil (R-07 em [riscos](../06-planejamento/riscos.md)). O eval comparativo não bloqueia o go-live da clínica piloto |
+| 1. Provider no go-live da clínica piloto | Eval no M1 | Decidido (DEC-29, 10/11/2026): escolha por eval entre OpenAI, Claude e Gemini (via Vertex), por qualidade, custo e residência. Substitui a recomendação anterior de manter OpenAI com os modelos da v0, cuja justificativa vinha da migração ([ADR 0021](0021-sem-migracao-da-v0.md)). JUR-13 é eliminatório: checagem jurídica do envio de conversas a provider fora do Brasil (R-07 em [riscos](../06-planejamento/riscos.md)). O modelo da v0 de cada clínica (VER-38) é só referência |
 | 2. Troca de provider | Depois do go-live, com a clínica piloto estável | Via eval e canary. Se um candidato via Vertex empatar em qualidade, preferir o que processa mais perto (Gemini regional ou Claude regional, se confirmado) por residência e contrato único |
 
-- **Em paralelo, desde já:** rodar a suíte de eval com Claude Haiku/Sonnet via Vertex e Gemini via Vertex, usando conversas sintéticas e anonimizadas.
+- **No M1 (VAL-16, antecipado por DEC-29):** rodar a suíte de eval com OpenAI, Claude via Vertex e Gemini via Vertex, usando conversas sintéticas e anonimizadas. O eval por persona (EP-16) é gate do M1.
 - Transcrição e visão podem ficar em provider diferente do agente; avaliar separado.
 
 ## Alternativas consideradas
@@ -85,8 +85,9 @@ Duas decisões, em momentos diferentes:
 
 Status consolidado em [Pendências](../pendencias.md).
 
+- [ ] Eval comparativo dos candidatos no M1 (VAL-16, prazo antecipado por DEC-29).
 - [ ] Disponibilidade regional de Claude no Vertex AI em `southamerica-east1`.
 - [ ] Versões Gemini disponíveis em `southamerica-east1` e se exigem provisioned throughput.
 - [ ] Termos de retenção, treino e DPA de cada provider.
 - [ ] Provider de transcrição de áudio em pt-BR (qualidade em áudio de WhatsApp).
-- [ ] Parecer jurídico sobre envio de conteúdo de conversa para processamento fora do Brasil.
+- [ ] Parecer jurídico sobre envio de conteúdo de conversa para processamento fora do Brasil (JUR-13, eliminatório na escolha).

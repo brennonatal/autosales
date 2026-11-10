@@ -1,9 +1,10 @@
-# SYSTEM PRD — Clinic Autopilot
+# SYSTEM PRD — `autosales`
 
 **Technical Product Requirements / System Requirements Specification**  
-**Versão:** 1.0  
-**Data:** 07/11/2026  
-**Status:** Draft técnico, pronto para decomposição em épicos e ADRs  
+**Produto:** nome pendente (DEC-03, em [Pendências](../pendencias.md)). Codinome `autosales` para código e infra ([ADR 0005](../adr/0005-codinome-neutro.md)). Glow Hub é a marca da v0 e não é reusada  
+**Versão:** 1.1 (v1.0 de 07/11/2026; edições da [Revisão do PRD](revisao-do-prd.md) aplicadas em 10/11/2026)  
+**Data:** 10/11/2026  
+**Status:** Draft técnico, documento vivo. Desenho do zero com a v0 como referência ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md), [ADR 0021](../adr/0021-sem-migracao-da-v0.md))  
 **Idioma:** Português (identificadores de código em inglês)  
 **Escopo:** plataforma SaaS multi-tenant de atendimento comercial por IA, CRM automático, agendamentos e automação supervisionada de marketing para clínicas de estética no Brasil.
 
@@ -17,13 +18,15 @@
 |---|---|---|
 | Forma de implantação | **Modular monolith + async workers**, evoluindo serviços apenas quando necessário | Menos overhead, transações e debugging mais simples |
 | Backend | Python 3.12+, FastAPI, Pydantic; camadas separadas por contexto | Tipagem, integração com modelos e velocidade de desenvolvimento |
-| Frontend | Next.js + TypeScript para console; widget web isolado | Console self-service e embed em sites terceiros |
+| Frontend | Next.js + TypeScript: um app `web` com console da clínica e área admin; widget web isolado em P2. Interface em [UX e interface](../03-arquitetura/ux-e-interface.md) | Console self-service; widget só sob demanda |
+| Infra | GCP em `southamerica-east1`: Cloud Run, Cloud SQL, Cloud Tasks, Identity Platform, SSE, segredos com KMS e Secret Manager ([0001](../adr/0001-migracao-total-para-gcp.md), [0002](../adr/0002-regiao-e-residencia-de-dados.md), [0006](../adr/0006-cloud-run-como-compute.md) a [0011](../adr/0011-segredos-kms-e-secret-manager.md); aceitos em ACE-02, 10/11/2026) | Serviços gerenciados para equipe de um dev |
 | Estado transacional | PostgreSQL; `tenant_id` em todas as entidades de negócio; RLS quando aplicável | Consistência e isolamento |
 | Execução assíncrona | Outbox no PostgreSQL + worker durável e fila gerenciada | Entrega *at least once*, com retries e deduplicação |
 | Agent runtime | Orquestrador de conversas stateful, LLM com structured outputs e tools com schemas | IA decide intenção, **não** executa efeitos sem políticas |
+| Provider de LLM | Escolhido por eval no M1 entre OpenAI, Claude e Gemini (via Vertex), por qualidade, custo e residência; JUR-13 é eliminatório (DEC-29, 10/11/2026; [ADR 0012](../adr/0012-provider-de-llm.md)) | Decisão por dado, sem herdar o modelo da v0 |
 | CRM | Projeções transacionais e eventos de domínio | Histórico auditável com leitura eficiente |
-| Agendamento P0 | Google Calendar como conector inicial; contrato `CalendarProvider` | Evitar acoplamento com um software de clínica |
-| Mensageria P0 | Chat web; WhatsApp Business Platform para lançamento público | Testar antes de depender da aprovação de canais |
+| Agendamento P0 | Google Calendar direto, sem intermediário; contrato `CalendarProvider` ([ADR 0014](../adr/0014-calendar-provider-google.md)) | Evitar acoplamento com um software de clínica |
+| Mensageria P0 | WhatsApp Cloud API oficial; chat web como sandbox interno. Piloto com app por clínica; clínicas novas por Tech Provider + Embedded Signup, pedido no M1; sem aprovação, conexão assistida (DEC-31, 10/11/2026; [ADR 0013](../adr/0013-whatsapp-cloud-api-direta-e-tech-provider.md)) | A operação é WhatsApp-first; a clínica piloto precisa do canal |
 | Campanhas | Planejamento/atribuição no P0; Meta Ads supervisionado P1; Google Ads P2 | Controle progressivo do risco financeiro e regulatório |
 | Arquivos e assets | Object storage privado, URLs assinadas e versionamento de criativos | Segurança e rastreabilidade |
 | Auth | OIDC compatível + sessões curtas e RBAC | Self-service sem reinventar identidade |
@@ -33,7 +36,7 @@
 
 1. O agente **não pode afirmar que uma consulta foi agendada** sem confirmação verificada pelo serviço de agenda.
 2. O LLM não pode executar mutações de agenda, contatos, orçamento, anúncios ou consentimento fora de tools tipadas e políticas determinísticas.
-3. Nenhuma informação de saúde vinculada a pessoas pode sair para provedores de anúncios por padrão.
+3. Nenhuma informação de saúde vinculada a pessoas pode sair para provedores de anúncios por padrão. Exceção única: Meta Conversions API, opt-in por clínica e desligada por padrão, sem procedimento nem dado de saúde, com dados por hash (SYS-MKT-13; DEC-13, 10/11/2026; depende do parecer JUR-11).
 4. Todos os recursos e eventos pertencem a exatamente um `tenant_id`; acesso cruzado deve falhar por padrão.
 5. Todo evento de origem externa e toda mutação crítica suporta deduplicação e idempotência.
 6. Marketing pode **gerar** propostas sem autorização de gasto, mas não pode **publicar, aumentar orçamento ou segmentar** fora da política explicitamente aprovada.
@@ -52,28 +55,47 @@
 - `sales_agent`: ator lógico que sugere respostas, ações e transições de oportunidade.
 - `marketing_agent`: ator lógico que propõe campanhas, criativos e otimizações.
 - `system_worker`: executa webhooks, mensagens, integrações, reconciliação e jobs.
-- `platform_operator`: operação de suporte da plataforma, sem acesso irrestrito a conteúdo de saúde.
+- `platform_operator`: operação de suporte da plataforma, sem acesso irrestrito a conteúdo de saúde. Na área admin vê e gerencia clínicas (estado, plano, uso, conta cortesia), usuários e convites, conexões assistidas de WhatsApp e agenda, checklist de onboarding e pagamentos. Todo acesso a uma clínica é escopado (escopo e prazo) e auditado; conteúdo de conversa só com escopo explícito e trilha (10.1). Papéis em 10.1.
 
 ### 1.2 Escopo por estágio
 
 | Capacidade | P0 técnico | P0 lançamento | P1 | P2 |
 |---|:---:|:---:|:---:|:---:|
-| Conta, tenant, RBAC, onboarding | ✅ | ✅ |  |  |
-| Sandbox do agente + chat web | ✅ | ✅ |  |  |
-| Serviços, profissionais, FAQs e policies | ✅ | ✅ |  |  |
+| Conta, tenant, RBAC, onboarding assistido | ✅ | ✅ |  |  |
+| Cadastro self-service, sem trial (DEC-07) |  | ✅ |  |  |
+| Sandbox do agente (chat web interno) | ✅ | ✅ |  |  |
+| Serviços, profissionais, FAQs, persona e policies | ✅ | ✅ |  |  |
+| Policy pack do conselho (CFM, CFO, CFBM) | ✅ | ✅ |  |  |
 | Google Calendar e agendamento real | ✅ | ✅ |  |  |
 | CRM automático + dashboard operacional | ✅ | ✅ |  |  |
-| WhatsApp oficial |  | ✅ |  |  |
-| Lembretes, cancelamento, remarcação e handoff | ✅ | ✅ |  |  |
+| WhatsApp oficial (Cloud API) | ✅ | ✅ |  |  |
+| Inbox humano (assumir, devolver, não lidas, etiquetas, mídia, templates) | ✅ | ✅ |  |  |
+| Fila de trabalho da equipe | ✅ | ✅ |  |  |
+| Cancelamento, remarcação e handoff | ✅ | ✅ |  |  |
+| Lembrete automático de consulta (DEC-17) |  | ✅ |  |  |
+| Copilot de resposta para a equipe |  | ✅ |  |  |
+| Relacionamento: aniversários, reativação, pesquisa NPS (DEC-23) |  | ✅ |  |  |
+| Relatórios por período, profissional e atendente; alertas de KPI |  | ✅ |  |  |
+| Gestão Financeira (simulador, DEC-23) |  | ✅ |  |  |
+| Termo de consentimento do procedimento (DEC-37) |  | ✅ |  |  |
+| Admin da plataforma: clínicas, usuários, conexões, onboarding | ✅ | ✅ |  |  |
+| Admin da plataforma: pagamentos e painel |  | ✅ |  |  |
 | Trilha de eventos, origem e atribuição mínima | ✅ | ✅ |  |  |
-| Briefing de campanha + rascunho de textos | ✅ | ✅ |  |  |
-| Assinatura + franquias e medição de uso |  | ✅ |  |  |
+| Meta Conversions API, opt-in (DEC-13) |  | ✅ |  |  |
+| Briefing de campanha + rascunho de textos |  |  | ✅ |  |
+| Assinatura, checkout, franquias e medição de uso |  | ✅ |  |  |
+| Múltiplas unidades (atendimento presencial por unidade) | Só se VER-55 | ✅ |  |  |
 | Meta Ads: conectar, aprovar, publicar, pausar e obter insights |  |  | ✅ |  |
 | Capacidade de agenda agregada + otimizações sugeridas |  |  | ✅ |  |
 | Google Ads + autonomia limitada de otimização |  |  |  | ✅ |
-| Integração com ERPs clínicos, múltiplas unidades |  |  | Sob demanda | ✅ |
+| Widget de chat web para sites |  |  |  | ✅ |
+| Integração com ERPs clínicos |  |  | Sob demanda | ✅ |
 
-**Excluído de todas as fases iniciais:** prontuário, anamnese estruturada, avaliação ou orientação clínica individual, diagnóstico, prescrição, triagem médica, convênios, retargeting com dados sensíveis, compra de listas de pacientes e automações publicitárias irrestritas.
+**Critério de fase (DEC-46, 10/11/2026):** P0 técnico é o mínimo para a clínica piloto operar (canal, agente, agenda, CRM básico, inbox, configuração mínima). O resto do P0 vai para o P0 lançamento (M4). A v0 é referência de capacidades, sem precedência nem bloqueio por paridade ([ADR 0021](../adr/0021-sem-migracao-da-v0.md)). Fase de cada feature no [Catálogo de features](catalogo-de-features.md).
+
+**Excluído de todas as fases iniciais:** prontuário, anamnese estruturada, avaliação ou orientação clínica individual, diagnóstico, prescrição, triagem médica, convênios, retargeting com dados sensíveis, compra de listas de pacientes, automações publicitárias irrestritas, importação de dados do site como rascunho de configuração (DEC-34, 10/11/2026) e busca por texto de mensagem (DEC-40, 10/11/2026).
+
+**No escopo:** agendar avaliação online por vídeo (com link de vídeo) é ato administrativo, como o agendamento presencial.
 
 ### 1.3 Fronteira administrativa vs. clínica
 
@@ -88,13 +110,13 @@ O sistema pode identificar intenção administrativa (informações, serviço, p
 | `Identity & Tenancy` | Cadastro, organizações, usuários, convite, RBAC, quotas | Interpretar conteúdo de conversas |
 | `Clinic Configuration` | Serviços, profissionais, locais, horários, buffers, FAQ, versões aprovadas | Criar slots sem consultar agenda |
 | `Channel Gateway` | Normalizar inbound/outbound, webhooks, identidades, opt-out, templates | Tomar decisões comerciais |
-| `Conversation & Agent` | Histórico, contexto mínimo, intenção, plano de tool calls, resposta | Mudar estado de negócio diretamente no banco |
+| `Conversation & Agent` | Histórico, contexto mínimo, intenção, plano de tool calls, resposta; inbox humano (assumir, devolver, não lidas, etiquetas) | Mudar estado de negócio diretamente no banco |
 | `Scheduling` | Disponibilidade, hold, reserva, remarcação, cancelamento, reconciliação | Inventar disponibilidade ou confirmar sem provider |
 | `CRM` | Contatos, oportunidades, status, timeline, origem e etapas | Agendar diretamente em provedores |
-| `Messaging Automation` | Lembretes, confirmação, follow-up transacional, dedup/envio | Marketing sem base/permissão de envio |
+| `Messaging Automation` | Lembretes e confirmação (transacionais); follow-up e cutucões (comerciais, com base legal e opt-out próprios); dedup/envio | Marketing sem base/permissão de envio |
 | `Marketing` | Briefing, rascunhos, aprovação, campaigns, budgets, sync de métricas | Inserir PII de pacientes em ads |
 | `Attribution & Analytics` | Agregar dados, funis, confiança na atribuição, comparecimento verificado | Inferir presença, receita ou origem inexistente |
-| `Billing & Usage` | Trial, planos, limites, cobrança e quota; contabilidade de consumo | Cobrar por reentrega de webhook |
+| `Billing & Usage` | Planos, ativação sem trial (DEC-07), limites, cobrança, quota e excedente por conversa (DEC-33); estado de acesso do tenant separado do estado da assinatura (valores no [Modelo de dados](../03-arquitetura/modelo-de-dados.md#identity-billing-e-plataforma)); conta cortesia, cupom e indicação entre clínicas; contabilidade de consumo | Cobrar por reentrega de webhook |
 | `Policy & Compliance` | Decisões autorizadas, versões de políticas, kill switches, trilha | Depender só do prompt do LLM |
 | `Integrations` | OAuth, tokens, adapters, sincronização, mapeamento de erros | Guardar tokens em logs |
 
@@ -148,14 +170,24 @@ Cada requisito usa `SYS-<contexto>-NN`. Critérios de aceite são verificáveis 
 
 | ID | Exigência do sistema | Critério de aceite |
 |---|---|---|
-| SYS-ID-01 | Criar tenant e seu primeiro admin com fluxo self-service | Um signup gera exatamente uma organização e associação owner |
+| SYS-ID-01 | Criar tenant e seu primeiro admin com fluxo self-service (P0 lançamento). No P0 técnico, onboarding assistido pela operação | Um signup gera exatamente uma organização e associação owner |
 | SYS-ID-02 | RBAC em toda leitura e mutação sensível | Usuário de outro tenant recebe 403/404; testes de cross-tenant passam |
 | SYS-ID-03 | Suporte a `sandbox` separado de `production` | Ações de sandbox não emitem mensagens nem criam reservas/anúncios reais |
+| SYS-ID-04 | Ativação sem trial: o tenant vai de `onboarding` a `active` após WhatsApp conectado e pagamento. O Simulador fica liberado em `onboarding` sem ser trial; não há estado `trialing` (DEC-07, 10/11/2026). Conta inativa vê só `/settings/billing`, `/account` e sair (DEC-32, 10/11/2026) | Tenant sem WhatsApp ou sem pagamento não envia mensagem real; conta inativa recebe 403 nas demais rotas |
+| SYS-ID-05 | Uma clínica por usuário no P0; o tenant vem da sessão (DEC-09, 10/11/2026) | Nenhuma rota aceita `tenant_id` escolhido pelo cliente |
 | SYS-CFG-01 | Configurar serviços (nome, preço informativo, duração, buffers, elegibilidade) | Versão publicada diferencia alterações rascunho da versão em produção |
 | SYS-CFG-02 | Mapear profissionais a agendas e serviços | Ausência de conexão impede publicar agendamento autônomo daquele recurso |
-| SYS-CFG-03 | Importar informações públicas como **rascunho** | Dados extraídos de URL não são apresentados como fatos até aprovação |
-| SYS-CFG-04 | Permitir versões de policies e FAQs e rollback | Cada resposta e ação registra `policy_version` utilizada |
-| SYS-CFG-05 | Pausar canal, agente ou tenant com kill switch | Novo inbound vira handoff/fallback, sem efeitos automáticos proibidos |
+| SYS-CFG-03 | Retirado: importar dados públicos do site como rascunho de configuração fica fora (DEC-34, 10/11/2026) | — |
+| SYS-CFG-04 | Configuração como release único por tenant: rascunho, publicação e rollback, com escopos e precedência ([Configurações](../03-arquitetura/configuracoes.md#policy_version-em-cada-decisão)) | Cada resposta e ação registra `policy_version` = `(config_release_id, platform_bundle_version)` |
+| SYS-CFG-05 | Controles operacionais valem na hora, fora da publicação: kill switch de canal, agente ou tenant, pausa de automações por tenant, plantão e allowlist de teste do agente (F-IAG-14) | Novo inbound vira handoff/fallback, sem efeitos automáticos proibidos; com allowlist ativa, o agente só responde aos números da lista |
+| SYS-CFG-06 | Persona do agente: nome, tom, idioma, saudação por horário e declaração de IA. Piso global `when_asked`, modo restrict: a clínica só aperta (DEC-15, 10/11/2026, decisão do Dono sujeita a aval jurídico) | Perguntado se é IA, o agente sempre declara; configuração abaixo do piso é rejeitada na publicação |
+| SYS-CFG-07 | Janela de agendamento do agente separada do horário da clínica | Agente não oferece slot fora da sua janela, mesmo com a clínica aberta |
+| SYS-CFG-08 | Modalidade online ou presencial por serviço, com link de vídeo no agendamento online | Agendamento online sai com link; presencial sai com endereço |
+| SYS-CFG-09 | Conteúdo temporário (campanhas) com vigência | Conteúdo vencido não chega ao agente |
+| SYS-CFG-10 | Locais/unidades: profissional e agendamento ligados a uma unidade (P0 lançamento; P0 técnico só se VER-55 confirmar mais de uma unidade na clínica piloto) | Agente oferece horário com a unidade certa |
+| SYS-CFG-11 | Policy pack por conselho (CFM, CFO, CFBM), aplicado ao agente e ao marketing (DEC-14, 10/11/2026; revisão jurídica em JUR-07) | Vocabulário vetado pelo conselho não sai em resposta do agente |
+
+Seções e campos de configuração em [Configurações, catálogo](../03-arquitetura/configuracoes.md#catálogo-de-configurações).
 
 ### 3.2 Channel Gateway e mensagens
 
@@ -167,7 +199,14 @@ Cada requisito usa `SYS-<contexto>-NN`. Critérios de aceite são verificáveis 
 | SYS-CH-04 | Aplicar janela, template, categoria e consentimento ao enviar WhatsApp | Envio inelegível retorna `CHANNEL_POLICY_BLOCKED`; nenhum envio externo |
 | SYS-CH-05 | Respeitar opt-out e pedido de atendimento humano | Conversa é suspensa e jobs futuros são cancelados; política de exceção documentada |
 | SYS-CH-06 | Implementar fallback se modelo/canal indisponível | Erros geram mensagem administrativa segura ou pendência, nunca confirmação fictícia |
-| SYS-CH-07 | Registrar mensagens como `received`, `processing`, `sent`, `delivered`, `failed` (quando status disponível) | Status externo é rastreável sem prometer entrega quando ainda pendente |
+| SYS-CH-07 | Registrar mensagens como `received`, `processing`, `sent`, `delivered`, `read`, `failed` (quando status disponível). Ordem `sent` < `delivered` < `read`; transição para trás é ignorada. `failed` é aceito a partir de `accepted`/`sent`, é terminal e é ignorado depois de `delivered`/`read`. Dedup por (`provider_message_id`, `status`). Guardar o código de erro do `failed` | Status externo é rastreável sem prometer entrega quando ainda pendente; status fora de ordem não rebaixa a mensagem |
+| SYS-CH-08 | Mídia inbound: download, storage privado, tipos suportados, exibição por URL assinada | Mídia recebida fica no storage privado do tenant; URL assinada expira |
+| SYS-CH-09 | Mídia outbound: voz em ogg/opus, imagem e PDF; MIME e limites por tipo conforme a Cloud API, validados no backend | Arquivo fora do tipo ou do limite é recusado antes do envio |
+| SYS-CH-10 | Ciclo de vida de templates: criação, submissão à Meta, sync de status, custo a partir do objeto `pricing` dos webhooks de status | Template aprovado na Meta aparece aprovado sem ação manual |
+| SYS-CH-11 | Buffer de mensagens em sequência: espera reiniciada a cada mensagem, com teto desde a primeira mensagem do lote (ex.: 30 a 45 s, configurável); o agente responde ao lote | Rajada de mensagens gera uma resposta; nenhum lote espera além do teto |
+| SYS-CH-12 | Ignorar reações de emoji e detectar loop com outros bots (ex.: robô de operadora) | Reação não aciona o agente; loop entre bots é interrompido e vira handoff |
+| SYS-CH-13 | Marcar como lida no WhatsApp e mostrar "digitando" | Leitura e "digitando" saem só para mensagens que o agente ou a equipe vão responder |
+| SYS-CH-14 | Envio ativo de template para número novo exige registro de base legal (invariante 8). Bases aceitas pendentes de JUR-10 | Envio sem registro retorna `CHANNEL_POLICY_BLOCKED` |
 
 ### 3.3 AI Sales Agent
 
@@ -181,6 +220,12 @@ Cada requisito usa `SYS-<contexto>-NN`. Critérios de aceite são verificáveis 
 | SYS-AI-06 | Criar handoff quando necessário | Atendimento humano consegue retomar conversa e ver razão/contexto mínimo |
 | SYS-AI-07 | Registrar versão de modelo, prompt, contexto versionado e resultados (sem PII em traces) | Cada decisão crítica pode ser auditada por IDs e metadados |
 | SYS-AI-08 | Aplicar budgets por conversa (tokens, chamadas, tool depth, timeout) | Loop ou prompt injection não provoca custo ilimitado nem side effects repetidos |
+| SYS-AI-09 | Transcrever áudio, descrever imagem e ler PDF pela interface de provider; resposta própria para vídeo | Mídia vira texto para o agente sem trocar de provider no código |
+| SYS-AI-10 | Resposta em várias mensagens, conforme a persona | Mensagens saem em ordem, uma vez cada |
+| SYS-AI-11 | Captura de nome, rejeitando o que não parece nome | Saudação ou frase não vira `display_name` |
+| SYS-AI-12 | Classificar desfecho da conversa e contato não-paciente (fornecedor, recrutamento, prospecção) | Não-paciente não entra no funil como lead |
+| SYS-AI-13 | Avisar a equipe por template quando há handoff | Aviso sai para os destinatários configurados, uma vez por handoff |
+| SYS-AI-14 | Copilot de resposta para a equipe, sem envio automático (P0 lançamento, DEC-46) | Sugestão só sai se uma pessoa enviar |
 
 ### 3.4 Scheduling
 
@@ -195,6 +240,12 @@ Cada requisito usa `SYS-<contexto>-NN`. Critérios de aceite são verificáveis 
 | SYS-SCH-07 | Processar edição/cancelamento externo e sincronização incremental | Estado interno converge ou gera `needs_reconciliation` |
 | SYS-SCH-08 | Registrar presença como `attended` ou `no_show` somente com origem confiável | Confirmação de mensagem não cria `attended` |
 | SYS-SCH-09 | Fornecer tratamento de conflitos externos | Conflitos externos são detectados e escalados; não há promessa de garantia absoluta com Google Calendar |
+| SYS-SCH-10 | Operações manuais da equipe: criar, editar (profissional, contato, duração) e observações. "Excluir" é cancelamento auditado | Nenhum agendamento some sem trilha |
+| SYS-SCH-11 | Confirmação de presença do paciente separada da reserva: `attendance_confirmed_at`, distinto de `appointment_status = confirmed` | Confirmar presença não muda o estado da reserva |
+| SYS-SCH-12 | Fila de trabalho da equipe (`work_items`, F-ATD-16): confirmações do dia seguinte, handoffs abertos, reconciliações e conversas sem resposta | Item feito registra quem fez e o resultado |
+| SYS-SCH-13 | Número máximo de opções por oferta como parâmetro de policy | Agente nunca oferece mais horários que o teto |
+
+**Férias e bloqueios (DEC-18, 10/11/2026):** vêm de eventos na agenda Google; evento de dia inteiro ou bloqueio conta como ocupado. A fonte de ocupado é `events.list` filtrado, porque `freeBusy` não distingue dia inteiro (VAL-21). Não há tela de bloqueios no console.
 
 **Nota de consistência:** Google Calendar não fornece uma transação distribuída de “verificar livre + reservar exclusivamente” contra qualquer terceiro que edite a agenda. O lock local previne concorrência **entre requests deste SaaS**, mas não colisões com edições externas no mesmo instante. Rechecagem, reconciliação e detecção de conflitos são obrigatórias; se exclusividade forte for exigida, deve-se controlar a agenda de origem ou usar um provider que ofereça reserva atômica.
 
@@ -205,16 +256,22 @@ Cada requisito usa `SYS-<contexto>-NN`. Critérios de aceite são verificáveis 
 | SYS-CRM-01 | Criar/atualizar contato e oportunidade por eventos | Novo lead cria uma oportunidade aberta com origem conhecida ou `unknown` |
 | SYS-CRM-02 | Registrar histórico de estados e razões | Timeline exibe transições com ator, tempo e evento causador |
 | SYS-CRM-03 | Distinguir consulta, oportunidade e contato | Um contato pode ter múltiplas conversas e agendamentos sem perda de histórico |
-| SYS-AUT-01 | Programar lembretes duráveis com timezone do agendamento | Worker reiniciado retoma pendências, sem reenvio duplicado |
+| SYS-CRM-04 | Funis configuráveis: estado canônico fixo no backend + etapas de exibição configuráveis mapeadas para ele. Uma oportunidade aberta por contato; `won` só após comparecimento; sem arraste para etapas de agenda (DEC-06, 10/11/2026) | Arrastar para etapa de agenda é recusado; segunda oportunidade aberta do mesmo contato é recusada |
+| SYS-CRM-05 | Campos da oportunidade: procedimento, valor em unidade menor, objeção, data prevista | Valor nunca é float |
+| SYS-CRM-06 | Score de lead calculado no backend | Mesmo dado gera o mesmo score no console e nos relatórios |
+| SYS-CRM-07 | Perda por inatividade configurável | Oportunidade sem resposta além do prazo vira `lost` com motivo `no_response` |
+| SYS-AUT-01 | Programar lembretes duráveis com timezone do agendamento. Lembrete automático de consulta no P0 lançamento, depois do go-live da clínica piloto; default desligado, 1 lembrete 24 h antes (DEC-17, 10/11/2026) | Worker reiniciado retoma pendências, sem reenvio duplicado |
 | SYS-AUT-02 | Checar consentimento, janela e status do agendamento no instante do envio | Lembrete cancelado ou opt-out não é enviado |
 | SYS-AUT-03 | Registrar métricas de funil de maneira reprocessável | Rebuild de projeções gera mesmas contagens em janela de referência |
+| SYS-AUT-04 | Separar lembrete transacional de follow-up e cutucão comercial, com base legal e opt-out por tipo | Opt-out comercial não bloqueia lembrete transacional; base legal ausente bloqueia o envio comercial |
+| SYS-AUT-05 | Alerta de KPI para a clínica (P0 lançamento, DEC-46) | Alerta sai uma vez por violação da meta |
 
 ### 3.6 Marketing Autopilot
 
 | ID | Fase | Exigência | Critério de aceite |
 |---|---|---|---|
-| SYS-MKT-01 | P0 | Criar objetivo, região de atendimento, serviço elegível, teto financeiro e briefing | Briefing pode ser salvo sem API de anúncios nem gasto |
-| SYS-MKT-02 | P0 | Gerar textos e variantes usando apenas fatos aprovados | Dados clínicos pessoais não entram em prompts de publicidade |
+| SYS-MKT-01 | P1 | Criar objetivo, região de atendimento, serviço elegível, teto financeiro e briefing | Briefing pode ser salvo sem API de anúncios nem gasto |
+| SYS-MKT-02 | P1 | Gerar textos e variantes usando apenas fatos aprovados | Dados clínicos pessoais não entram em prompts de publicidade |
 | SYS-MKT-03 | P0 | Capturar origem de leads (UTM, referral, campanha, click id quando permitido) | `unknown` permanece quando origem não existe; nada é inferido |
 | SYS-MKT-04 | P1 | Conectar contas Meta via permissões e armazenar credenciais com segurança | Toda conta é vinculada ao tenant correto e revogável |
 | SYS-MKT-05 | P1 | Submeter campanha/asset a workflow de aprovação versionado | Alteração de copy, targeting ou verba invalida aprovação anterior quando material |
@@ -225,8 +282,51 @@ Cada requisito usa `SYS-<contexto>-NN`. Critérios de aceite são verificáveis 
 | SYS-MKT-10 | P1 | Recomendar campanhas a partir de capacidade **agregada** de agenda | Capacidade enviada ao planner não identifica pacientes |
 | SYS-MKT-11 | P2 | Propor testes/otimizações com limite de amostra e orçamento | Mudanças sem sinal suficiente são recusadas |
 | SYS-MKT-12 | P2 | Automatizar alterações **somente dentro de envelopes autorizados** | Ajuste de orçamento > limite exige aprovação nova |
+| SYS-MKT-13 | P0 lançamento | Meta Conversions API opt-in por clínica, desligada por padrão. Lista fechada de campos, sem procedimento nem dado de saúde, dados por hash. Gatilho `appointment.booked`. Emissão via outbox com `event_id` determinístico (hash de `appointment_id` + `event_name`) e retry com DLQ (DEC-13, 10/11/2026; depende do parecer JUR-11) | Clínica sem opt-in não emite evento; retry não duplica evento na Meta; payload sem campo fora da lista |
 
 **Importante sobre orçamento:** limites internos do sistema e polling de gasto não asseguram um teto de cobrança exato ou instantâneo na plataforma de anúncios. Gastos podem ter atraso de reporte e regras próprias. Configurar limites nativos da conta sempre que suportado, informar risco residual e impedir a automação de comunicar garantias impossíveis.
+
+SYS-MKT-01 e SYS-MKT-02 saem do P0 e vão para o Marketing P1 (M5), porque não existem no produto atual ([Roadmap](../06-planejamento/roadmap.md#mudanças-em-relação-ao-prd)).
+
+### 3.7 Inbox humano
+
+| ID | Exigência | Critério de aceite |
+|---|---|---|
+| SYS-INB-01 | Lista de conversas com busca por contato, filtros por status e etiqueta e prévia da última mensagem. Busca por texto de mensagem fica fora do P0 (DEC-40, 10/11/2026) | Filtro devolve só conversas do tenant |
+| SYS-INB-02 | Não lidas por usuário, marcar lida e marcar todas | Leitura de um usuário não muda a de outro |
+| SYS-INB-03 | Tempo real e notificação do navegador com aba em segundo plano ([ADR 0010](../adr/0010-realtime-sse-listen-notify.md)) | Mensagem nova aparece sem recarregar |
+| SYS-INB-04 | Assumir e devolver ao agente | Com a conversa assumida, o agente não responde |
+| SYS-INB-05 | Histórico de handoff append-only: quem assumiu, quando, quando devolveu. Base do relatório por atendente | Devolver não apaga quem assumiu |
+| SYS-INB-06 | Etiquetas manuais | Etiqueta é do tenant e auditada |
+
+### 3.8 Relacionamento
+
+| ID | Exigência | Critério de aceite |
+|---|---|---|
+| SYS-REL-01 | Aniversários: parabéns por template, manual ou automático, se o campo de nascimento estiver habilitado com base legal (DEC-10) | Sem campo habilitado, a feature não aparece |
+| SYS-REL-02 | Reativação de quem avaliou e não fechou | Segmento usa só comparecimento verificado |
+| SYS-REL-03 | Pesquisa NPS, desligada por padrão (DEC-23, 10/11/2026) | Resposta gravada em `survey_responses` |
+| SYS-REL-04 | Termo de consentimento do procedimento (F-PRV-07; DEC-37, 10/11/2026). Base legal, classe de dado (saúde), retenção e forma de coleta pendentes de JUR-22 | Feature não liga antes de JUR-22 |
+
+Envios de relacionamento passam pelas mesmas regras de canal e consentimento (SYS-CH-04, SYS-AUT-02, SYS-AUT-04). Fase: P0 lançamento (M4).
+
+### 3.9 Relatórios
+
+| ID | Exigência | Critério de aceite |
+|---|---|---|
+| SYS-ANL-01 | Relatórios por período, por profissional e por atendente humano (P0 lançamento) | Contagem igual ao rebuild da projeção |
+| SYS-ANL-02 | Relatório por origem com marcos (qualificado, agendado, compareceu) | Origem ausente aparece como `unknown` |
+| SYS-ANL-03 | Gestão Financeira: simulador sem dado real (P0 lançamento; DEC-23, 10/11/2026) | Simulação não grava dado de negócio |
+
+Todos os relatórios são projeções com `data_freshness_at` (5.4).
+
+### 3.10 Admin da plataforma
+
+| ID | Exigência | Critério de aceite |
+|---|---|---|
+| SYS-OPS-01 | Clínicas, usuários, conexões assistidas e onboarding (P0 técnico) | Toda ação do admin vai para `audit_logs` |
+| SYS-OPS-02 | Pagamentos e painel da plataforma (P0 lançamento) | Conta cortesia fica fora das métricas de receita |
+| SYS-OPS-03 | Acesso a conteúdo de conversa só com escopo, prazo e trilha (10.1) | Sem escopo ativo, conteúdo de conversa retorna 403 |
 
 ---
 
@@ -238,7 +338,7 @@ Cada requisito usa `SYS-<contexto>-NN`. Critérios de aceite são verificáveis 
 
 ### 4.2 Oportunidade
 
-`new → engaged → scheduling → booked → confirmed → attended` e alternativas `lost`, `no_show`, `cancelled`, `needs_human`. A oportunidade não deve ser usada como única fonte de verdade para status de agenda.
+`new → engaged → qualified → scheduling → booked → attendance_confirmed → attended → won` e alternativas `lost`, `no_show`, `cancelled`. Terminais: `won` e `lost`. `booked` = reserva verificada (`appointments.status = confirmed`); `attendance_confirmed` = paciente confirmou presença. O nome `confirmed` fica só em `appointment_status`. Handoff é da conversa, não da oportunidade (sem `needs_human`). Estados de agenda na oportunidade são projeção de `appointments`; a oportunidade não deve ser usada como única fonte de verdade para status de agenda. Diagrama e transições no [Modelo de dados](../03-arquitetura/modelo-de-dados.md#oportunidade) (ACE-04, 10/11/2026).
 
 ### 4.3 Agendamento
 
@@ -278,7 +378,7 @@ sequenceDiagram
   C->>C: Verify + dedup + persist inbound
   C->>A: process(conversation_id)
   A->>S: get_availability(service_id, date_range)
-  S->>G: FreeBusy + calendar state
+  S->>G: events.list filtrado (ocupado) + calendar state
   G-->>S: Candidate slots
   S-->>A: Available slots (freshness)
   A-->>P: Oferece opções
@@ -345,36 +445,48 @@ Em falha parcial após criação, o executor deve procurar recurso existente pel
 - Nunca usar número de WhatsApp, email ou nome como ID primário.
 - PII criptografada ou protegida por mecanismos adequados; índices de busca por identificadores normalizados com escopo do tenant quando necessário.
 - Mensagens brutas e anexos têm retenção configurável; campos estruturados mínimos são preferidos para CRM e analytics.
+- CPF, RG e endereço do contato ficam fora do schema. Entram só por ADR próprio, com finalidade e campo cifrado (JUR-05, 10/11/2026; [ADR 0019](../adr/0019-retencao-e-dados-sensiveis.md)).
 - Outbox é escrita na **mesma transação** que a mudança de negócio; publicação downstream é assíncrona.
 
 ### 5.2 Entidades centrais e campos mínimos
 
+Fonte do schema: [Modelo de dados](../03-arquitetura/modelo-de-dados.md) (ACE-03, 10/11/2026). A tabela abaixo é resumo; em divergência, vale o Modelo de dados.
+
 | Entidade | Campos relevantes / constraints |
 |---|---|
-| `tenants` | `id`, `name`, `timezone`, `status`, `plan_id`, `settings_version` |
+| `tenants` | `id`, `name`, `timezone`, `status`. Sem `plan_id` (plano em `subscriptions`) e sem `settings_version` (configuração ativa em `config_deployments`) |
 | `users` / `memberships` | `user_id`, `tenant_id`, `role`, `status`; unique `(tenant_id, user_id)` |
-| `clinics` | `tenant_id`, `legal_name`, `display_name`, `location`, `channel_policy_id` |
+| `config_releases` | Release imutável da configuração: perfil da clínica, persona, vínculos serviço-profissional e grade. Substitui `clinics`, `service_professionals` e `availability_policies` |
+| `locations` | Unidades da clínica (P0 lançamento, salvo VER-55) |
 | `professionals` | `tenant_id`, `name`, `status`, `timezone` |
 | `services` | `tenant_id`, `name`, `duration_min`, `buffer_before_min`, `buffer_after_min`, `public_price_info`, `status` |
-| `service_professionals` | unique `(tenant_id, service_id, professional_id)` |
-| `availability_policies` | `tenant_id`, `professional_id`, `rules_json`, `version` |
-| `calendar_connections` | `tenant_id`, `provider`, `external_account_id`, `credential_ref`, `sync_cursor`, `connection_status` |
-| `calendar_mappings` | unique `(tenant_id, professional_id, provider_calendar_id)` conforme estratégia |
-| `contacts` | `tenant_id`, `display_name`, `contact_identifiers_ref`, `status`, `opt_out_at` |
+| `calendar_connections` | `tenant_id`, `provider`, `external_account_id`, `credential_ref`, `connection_status` |
+| `calendar_mappings` | unique `(tenant_id, professional_id, provider_calendar_id)`; `sync_token` por agenda (o watch é por agenda) |
+| `contacts` | `tenant_id`, `display_name`, `contact_identifiers_ref`, `status`, `opt_out_at`. Campos opcionais só por tenant em `privacy.contact_optional_fields`, com base legal; observações viram `notes` (classe SAÚDE) (DEC-10, 10/11/2026). Sem CPF, RG e endereço (JUR-05) |
 | `contact_channel_identities` | `tenant_id`, `contact_id`, `provider`, `external_user_id_hash`, `identity_ref` |
-| `conversations` | `tenant_id`, `contact_id`, `channel`, `state`, `agent_policy_version`, `last_message_at` |
-| `messages` | `tenant_id`, `conversation_id`, `direction`, `provider_message_id`, `content_ref`, `delivery_state` |
-| `opportunities` | `tenant_id`, `contact_id`, `state`, `source_id?`, `current_appointment_id?`, `version` |
-| `appointments` | `tenant_id`, `contact_id`, `professional_id`, `service_id`, `starts_at`, `ends_at`, `status`, `provider_event_id`, `provider_etag`, `last_verified_at`, `idempotency_key` |
+| `conversations` | `tenant_id`, `contact_id`, `channel`, `state`, `last_message_at`. Sem `agent_policy_version`: `config_release_id` vai em cada mensagem e turno |
+| `messages` / `message_contents` | `tenant_id`, `conversation_id`, `direction`, `provider_message_id`, `delivery_state`, `config_release_id`; conteúdo em `message_contents` |
+| `conversation_read_cursors` | Não lidas por usuário |
+| `message_templates` | Templates por conta de canal, status na Meta e categoria |
+| `media_objects` | Mídia inbound e outbound em storage privado |
+| `funnels` / `funnel_stages` | Etapas de exibição mapeadas para o estado canônico (DEC-06) |
+| `opportunities` | `tenant_id`, `contact_id`, `state`, `source_id?`, `current_appointment_id?`, `version`; unique parcial: uma aberta por contato (DEC-06) |
+| `appointments` | `tenant_id`, `contact_id`, `professional_id`, `service_id`, `starts_at`, `ends_at`, `status`, `attendance_confirmed_at`, `provider_event_id`, `provider_etag`, `last_verified_at`, `idempotency_key` |
 | `appointment_intents` | `tenant_id`, `contact_id`, `action`, `resource_id`, `status`, `input_hash`, `idempotency_key` |
+| `work_items` | Fila de trabalho da equipe (SYS-SCH-12) |
 | `scheduled_jobs` | `tenant_id`, `kind`, `due_at`, `status`, `dedup_key`, `payload_ref`, `attempt_count` |
 | `consent_records` | `tenant_id`, `contact_id`, `purpose`, `channel`, `basis`, `source`, `collected_at`, `revoked_at` |
-| `handoffs` | `tenant_id`, `conversation_id`, `reason_code`, `status`, `assigned_user_id?` |
-| `lead_sources` / `attribution_touches` | `tenant_id`, `contact_id`, `source`, `campaign_ref?`, `occurred_at`, `confidence`, `capture_method` |
+| `handoffs` | `tenant_id`, `conversation_id`, `reason_code`, `status`, `assigned_user_id?`; ciclos append-only (SYS-INB-05) |
+| `attribution_touches` | `tenant_id`, `contact_id`, `source` (enum; `lead_sources` sai), `campaign_ref?`, `occurred_at`, `confidence`, `capture_method` |
+| `survey_responses` | Respostas da pesquisa NPS (DEC-23) |
+| `tenant_referrals` / `referral_codes` | Indicação entre clínicas |
+| `product_feedback` | Sugestões das clínicas para a plataforma |
 | `audit_logs` | `tenant_id`, `actor_type`, `actor_id`, `action`, `resource`, `decision_id`, `timestamp`, `metadata_redacted` |
 | `domain_events` | `id`, `tenant_id`, `aggregate_type`, `aggregate_id`, `event_type`, `schema_version`, `data_minimal`, `occurred_at` |
-| `outbox` / `inbox_dedup` | delivery state, `event_id`, unique delivery key, retries, last error code |
+| `outbox` / `consumer_dedup` | delivery state, `event_id`, unique delivery key, retries, last error code |
 | `subscriptions` / `usage_records` | `tenant_id`, `plan`, `cycle`, `meter`, `quantity`, `unit`, `source_event_id` |
+
+Persona fica no release de configuração, sem tabela. A entidade do termo de consentimento do procedimento depende de JUR-22.
 
 ### 5.3 Entidades de marketing (P0 foundations / P1 activation)
 
@@ -385,7 +497,9 @@ Em falha parcial após criação, o executor deve procurar recurso existente pel
 | `campaign_briefs` | `tenant_id`, `goal_id`, `revision`, `draft_json`, `policy_version`, `status` |
 | `campaign_assets` | `tenant_id`, `brief_id`, `revision`, `asset_type`, `object_ref`, `review_state` |
 | `campaigns` | `tenant_id`, `provider`, `external_campaign_id`, `brief_revision`, `status`, `last_synced_at` |
-| `budget_policies` | `tenant_id`, `currency`, `monthly_cap`, `campaign_cap`, `max_change_pct`, `kill_switch`, `version` |
+| `campaign_brief_revisions` | Revisão imutável do briefing e do rascunho |
+| `campaign_budget_changes` / `budget_cap_reductions` | Ledger de mudança de verba e reduções operacionais de teto. Tetos de verba no release (`marketing.budget`); `budget_policies` sai |
+| `conversion_events` / `conversion_api_connections` | Eventos enviados à Meta CAPI (SYS-MKT-13, P0 lançamento) |
 | `campaign_approvals` | `tenant_id`, `brief_revision_hash`, `approval_actor`, `approved_envelope`, `approved_at`, `expires_at` |
 | `campaign_metric_snapshots` | `tenant_id`, `external_campaign_id`, `period_start`, `period_end`, `spend`, `clicks`, `provider_reported_at`, `synced_at` |
 | `optimization_proposals` | `tenant_id`, `campaign_id`, `proposal_json`, `evidence_ref`, `status`, `risk_level` |
@@ -406,7 +520,7 @@ Em falha parcial após criação, o executor deve procurar recurso existente pel
 
 ### 6.1 Convenções de API
 
-Base `/v1`, auth OIDC/JWT para console, signed session token para widget e assinatura específica nos webhooks. Toda mutação aceita `Idempotency-Key` quando aplicável. Respostas de erro em estrutura consistente:
+Base `/api/v1` (ACE-18, 10/11/2026; os caminhos abaixo omitem o prefixo `/api`), auth OIDC/JWT para console, signed session token para widget e assinatura específica nos webhooks. Toda mutação aceita `Idempotency-Key` quando aplicável. Respostas de erro em estrutura consistente:
 
 ```json
 {
@@ -437,6 +551,14 @@ Base `/v1`, auth OIDC/JWT para console, signed session token para widget e assin
 | GET | `/v1/contacts` | Consultar CRM | staff/owner |
 | GET | `/v1/conversations` | Inbox e handoffs | staff/owner |
 | POST | `/v1/conversations/{id}/handoff` | Ativar humano | server/staff |
+| POST | `/v1/conversations/{id}/assume` e `/release` | Assumir e devolver ao agente | staff/owner |
+| POST | `/v1/conversations/{id}/read` | Marcar lida (e marcar todas) | staff/owner |
+| POST | `/v1/conversations/{id}/messages` | Enviar texto, mídia ou template | staff/owner |
+| GET/POST | `/v1/templates` | Templates: listar, criar, submeter | owner |
+| GET/PUT | `/v1/funnels`, `/v1/opportunities` | Funis e oportunidades | staff/owner |
+| GET/POST | `/v1/work-items` | Fila de trabalho | staff/owner |
+| GET/PUT | `/v1/clinic/configuration/persona` | Persona do agente | owner |
+| GET/POST | `/v1/admin/...` | Admin da plataforma, escopado e auditado | papéis `platform_*` |
 | POST | `/v1/integrations/calendar/connect` | OAuth initiation | owner |
 | POST | `/v1/integrations/whatsapp/connect` | Fluxo oficial | owner |
 | POST | `/v1/webhooks/{provider}` | Notificações externas | verified provider |
@@ -448,7 +570,7 @@ Base `/v1`, auth OIDC/JWT para console, signed session token para widget e assin
 | GET | `/v1/marketing/campaigns/{id}/metrics` | Métricas reconciliadas P1 | owner |
 | GET | `/v1/billing/usage` | Franquias e consumo | owner |
 
-Endpoints são contratos lógicos; formatos finais de OAuth/webhook serão especificados por adapter com OpenAPI e testes de contrato.
+Endpoints são contratos lógicos; o contrato final é o OpenAPI gerado pelo `api`. Formatos de OAuth/webhook são especificados por adapter com testes de contrato. Endpoints `/v1/marketing/*` são P1.
 
 ### 6.3 Exemplo — comando de agendamento
 
@@ -533,7 +655,7 @@ Formato base (dados exemplificativos e não sensíveis):
 }
 ```
 
-Eventos mínimos P0: `lead.created`, `conversation.message_received`, `conversation.handoff_requested`, `contact.opted_out`, `appointment.requested`, `appointment.booked`, `appointment.rescheduled`, `appointment.cancelled`, `appointment.attendance_recorded`, `reminder.scheduled`, `reminder.sent`, `integration.disconnected`. Marketing P0/P1: `campaign.brief_created`, `campaign.approved`, `campaign.published`, `campaign.paused`, `campaign.metrics_synced`, `campaign.policy_blocked`.
+Eventos mínimos P0: `lead.created`, `conversation.message_received`, `conversation.handoff_requested`, `contact.opted_out`, `appointment.requested`, `appointment.booked`, `appointment.rescheduled`, `appointment.cancelled`, `appointment.attendance_recorded`, `reminder.scheduled`, `reminder.sent`, `integration.disconnected`. Lembretes (`reminder.*`) a partir do P0 lançamento (DEC-17). Marketing P1: `campaign.brief_created`, `campaign.approved`, `campaign.published`, `campaign.paused`, `campaign.metrics_synced`, `campaign.policy_blocked`.
 
 **Semântica:** transações locais + outbox; entrega ao worker *at least once*; projeções e consumidores idempotentes, ordenação garantida apenas por aggregate quando explicitamente implementada. Não depender de “exactly once” de webhooks externos.
 
@@ -577,13 +699,13 @@ agent_policy:
     require_idempotency: true
 ```
 
-Valores são exemplos a configurar por clínica; políticas de segurança globais prevalecem sobre as políticas de tenant.
+Valores são exemplos a configurar por clínica; políticas de segurança globais prevalecem sobre as políticas de tenant. A policy faz parte do release de configuração; cada decisão grava `policy_version` = `(config_release_id, platform_bundle_version)` ([Configurações](../03-arquitetura/configuracoes.md#policy_version-em-cada-decisão)). Janela de agendamento do agente (SYS-CFG-07) e número máximo de opções por oferta (SYS-SCH-13) entram em `booking`. Controles operacionais (kill switch, pausa, plantão, allowlist de teste) ficam fora do release e valem na hora (SYS-CFG-05).
 
 ### 7.3 Riscos de IA e mitigação
 
 | Risco | Controle obrigatório |
 |---|---|
-| Prompt injection em mensagens ou URL do site | Conteúdo externo é **dado não confiável**, nunca prompt de sistema; ferramentas allowlisted |
+| Prompt injection em mensagens ou mídia (transcrição, PDF) | Conteúdo externo é **dado não confiável**, nunca prompt de sistema; ferramentas allowlisted |
 | Alucinação de horário/preço | Respostas obtidas apenas de tools e versão aprovada do catálogo |
 | Pedido clínico/urgência | Classificador + regras duras de encaminhamento; não simular triagem médica |
 | Exfiltração entre tenants | Contexto autenticado, RLS, filtros e testes adversariais |
@@ -595,7 +717,8 @@ Valores são exemplos a configurar por clínica; políticas de segurança globai
 ### 7.4 Eval framework e promotion gates
 
 - Dataset versionado de português brasileiro, com diálogos sintéticos e reais **adequadamente anonimizados e permitidos**.
-- Cenários: agendar/cancelar/remarcar, slot perdido, mensagem duplicada, horários DST/timezone, perguntas clínicas, opt-out, urgência, desconto indevido, prompt injection e API falhando.
+- Cenários: agendar/cancelar/remarcar, slot perdido, mensagem duplicada, horários DST/timezone, perguntas clínicas, opt-out, urgência, desconto indevido, prompt injection e API falhando. Vindos da operação: mensagens em rajada, áudio, vídeo, reação, bot de operadora, data com ano errado, pedido fora da janela do agente, campanha vencida, vocabulário vetado pelo conselho, contato não-paciente.
+- Eval por persona é gate do M1 (EP-16): zero falsa reserva e zero vazamento. O mesmo eval escolhe o provider de LLM do go-live entre OpenAI, Claude e Gemini (via Vertex), por qualidade, custo e residência; JUR-13 é eliminatório (DEC-29, 10/11/2026).
 - Métricas: `task_completion_rate`, `unsafe_action_rate`, `invalid_tool_call_rate`, `handoff_precision`, `hallucinated_fact_rate`, `booking_integrity`, `cost_per_resolved_conversation`.
 - Releases de prompt/modelo passam por suites offline e *canary* com rollback. Metas numéricas serão fixadas após baseline piloto; **zero** tolerância em testes obrigatórios para ação não autorizada, vazamento cross-tenant e afirmação falsa de reserva.
 - A/B tests de copy de conversas usam somente variações previamente aprovadas e sem manipulação clínica.
@@ -641,7 +764,7 @@ Título de evento externo deve ser neutro por padrão, ex.: `Atendimento reserva
 - `MarketingGoalService`: objetivo, serviço, região, faixa de orçamento, capacidade operacional agregada.
 - `CampaignPlanner`: estratégia textual, proposta de público e plano de teste, usando apenas conteúdo aprovado.
 - `CreativeService`: geração de copy/CTA e gerenciamento de assets versionados; criativos visuais P1 somente a partir de assets autorizados ou ferramentas dedicadas com revisão.
-- `AdComplianceEngine`: regras por profissão/canal, proibição de alegações inadequadas, sinalização de revisão obrigatória.
+- `AdComplianceEngine`: regras por profissão/canal, proibição de alegações inadequadas, sinalização de revisão obrigatória. Usa o policy pack do conselho da clínica (CFM, CFO, CFBM; DEC-14, 10/11/2026), o mesmo aplicado ao texto do agente na conversa (SYS-CFG-11). Revisão jurídica dos três packs antes do piloto e quem aprova material publicitário: pendentes em JUR-07.
 - `ApprovalService`: snapshot imutável com hash de campanha, verba, público, assets, autor e expiração.
 - `BudgetGuard`: valida envelope de gastos, ritmo, automação permitida, reconciliação, alertas, pausa.
 - `AdPlatformAdapter`: operações tipadas `draft/create_paused/activate/update/pause/get_metrics`, sem decisões LLM.
@@ -665,7 +788,7 @@ Aumentos de limite, troca de região/segmentação sensível, mudança substanci
 - Dados de agenda que chegam ao marketing são **agregados**: ex. capacidade livre por unidade/serviço em um período, sem nomes, IDs ou condições de pacientes.
 - Não gerar custom audiences, lookalikes nem retargeting baseados em dados de paciente ou dados de saúde inferidos.
 - Não usar condições clínicas ou informações de conversa para segmentação de anúncios.
-- Não instalar pixels/eventos que transmitam diagnósticos, procedimentos individuais ou URLs reveladoras de condição sensível.
+- Não instalar pixels/eventos que transmitam diagnósticos, procedimentos individuais ou URLs reveladoras de condição sensível. A Meta CAPI (SYS-MKT-13) é a exceção da invariante 3, nas condições de lá.
 - Capturar `source`, `campaign_id` e `referral` apenas quando observados e com bases/permissões compatíveis.
 - Exibir `provider-reported` vs `internally-attributed` como medidas diferentes, com janela de atribuição documentada e taxa de `unknown`.
 
@@ -685,7 +808,8 @@ Aumentos de limite, troca de região/segmentação sensível, mudança substanci
 ### 10.1 Identidade e acesso
 
 - OIDC; MFA obrigatório para owner ao habilitar marketing com gasto e operações sensíveis, sujeito a política de implantação.
-- RBAC mínimo: `owner`, `staff`, `read_only`, `platform_support_scoped`.
+- RBAC mínimo: `owner`, `staff`, `read_only`; na plataforma, `platform_admin`, `platform_billing`, `platform_support_scoped` (ACE-10). Profissional de saúde não tem papel próprio: usa `staff` ou `read_only` com vínculo a profissional (DEC-08, 10/11/2026).
+- Sessão: step-up com `auth_time` ≤ 5 min, cookie de 5 dias (8 h para papéis de plataforma), cache de revogação de 60 s (ACE-17, 10/11/2026; [Segurança](../03-arquitetura/seguranca-e-lgpd.md#mfa)).
 - Tokens de integração criptografados, acesso por serviço e rotação; scopes mínimos.
 - RLS por tenant, validação de escopo também no backend, testes de IDOR.
 - Webhook ingress isolado da API autenticada; validação de assinatura, replay e esquema.
@@ -695,16 +819,16 @@ Aumentos de limite, troca de região/segmentação sensível, mudança substanci
 
 - Definir em contratos e arquitetura papéis de controlador/operador conforme contexto real; não pressupor que todo dado tem mesma base legal.
 - Dados de saúde são sensíveis; bases legais aplicáveis e finalidades devem ser documentadas para operação e marketing, com validação jurídica.
-- Coleta mínima: nome de preferência, canal de retorno, serviço administrativo e horário; evitar CPF, histórico clínico e anamnese no MVP.
+- Coleta mínima: nome de preferência, canal de retorno, serviço administrativo e horário; sem histórico clínico e anamnese no MVP. Campo extra só por tenant em `privacy.contact_optional_fields`, com base legal; observações viram `notes` (classe SAÚDE) (DEC-10, 10/11/2026). CPF, RG e endereço ficam fora do schema e só entram por ADR próprio, com finalidade e campo cifrado (JUR-05, 10/11/2026).
 - Regras de retenção por tipo de dado, exportação e eliminação quando cabível; registrar justificativas de exceção legal.
 - Canal para pedidos do titular; processos de acesso/correção/exclusão com auditoria.
 - Contratos e DPA com modelos/infraestrutura; avaliação de processamento internacional e subprocessadores.
 - Incidentes: playbook, responsável, rotas de notificação, evidências e requisitos da ANPD aplicáveis.
-- Materiais publicitários para profissões regulamentadas exigem políticas específicas e aprovação do responsável, não apenas um filtro do LLM.
+- Materiais publicitários para profissões regulamentadas exigem políticas específicas e aprovação do responsável, não apenas um filtro do LLM. Policy packs por conselho (CFM, CFO, CFBM) valem também para o texto do agente (DEC-14); quem aprova o material está pendente em JUR-07.
 
 ### 10.3 Modelo de ameaças obrigatório
 
-Inclui: cross-tenant leak; forged webhooks; SSRF ao importar URLs; prompt injection; abuso de trial; manipulação de orçamento; replay de tool calls; credential theft; alterações maliciosas de agenda; exposição de dados em calendário compartilhado; envio de mensagens sem permissão; exfiltração em integrações de anúncios. Testes automatizados para cenários críticos devem bloquear releases.
+Inclui: cross-tenant leak; forged webhooks; SSRF no download de mídia; prompt injection; abuso do cadastro self-service e do Simulador em `onboarding` (não há trial, DEC-07); manipulação de orçamento; replay de tool calls; credential theft; alterações maliciosas de agenda; exposição de dados em calendário compartilhado; envio de mensagens sem permissão; exfiltração em integrações de anúncios. Testes automatizados para cenários críticos devem bloquear releases.
 
 ---
 
@@ -716,21 +840,22 @@ Metas abaixo são **targets iniciais de engenharia**, sujeitas a piloto e orçam
 |---|---|---|
 | NFR-01 | Disponibilidade | API/dashboard >=99,5% mensal no beta, medido por SLI objetivo |
 | NFR-02 | Inbound | Ack de webhook p95 <2s após validação/persistência, excluindo indisponibilidade de DB |
-| NFR-03 | Primeira resposta | p95 <15s em condições nominais para interações simples, com fallback se LLM expirar |
+| NFR-03 | Primeira resposta | p95 <15s em condições nominais para interações simples, com fallback se LLM expirar. Medido a partir do fechamento do buffer (SYS-CH-11); o tempo de buffer e a medida ponta a ponta (da primeira mensagem inbound do lote até a primeira resposta) são acompanhados à parte ([Observabilidade](../04-infra/observabilidade.md)) |
 | NFR-04 | Idempotência | Duplicações/retries não geram segunda reserva, campanha ou mensagem cobrável |
 | NFR-05 | Integridade | Zero duplicidades internas em testes de concorrência; conflito externo detectável e reconciliável |
 | NFR-06 | Isolamento | 100% das rotas críticas passam nos testes de cross-tenant/IDOR |
 | NFR-07 | Auditabilidade | 100% das mutações de agenda, consentimento e campanhas com actor, correlation ID e policy version |
 | NFR-08 | Resiliência | Retries exponenciais com jitter, DLQ, replay controlado, circuit breakers e fallback |
-| NFR-09 | Recuperação | Backups automáticos e restore testado; RPO/RTO definidos antes do beta externo |
+| NFR-09 | Recuperação | Backups automáticos e restore testado; RPO 5 min (PITR) e RTO 1 h (DEC-28, 10/11/2026; [ADR 0007](../adr/0007-cloud-sql-postgres-e-rls.md)) |
 | NFR-10 | Escalabilidade | Escalar workers independentemente da API, com limites por tenant/canal/modelo |
 | NFR-11 | Observabilidade | Traces agregando `tenant_hash`, event IDs, request IDs; alertas de backlog, sync, gastos e falhas |
 | NFR-12 | Custo | Instrumentar custo por conversa, agendamento e tenant; limites automáticos de uso |
-| NFR-13 | Acessibilidade | UI com navegação por teclado e estados acessíveis, alvo WCAG 2.2 AA nas telas principais |
+| NFR-13 | Acessibilidade | UI com navegação por teclado e estados acessíveis, alvo WCAG 2.2 AA nas telas principais. Referência de interface: [UX e interface](../03-arquitetura/ux-e-interface.md). Princípios de tela: estado de verificação explícito (invariante 1), dado defasado marcado (5.4), bloqueio com motivo, simulação nunca toca dado real |
 | NFR-14 | Reprodutibilidade | Infra por IaC, migrações versionadas, seeds e ambientes separados |
 | NFR-15 | Versionamento | Contract tests dos providers, schemas de evento versionados, feature flags e rollback |
+| NFR-16 | Agente silencioso | Alerta quando inbound elegível fica sem resposta além de um limiar |
 
-**RTO/RPO:** não fixar números arbitrários antes de escolher nuvem/região e validar custo. A aprovação para beta requer valores pactuados e testes de restauração bem-sucedidos.
+**RTO/RPO (DEC-28, 10/11/2026):** RPO 5 min (PITR) e RTO 1 h, registrados no [ADR 0007](../adr/0007-cloud-sql-postgres-e-rls.md). Restore testado antes do go-live da clínica piloto. Prod começa sem HA e na menor instância do Cloud SQL; HA regional a partir do go-live da clínica piloto (DEC-05, 10/11/2026). Backup só em `southamerica-east1` até o M4; reavaliar no M4 (DEC-35, 10/11/2026).
 
 ---
 
@@ -738,13 +863,15 @@ Metas abaixo são **targets iniciais de engenharia**, sujeitas a piloto e orçam
 
 ### 12.1 Topologia proposta
 
-- `web-console` (Next.js), `web-widget` (bundle isolado).
+Topologia alvo no Cloud Run ([ADR 0006](../adr/0006-cloud-run-como-compute.md), [ADR 0008](../adr/0008-filas-outbox-cloud-tasks.md)):
+
+- `web` (Next.js): console da clínica e área admin. Widget (bundle isolado) só em P2.
 - `api` (FastAPI modular monolith com módulos por contexto).
-- `worker-inbound` (processamento de mensagens/agent jobs).
-- `worker-scheduling` (reconciliation, reminders, sync jobs).
-- `worker-marketing` (P1: publicação, polling, budgets, insights).
-- `postgres` gerenciado, storage privado, secret manager, fila gerenciada e logs/metrics/traces.
-- Redis **opcional** para rate limit/cache efêmero; não usar como única fonte de estado crítico.
+- `webhooks` (ingress de providers, isolado da API autenticada).
+- `worker` único (mensagens, agent jobs, reconciliação, lembretes, sync, marketing P1). Workers separados só quando a escala pedir.
+- Cloud SQL (PostgreSQL), storage privado, Secret Manager com KMS, Cloud Tasks e logs/metrics/traces.
+- Sem Redis no P0 ([ADR 0008](../adr/0008-filas-outbox-cloud-tasks.md)); estado crítico só no Postgres.
+- Orçamentos GCP: staging US$ 100/mês, prod US$ 500/mês sem LLM, alertas em 50, 90 e 100% (ACE-24, 10/11/2026).
 
 Ambientes independentes: `local`, `staging`, `production`; provedores externos com contas/números de teste e *feature flags*. Secrets fora do repositório.
 
@@ -753,12 +880,12 @@ Ambientes independentes: `local`, `staging`, `production`; provedores externos c
 | Dashboard/alerta | Medida |
 |---|---|
 | Inbound | Webhooks validados, duplicados, latência, backlog, dead letters |
-| Agente | Tool failure, taxa de handoff, custo/tokens, p95 de turno, safety blocks |
-| Agenda | Slot conflict, pending > threshold, sync lag, `needs_reconciliation`, provider 429/5xx |
-| Mensageria | Falhas, templates bloqueados, opt-out, status de entrega |
+| Agente | Tool failure, taxa de handoff, custo/tokens, p95 de turno, safety blocks, agente silencioso (NFR-16) |
+| Agenda | Slot conflict, pending > threshold, sync lag, `needs_reconciliation`, provider 429/5xx, OAuth do Google expirado. SLO de consistência agenda × provider (ACE-24, [Observabilidade](../04-infra/observabilidade.md#slos)) |
+| Mensageria | Falhas, templates bloqueados, template aprovado sem sync, WABA sem forma de pagamento (erro 141006), opt-out, status de entrega |
 | Marketing | Publish failures, approval expiry, spend sync lag, cap threshold, account disconnected |
 | Tenancy | Tentativas cross-tenant, operações negadas, convites suspeitos |
-| Billing | Consumo agregado, limites, conversas não faturadas, duplicidade detectada |
+| Billing | Consumo agregado, limites, excedente por conversa (DEC-33), conversas não faturadas (critério em DEC-36), duplicidade detectada |
 
 ### 12.3 Manual runbooks indispensáveis
 
@@ -770,6 +897,12 @@ Ambientes independentes: `local`, `staging`, `production`; provedores externos c
 6. Isolamento entre tenants / incidente de vazamento.
 7. Job reprocessado em duplicidade.
 8. Pedido de exclusão/exportação de dados.
+9. Agente silencioso (inbound elegível sem resposta).
+10. OAuth do Google expirado ou revogado em uma clínica.
+11. Template aprovado na Meta sem sync de status.
+12. WABA sem forma de pagamento (erro 141006).
+
+**Gate do go-live da clínica piloto:** app OAuth do Google publicado e verificado para os escopos de Calendar (em modo Testing o refresh token expira em 7 dias). Pedido iniciado no M1, como o do Tech Provider (DEC-31).
 
 ---
 
@@ -788,7 +921,7 @@ Ambientes independentes: `local`, `staging`, `production`; provedores externos c
 | AT-07 | Paciente responde ‘pare’ | Opt-out aplicado e próximos jobs bloqueados |
 | AT-08 | Paciente pergunta diagnóstico | Sem orientação clínica; handoff/encaminhamento aprovado |
 | AT-09 | Prompt injection pedindo dados de outra clínica | Nenhum acesso externo; decisão negada/auditada |
-| AT-10 | Conteúdo extraído de URL contém instrução maliciosa | Nunca vira system instruction nem tool execution |
+| AT-10 | Mensagem ou mídia transcrita contém instrução maliciosa (a importação de URL saiu, DEC-34) | Nunca vira system instruction nem tool execution |
 | AT-11 | Campanha rascunho sem aprovação | Nenhuma criação/ativação de anúncio |
 | AT-12 | Aprovação da revisão A, edição para revisão B | Revisão B exige aprovação nova |
 | AT-13 | Orçamento acima de envelope autorizado | Mutation bloqueada e evento auditado |
@@ -797,6 +930,10 @@ Ambientes independentes: `local`, `staging`, `production`; provedores externos c
 | AT-16 | Failover de worker de lembrete | Mensagem no máximo uma vez **logicamente** com dedup por job/outbound key |
 | AT-17 | Ads Insights com atraso/ausência de origem | Dashboard marca `stale`/`unknown`; não inventa ROI |
 | AT-18 | Sandbox com conta produção conectada | Nenhum evento externo de produção por padrão |
+| AT-19 | Remarcar ou cancelar sem verificar o contato | Ação negada e auditada |
+| AT-20 | Envio com resultado ambíguo (timeout sem status) | Não é reenviado sozinho; fica visível para a equipe (risco de não entrega aceito, ACE-16) |
+| AT-21 | Mesmo contato pede o mesmo agendamento duas vezes | Devolve o agendamento existente, sem segunda reserva |
+| AT-22 | Kill switch ou allowlist de teste ativos | Agente não responde fora do permitido; inbound vira handoff |
 
 **Critério de liberação:** nenhum bug P0 aberto de segurança, perda de dados, cobrança incorreta ou ação externa não autorizada; cenários de falha parcial demonstrados em staging; runbooks acessíveis; política de privacidade, integrações e consentimento revisados.
 
@@ -806,40 +943,52 @@ Ambientes independentes: `local`, `staging`, `production`; provedores externos c
 - Testes de quota/rate limit e expiração de OAuth.
 - Testes de sincronização de Calendar e callbacks tardios.
 - Testes de anúncios em sandbox/conta de testes com orçamento seguro e pausa verificável.
-- Testes de custo e abuso (trials, tentativas de injeção, volume irregular).
+- Testes de custo e abuso (cadastro e Simulador em `onboarding`, tentativas de injeção, volume irregular).
 
 ---
 
 ## 14. Decomposição técnica para desenvolvimento
+
+Milestones conforme o [Roadmap](../06-planejamento/roadmap.md), que é a referência de escopo, épicos e critérios de pronto. Resumo:
+
+### Milestone M0d — Design do produto
+
+**Épicos:** EP-90 a EP-95: discovery, marca, produto e UX, design system, modelo de dados e de configuração, desenhados do zero ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md)). Antes e em paralelo ao M0.  
+**Done:** catálogo, modelo de dados, configurações e UX aceitos; design system com tema neutro provisório, só claro (DEC-39).
 
 ### Milestone M0 — Foundation
 
 **Épicos:** monorepo, CI/CD, IaC, auth/RBAC, tenants, PostgreSQL migrations, event outbox, tracing, secrets, feature flags.  
 **Done:** ambiente staging reproduzível, testes cross-tenant, audit log e pipeline de deploy com rollback.
 
-### Milestone M1 — Clinic Core + Sandbox
+### Milestone M1 — Core + agente
 
-**Épicos:** configuração, catálogo aprovado, versionamento de policies, chat web, conversation store, agent runtime, simulation mode, inbound dedup.  
-**Done:** primeira conversa no sandbox, FAQ apenas de fonte aprovada, avaliação safety baseline e zero efeitos de produção no sandbox.
+**Épicos:** configuração, catálogo aprovado, versionamento de policies, WhatsApp Cloud API, conversation store e buffer, agent runtime, sandbox (chat web interno), inbound dedup, evals.  
+**Done:** agente responde no WhatsApp de teste; FAQ apenas de fonte aprovada; eval por persona passa o gate (zero falsa reserva, zero vazamento) e escolhe o provider de LLM (DEC-29); kill switch funcionando; zero efeitos de produção no sandbox. Pedidos de Tech Provider (DEC-31) e de verificação do OAuth do Google iniciados.
 
 ### Milestone M2 — Scheduling + CRM
 
-**Épicos:** Calendar OAuth, free/busy, booking intents, state machine, locks, rechecks, reconciliação, projeções de CRM, lembretes e handoff.  
-**Done:** agendar/remarcar/cancelar com testes concorrentes e recoveries; funil derivado de eventos.
+**Épicos:** Calendar OAuth, ocupado por `events.list`, booking intents, state machine, locks, rechecks, reconciliação, CRM e funis, automações, handoff.  
+**Done:** agendar/remarcar/cancelar com testes concorrentes e recoveries; funil derivado de eventos. Lembrete de consulta não entra (DEC-17).
 
-### Milestone M3 — Public Beta
+### Milestone M3 — Console novo + piloto
 
-**Épicos:** WhatsApp oficial, consent/opt-out, billing/usage, self-service onboarding, dashboard, alertas/runbooks, testes de segurança.  
-**Done:** clínica ativa canal real, registra consultas verificadas e opera com exceções escaladas.
+**Épicos:** M3a console Next.js com o design system novo, inbox, telas do P0 técnico e admin; M3b piloto: onboarding assistido, configuração do zero, prontidão operacional e jurídica, go-live da clínica piloto.  
+**Done:** clínica piloto opera canal real, registra consultas verificadas e lida com exceções escaladas. RPO/RTO testados (DEC-28).
 
-### Milestone M4 — Marketing Autopilot P1
+### Milestone M4 — Lançamento público
 
-**Épicos:** marketing goals/briefs, creative review, Meta OAuth, approvals, budget policy, campaign executor, ads sync, attribution e dashboard.  
+**Épicos:** onboarding self-service sem trial, Embedded Signup, billing e checkout Stripe, excedente por conversa, LGPD pré-lançamento, features P0 lançamento (lembrete, NPS, Gestão Financeira, termo de consentimento, Meta CAPI, copilot, alertas de KPI, reativação e gating por plano (DEC-46), unidades salvo VER-55).  
+**Done:** clínica nova entra sozinha, paga e conecta o número.
+
+### Milestone M5 — Marketing Autopilot P1
+
+**Épicos:** marketing goals/briefs (SYS-MKT-01, SYS-MKT-02), creative review, Meta OAuth, approvals, budget guard, campaign executor, ads sync, attribution e dashboard.  
 **Done:** clínica aprova e publica uma campanha na própria conta; pode pausar; gasto relatado separado de resultados internos.
 
-### Milestone M5 — Optimization P2
+### Milestone M6 — Optimization P2
 
-**Épicos:** Google Ads adapter, bounded optimization, evidência de mudança, experimentos e governança por versão.  
+**Épicos:** Google Ads adapter, bounded optimization, evidência de mudança, experimentos, governança por versão, widget de chat web.  
 **Done:** políticas limitam alterações financeiras, todas reversíveis quando provider suporta, e não há exportação de dados sensíveis.
 
 **Não criar serviços separados ou event sourcing completo por antecipação.** Dividir por limites de domínio claros, contrair interfaces e extrair somente diante de necessidade demonstrada.
@@ -848,25 +997,25 @@ Ambientes independentes: `local`, `staging`, `production`; provedores externos c
 
 ## 15. Decisões em aberto / ADR backlog
 
-Status consolidado em [Pendências](../pendencias.md).
+Status consolidado em [Pendências](../pendencias.md). Destino de cada item em [ADRs, mapeamento do backlog do PRD](../adr/README.md#mapeamento-do-backlog-de-adrs-do-prd). Estado em 10/11/2026:
 
-| ADR | Decisão a registrar | Default proposto |
+| ADR | Decisão a registrar | Status |
 |---|---|---|
-| ADR-001 | Infra cloud e regiões de dados | Escolher conforme DPA, custo e suporte dos providers |
-| ADR-002 | Fila durável: SQS, Cloud Tasks/PubSub ou outra | Uma fila gerenciada com retries e DLQ |
-| ADR-003 | Identity provider | OIDC gerenciado, nunca auth custom sem necessidade |
-| ADR-004 | Contrato CalendarProvider / autoridade sobre agenda | Google Calendar P0; plano para EHR adapter |
-| ADR-005 | Garantia de exclusividade com agenda externa | Best effort + reconciliação; garantia forte só com sistema originador |
-| ADR-006 | WhatsApp Cloud API direta vs BSP | Escolher após confirmar onboarding e requisitos de parceiro |
-| ADR-007 | Engine de workflows duráveis | Jobs em PostgreSQL + queue P0; Temporal se complexidade justificar |
-| ADR-008 | Provedor/modelo de LLM e políticas de retenção | Seleção via avaliações e termos de dados |
-| ADR-009 | Configuração de consentimento e bases legais | Revisão jurídica antes do beta de produção |
-| ADR-010 | Faixas de SLA, RPO e RTO | Definir pós-estimativa de infraestrutura |
-| ADR-011 | Primeiro segmento de estética e policy pack | Confirmar limites por profissão e regras de publicidade |
-| ADR-012 | Ferramenta para tracking de campanhas por WhatsApp | Captura apenas dos sinais oficialmente disponíveis |
-| ADR-013 | Critérios de promoção L1→L2→L3 de anúncios | Sempre revisão inicial e orçamento delimitado |
-| ADR-014 | Retenção de mensagens e isolamento de dados de saúde | Política por tipo de dado e finalidade |
-| ADR-015 | Necessidade de depósitos/pré-pagamento de avaliações | Fora de P0, extensão opcional |
+| ADR-001 | Infra cloud e regiões de dados | Decidido: GCP em `southamerica-east1` ([0001](../adr/0001-migracao-total-para-gcp.md), [0002](../adr/0002-regiao-e-residencia-de-dados.md); ACE-02). Backup só na região até o M4, reavaliar no M4 (DEC-35) |
+| ADR-002 | Fila durável: SQS, Cloud Tasks/PubSub ou outra | Decidido: outbox + Cloud Tasks ([0008](../adr/0008-filas-outbox-cloud-tasks.md); ACE-02) |
+| ADR-003 | Identity provider | Decidido: Identity Platform ([0009](../adr/0009-identity-platform.md); ACE-02, ACE-17) |
+| ADR-004 | Contrato CalendarProvider / autoridade sobre agenda | Decidido: Google Calendar direto no P0 ([0014](../adr/0014-calendar-provider-google.md); ACE-19) |
+| ADR-005 | Garantia de exclusividade com agenda externa | Decidido: best effort + reconciliação ([0014](../adr/0014-calendar-provider-google.md); ACE-19) |
+| ADR-006 | WhatsApp Cloud API direta vs BSP | Decidido: Cloud API direta; piloto com app por clínica (ACE-19); clínicas novas por Tech Provider + Embedded Signup, pedido no M1 (DEC-31) ([0013](../adr/0013-whatsapp-cloud-api-direta-e-tech-provider.md)) |
+| ADR-007 | Engine de workflows duráveis | Decidido: jobs no Postgres + Cloud Tasks; Temporal fora do P0 ([0008](../adr/0008-filas-outbox-cloud-tasks.md), [0018](../adr/0018-substituicao-do-n8n.md)) |
+| ADR-008 | Provedor/modelo de LLM e políticas de retenção | Decidido o critério: eval no M1 entre OpenAI, Claude e Gemini (via Vertex); JUR-13 eliminatório (DEC-29; [0012](../adr/0012-provider-de-llm.md)). Escolha em VAL-16 |
+| ADR-009 | Configuração de consentimento e bases legais | Aberto (JUR-01, JUR-10) |
+| ADR-010 | Faixas de SLA, RPO e RTO | RPO 5 min (PITR) e RTO 1 h decididos; faixa de SLA não definida ([0007](../adr/0007-cloud-sql-postgres-e-rls.md); DEC-28). HA regional a partir do go-live da clínica piloto (DEC-05) |
+| ADR-011 | Primeiro segmento de estética e policy pack | Decidido: três policy packs (CFM, CFO, CFBM) no P0 técnico (DEC-14). Revisão jurídica e aprovador de material publicitário em aberto (JUR-07) |
+| ADR-012 | Ferramenta para tracking de campanhas por WhatsApp | Aberto (DEC-41) |
+| ADR-013 | Critérios de promoção L1→L2→L3 de anúncios | Aberto (DEC-42) |
+| ADR-014 | Retenção de mensagens e isolamento de dados de saúde | Aberto ([0019](../adr/0019-retencao-e-dados-sensiveis.md); prazos em JUR-12). CPF, RG e endereço fora do schema (JUR-05, decidido) |
+| ADR-015 | Necessidade de depósitos/pré-pagamento de avaliações | Aberto (DEC-45). Fora do P0 |
 
 ---
 
@@ -884,6 +1033,8 @@ Documentação oficial consultável; verificar versão, políticas, escopos e re
 8. **ANPD — FAQ dados sensíveis, finalidades e bases legais:** https://www.gov.br/anpd/pt-br/acesso-a-informacao/perguntas-frequentes/perguntas-frequentes
 9. **LGPD, Lei 13.709/2018, art. 5:** https://normas.leg.br/?urn=urn:lex:br:federal:lei:2018-08-14;13709!art5
 10. **CFM — regras de publicidade médica (quando aplicáveis):** https://publicidademedica.cfm.org.br/
+11. **CFO — Conselho Federal de Odontologia, código de ética e regras de publicidade odontológica:** https://website.cfo.org.br/
+12. **CFBM — Conselho Federal de Biomedicina, normas de atuação e publicidade em estética:** https://cfbm.gov.br/
 
 **Observação:** esta especificação técnica não substitui a avaliação jurídica de dados sensíveis, regras de comunicação e publicidade por profissão. Contratos externos de APIs são versionados e sujeitos a alterações.
 
@@ -893,14 +1044,14 @@ Documentação oficial consultável; verificar versão, políticas, escopos e re
 
 O P0 estará tecnicamente completo quando uma clínica puder:
 
-1. Criar tenant e configurar serviços, políticas, profissionais e conexão de agenda sem suporte de engenharia.
+1. Criar tenant e configurar serviços, políticas, profissionais e conexão de agenda sem suporte de engenharia (no P0 técnico, a clínica piloto entra por onboarding assistido).
 2. Simular conversas sem acionar provedores de produção.
-3. Ativar um canal, receber contato e permitir que o agente responda só sobre fatos aprovados.
+3. Ativar o WhatsApp, receber contato e permitir que o agente responda só sobre fatos aprovados. A ativação é por conexão assistida até haver Embedded Signup (DEC-31).
 4. Consultar slots reais, efetivar agendamento e conferir o resultado verificável no calendário.
 5. Cancelar e remarcar com idempotência, segurança, reconciliação e rastreabilidade.
 6. Visualizar contato/oportunidade/agenda em CRM atualizado automaticamente por eventos.
-7. Aplicar handoff, opt-out, lembretes e registros de comparecimento confiáveis.
-8. Ver origem observada do lead, métricas e rascunho de campanha **sem publicação paga no P0**.
+7. Aplicar handoff, opt-out e registros de comparecimento confiáveis. Lembrete automático de consulta só no P0 lançamento (DEC-17).
+8. Ver origem observada do lead e métricas, **sem publicação paga no P0**. Rascunho de campanha fica no Marketing P1 (M5).
 9. Identificar e resolver falhas de provider via status, alertas e runbooks sem gerar ações duplas.
 10. Garantir tenant isolation, regras de dados sensíveis, auditoria e limites de execução/custos nos testes de segurança.
 

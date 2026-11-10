@@ -1,6 +1,6 @@
 # 0021. Sem migração da v0
 
-- **Status:** Aceita
+- **Status:** Aceita (fases revistas por DEC-46, 10/11/2026)
 - **Data:** 10/11/2026
 - **Relacionadas:** [0001](0001-migracao-total-para-gcp.md), [0004](0004-frontend-nextjs.md), [0017](0017-migracao-por-clinica-sem-dual-write.md), [0018](0018-substituicao-do-n8n.md), [0020](0020-plataforma-do-zero-com-piso-de-features.md)
 
@@ -19,6 +19,7 @@
 5. O desligamento da v0 (Supabase, n8n, Lovable) e o destino dos dados dela ficam fora do plano da plataforma nova.
 6. Roadmap: o M3 vira "Console novo + piloto". O M3b é o onboarding e o go-live da clínica piloto. O M3c (desligamento) sai do plano ([roadmap](../06-planejamento/roadmap.md#m3-console-novo--piloto)).
 7. Trechos revistos: [0001](0001-migracao-total-para-gcp.md) (desligamento fora do plano), [0004](0004-frontend-nextjs.md) (console cobre o catálogo, sem piso), [0018](0018-substituicao-do-n8n.md) (prompts da v0 como referência; remoção dos workflows fora do plano), [0020](0020-plataforma-do-zero-com-piso-de-features.md) (piso vira referência; sai a v0 como fonte de dados). Onde outro ADR cita migração, importação ou cutover da v0, vale esta.
+8. **Fases sem justificativa de migração (DEC-46, 10/11/2026):** P0 técnico é o mínimo para a clínica piloto operar. O tipo "v0 (referência) + Novo" deixa de bloquear o go-live por paridade; bloqueia só o que o piloto precisa. Critério e catálogo em [0020](0020-plataforma-do-zero-com-piso-de-features.md) (decisão 8).
 
 ## Alternativas consideradas
 
@@ -45,3 +46,5 @@ Status consolidado em [Pendências](../pendencias.md).
 
 - [ ] Configuração da clínica piloto aprovada pela clínica e eval rodado antes do go-live.
 - [ ] Conta Google da clínica piloto liberada para o app e quem autoriza o OAuth.
+- [x] Fase dos itens cuja justificativa era a migração ou a paridade revista (DEC-46, 10/11/2026).
+- [ ] A clínica piloto tem mais de uma unidade (VER-55)? Define a fase das unidades.
