@@ -265,7 +265,7 @@ Detalhe: [frontend.md](../03-arquitetura/frontend.md).
 - Número conectado por Embedded Signup, sem criação manual de token (modelo B, DEC-31). Sem aprovação da Meta a tempo, conexão assistida.
 - Planos do produto novo (nomes e valores em DEC-19; F-COB-02, F-COB-03) cobrados por checkout de assinatura (Asaas, DEC-47) self-service, com cupom e quotas medidas. Excedente de `quota.conversations_month` cobrado por conversa (DEC-33, 10/11/2026), com DEC-36 fechado.
 - Features de fase P0 lançamento do [catálogo](../02-requisitos/catalogo-de-features.md) entregues (EP-40 a EP-45, EP-25, EP-26, EP-39), incluindo os itens `*` e as unidades (salvo VER-55) que saíram do P0 técnico (DEC-46).
-- Meta CAPI opt-in por clínica e desligada por padrão (DEC-13), com parecer JUR-11. Lembrete de consulta (DEC-17) e pesquisa NPS (DEC-23) desligados por padrão. Simulador financeiro como na v0 (F-ANL-08, DEC-23). Termo de consentimento (F-PRV-07, EP-45) com JUR-22 fechado (DEC-37).
+- Meta CAPI opt-in por clínica e desligada por padrão (DEC-13), com parecer JUR-11. Lembrete de consulta (DEC-17) e pesquisa NPS (DEC-23) desligados por padrão. Simulador financeiro como na v0 (F-ANL-08, DEC-23). Termo de consentimento (F-PRV-07, EP-45) assinado no Autentique (DEC-51), com JUR-22 fechado (DEC-37).
 - Testes do modelo de ameaças (PRD 10.3) no CI. Pedido do titular (acesso, exclusão) atendido por fluxo auditado no console. O mecanismo, o expurgo em modo relatório e o atendimento mínimo pela operação vêm do P0 técnico ([ADR-0019](../adr/0019-retencao-e-dados-sensiveis.md)).
 - Critério de liberação do PRD 13.1 cumprido.
 

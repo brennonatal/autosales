@@ -136,7 +136,7 @@ Na v0, o cadastro de pacientes guarda CPF, RG, data de nascimento e observaçõe
 
 Consentimento: `consent_records` (eventos, append-only) e `contact_consents` (estado atual por finalidade), finalidades em `privacy.purposes_enabled`; checagem no instante do envio (invariante 8). Opt-out (`privacy.opt_out.keywords` e classificador de intenção) é regra do router, não decisão do modelo: revoga as finalidades para envio automático e cancela jobs futuros (AT-07).
 
-Termo de consentimento do procedimento: entra no produto até o M4 (DEC-37, 10/11/2026). Base legal, classe de dado (saúde), retenção e forma de coleta do termo estão pendentes em JUR-22, que bloqueia a feature.
+Termo de consentimento do procedimento: entra no produto até o M4 (DEC-37, 10/11/2026), assinado no Autentique ([ADR 0023](../adr/0023-autentique-para-termo-de-consentimento.md), DEC-51). O Autentique vira suboperador com dado de saúde; o PDF assinado é classe SAÚDE no bucket `autosales-{env}-documents`. Base legal, retenção e DPA estão pendentes em JUR-22, que bloqueia a feature.
 
 ## Modelo de ameaças (PRD 10.3)
 

@@ -308,7 +308,7 @@ SYS-MKT-01 e SYS-MKT-02 saem do P0 e vão para o Marketing P1 (M5), porque não 
 | SYS-REL-01 | Aniversários: parabéns por template, manual ou automático, se o campo de nascimento estiver habilitado com base legal (DEC-10) | Sem campo habilitado, a feature não aparece |
 | SYS-REL-02 | Reativação de quem avaliou e não fechou | Segmento usa só comparecimento verificado |
 | SYS-REL-03 | Pesquisa NPS, desligada por padrão (DEC-23, 10/11/2026) | Resposta gravada em `survey_responses` |
-| SYS-REL-04 | Termo de consentimento do procedimento (F-PRV-07; DEC-37, 10/11/2026). Base legal, classe de dado (saúde), retenção e forma de coleta pendentes de JUR-22 | Feature não liga antes de JUR-22 |
+| SYS-REL-04 | Termo de consentimento do procedimento (F-PRV-07; DEC-37, 10/11/2026), assinado pelo paciente no Autentique (DEC-51, [ADR 0023](../adr/0023-autentique-para-termo-de-consentimento.md)). Estado `signed` só a partir do evento do provider reconsultado na API; o agente só lê o estado e reenvia o link. Base legal, classe de dado (saúde) e retenção pendentes de JUR-22 | Feature não liga antes de JUR-22. Print do termo na conversa não muda o estado. Documento pendente é cancelado quando o agendamento é cancelado |
 
 Envios de relacionamento passam pelas mesmas regras de canal e consentimento (SYS-CH-04, SYS-AUT-02, SYS-AUT-04). Fase: P0 lançamento (M4).
 
@@ -503,7 +503,7 @@ Fonte do schema: [Modelo de dados](../03-arquitetura/modelo-de-dados.md) (ACE-03
 | `outbox` / `consumer_dedup` | delivery state, `event_id`, unique delivery key, retries, last error code |
 | `subscriptions` / `usage_records` | `tenant_id`, `plan`, `cycle`, `meter`, `quantity`, `unit`, `source_event_id` |
 
-Persona fica no release de configuração, sem tabela. A entidade do termo de consentimento do procedimento depende de JUR-22.
+Persona fica no release de configuração, sem tabela. A entidade do termo de consentimento do procedimento é `procedure_consents` (proposta, [ADR 0023](../adr/0023-autentique-para-termo-de-consentimento.md)); campos de retenção dependem de JUR-22.
 
 ### 5.3 Entidades de marketing (P0 foundations / P1 activation)
 

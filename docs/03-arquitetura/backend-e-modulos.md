@@ -34,7 +34,7 @@ Um módulo por contexto do PRD (seção 2). O nome do pacote é o identificador 
 | `marketing` | Marketing | Objetivos, briefs, revisões, aprovações, campanhas, verba, sync de métricas (P1); eventos de conversão (DEC-13, M4) | `marketing_goals`, `campaign_briefs`, `campaign_brief_revisions`, `campaign_assets`, `campaign_approvals`, `campaigns`, `campaign_budget_changes`, `campaign_metric_snapshots`, `optimization_proposals`, `budget_cap_reductions`, `conversion_events` |
 | `analytics` | Attribution & Analytics | Origem do lead, atribuição, projeções, funil, relatórios | `attribution_touches`, `projection_checkpoints`, projeções `*_daily` |
 | `billing` | Billing & Usage | Planos, entitlements, assinatura da plataforma no Asaas, franquias, medição | `plans`, `plan_entitlements`, `entitlement_overrides`, `billing_customers`, `subscriptions`, `payments`, `usage_records`, `referral_codes`, `tenant_referrals` |
-| `policy` | Policy & Compliance | `PolicyDecisionService` sobre o `EffectiveConfig`, kill switches, consentimento, auditoria | `kill_switches`, `test_allowlist_entries`, `consent_records`, `contact_consents`, `data_subject_requests`, `retention_runs`, `audit_logs` |
+| `policy` | Policy & Compliance | `PolicyDecisionService` sobre o `EffectiveConfig`, kill switches, consentimento, auditoria | `kill_switches`, `test_allowlist_entries`, `consent_records`, `contact_consents`, `procedure_consents`, `data_subject_requests`, `retention_runs`, `audit_logs` |
 | `integrations` | Integrations | OAuth, credenciais cifradas (`credential_ref`), adapters de provider (inclusive `EmailSender`), mapeamento de erros | `integration_credentials`, `calendar_connections`, `ad_account_connections`, `conversion_api_connections`, `oauth_states` |
 
 No P1 entra um 13º módulo proposto, `payments` (pagamento do paciente e gestão financeira; [ADR 0022](../adr/0022-asaas-como-provider-de-pagamentos.md)). Tabelas e arestas do grafo fecham no desenho do EP-56.
@@ -131,7 +131,7 @@ Mesma imagem de container. O comando define o papel.
 | Serviço Cloud Run | Comando | Monta | Auth de entrada |
 |---|---|---|---|
 | `api` | `uvicorn autosales.entrypoints.api:app` | Routers `http/` de cada módulo sob `/api/v1`, SSE `/api/v1/stream` | Cookie de sessão Identity Platform; RBAC por rota |
-| `webhooks` | `uvicorn autosales.entrypoints.webhooks:app` | `/webhooks/whatsapp/{channel_account_id}` (`own_app`), `/webhooks/whatsapp` (`tech_provider`), `/webhooks/google/calendar`, `/webhooks/meta/...`, `/webhooks/asaas` | Assinatura do provider. Sem sessão de usuário |
+| `webhooks` | `uvicorn autosales.entrypoints.webhooks:app` | `/webhooks/whatsapp/{channel_account_id}` (`own_app`), `/webhooks/whatsapp` (`tech_provider`), `/webhooks/google/calendar`, `/webhooks/meta/...`, `/webhooks/asaas`, `/webhooks/autentique` (M4) | Assinatura do provider. Sem sessão de usuário |
 | `worker` | `uvicorn autosales.entrypoints.worker:app` | `/tasks/{kind}`, `/cron/{name}` | Token OIDC do Cloud Tasks/Scheduler; Cloud Run sem acesso público, `run.invoker` só para as service accounts das filas |
 | Job `migrate` | `python -m autosales.entrypoints.jobs.migrate` | | Service account de migração (dono do schema) |
 

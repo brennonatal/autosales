@@ -346,6 +346,8 @@ Nome e especialidade exibível (`display_name`, `headline`) ficam no registro `p
 | `services[].modalities` | subconjunto de `in_person`, `online` | [`in_person`] | S | Sim | Online gera link de vídeo; usa `scheduling.online_hours` |
 | `services[].price_info` | `{kind: fixed\|from\|range\|on_request\|free, amount_minor?, max_amount_minor?}` | `on_request` | S | Sim | Única fonte de preço para o agente; o validador de saída bloqueia preço fora daqui |
 | `services[].payment` | `{mode: none\|deposit_required\|charge_non_blocking, amount_minor?, hold_minutes?}` | `{mode: none}` | S | Sim | P1 ([ADR 0022](../adr/0022-asaas-como-provider-de-pagamentos.md), F-FIN-02). `deposit_required`: o horário fica reservado por `hold_minutes` e só confirma com o pagamento. Única fonte de valor para o link que o agente envia. Exige `payment_accounts` ativa e `module.payments` |
+| `services[].consent_term` | `Ref<consent_terms>` ou null | null | S | Sim | M4 (F-PRV-07, [ADR 0023](../adr/0023-autentique-para-termo-de-consentimento.md)). Termo que o paciente assina no Autentique ao agendar este serviço. Pendente não bloqueia a agenda |
+| `consent_terms[]` | `{key, title ≤ 120, body ≤ 20000}` | [] | T | Sim | Texto do termo (contrato prévio clínica ↔ paciente). O envio guarda o hash do texto; editar não muda documento já enviado. Exige `module.consent_terms` e JUR-22 fechado |
 | `services[].agent_booking` | enum `book`, `qualify_only`, `not_offered` | `qualify_only` | S | Sim | O agente agenda, só qualifica e passa, ou não oferece |
 | `services[].min_lead_time_min`, `max_days_ahead` | int | herda `scheduling` | S (`override`) | Sim | Antecedência por serviço (PRD 8.1) |
 | `services[].preparation_notes` | texto ≤ 500 | null | S | Sim | Enviado na confirmação |
@@ -541,6 +543,7 @@ Chaves propostas. Nomes e preços dos planos novos estão em aberto (F-COB-02); 
 | `module.advanced_analytics` | bool | Relatórios por atendente e por origem |
 | `module.payments` | bool | Pagamento do paciente pelo chat (`services[].payment`, F-FIN-01 a F-FIN-05; P1) |
 | `module.invoicing` | bool | Nota fiscal ao paciente (`payments.invoice_mode`, F-FIN-08; P1). Em que plano entra: DEC-50 |
+| `module.consent_terms` | bool | Termo de consentimento assinado no Autentique (`consent_terms[]`, F-PRV-07; M4). Custo por documento (VER-58) entra no preço do plano (DEC-19) |
 | `module.financial` | bool | Gestão financeira (F-FIN-06; P1). Em que plano entra: DEC-50 |
 | `seats.max` | int | Membros ativos (F-EQP-03) |
 | `channel_accounts.max` | int | Números de WhatsApp |

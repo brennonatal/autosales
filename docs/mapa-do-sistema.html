@@ -141,7 +141,7 @@ footer{margin-top:56px;font-size:12px;color:var(--muted)}
   <p class="lede">SaaS multi-tenant para clínicas de estética: um agente de IA atende o paciente no WhatsApp, tira dúvidas e agenda na agenda real; a equipe acompanha conversas, agenda, CRM e resultados num console. Esta página reúne todos os componentes planejados. Estado dos docs: 10/11/2026, nenhum código escrito ainda. Fonte de verdade: os <a href="README.md">documentos em Markdown</a>.</p>
   <ul class="stats">
     <li><b>4</b>serviços Cloud Run</li><li><b>12</b>módulos de backend</li><li><b>6</b>filas Cloud Tasks</li>
-    <li><b>10</b>crons</li><li><b>9</b>integrações externas</li><li><b>9</b>milestones (M0d a M6)</li><li><b>22</b>ADRs</li>
+    <li><b>10</b>crons</li><li><b>10</b>integrações externas</li><li><b>9</b>milestones (M0d a M6)</li><li><b>23</b>ADRs</li>
   </ul>
 </header>
 
@@ -306,7 +306,7 @@ footer{margin-top:56px;font-size:12px;color:var(--muted)}
     <li><b>Cloud SQL</b> PostgreSQL 16, só IP privado, login por IAM. Papéis de banco: <code>autosales_app</code>, <code>autosales_ingress</code> (webhooks, restrito), <code>autosales_migrator</code>, <code>autosales_readonly</code></li>
     <li><b>Buckets</b> privados, URL assinada de 15 min, caminho <code>tenants/{tenant_id}/…</code>: <code>media</code>, <code>exports</code>, <code>assets</code> (M5)</li>
     <li><b>KMS</b>: chave <code>tenant-credentials</code> (tokens por clínica) e <code>pii-fields</code> (telefone, e-mail)</li>
-    <li><b>Secret Manager</b>: só segredos da plataforma (LLM, OAuth Google, Meta, Asaas, e-mail)</li>
+    <li><b>Secret Manager</b>: só segredos da plataforma (LLM, OAuth Google, Meta, Asaas, Autentique, e-mail)</li>
     <li><b>Não criar agora</b>: Pub/Sub, Redis, Cloud NAT, GKE, CMEK, Temporal</li></ul></div>
 </div>
 
@@ -352,6 +352,7 @@ $('#ctx-ext').innerHTML = [
   ['E-mail transacional', 'Convites, avisos à equipe', 'p0t'],
   ['Asaas', 'Assinatura (M4); pagamento do paciente por subconta (P1)', 'p0l p1'],
   ['Meta Conversions e Marketing API', 'Conversões (M4), campanhas (P1)', 'p0l p1'],
+  ['Autentique', 'Assinatura do termo de consentimento (M4)', 'p0l'],
 ].map(([t, s, p]) => `<div class="box" data-phase="${p}"><b>${t}</b><span class="small">${s}</span></div>`).join('');
 
 /* diagrama de arquitetura */
@@ -368,7 +369,7 @@ const N = {
   api:{x:395,y:165,w:150,h:70,k:'run',t:'api',s:['FastAPI /api/v1','RBAC · SSE do inbox'],
     d:'API autenticada do console. Grava e enfileira; não chama provider externo.',i:['Sessão do Identity Platform por cookie; RBAC por rota','Tenant vem da membership da sessão, nunca do corpo','SSE /api/v1/stream alimentado por LISTEN/NOTIFY do Postgres','Ações de agenda do console viram task (202) e o resultado chega por SSE','Única exceção externa: troca do código no callback OAuth'],l:'03-arquitetura/backend-e-modulos.md'},
   webhooks:{x:395,y:270,w:150,h:70,k:'run',t:'webhooks',s:['verifica, grava,','enfileira, responde'],
-    d:'Ingress de WhatsApp, Google, Meta e Asaas. Faz o mínimo para responder em menos de 2 s.',i:['Valida a assinatura antes de qualquer leitura de negócio','Resolve o tenant pela conta de canal (função estreita no banco)','Deduplica, grava o evento bruto e a outbox, cria a task','Não lê conversa, não chama LLM','Papel de banco restrito: autosales_ingress'],l:'03-arquitetura/seguranca-e-lgpd.md'},
+    d:'Ingress de WhatsApp, Google, Meta, Asaas e Autentique. Faz o mínimo para responder em menos de 2 s.',i:['Valida a assinatura antes de qualquer leitura de negócio','Resolve o tenant pela conta de canal (função estreita no banco)','Deduplica, grava o evento bruto e a outbox, cria a task','Não lê conversa, não chama LLM','Papel de banco restrito: autosales_ingress'],l:'03-arquitetura/seguranca-e-lgpd.md'},
   tasks:{x:610,y:165,w:150,h:90,k:'async',t:'Cloud Tasks',s:['6 filas por tipo','retry com backoff','entrega ≥ 1 vez'],
     d:'Filas que levam trabalho ao worker por HTTP com token OIDC.',i:['agent-turns, messages, scheduling, automation, default, marketing (P1)','Taxa máxima por fila protege cada provider','Atraso curto por schedule_time (debounce do agente)','Sem DLQ nativa: na última tentativa o handler marca dead na outbox'],l:'adr/0008-filas-outbox-cloud-tasks.md'},
   sched:{x:610,y:290,w:150,h:70,k:'async',t:'Cloud Scheduler',s:['10 crons','chama /cron/*'],
@@ -382,6 +383,7 @@ const N = {
   llm:{x:1010,y:204,w:150,h:56,k:'ext',t:'Provider de LLM',s:['plano, transcrição, visão']},
   email:{x:1010,y:276,w:150,h:56,k:'ext',t:'E-mail transacional',s:['convites, avisos']},
   ads:{x:1010,y:348,w:150,h:56,k:'ext',t:'Meta CAPI / Ads',s:['M4 / P1']},
+  sign:{x:1010,y:420,w:150,h:56,k:'ext',t:'Autentique',s:['termo de consentimento (M4)']},
   idp:{x:212,y:492,w:150,h:68,k:'data',t:'Identity Platform',s:['login e-mail e senha','MFA TOTP'],
     d:'Provedor de identidade. Só autentica; tenant e papel ficam no Postgres (memberships).',i:['TOTP obrigatório para owner','Uma instância por ambiente','E-mails de verificação e redefinição de senha saem daqui'],l:'adr/0009-identity-platform.md'},
   sql:{x:375,y:492,w:162,h:68,k:'data',t:'Cloud SQL',s:['PostgreSQL 16 · RLS','outbox · scheduled_jobs'],
@@ -391,7 +393,7 @@ const N = {
   kms:{x:688,y:492,w:122,h:68,k:'data',t:'Cloud KMS',s:['credenciais por clínica','campos de PII'],
     d:'Envelope de cifra. Tokens por clínica e PII ficam no banco, cifrados.',i:['tenant-credentials: WhatsApp, Google OAuth, Meta','pii-fields: telefone e e-mail','api só cifra credencial; quem decifra é o worker'],l:'adr/0011-segredos-kms-e-secret-manager.md'},
   sm:{x:823,y:492,w:142,h:68,k:'data',t:'Secret Manager',s:['segredos da plataforma'],
-    d:'Segredos da plataforma, um por integração, montados como variável no Cloud Run.',i:['Chave do LLM, client secret do Google, app secret da Meta, Asaas, e-mail','Nenhum token de clínica aqui']},
+    d:'Segredos da plataforma, um por integração, montados como variável no Cloud Run.',i:['Chave do LLM, client secret do Google, app secret da Meta, Asaas, Autentique, e-mail','Nenhum token de clínica aqui']},
   obs:{x:1010,y:492,w:150,h:68,k:'ext',t:'Observabilidade',s:['Logging · Trace','Monitoring · alertas'],
     d:'Logs JSON sem PII, traces OpenTelemetry, métricas e alertas.',i:['Alerta de agente silencioso','Alerta de backlog e de itens dead na outbox','Alerta de conexão de agenda quebrada','Logs em southamerica-east1'],l:'04-infra/observabilidade.md'},
 };
@@ -403,13 +405,14 @@ const EXT_NOTE = {
   gcal:['Chamado só pelo worker.','OAuth por clínica','Reserva sempre revalida no provider','Sem leitura bem-sucedida, o agente não oferece horário'],
   llm:['Chamado só pelo worker, atrás da interface LLMProvider.','Provider escolhido por eval no M1: OpenAI, Claude ou Gemini','Roteamento por capacidade: geração, transcrição, visão','Circuit breaker e modelo secundário'],
   email:['Convites e avisos à equipe, enviados pelo worker.','Provider a escolher (Resend é candidato)'],
+  sign:['Chamado só pelo worker: cria o documento e baixa o PDF assinado.','Webhook em /webhooks/autentique; o worker reconsulta antes de marcar assinado','Conta da plataforma, sem CPF no nosso banco (ADR 0023)'],
   ads:['Conversions API no M4: opt-in por clínica, sem dado de saúde.','Marketing API no P1: campanha só com aprovação e BudgetGuard'],
 };
 const E = [
   [170,90,215,90],[170,180,215,180],[170,270,215,270],[170,360,215,360],
   [335,95,395,95],[335,200,395,200],[335,305,395,305],
   [545,200,610,200],[545,305,610,240],[760,210,815,210],[760,325,815,268],
-  [965,205,1010,88],[965,215,1010,160],[965,225,1010,232],[965,235,1010,304],[965,245,1010,376],
+  [965,205,1010,88],[965,215,1010,160],[965,225,1010,232],[965,235,1010,304],[965,245,1010,376],[965,255,1010,448],
   [470,340,470,474],[685,440,685,474],[890,285,890,474],
 ];
 const svg = $('#arch'), NS = 'http://www.w3.org/2000/svg';
@@ -453,7 +456,7 @@ const M = {
   marketing:['Marketing','Eventos de conversão (M4); objetivos, briefs, aprovações, campanhas, verba, sync de métricas (P1)','conversion_events, campaign_briefs, campaign_approvals, campaigns, campaign_budget_changes',['clinic_config','policy','integrations','analytics']],
   analytics:['Atribuição e analytics','Origem do lead, atribuição, projeções diárias, funil, relatórios','attribution_touches, projection_checkpoints, projeções *_daily',[]],
   billing:['Cobrança e uso','Planos, entitlements, assinatura no Asaas, franquias, medição de uso, indicações','plans, plan_entitlements, subscriptions, payments, usage_records',[]],
-  policy:['Policy e compliance','PolicyDecisionService, kill switches, allowlist de teste, consentimento, pedidos do titular, auditoria','kill_switches, test_allowlist_entries, consent_records, data_subject_requests, audit_logs',['clinic_config']],
+  policy:['Policy e compliance','PolicyDecisionService, kill switches, allowlist de teste, consentimento, termo de consentimento do procedimento, pedidos do titular, auditoria','kill_switches, test_allowlist_entries, consent_records, procedure_consents, data_subject_requests, audit_logs',['clinic_config']],
   integrations:['Integrações','OAuth, credenciais cifradas (credential_ref), adapters de provider (WhatsApp, Calendar, LLM, e-mail, Meta), mapeamento de erros','integration_credentials, calendar_connections, ad_account_connections, oauth_states',[]],
   core:['Infra compartilhada','Config, sessão de banco e tenancy, IDs, erros, outbox, idempotência, enfileiramento, auth, telemetria, relógio. Não é contexto de negócio','outbox, consumer_dedup, idempotency_keys, domain_events, feature_flags',[]],
 };
@@ -561,6 +564,7 @@ $('#integ').innerHTML = [
   ['E-mail transacional', 'p0t', 'Convites e avisos à equipe. Provider a escolher.'],
   ['Asaas: assinatura', 'p0l', 'Assinatura da clínica, faturas e nota fiscal em tela própria. Sem trial. Excedente cobrado por conversa (créditos pré-pagos em DEC-48).'],
   ['Asaas: pagamento do paciente', 'p1', 'O agente envia link de pagamento no chat. Sinal obrigatório segura o horário até o pagamento. Subconta por clínica. O sistema valida o pagamento no provider (comprovante não confirma) e emite a nota fiscal pela subconta; o agente só lê o estado. Gestão financeira por plano.'],
+  ['Autentique', 'p0l', 'Contrato prévio clínica ↔ paciente: ao agendar serviço com termo, o paciente assina pelo link enviado no WhatsApp. Assinado só pelo evento do provider reconsultado na API; PDF assinado no GCS. Pendente não bloqueia a agenda (ADR 0023).'],
   ['Meta Conversions API', 'p0l', 'Opt-in por clínica, desligada por padrão. Payload por allowlist: nunca procedimento nem dado de saúde.'],
   ['Meta Marketing API', 'p1', 'Publicar, pausar e medir campanhas na conta da clínica. Só com aprovação de revisão imutável e teto de verba.'],
   ['Google Ads', 'p2', 'Segundo canal de mídia, mais ajustes automáticos dentro de envelope aprovado.'],

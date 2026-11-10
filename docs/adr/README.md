@@ -84,6 +84,7 @@ Status consolidado em [Pendências](../pendencias.md). Os aceites de 10/11/2026 
 | [0020](0020-plataforma-do-zero-com-piso-de-features.md) | Plataforma do zero com piso de features | Aceita (revista em parte por 0021: piso vira referência; critério de fase por DEC-46) |
 | [0021](0021-sem-migracao-da-v0.md) | Sem migração da v0 | Aceita (fases revistas por DEC-46) |
 | [0022](0022-asaas-como-provider-de-pagamentos.md) | Asaas como provider de pagamentos | Aceita (DEC-47; VER-56 e JUR-23 podem reabrir) |
+| [0023](0023-autentique-para-termo-de-consentimento.md) | Autentique para assinatura do termo de consentimento | Aceita (DEC-51) |
 
 ## Mapeamento do backlog de ADRs do PRD
 

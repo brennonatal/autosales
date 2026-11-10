@@ -86,7 +86,7 @@ Abrir a plataforma para clínicas novas.
 | Meta CAPI (F-MKT-11) | Opt-in por clínica, desligada por padrão, sem procedimento nem dado de saúde, dados por hash, gatilho `appointment.booked`, outbox com `event_id` determinístico (DEC-13, 10/11/2026). Depende do parecer JUR-11 |
 | Lembrete automático de consulta (F-AUT-03, SYS-AUT-01/02) | Depois do go-live da clínica piloto, até o lançamento. Desligado por padrão, 1 lembrete 24 h antes (DEC-17, 10/11/2026) |
 | Pesquisa NPS (F-AUT-09) e Gestão Financeira, simulador como na v0 (F-ANL-08) | DEC-23, 10/11/2026. NPS desligada por padrão |
-| Termo de consentimento do procedimento (F-PRV-07) | DEC-37, 10/11/2026. Base legal, classe de dado (saúde), retenção e forma de coleta em JUR-22, que bloqueia a feature |
+| Termo de consentimento do procedimento (F-PRV-07) | DEC-37, 10/11/2026. Assinatura pelo Autentique (DEC-51, [ADR 0023](../adr/0023-autentique-para-termo-de-consentimento.md)). Base legal, classe de dado (saúde) e retenção em JUR-22, que bloqueia a feature |
 
 Dois itens P0 do PRD saem desta fase (mantido no DEC-46, 10/11/2026): briefing de campanha e rascunho de textos (SYS-MKT-01, SYS-MKT-02) vão para o P1, e o widget de chat web para o site da clínica vai para o P2, sob demanda. Ver [Roadmap](../06-planejamento/roadmap.md#mudanças-em-relação-ao-prd).
 

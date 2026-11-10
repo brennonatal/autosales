@@ -296,7 +296,7 @@ Regras que valem para todo envio e todo dado. Resolve PB-6. Detalhe em [Seguran�
 | F-PRV-04 | Auditoria | Consultar quem fez o quê em agenda, consentimento, configuração, papéis e acesso de suporte, com horário e motivo | Dono, Operação | P0 técnico (mecanismo no M0, EP-05) | NFR-07, SYS-ID-02 | Novo |
 | F-PRV-05 | Pedidos do titular | Atender pedido de acesso, correção, exportação e exclusão de um contato, com registro | Dono, Operação | P0 técnico (mínimo pela operação) / P0 lançamento (fluxo no console) | PRD 10.2 | Novo |
 | F-PRV-06 | Retenção | Dados apagados ou anonimizados por tipo e prazo, inclusive após o fim do contrato | Sistema | P0 técnico (mecanismo; expurgo só em relatório até os prazos, fixados antes do go-live da clínica piloto, ADR 0019) | PRD 10.2, [ADR 0019](../adr/0019-retencao-e-dados-sensiveis.md) | Novo |
-| F-PRV-07 | Termo de consentimento do procedimento | Enviar ao paciente o termo de consentimento do procedimento e registrar o aceite, ligado ao agendamento. Base legal, classe de dado (saúde), retenção e forma de coleta em JUR-22 | Dono, Equipe, Paciente | P0 lançamento (DEC-37, 10/11/2026; depende de JUR-22) | SYS-REL-04 | Novo |
+| F-PRV-07 | Termo de consentimento do procedimento | Contrato prévio clínica ↔ paciente: ao agendar serviço com termo, o paciente recebe pelo WhatsApp o link de assinatura eletrônica (Autentique, DEC-51, [ADR 0023](../adr/0023-autentique-para-termo-de-consentimento.md)); a equipe vê o estado no agendamento e o PDF assinado. Base legal, classe de dado (saúde) e retenção em JUR-22 | Dono, Equipe, Paciente | P0 lançamento (DEC-37, 10/11/2026; depende de JUR-22) | SYS-REL-04 | Novo |
 
 ## Administração da plataforma (OPS)
 

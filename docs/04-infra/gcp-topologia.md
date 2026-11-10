@@ -236,6 +236,7 @@ Todos com uniform bucket-level access, public access prevention e acesso só por
 |---|---|---|---|
 | `autosales-{env}-media` | Mídia do WhatsApp (entrada e saída) | Exclusão conforme retenção ([ADR-0019](../adr/0019-retencao-e-dados-sensiveis.md)) | staging, prod |
 | `autosales-{env}-assets` | Assets de campanha, com versionamento | Versões antigas apagadas após 90 dias | staging, prod (criar no M5) |
+| `autosales-{env}-documents` | Termos de consentimento assinados (PDF do Autentique, [ADR 0023](../adr/0023-autentique-para-termo-de-consentimento.md)) | Exclusão conforme retenção (JUR-22) | staging, prod (criar no M4) |
 | `autosales-{env}-exports` | Exportações LGPD e relatórios | Apagar após 7 dias | staging, prod |
 | `autosales-ops-tfstate` | State do Terraform | Versionamento ligado, 50 versões | ops |
 
@@ -253,6 +254,7 @@ Uma revisão do Cloud Run que monta segredo sem versão falha no deploy. Por iss
 | `google-oauth-client-secret` | `api` (callback OAuth), `worker` (refresh) |
 | `meta-app-secret` | `webhooks`, `api`. Só existe quando houver app de Tech Provider ([ADR-0013](../adr/0013-whatsapp-cloud-api-direta-e-tech-provider.md)) |
 | `asaas-api-key`, `asaas-webhook-token` | `api`, `webhooks` (quando o billing entrar) |
+| `autentique-api-token`, `autentique-webhook-secret` | `worker`, `webhooks` (M4, [ADR 0023](../adr/0023-autentique-para-termo-de-consentimento.md)) |
 | `resend-api-key` | `worker` |
 
 Tokens por tenant não vão para o Secret Manager. Ficam no banco, cifrados com KMS.

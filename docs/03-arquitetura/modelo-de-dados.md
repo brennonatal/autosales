@@ -67,7 +67,7 @@ Complementam as [convenções gerais](dados-e-tenancy.md#convenções-prd-51).
 | [Marketing](#marketing) | `marketing` | `marketing_goals`, `campaign_briefs`, `campaign_brief_revisions`, `campaign_assets`, `campaign_approvals`, `campaigns`, `campaign_budget_changes`, `campaign_metric_snapshots`, `optimization_proposals`, `budget_cap_reductions`, `conversion_events` |
 | [Analytics e projeções](#analytics-e-projeções) | `analytics` | `attribution_touches`, `projection_checkpoints`, `appointment_funnel_daily`, `appointment_volume_daily`, `staff_performance_daily`, `channel_metrics_daily`, `campaign_attribution_daily` |
 | [Billing](#billing) | `billing` | `plans`, `plan_entitlements`, `entitlement_overrides`, `billing_customers`, `subscriptions`, `payments`, `usage_records`, `referral_codes`, `tenant_referrals` |
-| [Privacidade](#privacidade) | `policy` | `consent_records`, `contact_consents`, `data_subject_requests`, `retention_runs` |
+| [Privacidade](#privacidade) | `policy` | `consent_records`, `contact_consents`, `procedure_consents`, `data_subject_requests`, `retention_runs` |
 | [Integrações](#integrações) | `integrations` | `integration_credentials`, `calendar_connections`, `ad_account_connections`, `conversion_api_connections`, `oauth_states` |
 | [Auditoria, eventos e entrega](#auditoria-eventos-e-entrega) | `core`, `policy` | `outbox`, `consumer_dedup`, `idempotency_keys`, `domain_events`, `audit_logs` |
 
@@ -525,7 +525,7 @@ Módulo `channels` · Dados — · Retenção OPERACIONAL (7 dias) · Append-onl
 
 | Coluna | Tipo | Nulo | Default | Nota |
 |---|---|---|---|---|
-| `provider` | text | N | | `whatsapp_cloud`, `google_calendar`, `meta_ads`, `asaas` |
+| `provider` | text | N | | `whatsapp_cloud`, `google_calendar`, `meta_ads`, `asaas`, `autentique` |
 | `channel_account_id` | uuid | S | | Nulo para provider sem conta de canal |
 | `provider_event_id` | text | N | | Chave composta pelo `webhooks` (tabela abaixo) |
 | `received_at` | timestamptz | N | now() | |
@@ -1473,6 +1473,14 @@ PK `(tenant_id, contact_id, purpose)`. Colunas: `status` (`granted`, `revoked`),
 
 Opt-out ("pare") revoga as três finalidades para envio automático. O contato que escreve de novo continua sendo atendido (resposta a inbound é finalidade `service` iniciada por ele); automações seguem bloqueadas até novo `grant`.
 
+### `procedure_consents`
+
+Termo de consentimento do procedimento enviado para assinatura (F-PRV-07, [ADR 0023](../adr/0023-autentique-para-termo-de-consentimento.md), DEC-51). Proposta: colunas de retenção fecham com JUR-22.
+
+Colunas: `id`; `appointment_id` → `appointments`; `contact_id` → `contacts`; `service_id` → `services`; `release_id` (release de onde veio o texto); `term_key`; `term_sha256` (hash do texto enviado); `provider` (`autentique`); `provider_document_id`; `status` (`pending`, `sent`, `signed`, `refused`, `cancelled`, `failed`); `sent_at`, `signed_at`; `signed_object_path` (PDF assinado no GCS); `created_at`, `updated_at`. `UNIQUE (tenant_id, appointment_id, term_key)` (idempotência do envio); `UNIQUE (provider, provider_document_id)`. Módulo `policy` · Dados SAÚDE · Retenção a definir (JUR-22).
+
+`signed` só é gravado pelo `worker` depois de reconsultar o documento no provider. Remarcação mantém a linha; cancelamento do agendamento leva `pending`/`sent` a `cancelled` e cancela o documento.
+
 ### `data_subject_requests`
 
 Pedido do titular (F-PRV-05).
@@ -1880,4 +1888,4 @@ Status consolidado em [Pendências](../pendencias.md).
 | Bases legais aceitas e registro do contato ativo (JUR-10) | D3, revisão jurídica |
 | Prazos das classes de retenção (JUR-12) | [ADR 0019](../adr/0019-retencao-e-dados-sensiveis.md) |
 | `EXCLUDE` de sobreposição em `appointments` com encaixe intencional (VER-13) | Validar com as clínicas |
-| Tabela e campos do termo de consentimento do procedimento (DEC-37) | JUR-22: base legal, classe SAÚDE, retenção e forma de coleta. Feature no M4 |
+| Retenção de `procedure_consents` e do PDF assinado (DEC-37, DEC-51) | JUR-22: base legal, classe SAÚDE e retenção. Feature no M4 |

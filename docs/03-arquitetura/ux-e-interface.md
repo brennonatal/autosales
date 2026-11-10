@@ -165,7 +165,7 @@ Depois do go-live, `/setup` redireciona para `/today`. Itens que ficarem pendent
 | `/inbox/[conversationId]` | Conversa | F-ATD-04 a F-ATD-08, F-ATD-11 a F-ATD-13, F-IAG-07, F-IAG-12 | P0 técnico |
 | `/calendar` | Agenda. `?view=day\|week\|month\|list`, `?date=`, `?professional=`, `?location=` | F-AGN-01, F-AGN-10 | P0 técnico (filtro `?location=`: P0 lançamento, salvo VER-55) |
 | `/calendar/new` | Agendar | F-AGN-02 | P0 técnico |
-| `/calendar/[appointmentId]` | Agendamento | F-AGN-03 a F-AGN-07, F-AGN-09 | P0 técnico |
+| `/calendar/[appointmentId]` | Agendamento | F-AGN-03 a F-AGN-07, F-AGN-09, F-PRV-07 | P0 técnico (termo de consentimento: P0 lançamento) |
 | `/pipeline` | Funil. `?pipeline=`, `?owner=`, `?source=`, `?service=` | F-CRM-04 | P0 técnico |
 | `/pipeline/[opportunityId]` | Oportunidade | F-CRM-05, F-CRM-07, F-ATD-09 | P0 técnico |
 | `/contacts` | Contatos. `?segment=birthdays\|reactivation\|opted_out` | F-CRM-01, F-AUT-07, F-AUT-08 | P0 técnico (`birthdays`: P0 lançamento, DEC-10; `reactivation`: P0 lançamento, DEC-46) |
@@ -199,7 +199,7 @@ Depois do go-live, `/setup` redireciona para `/today`. Itens que ficarem pendent
 | `/agent/versions/[versionId]` | Versão: diff e rollback | F-CFG-10 | P0 técnico |
 | `/agent/activity` | Rastro de decisões (resumo) | F-IAG-11 | P0 técnico |
 | `/settings/clinic` | Dados da clínica | F-CFG-01 | P0 técnico |
-| `/settings/services` | Serviços | F-CFG-02 | P0 técnico |
+| `/settings/services` | Serviços. Texto do termo de consentimento e termo por serviço (P0 lançamento) | F-CFG-02, F-PRV-07 | P0 técnico |
 | `/settings/professionals` | Profissionais | F-CFG-03 | P0 técnico |
 | `/settings/availability` | Disponibilidade e regras de agendamento | F-CFG-04 | P0 técnico |
 | `/settings/locations` | Unidades: endereço, fuso, horário de funcionamento | F-CFG-01, F-AGN-10, F-CFG-13 | P0 lançamento, ou P0 técnico se VER-55 (DEC-46); gestão de várias unidades (F-CFG-13): P2 |
