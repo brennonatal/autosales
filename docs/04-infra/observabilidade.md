@@ -2,7 +2,7 @@
 
 Telemetria, dashboards, alertas, SLOs e runbooks da plataforma no GCP. **Proposta**; limiares iniciais a recalibrar após 30 dias de produção. Base: PRD seções 11, 12.2 e 12.3 ([system-prd.md](../02-requisitos/system-prd.md)).
 
-Lição da v0: não havia alerta automático de falha do agente. Houve silêncio do agente de 24 a 26/10/2026, com causa não identificada na fonte ([operacao-e-licoes.md](../01-estado-atual/operacao-e-licoes.md)). O alerta de agente silencioso é o primeiro a existir.
+Hoje não há alerta automático de falha do agente. Houve silêncio do agente de 24 a 26/10/2026, com causa não identificada na fonte e sem alerta automático ([operacao-e-licoes.md](../01-estado-atual/operacao-e-licoes.md)). O alerta de agente silencioso é o primeiro a existir.
 
 ## Componentes
 
@@ -86,7 +86,7 @@ Métricas nativas usadas: Cloud Run (requests, latência, 5xx, instâncias), Clo
 | Mensageria | Envios por status, bloqueios por política, opt-outs, templates |
 | Filas | Profundidade e idade por fila, outbox (`pending`, `dead`), `scheduled_jobs` vencidos, heartbeat do sweeper |
 | Banco | CPU, conexões, disco, queries lentas |
-| Por clínica | Mesmos indicadores filtrados por `tenant_hash`. Usado no piloto (M4a) para acompanhar cada clínica |
+| Por clínica | Mesmos indicadores filtrados por `tenant_hash`. Usado no cutover ([cutover-por-clinica.md](../05-migracao/cutover-por-clinica.md)) |
 
 ## SLOs
 
@@ -138,7 +138,7 @@ Severidade: **P1** aciona o plantão a qualquer hora; **P2** em horário comerci
 | Gasto de anúncios (P1) | `ads_spend_sync_lag_s > 21600` ou teto atingido | P1 | R5 |
 | Orçamento GCP | 50%, 90% e 100% do orçamento mensal do projeto | P3 | — |
 
-O canal silencioso pega o caso do webhook que deixa de chegar (URL errada no app Meta, app desativado, cobrança). O agente silencioso pega o caso em que a mensagem chega e ninguém responde. Como a causa da queda de outubro na v0 não foi identificada, a expectativa é que um dos dois a teria detectado; não há como confirmar.
+O canal silencioso pega o caso do webhook que deixa de chegar (URL errada no app Meta, app desativado, cobrança). O agente silencioso pega o caso em que a mensagem chega e ninguém responde. Como a causa da queda de outubro não foi identificada, a expectativa é que um dos dois a teria detectado; não há como confirmar.
 
 ## Runbooks
 

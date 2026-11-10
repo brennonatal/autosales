@@ -2,7 +2,7 @@
 
 Schema completo do Postgres (Cloud SQL, PostgreSQL 16) da plataforma `autosales`, desenhado do zero ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md)). Este documento é a fonte de verdade das tabelas, colunas, estados e índices.
 
-Estado: **fonte do schema (ACE-03)**, 08/11/2026. Base: PRD seções 2, 4 e 5, [Catálogo de features](../02-requisitos/catalogo-de-features.md) e [Configurações](configuracoes.md).
+Estado: **proposta**, 08/11/2026. Base: PRD seções 2, 4 e 5, [Catálogo de features](../02-requisitos/catalogo-de-features.md) e [Configurações](configuracoes.md).
 
 Fora daqui:
 
@@ -11,11 +11,12 @@ Fora daqui:
 | Convenções gerais, RLS, papéis de banco, funções cross-tenant, realtime, política de retenção | [Dados e tenancy](dados-e-tenancy.md) |
 | Conteúdo e validação do documento de configuração (JSONB do release) | [Configurações](configuracoes.md) |
 | Módulos e regras de dependência | [Backend e módulos](backend-e-modulos.md) |
+| Como os dados da v0 chegam aqui | [Mapeamento de dados](../05-migracao/mapeamento-de-dados.md) |
 | Rótulo e tom de cada estado na interface | [UX e interface](ux-e-interface.md#vocabulário-de-estados) |
 
 ## Princípios
 
-1. O modelo nasce dos [problemas](../02-requisitos/catalogo-de-features.md#problemas-que-o-produto-resolve) e das features, não do schema da v0.
+1. O modelo nasce dos [problemas](../02-requisitos/catalogo-de-features.md#problemas-que-o-produto-resolve) e das features, não do schema da v0. O ETL se adapta a este modelo e documenta as perdas.
 2. Nome coincide com a v0 só quando vem do PRD ou do provedor (`conversations`, `messages`, `appointments`, `opportunities`, `message_templates`). O conteúdo e os estados são outros.
 3. Uma fonte de verdade por fato. Toda cópia denormalizada é marcada como projeção e diz de que tipo é: **síncrona** (gravada na mesma transação da fonte) ou **eventual** (gravada por consumidor idempotente de evento via outbox, com `consumer_dedup`, e reconciliada a partir da fonte). Decisão de negócio lê a fonte, nunca a projeção eventual.
 4. Conteúdo separado de metadado. Texto de mensagem, notas, argumentos de tool e memória do agente ficam em colunas ou tabelas próprias, com retenção própria. O metadado sobrevive ao expurgo do conteúdo.
@@ -28,7 +29,7 @@ Complementam as [convenções gerais](dados-e-tenancy.md#convenções-prd-51).
 
 | Item | Regra |
 |---|---|
-| Schema | `autosales` |
+| Schema | `autosales`. Tabelas de importação da v0 em `migration` ([Importação](#importação-da-v0)) |
 | Colunas padrão de tabela de tenant | `tenant_id uuid NOT NULL`, `id uuid NOT NULL`, `created_at timestamptz NOT NULL DEFAULT now()`, `updated_at timestamptz NOT NULL DEFAULT now()` (trigger `set_updated_at`). Omitidas nas tabelas abaixo. Tabela append-only não tem `updated_at` |
 | PK | `PRIMARY KEY (tenant_id, id)`. `id` é UUIDv7 gerado na aplicação, sem default no banco. A PK composta é o alvo das FKs compostas, sem índice extra. Onde há busca por `id` sem tenant (resolução de webhook), há também `UNIQUE (id)`, indicado na tabela |
 | FK | Notação `→ tabela`: FK composta `(tenant_id, coluna) REFERENCES tabela (tenant_id, id)`. Referência a outro tenant falha no banco. `ON DELETE` padrão (`NO ACTION`); a eliminação do tenant apaga em ordem de dependência |
@@ -192,7 +193,7 @@ Módulo `identity` · Dados — · Retenção TRANSACIONAL
 |---|---|---|---|---|
 | `id` | uuid | N | | PK |
 | `user_id` | uuid | N | | → `users` |
-| `role` | text | N | | `platform_support_scoped`, `platform_admin` (ACE-10). `platform_billing` entra quando houver alguém só de cobrança |
+| `role` | text | N | | `platform_support_scoped`, `platform_billing`, `platform_admin` (proposta) |
 | `granted_by_user_id` | uuid | N | | → `users` |
 | `granted_at` | timestamptz | N | now() | |
 | `revoked_at` | timestamptz | S | | |
@@ -406,7 +407,7 @@ A pausa de automações é `target = 'automations'` com escopo `tenant`.
 
 ### `test_allowlist_entries`
 
-Identidades que passam pelo agente mesmo com o kill switch do agente ligado (piloto).
+Identidades que passam pelo agente mesmo com o kill switch do agente ligado (piloto e cutover).
 
 Módulo `policy` · Dados PII (por referência) · Retenção TRANSACIONAL
 
@@ -692,7 +693,7 @@ Módulo `conversations` · Dados SAÚDE · Retenção CONTEÚDO · PK `(tenant_i
 | `transcript` | text | S | | Transcrição de áudio |
 | `media_description` | text | S | | Descrição de imagem ou leitura de PDF |
 | `template_variables` | jsonb | S | | Valores das variáveis do template |
-| `occurred_at` | timestamptz | N | | Cópia de `messages.occurred_at`. Relógio da retenção |
+| `occurred_at` | timestamptz | N | | Cópia de `messages.occurred_at`. Relógio da retenção, também para mensagem importada |
 
 Índice `(tenant_id, occurred_at)` para o expurgo. Busca por texto de mensagem não existe no P0.
 
@@ -978,7 +979,7 @@ Módulo `scheduling` · Dados — · Retenção TRANSACIONAL
 | `starts_at`, `ends_at` | timestamptz | N | | `CHECK (ends_at > starts_at)` |
 | `blocked_from`, `blocked_until` | timestamptz | N | | Com buffers do serviço |
 | `timezone` | text | N | | Fuso da unidade no momento da reserva |
-| `created_via` | text | N | | `agent`, `staff` |
+| `created_via` | text | N | | `agent`, `staff`, `import` |
 | `meeting_url` | text | S | | Link de vídeo (online) |
 | `calendar_mapping_id` | uuid | S | | → `calendar_mappings` |
 | `provider_event_id` | text | S | | |
@@ -987,7 +988,7 @@ Módulo `scheduling` · Dados — · Retenção TRANSACIONAL
 | `last_verified_at` | timestamptz | S | | Exibido como "Verificado às" |
 | `idempotency_key` | text | N | | Do intent que criou |
 | `attendance_confirmed_at` | timestamptz | S | | Paciente confirmou que vem (F-AGN-05) |
-| `attendance_confirmation_source` | text | S | | `staff`, `contact_reply` |
+| `attendance_confirmation_source` | text | S | | `staff`, `contact_reply`, `import` |
 | `attendance_source` | text | S | | `manual_verified`, `check_in`, `trusted_provider` (PRD 5.4). Exigido em `attended`, `no_show` |
 | `attendance_recorded_by_user_id` | uuid | S | | → `users` |
 | `attendance_recorded_at` | timestamptz | S | | |
@@ -1035,10 +1036,10 @@ Módulo `crm` · Dados PII · Retenção TRANSACIONAL; eliminação por pedido d
 | Coluna | Tipo | Nulo | Default | Nota |
 |---|---|---|---|---|
 | `display_name` | text | S | | Nome de preferência |
-| `name_source` | text | S | | `contact_stated`, `staff`, `provider_profile` |
+| `name_source` | text | S | | `contact_stated`, `staff`, `provider_profile`, `import` |
 | `contact_type` | text | N | `'prospect'` | `prospect`, `non_patient`, `test` |
 | `non_patient_reason` | text | S | | `supplier`, `job_applicant`, `sales_pitch`, `other` |
-| `birth_date` | date | S | | Só com `privacy.contact_optional_fields` contendo `birth_date`. Campo opcional por tenant com base legal (DEC-10) |
+| `birth_date` | date | S | | Só com `privacy.contact_optional_fields` contendo `birth_date` (D1) |
 | `city` | text | S | | Idem, com `city` |
 | `first_seen_at` | timestamptz | N | | |
 | `anonymized_at` | timestamptz | S | | |
@@ -1107,7 +1108,7 @@ Módulo `crm` · Dados — · Retenção TRANSACIONAL
 
 Constraints: `UNIQUE (tenant_id, funnel_id, position) DEFERRABLE INITIALLY DEFERRED` (reordenar numa transação). Todo funil ativo tem etapa ativa para `new`, `engaged`, `booked`, `attended` e `lost`: validado no caso de uso. Funil de entrada: `crm.intake_funnel_id` no release.
 
-Quando o estado muda, a oportunidade vai para a etapa ativa de menor `position` com o primeiro `canonical_state` da lista que o funil tiver. O cartão mostra o estado real, mesmo numa etapa de fallback. Funil padrão criado com o tenant (proposta): uma etapa para cada estado de `new`, `engaged`, `qualified`, `booked`, `attended`, `won` e `lost`, nessa ordem. Motivo: são os cinco estados obrigatórios mais os dois marcos que a clínica acompanha no quadro (`qualified`, marco de F-ANL-05; `won`, desfecho após a avaliação). Os demais estados caem em fallback por esta tabela e o cartão mostra o estado real. Os nomes exibidos das etapas são texto de produto, definidos em [UX e interface](ux-e-interface.md). Default DEC-06: estado canônico fixo, etapas configuráveis, `won` só após comparecimento ([Pendências](../pendencias.md)).
+Quando o estado muda, a oportunidade vai para a etapa ativa de menor `position` com o primeiro `canonical_state` da lista que o funil tiver. O cartão mostra o estado real, mesmo numa etapa de fallback. Funil padrão criado com o tenant (proposta): uma etapa para cada estado de `new`, `engaged`, `qualified`, `booked`, `attended`, `won` e `lost`, nessa ordem. Motivo: são os cinco estados obrigatórios mais os dois marcos que a clínica acompanha no quadro (`qualified`, marco de F-ANL-05; `won`, desfecho após a avaliação). Os demais estados caem em fallback por esta tabela e o cartão mostra o estado real. Os nomes exibidos das etapas são texto de produto, definidos em [UX e interface](ux-e-interface.md). Restrições em relação à v0 (etapas obrigatórias, uma oportunidade aberta por contato) aguardam a D9 da [revisão](../02-requisitos/revisao-do-prd.md#decisões-pendentes-do-dono-do-produto).
 
 | Estado | Busca de etapa |
 |---|---|
@@ -1146,7 +1147,7 @@ Módulo `crm` · Dados SAÚDE (`objection`, texto livre) · Retenção TRANSACIO
 | `closed_at` | timestamptz | S | | Em `won` e `lost` |
 | `version` | int | N | 1 | |
 
-Constraints: `UNIQUE (tenant_id, contact_id) WHERE state NOT IN ('won','lost')` (uma oportunidade aberta por contato, em qualquer funil); `CHECK ((state = 'lost') = (lost_reason IS NOT NULL))`; `CHECK (estimated_value_minor IS NULL OR estimated_value_minor >= 0)`.
+Constraints: `UNIQUE (tenant_id, contact_id) WHERE state NOT IN ('won','lost')` (uma oportunidade aberta por contato, em qualquer funil; a v0 com oportunidades abertas em mais de um funil passa pela regra de fusão em [Importação](#importação-da-v0)); `CHECK ((state = 'lost') = (lost_reason IS NOT NULL))`; `CHECK (estimated_value_minor IS NULL OR estimated_value_minor >= 0)`.
 Índices: `(tenant_id, funnel_id, stage_id)` (quadro); `(tenant_id, state, state_changed_at)` (inatividade, relatórios); `(tenant_id, priority_score DESC) WHERE state NOT IN ('won','lost')`.
 
 ### `opportunity_state_history`
@@ -1160,7 +1161,7 @@ Módulo `crm` · Dados — · Retenção TRANSACIONAL · Append-only
 | `opportunity_id` | uuid | N | | → `opportunities` |
 | `from_state`, `to_state` | text | S / N | | |
 | `from_stage_id`, `to_stage_id` | uuid | S | | → `funnel_stages` |
-| `actor_type` | text | N | | `agent`, `staff`, `system` |
+| `actor_type` | text | N | | `agent`, `staff`, `system`, `import` |
 | `actor_user_id` | uuid | S | | → `users` |
 | `cause_event_id` | uuid | S | | ID do `domain_events` que causou |
 | `occurred_at` | timestamptz | N | | |
@@ -1179,7 +1180,7 @@ Módulo `crm` · Dados SAÚDE · Retenção CONTEÚDO
 | `appointment_id` | uuid | S | | → `appointments` |
 | `opportunity_id` | uuid | S | | → `opportunities` |
 | `body` | text | N | | Fora de log, prompt de marketing, CAPI e integrações |
-| `author_type` | text | N | | `staff` |
+| `author_type` | text | N | | `staff`, `import` |
 | `author_user_id` | uuid | S | | → `users` |
 
 Constraints: `CHECK (num_nonnulls(contact_id, appointment_id, opportunity_id) = 1)`. Índices por cada FK.
@@ -1217,7 +1218,7 @@ Itens se fecham sozinhos quando a causa some (handoff fechado, reconciliação r
 
 ### `survey_responses`
 
-Pesquisa de satisfação após a consulta (F-AUT-09). Pesquisa no P1 (DEC-23). Gate `module.relationship`.
+Pesquisa de satisfação após a consulta (F-AUT-09, D5). Gate `module.relationship`.
 
 Módulo `crm` · Dados SAÚDE (`comment`) · Retenção TRANSACIONAL (`comment` em CONTEÚDO)
 
@@ -1306,7 +1307,7 @@ Constraints: `UNIQUE (tenant_id, dedup_key)`; `CHECK (num_nonnulls(recipient_use
 
 ## Marketing
 
-P1. `conversion_events` (F-MKT-11) é opt-in (DEC-13). Gate `module.marketing`. Política de autonomia em PRD 9.2; tetos de verba no release (`marketing.budget`), com reduções operacionais em `budget_cap_reductions`.
+P1, salvo `conversion_events` (F-MKT-11, P0* conforme D2). Gate `module.marketing`. Política de autonomia em PRD 9.2; tetos de verba no release (`marketing.budget`), com reduções operacionais em `budget_cap_reductions`.
 
 ```mermaid
 erDiagram
@@ -1335,7 +1336,7 @@ erDiagram
 | `campaign_metric_snapshots` | Métrica reportada pelo provider | `campaign_id` → `campaigns`; `period_start`, `period_end`; `spend_minor`, `currency`; `impressions`, `clicks`, `conversations_started bigint`; `provider_reported_at`; `synced_at` | `UNIQUE (tenant_id, campaign_id, period_start, period_end)` | — | TRANSACIONAL |
 | `optimization_proposals` | Sugestão do planner (L0) | `campaign_id` → `campaigns`; `proposal jsonb`; `evidence jsonb`; `risk_level` (`low`, `medium`, `high`); `status` (`proposed`, `accepted`, `rejected`, `applied`, `expired`); `decided_by_user_id`; `decided_at`; `decision_reason` | Índice `(tenant_id, status)` | — | TRANSACIONAL |
 | `budget_cap_reductions` | Redução de teto que vale na hora (controle operacional) | `scope` (`tenant`, `campaign`); `campaign_id`; `cap_kind` (`daily`, `monthly`, `campaign`); `amount_minor`, `currency`; `reason`; `set_by_user_id`; `superseded_at` | Índice `(tenant_id) WHERE superseded_at IS NULL` | — | LEGAL |
-| `conversion_events` | Evento enviado à Meta CAPI. P1, opt-in (DEC-13) | `appointment_id` → `appointments`; `conversion_api_connection_id` → `conversion_api_connections`; `event_name`; `event_id` (hash determinístico de `appointment_id` + `event_name`); `fields_sent text[]` (só nomes); `status` (`pending`, `sent`, `failed`, `skipped`); `sent_at`; `error_code` | `UNIQUE (tenant_id, event_id)` | — (o payload com hash SHA-256 exigido pela Meta não é guardado) | OPERACIONAL |
+| `conversion_events` | Evento enviado à Meta CAPI (D2) | `appointment_id` → `appointments`; `conversion_api_connection_id` → `conversion_api_connections`; `event_name`; `event_id` (hash determinístico de `appointment_id` + `event_name`); `fields_sent text[]` (só nomes); `status` (`pending`, `sent`, `failed`, `skipped`); `sent_at`; `error_code` | `UNIQUE (tenant_id, event_id)` | — (o payload com hash SHA-256 exigido pela Meta não é guardado) | OPERACIONAL |
 
 ## Analytics e projeções
 
@@ -1448,7 +1449,7 @@ Módulo `policy` · Dados PII (por referência) · Retenção LEGAL
 | `action` | text | N | | `grant`, `revoke` |
 | `basis` | text | S | | [`legal_basis`](#privacidade-1). Exigido em `grant` |
 | `channel` | text | S | | `whatsapp`, `email`, `in_person`, `phone` |
-| `source` | text | N | | `contact_message`, `opt_out_keyword`, `staff`, `outbound_start` |
+| `source` | text | N | | `contact_message`, `opt_out_keyword`, `staff`, `outbound_start`, `import` |
 | `evidence_message_id` | uuid | S | | → `messages` |
 | `recorded_by_type` | text | N | | `contact`, `staff`, `agent`, `system` |
 | `recorded_by_user_id` | uuid | S | | → `users` |
@@ -1506,7 +1507,7 @@ erDiagram
 | `integration_credentials` | Segredo cifrado por envelope ([ADR 0011](../adr/0011-segredos-kms-e-secret-manager.md)) | `provider`; `kind` (`oauth_refresh_token`, `access_token`, `app_secret`, `api_token`); `ciphertext bytea`; `wrapped_dek bytea`; `kms_key_version text`; `rotated_at`; `revoked_at` | Nunca devolvida pela API. Só `integrations` lê | SEGREDO | CREDENCIAL (apagada após revogação + 30 dias) |
 | `calendar_connections` | Conta Google conectada (registro) | `provider` (`google`); `external_account_id`; `account_email citext`; `credential_ref` → `integration_credentials`; `scopes text[]`; `status` (`connection_status`); `status_reason`; `last_success_at` | `UNIQUE (tenant_id, provider, external_account_id) WHERE status <> 'archived'` | PII (`account_email`), SEGREDO-REF | TRANSACIONAL |
 | `ad_account_connections` | Conta de anúncios (P1) | `provider` (`meta_ads`, `google_ads`); `external_account_id`; `currency`; `credential_ref`; `permissions text[]`; `status`; `status_reason` | `UNIQUE (tenant_id, provider, external_account_id) WHERE status <> 'archived'` | SEGREDO-REF | TRANSACIONAL |
-| `conversion_api_connections` | Pixel e token da CAPI. P1, opt-in (DEC-13) | `provider` (`meta`); `pixel_id`; `credential_ref`; `test_event_code`; `status` | `UNIQUE (tenant_id, provider, pixel_id) WHERE status <> 'archived'` | SEGREDO-REF | TRANSACIONAL |
+| `conversion_api_connections` | Pixel e token da CAPI (D2) | `provider` (`meta`); `pixel_id`; `credential_ref`; `test_event_code`; `status` | `UNIQUE (tenant_id, provider, pixel_id) WHERE status <> 'archived'` | SEGREDO-REF | TRANSACIONAL |
 | `oauth_states` | Estado anti-CSRF do fluxo OAuth | `state_hash bytea`; `user_id` → `users`; `provider`; `purpose`; `expires_at` | PK `(tenant_id, id)`; `UNIQUE (state_hash)` | — | HORAS |
 
 `credential_ref` aponta para `integration_credentials(tenant_id, id)` por FK composta com `ON DELETE SET NULL (credential_ref)`: a credencial é apagada 30 dias após a revogação e a conexão fica sem referência (status `disconnected` ou `archived`).
@@ -1586,7 +1587,7 @@ Módulo `core` (cada módulo grava os próprios eventos via `core`) · Dados —
 | `aggregate_type` | text | N | | |
 | `aggregate_id` | uuid | N | | |
 | `payload` | jsonb | N | | IDs e estados |
-| `actor_type` | text | N | | `user`, `platform_user`, `agent`, `system`, `contact` |
+| `actor_type` | text | N | | `user`, `platform_user`, `agent`, `system`, `contact`, `import` |
 | `actor_id` | uuid | S | | |
 | `correlation_id`, `causation_id` | text | S | | |
 | `occurred_at` | timestamptz | N | | |
@@ -1706,21 +1707,21 @@ Desvios do PRD 4.2 (proposta, registrados em E35 da [revisão](../02-requisitos/
 
 - `booked` = reserva verificada (`appointments.status = confirmed`). `attendance_confirmed` = paciente confirmou presença (`attendance_confirmed_at`). Resolve C3 sem estado duplicado. O nome `confirmed` existe só em `appointment_status`, para query, evento e log não confundirem os dois fatos.
 - `qualified` novo: lead qualificado pela tool de funil do agente (AGT-17) ou pela equipe. Grava `qualified_at` e o evento `opportunity.qualified`. Fonte do marco de F-ANL-05. Reserva direta pula o estado, mas grava `qualified_at`.
-- `won` novo: venda do tratamento após a avaliação. Cobre o registro de venda que as clínicas fazem no funil da v0 (FUN-01). Só a partir de `attended` (DEC-06).
+- `won` novo: venda do tratamento após a avaliação. Cobre o registro de venda que as clínicas fazem no funil da v0 (FUN-01). Só a partir de `attended` (D9).
 - `needs_human` removido: handoff é da conversa (`ai_mode`, `handoffs`). Ter o mesmo fato na oportunidade criaria duas fontes.
 - Terminais: `won`, `lost`. Contato que volta depois de terminal abre oportunidade nova.
 - Estados de agenda (`booked`, `attendance_confirmed`, `attended`, `no_show`, `cancelled`) e `current_appointment_id` são projeção eventual de `appointments` ([princípio 3](#princípios)): só mudam pelo consumidor de `appointment.*`, idempotente, e o rebuild por janela reconcilia a partir de `appointments`. O quadro não aceita arraste para eles (F-CRM-04).
 
 ### Agenda
 
-`appointment_status`: igual ao PRD 4.3, sem desvio. Diagrama no [PRD](../02-requisitos/system-prd.md#43-agendamento).
+`appointment_status`: igual ao PRD 4.3, sem desvio. Diagrama no [PRD](../02-requisitos/system-prd.md#43-agendamento). Exceção só da importação: o ETL grava `confirmed`, `attended` e `cancelled` sem transição, com `created_via = 'import'` e `last_verified_at` nulo no histórico ([Mapeamento](../05-migracao/mapeamento-de-dados.md#appointmentsstatus)).
 
 | Enum | Valores |
 |---|---|
 | `appointment_status` | `requested`, `pending_provider`, `confirmed`, `reschedule_pending`, `cancel_pending`, `needs_reconciliation`, `failed`, `cancelled`, `attended`, `no_show` |
 | `intent_status` | `pending`, `succeeded`, `failed`, `needs_reconciliation`, `expired` |
 | `attendance_source` | `manual_verified`, `check_in`, `trusted_provider` |
-| `attendance_confirmation_source` | `staff`, `contact_reply` |
+| `attendance_confirmation_source` | `staff`, `contact_reply`, `import` |
 | `appointment_mode` | `in_person`, `online` |
 
 ### Canais e mensagens
@@ -1789,7 +1790,7 @@ stateDiagram-v2
 | Enum | Valores |
 |---|---|
 | `consent_purpose` | `service`, `relationship`, `marketing` |
-| `legal_basis` | `consent`, `contract`, `legitimate_interest`, `health_protection`, `legal_obligation`. Default JUR-10, revisável por JUR-01 |
+| `legal_basis` | `consent`, `contract`, `legitimate_interest`, `health_protection`, `legal_obligation`. Lista final depende de revisão jurídica (ADR-009 do PRD, D3) |
 
 ### Registro e conexões
 
@@ -1803,7 +1804,7 @@ stateDiagram-v2
 ```mermaid
 stateDiagram-v2
   [*] --> onboarding
-  onboarding --> active: requisitos de ativação cumpridos, sem trial (DEC-07)
+  onboarding --> active: requisitos de ativação cumpridos (D10)
   active --> restricted: assinatura past_due
   restricted --> active: pagamento regularizado
   active --> suspended: operação
@@ -1818,13 +1819,13 @@ stateDiagram-v2
 | Enum | Valores |
 |---|---|
 | `tenant_status` | `onboarding`, `active`, `restricted`, `suspended`, `closed`, `erased`. Estado de acesso, decidido por `identity` a partir de eventos de `billing` e do checklist. A API aplica o bloqueio (F-COB-01) |
-| `subscription_status` | Derivado do ciclo de vida da assinatura no Stripe (proposta). `incomplete`: criada, primeiro pagamento não confirmado (Stripe `incomplete`); existe para a conta não operar sem pagamento. `active`: em dia (Stripe `active`; também cortesia e fatura manual). `past_due`: cobrança falhou e há retentativa (Stripe `past_due`, `unpaid`); leva o tenant a `restricted`. `cancelled`: encerrada (Stripe `canceled`, `incomplete_expired`); a linha fica como histórico. Sem `trialing`: sem trial (DEC-07) |
+| `subscription_status` | Derivado do ciclo de vida da assinatura no Stripe (proposta). `incomplete`: criada, primeiro pagamento não confirmado (Stripe `incomplete`); existe para a conta não operar sem pagamento quando D10 exigir. `active`: em dia (Stripe `active`; também cortesia e fatura manual). `past_due`: cobrança falhou e há retentativa (Stripe `past_due`, `unpaid`); leva o tenant a `restricted`. `cancelled`: encerrada (Stripe `canceled`, `incomplete_expired`); a linha fica como histórico. `trialing` só entra se D10 aprovar trial |
 | `membership_role` | `owner`, `staff`, `read_only` |
-| `platform_role` | `platform_support_scoped`, `platform_admin` (ACE-10). `platform_billing` entra quando houver alguém só de cobrança |
+| `platform_role` | `platform_support_scoped`, `platform_billing`, `platform_admin` |
 
 ## Volume, particionamento e expurgo
 
-No porte inicial, nenhuma tabela precisa de partição. O desenho deixa a partição possível sem migração de dados.
+Com as clínicas da v0, nenhuma tabela precisa de partição. O desenho deixa a partição possível sem migração de dados.
 
 | Tabela | Crescimento | Plano |
 |---|---|---|
@@ -1837,12 +1838,42 @@ No porte inicial, nenhuma tabela precisa de partição. O desenho deixa a parti�
 
 Regra para toda nova unique em tabela candidata a partição: ou inclui `id`, ou nasce numa tabela de chaves.
 
+## Importação da v0
+
+O ETL lê a v0 e escreve neste modelo. O modelo não tem coluna nem estado para acomodar a v0; o que não tem destino entra no relatório de perdas ([Mapeamento de dados](../05-migracao/mapeamento-de-dados.md), [Cutover](../05-migracao/cutover-por-clinica.md)).
+
+**IDs (proposta, substitui a exceção E34).** O ETL não preserva os UUIDs da v0. Gera **UUIDv7 determinístico**: os 48 bits de tempo vêm do `created_at` da linha de origem e os 74 bits aleatórios vêm de `SHA-256(namespace da migração ‖ tabela de origem ‖ id de origem ‖ finalidade)`. Reexecutar gera o mesmo `id`, a ordem por tempo vale para todas as linhas e a partição por `RANGE (id)` funciona com dados importados. A ligação com a origem fica em `migration.id_map`.
+
+Schema `migration` (dono: job `etl_clinic`; apagado na F5, depois do backup final):
+
+| Tabela | Colunas | Uso |
+|---|---|---|
+| `migration.runs` | `id`, `tenant_id` (nulo em `platform_users`), `mode` (`platform_users`, `config`, `full`, `reload`, `recovery`), `source_watermark`, `started_at`, `finished_at`, `status`, `counts jsonb` | Uma linha por execução |
+| `migration.id_map` | `tenant_id`, `source_table`, `source_id`, `purpose`, `target_table`, `target_id`, `run_id` | PK `(tenant_id, source_table, source_id, purpose)`. Rastreabilidade e reapontamento de FK |
+| `migration.losses` | `run_id`, `tenant_id`, `source_table`, `source_id`, `rule`, `detail` (sem conteúdo nem PII) | Relatório de perdas e uniões |
+
+As tabelas de domínio não têm coluna de importação. O `reload` faz upsert pelo `id` determinístico e anti-join contra a origem, sem apagar em bloco; registro e `config_drafts` só são escritos pelo modo `config` ([Mapeamento, modos](../05-migracao/mapeamento-de-dados.md#modos)). Linha criada pelo runtime não está em `migration.id_map`. Papel do job: `autosales_importer` ([Dados e tenancy](dados-e-tenancy.md)).
+
+Regras de carga que este modelo impõe ao ETL (proposta):
+
+| Caso | Regra | Registro em `migration.losses` |
+|---|---|---|
+| Datas | `created_at` e `occurred_at` gravados com a data de origem, nunca a da importação. O relógio de retenção (`message_contents.occurred_at`, `notes.created_at` e demais colunas CONTEÚDO) conta desde o fato | — |
+| `appointments.idempotency_key` | `import:{id de origem}` | — |
+| `appointments.blocked_from`, `blocked_until` | `starts_at`, `ends_at` (a v0 não tem buffer) | — |
+| Sobreposição no mesmo profissional | Passado: o de criação mais recente entra como `cancelled`, `cancel_reason = 'import_overlap'`, `cancelled_by_type = 'system'`. Futuro: bloqueia o ETL da clínica até resolução com ela no T-1 | `appointment_overlap` |
+| Várias oportunidades abertas do mesmo contato (até 3 funis na v0) | Sobrevive a de atividade mais recente na origem. Funil, etapa e valor das demais viram `notes` na sobrevivente | `open_opportunity_merge` |
+| Observações do paciente | `notes` com `contact_id`, `author_type = 'import'` | — |
+
+O que a v0 tem e este modelo não recebe (perda documentada, decisão no mapeamento): CPF e RG ([ADR 0019](../adr/0019-retencao-e-dados-sensiveis.md): não migram no P0; finalidade documentada por uma clínica entra por ADR própria); endereço, profissão e Instagram do paciente (sem campo no modelo); data de nascimento, cidade e e-mail só com a D1; e-mail e telefone de profissional; etiquetas automáticas de status (viram estado); `pending_appointments`; tarefas D-1 abertas (o sistema gera `work_items`); histórico de handoff além do último ciclo; marcadores de envio da v0 (usados só para gerar `scheduled_jobs` no cutover).
+
 ## Diferenças para a versão anterior de Dados e tenancy
 
 [Dados e tenancy](dados-e-tenancy.md) listava as entidades. A lista saiu de lá; este documento passa a ser a fonte das tabelas. Diferenças:
 
 | Antes | Agora | Motivo |
 |---|---|---|
+| Linhas migradas mantêm UUID da v0; derivadas em UUIDv5 (E34) | UUIDv7 determinístico para tudo que o ETL grava; `migration.id_map` liga à origem | Ordem por tempo e partição por `id` sem exceção. O ETL se adapta ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md)) |
 | PK `id` + FK composta `(tenant_id, id)` sem regra de índice | PK `(tenant_id, id)`; `UNIQUE (id)` só onde há busca sem tenant | Alvo de FK composta sem índice extra |
 | `tenants.plan_id`, `plan_status` | `subscriptions.plan_id`, `subscriptions.status`; `tenants.status` é estado de acesso | Tier, cobrança e acesso são fatos diferentes |
 | `conversations.assumed_by`, `assumed_at`, `tags` | `handoffs` (ciclos) + `conversations.assignee_user_id` (projeção); etiquetas em `contact_tags` | Histórico append-only; etiqueta é da pessoa |
@@ -1855,12 +1886,24 @@ Regra para toda nova unique em tabela candidata a partição: ou inclui `id`, ou
 | `opportunities.state` com `needs_human` | Sem `needs_human`; com `qualified` e `won`; `attendance_confirmed` = presença confirmada | [Oportunidade](#oportunidade) |
 | Notas de contato (`patients.notes`) | `notes` com sujeito contato, agendamento ou oportunidade | Uma tabela de texto livre com uma retenção |
 | `calendar_connections.watch_*` | Watch e `sync_token` em `calendar_mappings` | O watch é por agenda, não por conta |
-| Relacionamento (`nps_responses`, `referrals`, `suggestions`) "se mantidos" | `survey_responses`, `referral_codes` + `tenant_referrals`, `product_feedback` | Features F-AUT-09, F-COB-06, F-BAS-03 (P1) |
+| Relacionamento (`nps_responses`, `referrals`, `suggestions`) "se mantidos" | `survey_responses`, `referral_codes` + `tenant_referrals`, `product_feedback` | Piso F-AUT-09, F-COB-06, F-BAS-03 |
 | — | `verified_slots`, `contact_consents`, `data_subject_requests`, `retention_runs`, `notification_rules`, `notification_deliveries`, `kpi_alert_rules`, `test_allowlist_entries`, `reply_suggestions`, `sandbox_*`, `eval_runs`, `payments`, `whatsapp_rate_cards`, `projection_checkpoints`, `appointment_volume_daily`, `staff_performance_daily`, `oauth_states`, `campaign_brief_revisions`, `campaign_budget_changes`, `conversion_events` | Features do catálogo sem tabela antes |
 | PRD 5.2 `clinics`, `service_professionals`, `availability_policies`, `budget_policies` | Não existem. Perfil, vínculos, grade e verba no release | [Configurações](configuracoes.md#documentos-afetados) |
 
-Documentos alinhados a este modelo nesta rodada: [Glossário](../00-visao/glossario.md) e [Revisão do PRD](../02-requisitos/revisao-do-prd.md) (E22, E35 a E39).
+Documentos alinhados a este modelo nesta rodada: [Mapeamento de dados](../05-migracao/mapeamento-de-dados.md), [Glossário](../00-visao/glossario.md) e [Revisão do PRD](../02-requisitos/revisao-do-prd.md) (E22, E34 a E39).
 
 ## Em aberto
 
-Sem itens abertos. Defaults em [Pendências](../pendencias.md#resolvidos-em-10112026).
+Status consolidado em [Pendências](../pendencias.md).
+
+| Tema | Dependência |
+|---|---|
+| Campos opcionais do contato (`birth_date`, `city`, e-mail) (DEC-10) | D1, [ADR 0019](../adr/0019-retencao-e-dados-sensiveis.md) |
+| Oportunidades abertas em paralelo em funis diferentes (DEC-06, VER-27) | D9. Contar na F0. Se for uso real, a unique passa a `(tenant_id, contact_id, funnel_id)` |
+| `conversion_events` e `conversion_api_connections` existem (DEC-13) | D2 |
+| Bases legais aceitas e registro do contato ativo (JUR-10) | D3, revisão jurídica |
+| `survey_responses` no P0 lançamento (DEC-23) | D5 |
+| Prazos das classes de retenção (JUR-12) | [ADR 0019](../adr/0019-retencao-e-dados-sensiveis.md) |
+| `EXCLUDE` de sobreposição em `appointments` com encaixe intencional (VER-13) | Validar com as clínicas |
+| Estados `qualified`, `won` e `attendance_confirmed`, remoção de `needs_human` (ACE-04) | E35 da [revisão](../02-requisitos/revisao-do-prd.md#edições-recomendadas-ao-prd); falta só o aceite do dono para a edição do PRD 4.2 |
+| Busca por texto de mensagem (DEC-40) | Fora do P0; exigiria índice sobre conteúdo sensível |

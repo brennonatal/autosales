@@ -20,7 +20,7 @@ auto-sales-platform/
 │       ├── src/autosales/
 │       │   ├── core/             Infra compartilhada: config, db e tenancy, outbox, idempotência, tasks, auth, telemetria
 │       │   ├── modules/          Um pacote por contexto de domínio do PRD (lista em backend-e-modulos.md)
-│       │   └── entrypoints/      api.py, webhooks.py, worker.py (apps ASGI) e jobs/ (migrate, seed)
+│       │   └── entrypoints/      api.py, webhooks.py, worker.py (apps ASGI) e jobs/ (migrate, seed, etl_clinic)
 │       └── tests/                unit/, integration/, contract/
 ├── packages/
 │   └── api-client/               Cliente TypeScript gerado do OpenAPI da `api`
@@ -51,7 +51,7 @@ auto-sales-platform/
 | Pasta | Propósito | Dono |
 |---|---|---|
 | `apps/web` | Interface. Fala só com a `api`, nunca com o banco | Frontend ([frontend.md](../03-arquitetura/frontend.md)) |
-| `apps/api/src/autosales/entrypoints` | Composição: cada arquivo monta os routers do seu serviço | Backend |
+| `apps/api/src/autosales/entrypoints` | Composição: cada arquivo monta os routers do seu serviço. `jobs/etl_clinic.py` é temporário e sai após desligar o Supabase | Backend |
 | `apps/api/src/autosales/core` | Código técnico usado por todos os módulos. Não importa nenhum módulo | Backend |
 | `apps/api/src/autosales/modules/<contexto>` | Domínio, aplicação e adapters de um contexto. Fronteiras e estrutura em [backend-e-modulos.md](../03-arquitetura/backend-e-modulos.md) | Backend |
 | `apps/api/migrations` | Migrações Alembic, uma por PR que muda schema | Backend |

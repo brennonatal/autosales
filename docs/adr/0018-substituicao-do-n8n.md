@@ -28,7 +28,7 @@ Problemas registrados:
 
 ## Decisão
 
-O n8n é substituído pelo módulo `conversations` (agent runtime) do backend, seguindo o pipeline do PRD 7.1. A plataforma nova não usa n8n. Remover os workflows da v0 do n8n compartilhado é operação da v0, fora deste plano ([0021](0021-sem-migracao-da-v0.md)).
+O n8n é substituído pelo módulo `conversations` (agent runtime) do backend, seguindo o pipeline do PRD 7.1. Após a migração das duas clínicas ([0017](0017-migracao-por-clinica-sem-dual-write.md)), os workflows, credenciais e execuções do Glow Hub são removidos do n8n compartilhado. A instância e o Railway seguem, porque atendem outros clientes ([F5](../05-migracao/estrategia.md#f5-desligamento)).
 
 | No n8n | No sistema novo |
 |---|---|
@@ -48,7 +48,7 @@ O n8n é substituído pelo módulo `conversations` (agent runtime) do backend, s
 - A versão usada é gravada por turno e por decisão (`config_release_id`, `platform_bundle_version` e `effective_hash` em `agent_turns`; `config_release_id` em `tool_calls`, `appointment_intents` e mensagens de saída), conforme [policy_version em cada decisão](../03-arquitetura/configuracoes.md#policy_version-em-cada-decisão). A conversa só guarda `pinned_release_id` durante canary.
 - A clínica edita persona e policy no console, substituindo a tela "Meu Agente" que hoje não alimenta o prompt. `agent.policy.model_profile` (provider, modelo e parâmetros) só a operação edita ([quem edita](../03-arquitetura/configuracoes.md#quem-edita)).
 - Regras críticas no as-is estão parte no prompt, parte em `available-slots` e `agent_configs` (janela `ai_booking_hours`/`business_hours`, teto de 3 horários por chamada). Exemplos só no prompt: preço, campanhas ativas com data de fim, casos de handoff (`docs/04-agentes/como-funcionam.md`). No modelo novo elas se dividem entre `agent.policy`, `services[]` (preço informativo), `handoff` e `knowledge`, aplicadas no servidor.
-- Cada clínica escreve persona e policy no onboarding. Os prompts da v0 não são copiados nem convertidos (0021).
+- Os prompts atuais das clínicas são a fonte para criar o primeiro release de cada clínica. Ficam no repositório privado glow-hub-docs (`docs/04-agentes/`) e não são copiados para este repositório.
 
 Detalhes em [agent runtime](../03-arquitetura/agent-runtime.md).
 
@@ -71,11 +71,12 @@ Detalhes em [agent runtime](../03-arquitetura/agent-runtime.md).
 
 **Negativas**
 - Perde-se a edição visual de fluxo. Mudança de comportamento que não seja persona/policy exige desenvolvimento.
-- Validar as personas por eval com critérios de resultado (agendamento correto, handoff, regras da clínica), com dataset sintético (JUR-06).
+- Validar as personas novas por eval com critérios de resultado (agendamento correto, handoff, regras da clínica), usando conversas reais anonimizadas como casos. Diferença de estilo em relação à v0 não é regressão.
 
 ## Pontos a validar
 
 Status consolidado em [Pendências](../pendencias.md).
 
-- [ ] Detector de loop com outros robôs equivalente ao freio atual da `inbox-ingest` (default VAL-18).
-- [ ] Quebra da resposta em várias mensagens como uma das opções de persona (default VAL-18).
+- [ ] Em qual seção do release (`agent.policy`, `services[]`, `handoff`, `knowledge` ou `agent.persona`) cai cada regra dos prompts atuais (levantamento no repositório privado).
+- [ ] Detector de loop com outros robôs equivalente ao freio atual da `inbox-ingest`.
+- [ ] Quebra da resposta em várias mensagens como uma das opções de persona.

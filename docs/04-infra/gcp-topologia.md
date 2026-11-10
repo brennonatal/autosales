@@ -44,7 +44,7 @@ Uma VPC por projeto de ambiente. Sem VPC compartilhada até haver mais de dois a
 | Cloud NAT | **Não criar agora.** Só se algum provider exigir IP fixo de saída (allowlist). Nesse caso: `egress=all-traffic`, Cloud NAT com IP estático reservado |
 | Firewall | Padrão negar entrada. Nenhuma VM |
 
-Conexão ao banco: Cloud SQL Python Connector com `ip_type=PRIVATE` e IAM database authentication, sem senha. Cada service account é um usuário IAM do Cloud SQL e recebe só os papéis de banco de que precisa (`GRANT autosales_app TO ...`). Papéis (`autosales_migrator`, `autosales_app`, `autosales_ingress`, `autosales_readonly`) e regras de RLS em [dados-e-tenancy.md](../03-arquitetura/dados-e-tenancy.md).
+Conexão ao banco: Cloud SQL Python Connector com `ip_type=PRIVATE` e IAM database authentication, sem senha. Cada service account é um usuário IAM do Cloud SQL e recebe só os papéis de banco de que precisa (`GRANT autosales_app TO ...`). Papéis (`autosales_migrator`, `autosales_app`, `autosales_ingress`, `autosales_etl`, `autosales_readonly`) e regras de RLS em [dados-e-tenancy.md](../03-arquitetura/dados-e-tenancy.md).
 
 | Service account | Papéis de banco |
 |---|---|
@@ -52,6 +52,7 @@ Conexão ao banco: Cloud SQL Python Connector com `ip_type=PRIVATE` e IAM databa
 | `sa-webhooks` | `autosales_ingress` (resolução de tenant por função `SECURITY DEFINER`) |
 | `sa-worker` | `autosales_app` (sweepers por função `SECURITY DEFINER`) |
 | `sa-migrator` | `autosales_migrator` |
+| `sa-etl` | `autosales_etl` durante a migração, sujeito a RLS com o tenant da clínica fixado ([mapeamento-de-dados.md](../05-migracao/mapeamento-de-dados.md)) |
 
 ## Diagrama
 
@@ -72,7 +73,7 @@ flowchart LR
     WRK[Cloud Run: worker<br/>ingress interno]
     TQ[Cloud Tasks]
     SCH[Cloud Scheduler]
-    JOB[Cloud Run Jobs<br/>migrate / seed]
+    JOB[Cloud Run Jobs<br/>migrate / etl-clinic]
     SQL[(Cloud SQL Postgres 16<br/>HA, IP privado)]
     GCS[(GCS privado)]
     KMS[Cloud KMS]
@@ -148,9 +149,12 @@ Notas:
 | Job | Imagem | O que faz | Quando roda |
 |---|---|---|---|
 | `migrate` | backend | `python -m autosales.entrypoints.jobs.migrate` (`alembic upgrade head`) com o papel `autosales_migrator` | Antes de cada deploy ([ambientes-e-deploy.md](ambientes-e-deploy.md)) |
+| `etl-clinic` | backend | `python -m autosales.entrypoints.jobs.etl_clinic`: ETL `full`, `reload` ou `recovery` de uma clínica ([modos](../05-migracao/mapeamento-de-dados.md#modos)), Supabase → Cloud SQL | Por clínica, no cutover ([cutover-por-clinica.md](../05-migracao/cutover-por-clinica.md)). Removido após desligar o Supabase |
 | `seed` | backend | `python -m autosales.entrypoints.jobs.seed`: dados sintéticos | Só staging |
 
-Os jobs usam Direct VPC egress (`private-ranges-only`) para alcançar o IP privado do Cloud SQL e SA própria (`sa-migrator`). O `migrate` toma `pg_advisory_lock` antes do `alembic upgrade`, para que duas execuções simultâneas não colidam.
+Os jobs usam Direct VPC egress (`private-ranges-only`) para alcançar o IP privado do Cloud SQL e SA própria (`sa-migrator`, `sa-etl`). O `migrate` toma `pg_advisory_lock` antes do `alembic upgrade`, para que duas execuções simultâneas não colidam.
+
+Conexão do `etl-clinic` com o Supabase: o host direto do banco do Supabase resolve só para IPv6 sem o add-on de IPv4 pago, e a saída do Cloud Run é IPv4. O ETL usa a URL do pooler Supavisor em modo sessão (IPv4, porta 5432), **a verificar**. Se o projeto Supabase tiver restrição de rede por IP, criar Cloud NAT com IP estático só durante a migração e usar `egress=all-traffic` só no `etl-clinic`. Testar a conexão a partir de staging antes do cutover piloto.
 
 ### Cloud SQL
 
@@ -180,13 +184,13 @@ Regra: soma de `max instâncias × (pool + LISTEN)` de todos os serviços, mais 
 | `api` | 2 inst. × (pool 2 + 1 LISTEN) = 6 | 4 inst. × (pool 4 + 1 LISTEN) = 20 |
 | `webhooks` | 2 inst. × pool 2 = 4 | 4 inst. × pool 2 = 8 |
 | `worker` | 3 inst. × pool 3 = 9 | 8 inst. × pool 4 = 32 |
-| Jobs (`migrate` 2; `seed` 2 só staging) | 4 | 2 |
+| Jobs (`migrate` 2, `etl-clinic` 3; `seed` 2 só staging) | 5 | 5 |
 | Reserva: superusuário do Cloud SQL, acesso humano (Cloud SQL Studio, proxy) | 10 | 10 |
-| **Total** | **33 de 50 (66%)** | **72 de 100 (72%)** |
+| **Total** | **34 de 50 (68%)** | **75 de 100 (75%)** |
 
 Para crescer: subir para 2 vCPU (o padrão de `max_connections` sobe com a memória) ou aumentar `max_connections` por flag acompanhando a memória. Revisar esta tabela a cada mudança de `max` nos serviços.
 
-Restore PITR testado é pré-requisito do piloto (M4a). O teste é critério de saída do M3 (VAL-32; EP-38, NFR-09). RPO 5 min (PITR) e RTO 1 h adotados (DEC-28), registrados em [ADR-0007](../adr/0007-cloud-sql-postgres-e-rls.md).
+Restore testado é pré-requisito do primeiro cutover com dados reais (EP-38, NFR-09). RPO e RTO em [ADR-0007](../adr/0007-cloud-sql-postgres-e-rls.md); valores iniciais sugeridos: RPO 5 min (PITR), RTO 1 h.
 
 ### Cloud Tasks
 
@@ -213,9 +217,9 @@ Todas apontam para o `worker` com token OIDC de `sa-tasks-invoker`. O worker é 
 
 ### Cloud Scheduler
 
-Todos chamam `/cron/{name}` do `worker` com OIDC de `sa-tasks-invoker`. Cron em UTC, como o pg_cron atual (Brasília é UTC-3). Intervalo mínimo do Cloud Scheduler é 1 minuto. Esta tabela é a lista de referência; as features ficam no [catálogo](../02-requisitos/catalogo-de-features.md). Horários iniciais, a ajustar.
+Todos chamam `/cron/{name}` do `worker` com OIDC de `sa-tasks-invoker`. Cron em UTC, como o pg_cron atual (Brasília é UTC-3). Intervalo mínimo do Cloud Scheduler é 1 minuto. Esta tabela é a lista de referência; a cobertura das funções da v0 por feature e módulo está em [backend-e-modulos.md](../03-arquitetura/backend-e-modulos.md#cobertura-das-capacidades-da-v0). Horários iniciais, a ajustar com os horários reais do pg_cron no inventário da F0.
 
-| Job | Cron (UTC) | O que faz | Equivalente na v0 (referência) |
+| Job | Cron (UTC) | O que faz | Substitui (legado) |
 |---|---|---|---|
 | `outbox-sweep` | `* * * * *` | Reenfileira outbox `pending` com a mesma geração. `enqueued` além da janela de retry ganha `enqueue_generation + 1` e é reenfileirada até um teto; acima dele, `dead` ([ADR-0008](../adr/0008-filas-outbox-cloud-tasks.md)). Grava heartbeat e métricas de estado ([observabilidade.md](observabilidade.md#métricas)) | — |
 | `scheduled-jobs-sweep` | `* * * * *` | Move `scheduled_jobs` vencidos para a outbox (`reengagement_*`, `appointment_reminder`, `attendance_confirmation_due`, `inactivity_close`, `satisfaction_survey`, `birthday`, `reactivation`, `handoff_auto_return`, `kpi_alert_evaluation`) | `send-nudges`, `send-followups`, `create-reminder-tasks`, `mark-lost-inactive`, execução do `kpi-alert-check` |
@@ -237,6 +241,7 @@ Todos com uniform bucket-level access, public access prevention e acesso só por
 | `autosales-{env}-media` | Mídia do WhatsApp (entrada e saída) | Exclusão conforme retenção ([ADR-0019](../adr/0019-retencao-e-dados-sensiveis.md)) | staging, prod |
 | `autosales-{env}-assets` | Assets de campanha, com versionamento | Versões antigas apagadas após 90 dias | staging, prod (criar no M5) |
 | `autosales-{env}-exports` | Exportações LGPD e relatórios | Apagar após 7 dias | staging, prod |
+| `autosales-prod-etl` | Snapshots do Supabase durante o cutover | Apagar após 30 dias; bucket removido no fim da migração | prod |
 | `autosales-ops-tfstate` | State do Terraform | Versionamento ligado, 50 versões | ops |
 
 URLs assinadas no Cloud Run usam `signBlob` via IAM, porque não há chave privada no container. A SA que assina precisa de `iam.serviceAccountTokenCreator` sobre si mesma.
@@ -254,6 +259,7 @@ Uma revisão do Cloud Run que monta segredo sem versão falha no deploy. Por iss
 | `meta-app-secret` | `webhooks`, `api`. Só existe quando houver app de Tech Provider ([ADR-0013](../adr/0013-whatsapp-cloud-api-direta-e-tech-provider.md)) |
 | `stripe-secret-key`, `stripe-webhook-secret` | `api`, `webhooks` (quando o billing entrar) |
 | `resend-api-key` | `worker` |
+| `supabase-legacy-db-url` | Job `etl-clinic`. URL do pooler Supavisor (IPv4) do Supabase, **a verificar** ([jobs](#cloud-run-jobs)). Apagar após a migração |
 
 Tokens por tenant não vão para o Secret Manager. Ficam no banco, cifrados com KMS.
 
@@ -275,6 +281,7 @@ Keyring por projeto de ambiente, em `southamerica-east1`, proteção `SOFTWARE`.
 | MFA | TOTP obrigatório para `owner`. SMS desligado (custo por SMS) |
 | Multi-tenancy do Identity Platform | Não usar. Tenant e papel ficam no Postgres (`memberships`) |
 | Domínios autorizados | Domínio do `web` em cada ambiente |
+| Import | Usuários do Supabase Auth com hash `BCRYPT`, sem reset de senha ([ADR-0009](../adr/0009-identity-platform.md)) |
 
 ### Artifact Registry
 
@@ -311,6 +318,7 @@ Uma SA por serviço, papéis mínimos. Papéis de Cloud SQL valem para o papel d
 | `sa-worker` | Os três de telemetria; `cloudsql.client`, `cloudsql.instanceUser`; `secretmanager.secretAccessor` nos segredos do worker; `cloudkms.cryptoKeyEncrypterDecrypter` em `tenant-credentials` e `pii-fields`; `storage.objectAdmin` em `media`, `assets`, `exports`; `iam.serviceAccountTokenCreator` em si mesma; `cloudtasks.enqueuer`; `iam.serviceAccountUser` em `sa-tasks-invoker` |
 | `sa-tasks-invoker` | `run.invoker` só no serviço `worker`. Identidade dos tokens OIDC do Cloud Tasks e do Cloud Scheduler |
 | `sa-migrator` | `cloudsql.client`, `cloudsql.instanceUser` (papel `autosales_migrator`) |
+| `sa-etl` | `cloudsql.client`, `cloudsql.instanceUser`; acesso a `supabase-legacy-db-url`; `storage.objectAdmin` no bucket `autosales-prod-etl` e em `media`; `cloudkms.cryptoKeyEncrypter` em `tenant-credentials` e `cryptoKeyEncrypterDecrypter` em `pii-fields` (abre a DEK já existente do tenant). Apagada após a migração |
 | `sa-deployer-staging`, `sa-deployer-prod` (em `autosales-ops`, via WIF) | Uma por ambiente ([ADR-0015](../adr/0015-terraform-e-github-actions.md)): `run.developer` e `iam.serviceAccountUser` nas SAs de runtime só do seu projeto. Staging: `artifactregistry.writer` no repositório `autosales` (build e push). Prod: papel customizado só com `artifactregistry.tags.create`, `tags.update`, `tags.get`, `tags.list` no repositório `autosales` (tag `prod-<short_sha>`, sem push de imagem) e `monitoring.viewer` em `autosales-prod` (decisão do canary). A de prod só pode ser assumida com token cujo `environment` seja `prod` ([ambientes-e-deploy.md](ambientes-e-deploy.md#pipeline)) |
 | `sa-terraform` (em `autosales-ops`, via WIF) | Permissões amplas nos projetos de ambiente. Só pode ser assumida da `main` com token cujo `environment` seja `prod` (apply em prod) ou `staging` (apply em staging) |
 | `sa-terraform-plan` (em `autosales-ops`, via WIF) | Só leitura: `roles/viewer` nos projetos de ambiente e leitura no bucket de state. Sem acesso a valores de segredo. Usada pelo `plan` de PR e pelo plan semanal de drift. Assumível por PR do próprio repositório; forks excluídos |

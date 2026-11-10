@@ -1,10 +1,10 @@
 # Dados atuais
 
-**Referência da v0, não base do desenho.** Descreve o Glow Hub (v0) como está em produção. Serve só como referência: lições e capacidades úteis. Não gera pendência nem gate ([ADR 0021](../adr/0021-sem-migracao-da-v0.md)). Modelo de dados, interface e configuração da plataforma nova são feitos do zero ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md)). Alvo: [Modelo de dados](../03-arquitetura/modelo-de-dados.md). Nenhuma tabela, coluna ou status daqui passa para o modelo novo por existir na v0.
+**Referência da v0, não base do desenho.** Descreve o Glow Hub (v0) como está em produção. Serve de piso de features, fonte de lições e fonte de dados da importação. Modelo de dados, interface e configuração da plataforma nova são feitos do zero ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md)). Alvo: [Modelo de dados](../03-arquitetura/modelo-de-dados.md). Nenhuma tabela, coluna ou status daqui passa para o modelo novo por existir na v0.
 
-Modelo de dados do Supabase em produção: tabelas, campos que controlam comportamento, funções, triggers e storage. Sem dados reais.
+Modelo de dados do Supabase em produção: tabelas, campos que controlam comportamento, funções, triggers e storage. Sem dados reais. Entrada para o [mapeamento de dados](../05-migracao/mapeamento-de-dados.md).
 
-Fontes: `glow-hub-docs/docs/02-arquitetura/banco-de-dados.md` (lista oficial de tabelas e funções) e colunas observadas nas consultas do frontend (`glow-hub-frontend/src`). A lista de colunas abaixo não é o schema completo: é o que o código lê ou grava.
+Fontes: `glow-hub-docs/docs/02-arquitetura/banco-de-dados.md` (lista oficial de tabelas e funções) e colunas observadas nas consultas do frontend (`glow-hub-frontend/src`). A lista de colunas abaixo não é o schema completo: é o que o código lê ou grava. Antes do ETL, extrair o schema real com `pg_dump --schema-only`.
 
 ## Visão geral
 
@@ -111,6 +111,7 @@ Funil padrão criado no onboarding: Novo, Em atendimento, Qualificado, Avaliaç�
   | `PlanBlocker.tsx` | Bloqueados: `expired`, `cancelled`, `payment_failed` |
   | `relatorios.tsx`, aba NPS de `relacionamento.tsx` | Liberados: `pro`, `clinica`, `enterprise`. `start` e `active` ficam bloqueados |
 
+  Enum a normalizar no mapeamento para o modelo de assinatura. Levantar os valores reais com `SELECT DISTINCT plan` antes.
 - `clinics.is_courtesy`, `courtesy_reason`: tiram a clínica das métricas de receita.
 
 ## Funções, triggers e visões
@@ -162,7 +163,7 @@ Fonte: `glow-hub-docs/SECURITY.md`. Sem valores. Inventário único: [dívidas e
 | Segredo | Onde |
 |---|---|
 | Token Meta por clínica | `whatsapp_instances.access_token` (texto puro) |
-| App Secret (e App ID) do app Meta por clínica | Credencial do WhatsApp Trigger no n8n. Fora do banco. Um app por clínica, então não há App Secret único da plataforma. |
+| App Secret (e App ID) do app Meta por clínica | Credencial do WhatsApp Trigger no n8n. Fora do banco. Um app por clínica, então não há App Secret único da plataforma. Entrada a coletar por clínica no ETL ([mapeamento](../05-migracao/mapeamento-de-dados.md)) |
 | Token CAPI | `agent_configs.meta_capi_token` (texto puro) |
 | Segredo do webhook de agenda | `agent_configs.calendar_sync_secret` (texto puro) e nó do n8n |
 | Chave das rotinas | `app_config.cron_key` |

@@ -20,7 +20,7 @@ Tabela `feature_flags` no Postgres, com escopo global ou por tenant. Lida pelo b
 
 | Uso | Exemplo |
 |---|---|
-| Liberar funcionalidade por clínica | Clínica piloto recebe a nova tela antes das demais |
+| Liberar funcionalidade por clínica | Clínica migrada recebe a nova tela de inbox antes das demais |
 | Desligar caminho novo sem deploy | Voltar ao comportamento anterior de lembretes |
 
 Kill switch e liberação comercial não são flags: kill switch é controle operacional ([agent-runtime.md](../03-arquitetura/agent-runtime.md#controles-de-ativação)) e recurso de plano é entitlement ([Configurações](../03-arquitetura/configuracoes.md#feature-flags)).
@@ -123,6 +123,7 @@ gcloud run services update-traffic api --to-latest                       # após
 | Revisão nova com erro | `gcloud run services update-traffic <svc> --to-revisions=<anterior>=100`. Segundos. Workflow manual `rollback` no Actions faz isso para os quatro serviços |
 | Migração com erro de dados | Corrigir para frente com nova migração. Em último caso, PITR do Cloud SQL para instância nova e troca de conexão ([observabilidade.md](observabilidade.md#runbooks)) |
 | Prompt ou policy de clínica com problema | Voltar a versão anterior pela configuração, sem deploy ([agent-runtime.md](../03-arquitetura/agent-runtime.md)) |
+| Cutover de clínica com problema | Republicar a versão de rollback do workflow no n8n, que recria a assinatura de webhook ([cutover-por-clinica.md](../05-migracao/cutover-por-clinica.md#rollback)) |
 
 ## Seeds
 
@@ -138,8 +139,8 @@ Dados de produção nunca são copiados para staging. Para reproduzir um caso re
 
 | Provider | Staging e local | Observação |
 |---|---|---|
-| WhatsApp Cloud API | App Meta de desenvolvimento com o número de teste que a Meta fornece, e um número piloto dedicado para testes de ponta a ponta | Número usado nos testes de ponta a ponta antes do piloto. Templates de teste aprovados no app de teste |
-| Google Calendar | Conta Google de teste com agendas por profissional fictício. Cliente OAuth separado, com o app em status "In production" (em "Testing" o refresh token expira em 7 dias, [ADR-0014](../adr/0014-calendar-provider-google.md)); o teste de staging do M2 confere o token depois de 7 dias | Elimina o teste em agenda real |
+| WhatsApp Cloud API | App Meta de desenvolvimento com o número de teste que a Meta fornece, e um número piloto dedicado para testes de ponta a ponta | Primeiro cutover é desse número ([estrategia.md](../05-migracao/estrategia.md)). Templates de teste aprovados no app de teste |
+| Google Calendar | Conta Google de teste com agendas por profissional fictício. Cliente OAuth separado, com o app em status "In production" (em "Testing" o refresh token expira em 7 dias, [ADR-0014](../adr/0014-calendar-provider-google.md)); a F2 confere o token depois de 7 dias | Elimina o teste em agenda real |
 | Meta Marketing API e CAPI | Conta de anúncios de teste e pixel de teste | CAPI com `test_event_code` |
 | LLM | Chave e projeto separados por ambiente, com limite de gasto mensal | Custos de staging visíveis à parte |
 | Stripe | Modo de teste | Quando o billing entrar |
@@ -157,7 +158,7 @@ infra/terraform/
 ├── modules/
 │   ├── network/            VPC, sub-rede, Private Services Access
 │   ├── cloud-run-service/  Serviço, SA, IAM de invoker, Direct VPC egress
-│   ├── cloud-run-job/      Job (migrate, seed), SA, Direct VPC egress para o Cloud SQL
+│   ├── cloud-run-job/      Job (migrate, seed, etl-clinic), SA, Direct VPC egress para o Cloud SQL
 │   ├── cloud-sql/          Instância, bancos, usuários IAM, backups
 │   ├── tasks/              Filas do Cloud Tasks
 │   ├── scheduler/          Jobs do Cloud Scheduler
@@ -182,7 +183,7 @@ infra/terraform/
 | Recurso | Terraform controla | CI controla | `lifecycle.ignore_changes` |
 |---|---|---|---|
 | Serviços Cloud Run (`web`, `api`, `webhooks`, `worker`) | Existência e configuração (SA, recursos, escala, VPC, variáveis, segredos montados) | Imagem e distribuição de tráfego entre revisões | `template[0].containers[0].image`, `traffic`, anotações do cliente de deploy |
-| Jobs Cloud Run (`migrate`, `seed`) | Existência e configuração (SA, recursos, VPC, segredos) | Imagem | `template[0].template[0].containers[0].image`, anotações do cliente de deploy |
+| Jobs Cloud Run (`migrate`, `seed`, `etl-clinic`) | Existência e configuração (SA, recursos, VPC, segredos) | Imagem | `template[0].template[0].containers[0].image`, anotações do cliente de deploy |
 
 Sem isso, cada `apply` desfaz o deploy do CI, e um `apply` no meio de um deploy faria o próximo `migrate` rodar com imagem antiga.
 
@@ -206,7 +207,7 @@ Segredos novos seguem esta ordem, porque revisão que monta segredo sem versão 
 |---|---|
 | Padrão | Nenhuma mudança manual em staging ou prod pelo console ou `gcloud` |
 | Break-glass | Permitido em incidente. Quem fizer registra no canal de incidente o que mudou e abre PR no Terraform em até 24 h |
-| Exceções permanentes | Valores de segredos (`gcloud secrets versions add`), execução do job `seed`, rollback de tráfego |
+| Exceções permanentes | Valores de segredos (`gcloud secrets versions add`), execução dos jobs `etl-clinic` e `seed`, rollback de tráfego |
 | Acesso humano a prod | Grupo de plantão com papel de leitura. Escrita via elevação temporária (IAM condition com expiração), registrada |
 | Acesso a dados de prod | Só via ferramenta auditada; consulta direta ao banco com Cloud SQL Studio ou proxy, com registro do motivo ([seguranca-e-lgpd.md](../03-arquitetura/seguranca-e-lgpd.md)) |
 

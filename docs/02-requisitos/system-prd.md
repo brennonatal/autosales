@@ -1,13 +1,11 @@
-# SYSTEM PRD — autosales
+# SYSTEM PRD — Clinic Autopilot
 
 **Technical Product Requirements / System Requirements Specification**  
-**Versão:** 1.1  
-**Data:** 10/11/2026  
-**Status:** Documento vivo  
+**Versão:** 1.0  
+**Data:** 07/11/2026  
+**Status:** Draft técnico, pronto para decomposição em épicos e ADRs  
 **Idioma:** Português (identificadores de código em inglês)  
 **Escopo:** plataforma SaaS multi-tenant de atendimento comercial por IA, CRM automático, agendamentos e automação supervisionada de marketing para clínicas de estética no Brasil.
-
-Nome comercial em aberto (DEC-03); "Clinic Autopilot" era o título de trabalho. Plano de entrega no [roadmap](../06-planejamento/roadmap.md). Sem migração da v0 ([ADR 0021](../adr/0021-sem-migracao-da-v0.md)). Histórico de edições na [revisão do PRD](revisao-do-prd.md).
 
 > **Natureza deste documento:** esta é a especificação de comportamento e construção **do sistema**, não um PRD de posicionamento, mercado ou precificação. Define contextos de domínio, contratos, estados, invariantes, fluxos, componentes, requisitos funcionais e não funcionais, critérios de aceite e plano de implementação. As tecnologias propostas são decisões iniciais sujeitas a ADRs.
 
@@ -19,13 +17,13 @@ Nome comercial em aberto (DEC-03); "Clinic Autopilot" era o título de trabalho.
 |---|---|---|
 | Forma de implantação | **Modular monolith + async workers**, evoluindo serviços apenas quando necessário | Menos overhead, transações e debugging mais simples |
 | Backend | Python 3.12+, FastAPI, Pydantic; camadas separadas por contexto | Tipagem, integração com modelos e velocidade de desenvolvimento |
-| Frontend | Next.js + TypeScript para console; widget web isolado (P2) | Console self-service e embed em sites terceiros |
+| Frontend | Next.js + TypeScript para console; widget web isolado | Console self-service e embed em sites terceiros |
 | Estado transacional | PostgreSQL; `tenant_id` em todas as entidades de negócio; RLS quando aplicável | Consistência e isolamento |
 | Execução assíncrona | Outbox no PostgreSQL + worker durável e fila gerenciada | Entrega *at least once*, com retries e deduplicação |
 | Agent runtime | Orquestrador de conversas stateful, LLM com structured outputs e tools com schemas | IA decide intenção, **não** executa efeitos sem políticas |
 | CRM | Projeções transacionais e eventos de domínio | Histórico auditável com leitura eficiente |
-| Agendamento P0 | Google Calendar direto, sem intermediário; contrato `CalendarProvider` | Evitar acoplamento com um software de clínica |
-| Mensageria P0 | WhatsApp Cloud API oficial; chat web como sandbox interno (Simulador) | Testar antes de depender da aprovação de canais |
+| Agendamento P0 | Google Calendar como conector inicial; contrato `CalendarProvider` | Evitar acoplamento com um software de clínica |
+| Mensageria P0 | Chat web; WhatsApp Business Platform para lançamento público | Testar antes de depender da aprovação de canais |
 | Campanhas | Planejamento/atribuição no P0; Meta Ads supervisionado P1; Google Ads P2 | Controle progressivo do risco financeiro e regulatório |
 | Arquivos e assets | Object storage privado, URLs assinadas e versionamento de criativos | Segurança e rastreabilidade |
 | Auth | OIDC compatível + sessões curtas e RBAC | Self-service sem reinventar identidade |
@@ -61,27 +59,19 @@ Nome comercial em aberto (DEC-03); "Clinic Autopilot" era o título de trabalho.
 | Capacidade | P0 técnico | P0 lançamento | P1 | P2 |
 |---|:---:|:---:|:---:|:---:|
 | Conta, tenant, RBAC, onboarding | ✅ | ✅ |  |  |
-| Sandbox do agente (Simulador) | ✅ | ✅ |  |  |
+| Sandbox do agente + chat web | ✅ | ✅ |  |  |
 | Serviços, profissionais, FAQs e policies | ✅ | ✅ |  |  |
 | Google Calendar e agendamento real | ✅ | ✅ |  |  |
 | CRM automático + dashboard operacional | ✅ | ✅ |  |  |
-| WhatsApp oficial | ✅ | ✅ |  |  |
-| Cancelamento, remarcação e handoff | ✅ | ✅ |  |  |
-| Inbox humano e templates | ✅ | ✅ |  |  |
-| Admin da plataforma (clínicas, conexões, suporte escopado) | ✅ | ✅ |  |  |
-| Lembrete de consulta (desligado por padrão) |  | ✅ |  |  |
-| Relatórios por atendente e de origem |  | ✅ |  |  |
+| WhatsApp oficial |  | ✅ |  |  |
+| Lembretes, cancelamento, remarcação e handoff | ✅ | ✅ |  |  |
 | Trilha de eventos, origem e atribuição mínima | ✅ | ✅ |  |  |
-| Planos, cupom e quotas, sem trial |  | ✅ |  |  |
-| Briefing de campanha + rascunho de textos |  |  | ✅ |  |
-| Copilot e relacionamento (aniversários, pesquisa, reativação) |  |  | ✅ |  |
+| Briefing de campanha + rascunho de textos | ✅ | ✅ |  |  |
+| Assinatura + franquias e medição de uso |  | ✅ |  |  |
 | Meta Ads: conectar, aprovar, publicar, pausar e obter insights |  |  | ✅ |  |
 | Capacidade de agenda agregada + otimizações sugeridas |  |  | ✅ |  |
 | Google Ads + autonomia limitada de otimização |  |  |  | ✅ |
-| Widget de chat web no site da clínica |  |  |  | ✅ |
-| Integração com ERPs clínicos, múltiplas unidades (unidade por agendamento já no P0 técnico) |  |  | Sob demanda | ✅ |
-
-Fases e features detalhadas no [catálogo](catalogo-de-features.md).
+| Integração com ERPs clínicos, múltiplas unidades |  |  | Sob demanda | ✅ |
 
 **Excluído de todas as fases iniciais:** prontuário, anamnese estruturada, avaliação ou orientação clínica individual, diagnóstico, prescrição, triagem médica, convênios, retargeting com dados sensíveis, compra de listas de pacientes e automações publicitárias irrestritas.
 
@@ -104,7 +94,7 @@ O sistema pode identificar intenção administrativa (informações, serviço, p
 | `Messaging Automation` | Lembretes, confirmação, follow-up transacional, dedup/envio | Marketing sem base/permissão de envio |
 | `Marketing` | Briefing, rascunhos, aprovação, campaigns, budgets, sync de métricas | Inserir PII de pacientes em ads |
 | `Attribution & Analytics` | Agregar dados, funis, confiança na atribuição, comparecimento verificado | Inferir presença, receita ou origem inexistente |
-| `Billing & Usage` | Planos, cupom, limites, cobrança e quota; estado de acesso separado da assinatura; cortesia. Sem trial (DEC-07); contabilidade de consumo | Cobrar por reentrega de webhook |
+| `Billing & Usage` | Trial, planos, limites, cobrança e quota; contabilidade de consumo | Cobrar por reentrega de webhook |
 | `Policy & Compliance` | Decisões autorizadas, versões de políticas, kill switches, trilha | Depender só do prompt do LLM |
 | `Integrations` | OAuth, tokens, adapters, sincronização, mapeamento de erros | Guardar tokens em logs |
 
@@ -223,8 +213,8 @@ Cada requisito usa `SYS-<contexto>-NN`. Critérios de aceite são verificáveis 
 
 | ID | Fase | Exigência | Critério de aceite |
 |---|---|---|---|
-| SYS-MKT-01 | P1 | Criar objetivo, região de atendimento, serviço elegível, teto financeiro e briefing | Briefing pode ser salvo sem API de anúncios nem gasto |
-| SYS-MKT-02 | P1 | Gerar textos e variantes usando apenas fatos aprovados | Dados clínicos pessoais não entram em prompts de publicidade |
+| SYS-MKT-01 | P0 | Criar objetivo, região de atendimento, serviço elegível, teto financeiro e briefing | Briefing pode ser salvo sem API de anúncios nem gasto |
+| SYS-MKT-02 | P0 | Gerar textos e variantes usando apenas fatos aprovados | Dados clínicos pessoais não entram em prompts de publicidade |
 | SYS-MKT-03 | P0 | Capturar origem de leads (UTM, referral, campanha, click id quando permitido) | `unknown` permanece quando origem não existe; nada é inferido |
 | SYS-MKT-04 | P1 | Conectar contas Meta via permissões e armazenar credenciais com segurança | Toda conta é vinculada ao tenant correto e revogável |
 | SYS-MKT-05 | P1 | Submeter campanha/asset a workflow de aprovação versionado | Alteração de copy, targeting ou verba invalida aprovação anterior quando material |
@@ -714,7 +704,7 @@ Aumentos de limite, troca de região/segmentação sensível, mudança substanci
 
 ### 10.3 Modelo de ameaças obrigatório
 
-Inclui: cross-tenant leak; forged webhooks; SSRF ao importar URLs; prompt injection; abuso de cadastro e do Simulador; manipulação de orçamento; replay de tool calls; credential theft; alterações maliciosas de agenda; exposição de dados em calendário compartilhado; envio de mensagens sem permissão; exfiltração em integrações de anúncios. Testes automatizados para cenários críticos devem bloquear releases.
+Inclui: cross-tenant leak; forged webhooks; SSRF ao importar URLs; prompt injection; abuso de trial; manipulação de orçamento; replay de tool calls; credential theft; alterações maliciosas de agenda; exposição de dados em calendário compartilhado; envio de mensagens sem permissão; exfiltração em integrações de anúncios. Testes automatizados para cenários críticos devem bloquear releases.
 
 ---
 
@@ -816,23 +806,41 @@ Ambientes independentes: `local`, `staging`, `production`; provedores externos c
 - Testes de quota/rate limit e expiração de OAuth.
 - Testes de sincronização de Calendar e callbacks tardios.
 - Testes de anúncios em sandbox/conta de testes com orçamento seguro e pausa verificável.
-- Testes de custo e abuso (cadastros, tentativas de injeção, volume irregular).
+- Testes de custo e abuso (trials, tentativas de injeção, volume irregular).
 
 ---
 
 ## 14. Decomposição técnica para desenvolvimento
 
-Milestones alinhados ao [roadmap](../06-planejamento/roadmap.md):
+### Milestone M0 — Foundation
 
-- **M0d Design do produto.** Done: protótipo dos fluxos 1 a 4, modelo de dados e catálogo aprovados. [Roadmap](../06-planejamento/roadmap.md#m0d-design-do-produto)
-- **M0 Foundation.** Done: staging reproduzível em GCP com rollback, auth, tenancy e outbox. [Roadmap](../06-planejamento/roadmap.md#m0-foundation)
-- **M1 Core + agente.** Done: agente no WhatsApp de teste, chat web só como Simulador, eval como gate. [Roadmap](../06-planejamento/roadmap.md#m1-core--agente)
-- **M2 Agenda + CRM.** Done: agendar, remarcar e cancelar na agenda Google, com automações e CRM. [Roadmap](../06-planejamento/roadmap.md#m2-agenda--crm)
-- **M3 Console e prontidão.** Done: console cobre o P0 técnico; runbooks, alertas e restore testado. [Roadmap](../06-planejamento/roadmap.md#m3-console-e-prontidão)
-- **M4a Piloto com as clínicas A e B.** Done: clínicas A e B como clientes novos, onboarding do zero. [Roadmap](../06-planejamento/roadmap.md#m4a-piloto-com-as-clínicas-a-e-b)
-- **M4b Lançamento público self-service** (era M3 Public Beta). Done: clínica nova se cadastra, ativa canal real e paga sem suporte de engenharia. [Roadmap](../06-planejamento/roadmap.md#m4b-lançamento-público-self-service)
-- **M5 P1: Marketing e recursos** (era M4). Done: clínica aprova e publica campanha na própria conta e pode pausar; gasto separado dos resultados internos. [Roadmap](../06-planejamento/roadmap.md#m5-p1-marketing-e-recursos)
-- **M6 P2** (era M5). Done: políticas limitam alterações financeiras, sem exportação de dados sensíveis. [Roadmap](../06-planejamento/roadmap.md#m6-p2)
+**Épicos:** monorepo, CI/CD, IaC, auth/RBAC, tenants, PostgreSQL migrations, event outbox, tracing, secrets, feature flags.  
+**Done:** ambiente staging reproduzível, testes cross-tenant, audit log e pipeline de deploy com rollback.
+
+### Milestone M1 — Clinic Core + Sandbox
+
+**Épicos:** configuração, catálogo aprovado, versionamento de policies, chat web, conversation store, agent runtime, simulation mode, inbound dedup.  
+**Done:** primeira conversa no sandbox, FAQ apenas de fonte aprovada, avaliação safety baseline e zero efeitos de produção no sandbox.
+
+### Milestone M2 — Scheduling + CRM
+
+**Épicos:** Calendar OAuth, free/busy, booking intents, state machine, locks, rechecks, reconciliação, projeções de CRM, lembretes e handoff.  
+**Done:** agendar/remarcar/cancelar com testes concorrentes e recoveries; funil derivado de eventos.
+
+### Milestone M3 — Public Beta
+
+**Épicos:** WhatsApp oficial, consent/opt-out, billing/usage, self-service onboarding, dashboard, alertas/runbooks, testes de segurança.  
+**Done:** clínica ativa canal real, registra consultas verificadas e opera com exceções escaladas.
+
+### Milestone M4 — Marketing Autopilot P1
+
+**Épicos:** marketing goals/briefs, creative review, Meta OAuth, approvals, budget policy, campaign executor, ads sync, attribution e dashboard.  
+**Done:** clínica aprova e publica uma campanha na própria conta; pode pausar; gasto relatado separado de resultados internos.
+
+### Milestone M5 — Optimization P2
+
+**Épicos:** Google Ads adapter, bounded optimization, evidência de mudança, experimentos e governança por versão.  
+**Done:** políticas limitam alterações financeiras, todas reversíveis quando provider suporta, e não há exportação de dados sensíveis.
 
 **Não criar serviços separados ou event sourcing completo por antecipação.** Dividir por limites de domínio claros, contrair interfaces e extrair somente diante de necessidade demonstrada.
 
@@ -840,7 +848,25 @@ Milestones alinhados ao [roadmap](../06-planejamento/roadmap.md):
 
 ## 15. Decisões em aberto / ADR backlog
 
-Destino e status de cada ADR-001 a ADR-015 em [ADRs](../adr/README.md#mapeamento-do-backlog-de-adrs-do-prd) e em [Pendências](../pendencias.md).
+Status consolidado em [Pendências](../pendencias.md).
+
+| ADR | Decisão a registrar | Default proposto |
+|---|---|---|
+| ADR-001 | Infra cloud e regiões de dados | Escolher conforme DPA, custo e suporte dos providers |
+| ADR-002 | Fila durável: SQS, Cloud Tasks/PubSub ou outra | Uma fila gerenciada com retries e DLQ |
+| ADR-003 | Identity provider | OIDC gerenciado, nunca auth custom sem necessidade |
+| ADR-004 | Contrato CalendarProvider / autoridade sobre agenda | Google Calendar P0; plano para EHR adapter |
+| ADR-005 | Garantia de exclusividade com agenda externa | Best effort + reconciliação; garantia forte só com sistema originador |
+| ADR-006 | WhatsApp Cloud API direta vs BSP | Escolher após confirmar onboarding e requisitos de parceiro |
+| ADR-007 | Engine de workflows duráveis | Jobs em PostgreSQL + queue P0; Temporal se complexidade justificar |
+| ADR-008 | Provedor/modelo de LLM e políticas de retenção | Seleção via avaliações e termos de dados |
+| ADR-009 | Configuração de consentimento e bases legais | Revisão jurídica antes do beta de produção |
+| ADR-010 | Faixas de SLA, RPO e RTO | Definir pós-estimativa de infraestrutura |
+| ADR-011 | Primeiro segmento de estética e policy pack | Confirmar limites por profissão e regras de publicidade |
+| ADR-012 | Ferramenta para tracking de campanhas por WhatsApp | Captura apenas dos sinais oficialmente disponíveis |
+| ADR-013 | Critérios de promoção L1→L2→L3 de anúncios | Sempre revisão inicial e orçamento delimitado |
+| ADR-014 | Retenção de mensagens e isolamento de dados de saúde | Política por tipo de dado e finalidade |
+| ADR-015 | Necessidade de depósitos/pré-pagamento de avaliações | Fora de P0, extensão opcional |
 
 ---
 
@@ -869,12 +895,12 @@ O P0 estará tecnicamente completo quando uma clínica puder:
 
 1. Criar tenant e configurar serviços, políticas, profissionais e conexão de agenda sem suporte de engenharia.
 2. Simular conversas sem acionar provedores de produção.
-3. Ativar um canal (por Embedded Signup, ou conexão assistida enquanto não houver aprovação da Meta), receber contato e permitir que o agente responda só sobre fatos aprovados.
+3. Ativar um canal, receber contato e permitir que o agente responda só sobre fatos aprovados.
 4. Consultar slots reais, efetivar agendamento e conferir o resultado verificável no calendário.
 5. Cancelar e remarcar com idempotência, segurança, reconciliação e rastreabilidade.
 6. Visualizar contato/oportunidade/agenda em CRM atualizado automaticamente por eventos.
-7. Aplicar handoff, opt-out, lembretes (desligados por padrão) e registros de comparecimento confiáveis.
-8. Ver origem observada do lead e métricas. Rascunho de campanha fica no Marketing P1.
+7. Aplicar handoff, opt-out, lembretes e registros de comparecimento confiáveis.
+8. Ver origem observada do lead, métricas e rascunho de campanha **sem publicação paga no P0**.
 9. Identificar e resolver falhas de provider via status, alertas e runbooks sem gerar ações duplas.
 10. Garantir tenant isolation, regras de dados sensíveis, auditoria e limites de execução/custos nos testes de segurança.
 

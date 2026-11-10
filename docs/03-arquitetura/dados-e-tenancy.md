@@ -2,13 +2,13 @@
 
 Convenções de persistência, isolamento por tenant (RLS e papéis de banco), projeções, realtime e retenção no Cloud SQL for PostgreSQL 16. Base: PRD 5.1 a 5.4. Decisões em [ADR-0007](../adr/0007-cloud-sql-postgres-e-rls.md) e [ADR-0019](../adr/0019-retencao-e-dados-sensiveis.md).
 
-Tabelas, colunas, estados e índices estão no [Modelo de dados](modelo-de-dados.md), que é a fonte de verdade do schema, desenhado do zero ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md)). O schema da v0 está em [dados atuais](../01-estado-atual/dados-atuais.md) e serve só de referência.
+Tabelas, colunas, estados e índices estão no [Modelo de dados](modelo-de-dados.md), que é a fonte de verdade do schema, desenhado do zero ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md)). O schema da v0 está em [dados atuais](../01-estado-atual/dados-atuais.md) e só interessa à importação: o ETL se adapta ao modelo novo e registra as perdas ([mapeamento de dados](../05-migracao/mapeamento-de-dados.md)).
 
 ## Convenções (PRD 5.1)
 
 | Regra | Aplicação |
 |---|---|
-| IDs | UUIDv7, gerados na aplicação (`core/ids.py`). Ordenáveis por tempo, bons para índice. Paginação usa `(created_at, id)` |
+| IDs | UUIDv7, gerados na aplicação (`core/ids.py`). Ordenáveis por tempo, bons para índice. O ETL também grava UUIDv7, determinístico a partir do `created_at` e do ID de origem ([Modelo de dados, importação](modelo-de-dados.md#importação-da-v0)); não há exceção para linhas importadas. Paginação usa `(created_at, id)` |
 | Tempo | `timestamptz` em UTC. Fuso IANA por unidade no release de configuração; `tenants.timezone` é projeção do release ativo ([Configurações](configuracoes.md#armazenamento)). Conversão só na borda e nas regras de agenda |
 | Colunas obrigatórias | `tenant_id`, `created_at`, `updated_at` em toda tabela de negócio |
 | Concorrência | `version int` em entidades mutáveis críticas (`appointments`, `opportunities`, `conversations`, `contacts`, `config_deployments`; `config_drafts` por seção). `UPDATE ... WHERE version = :v` |
@@ -39,10 +39,12 @@ Papéis de banco (proposta, a validar em staging antes de fechar o [ADR-0007](..
 
 | Papel | Quem usa | Privilégios |
 |---|---|---|
-| `autosales_migrator` | Job de migração (`sa-migrator`) | Dono do schema e das funções cross-tenant abaixo. Não usado por serviço em runtime |
+| `autosales_migrator` | Job de migração (`sa-migrator`) | Dono do schema e das funções cross-tenant abaixo. Não usado por serviço em runtime nem pelo ETL |
 | `autosales_app` | `api`, `worker` | Sujeito a RLS. `EXECUTE` nas funções cross-tenant de sweeper e de plataforma |
 | `autosales_ingress` | `webhooks` | Sujeito a RLS. Só `INSERT` em `provider_event_dedup`, `inbound_events` e `outbox`. `EXECUTE` nas funções de resolução (que devolvem também o material de verificação) e em `mark_outbox_enqueued`. Sem `SELECT` em tabela: não lê conversa, contato, mensagem, `channel_accounts` nem `integration_credentials` |
-| `autosales_readonly` | Consultas de operação | Sujeito a RLS, só leitura |
+| `autosales_etl` | Job de importação (`sa-etl`), só durante a migração | Sujeito a RLS. Fixa `app.tenant_id` da clínica em cada transação. `INSERT`, `UPDATE` e `DELETE` (para o `reload`) nas tabelas de domínio que o [mapeamento](../05-migracao/mapeamento-de-dados.md) preenche; dono do schema `migration`. Removido na F5 |
+| `autosales_importer` | Job `etl_clinic` da importação da v0 (`sa-importer`) | Sujeito a RLS, com `app.tenant_id` por transação. Escreve nas tabelas de tenant de `autosales` e no schema `migration`. `users` e `platform_roles` só pela função `import_upsert_platform_user(...)` (`SECURITY DEFINER`, assinatura estreita), usada pelo passo global `platform_users` ([Mapeamento](../05-migracao/mapeamento-de-dados.md#modos)). Removido na F5 |
+| `autosales_readonly` | Consultas de operação e ETL de verificação | Sujeito a RLS, só leitura |
 
 Nenhum papel tem `BYPASSRLS`. No Cloud SQL não há superuser, e `cloudsqlsuperuser` não concede esse atributo. Cada serviço Cloud Run tem uma service account, ou seja, um único usuário IAM no banco ([gcp-topologia](../04-infra/gcp-topologia.md)); por isso não há `SET ROLE` em runtime.
 
@@ -152,7 +154,7 @@ Outros casos:
 | Dado | Regra |
 |---|---|
 | CPF, RG | Não existem no modelo novo ([segurança](seguranca-e-lgpd.md#cpf-rg-e-dados-de-cadastro)) |
-| Data de nascimento e cidade do contato | Só com base legal (DEC-10: campo opcional por tenant com base legal); retenção `TRANSACIONAL` |
+| Data de nascimento e cidade do contato | Só com base legal (D1); retenção `TRANSACIONAL` |
 | Pedido de eliminação do titular | Anonimização do contato ([Modelo de dados, `contacts`](modelo-de-dados.md#contacts)) |
 | Tenant encerrado | Exportação + eliminação após prazo contratual (`tenants.erasure_due_at`). Job de eliminação com auditoria |
 

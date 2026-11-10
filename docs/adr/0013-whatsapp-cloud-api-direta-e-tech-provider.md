@@ -1,8 +1,8 @@
 # 0013. WhatsApp Cloud API direta e Tech Provider
 
-- **Status:** Proposta (B: Tech Provider para clínicas novas; A: conexão assistida até a aprovação)
+- **Status:** Em aberto (Cloud API direta com app por clínica, durante a migração: Proposta)
 - **Data:** 08/11/2026
-- **Relacionadas:** [0006](0006-cloud-run-como-compute.md), [0011](0011-segredos-kms-e-secret-manager.md), [0021](0021-sem-migracao-da-v0.md), PRD seções 3.2, 10.1 e ADR-006
+- **Relacionadas:** [0006](0006-cloud-run-como-compute.md), [0011](0011-segredos-kms-e-secret-manager.md), [0017](0017-migracao-por-clinica-sem-dual-write.md), PRD seções 3.2, 10.1 e ADR-006
 
 ## Contexto
 
@@ -19,16 +19,15 @@ O PRD deixa em aberto Cloud API direta vs BSP (ADR-006) e pede webhook isolado, 
 
 ## Decisão
 
-### Parte 1: conexão assistida com o app da clínica (até haver Tech Provider)
+### Parte 1: durante a migração (Proposta)
 
 - Manter Cloud API direta com o app de cada clínica.
 - O serviço `webhooks` recebe em `/webhooks/whatsapp/{channel_account_id}`, com ID opaco por conta de canal. O ID no caminho seleciona o app secret da clínica para validar `X-Hub-Signature-256` **antes** de interpretar o corpo, e o verify token do desafio `GET`.
 - Depois de validar: dedup por `(provider, channel_account_id, provider_event_id)` em [`provider_event_dedup`](../03-arquitetura/modelo-de-dados.md#provider_event_dedup) (`{wamid}` para mensagem, `{wamid}:{status}` para status), persistência, enqueue e resposta 200.
-- A assinatura de webhook do app é feita pela plataforma via Graph API no fluxo de conexão (VAL-28). Número que já estava em outro sistema: conferir a assinatura na conexão (R-26).
-- Na conexão, o App Secret do app da clínica é resetado ou um app novo é criado (VER-20). A moeda da WABA é conferida; se não faturar em BRL, cria-se WABA nova antes de conectar (VER-43, R-27).
+- O cutover de uma clínica é trocar a URL de callback no app dela. O rollback é voltar a URL para o n8n e republicar o workflow de rollback, conforme o runbook ([0017](0017-migracao-por-clinica-sem-dual-write.md), [cutover](../05-migracao/cutover-por-clinica.md#rollback)).
 - O Channel Gateway modela `channel_accounts` com `onboarding_mode` (`own_app`, `tech_provider`) e `credential_ref`, para suportar os dois modelos.
 
-### Parte 2: modelo para novas clínicas (Proposta, DEC-31)
+### Parte 2: modelo para novas clínicas (Em aberto)
 
 Status consolidado em [Pendências](../pendencias.md) (DEC-31).
 
@@ -39,25 +38,27 @@ Status consolidado em [Pendências](../pendencias.md) (DEC-31).
 | C. BSP (revenda via parceiro) | Parceiro hospeda o acesso e repassa a API | Onboarding pronto | Markup por mensagem, mais um subprocessador de conteúdo, intermediário extra entre a clínica e a Meta |
 | D. Solution Partner | Nível de parceiro da Meta com linha de crédito própria | Controle de faturamento | Requisitos e volume muito acima da fase atual |
 
-Critérios: tempo de onboarding, viabilidade de self-service e trial (PRD 17, item 1), custo por mensagem, subprocessadores com acesso a conteúdo, prazo e requisitos da Meta.
+Critérios: tempo de onboarding, viabilidade de self-service e trial (PRD 17, item 1), custo por mensagem, subprocessadores com acesso a conteúdo, prazo e requisitos da Meta, migração das clínicas existentes.
 
-**Recomendação:** B para clínicas novas. Iniciar já o processo de Tech Provider, porque depende de prazo externo da Meta (a validar). O as-is registra 6 semanas de WABA pendente quando criada antes da verificação da empresa. As clínicas piloto entram em A se o Tech Provider não estiver aprovado e passam para B quando estiver. Sem aprovação, o lançamento também sai em A (VER-18). Descartar C e D nesta fase.
+**Recomendação:** B para clínicas novas. Iniciar já o processo de Tech Provider, porque depende de prazo externo da Meta (a validar). O as-is registra 6 semanas de WABA pendente quando criada antes da verificação da empresa. Clínicas atuais continuam em A até haver motivo para migrar. Descartar C e D nesta fase.
 
 ## Alternativas consideradas
 
 | Alternativa | Por que não |
 |---|---|
+| Migrar as clínicas atuais para Tech Provider junto com o cutover | Duas mudanças externas na mesma janela; rollback fica mais complexo |
 | Webhook único com roteamento pelo `phone_number_id` do corpo | Com app por clínica, o secret de assinatura depende do app; é preciso saber o app antes de confiar no corpo |
 | API não oficial (QR code) | Decisão de produto do as-is: só API oficial |
 
 ## Consequências
 
 **Positivas**
-- Piloto e lançamento sem depender de aprovação da Meta.
+- Migração sem depender de aprovação da Meta.
 - Código pronto para os dois modelos sem reescrever o gateway.
 
 **Negativas**
 - Enquanto houver app por clínica, cada app tem secret, token e URL próprios para administrar.
+- No as-is, o n8n gerencia a inscrição de webhook do app da clínica (WhatsApp Trigger). Ativar, publicar ou desativar o workflow pode alterar a inscrição. Os workflows da clínica não podem ser tocados até a F5, e editar a URL não basta como rollback: ele precisa ser ensaiado em staging.
 - Tech Provider cria dependência de um app único da plataforma: suspensão do app afeta todas as clínicas conectadas por ele.
 
 ## Pontos a validar
@@ -67,5 +68,6 @@ Status consolidado em [Pendências](../pendencias.md).
 - [ ] Requisitos e prazo vigentes do programa Tech Provider e do Embedded Signup para WhatsApp.
 - [ ] Permissões e revisão de app necessárias (gestão e mensagens do WhatsApp Business).
 - [ ] Cobrança por mensagem de template e forma de pagamento da WABA no modelo B.
-- [ ] Conformidade com a política de IA dos termos da WhatsApp Business Solution (restrição a provedores de IA de propósito geral desde 15/01/2026). Descrever o uso como atendimento e agendamento da própria clínica na submissão do app Tech Provider (default JUR-08).
+- [ ] Conformidade com a política de IA dos termos da WhatsApp Business Solution (restrição a provedores de IA de propósito geral desde 15/01/2026). Descrever o uso como atendimento e agendamento da própria clínica na submissão do app Tech Provider.
+- [ ] Rollback ensaiado em staging com o WhatsApp Trigger do n8n: troca de URL e republicação do workflow restauram a entrega.
 - [ ] Se uma clínica do modelo A pode passar ao B sem trocar número nem perder templates aprovados.

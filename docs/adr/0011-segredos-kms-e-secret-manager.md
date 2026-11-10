@@ -2,7 +2,7 @@
 
 - **Status:** Proposta
 - **Data:** 08/11/2026
-- **Relacionadas:** [0002](0002-regiao-e-residencia-de-dados.md), [0013](0013-whatsapp-cloud-api-direta-e-tech-provider.md), [0014](0014-calendar-provider-google.md), [0021](0021-sem-migracao-da-v0.md), PRD seções 5.2 (`credential_ref`) e 10.1
+- **Relacionadas:** [0002](0002-regiao-e-residencia-de-dados.md), [0013](0013-whatsapp-cloud-api-direta-e-tech-provider.md), [0014](0014-calendar-provider-google.md), [0017](0017-migracao-por-clinica-sem-dual-write.md), PRD seções 5.2 (`credential_ref`) e 10.1
 
 ## Contexto
 
@@ -39,7 +39,14 @@ O PRD pede tokens de integração criptografados, acesso por serviço, rotação
 
 **Autenticação entre serviços:** Cloud Scheduler e Cloud Tasks chamam o `worker` com token OIDC da service account. Some a `cron_key` compartilhada.
 
-Nenhum segredo da v0 é reaproveitado. Cada clínica gera credenciais novas no onboarding. Na conexão do piloto, o App Secret do app Meta da clínica é resetado (ou um app novo é criado), porque passou por chat (VER-20). Chaves de LLM são novas, da conta do produto ([0021](0021-sem-migracao-da-v0.md)).
+**Na migração:** nenhum segredo do as-is é copiado em texto puro. O Google é reconectado por OAuth ([0017](0017-migracao-por-clinica-sem-dual-write.md)). Os dois segredos da Meta têm tratamento diferente:
+
+| Segredo | Na janela | Na F5 |
+|---|---|---|
+| Token de System User | Novo token gerado e cadastrado cifrado. Gerar token novo não revoga o antigo, que segue válido para o n8n. Se a geração falhar, o token atual entra cifrado como fallback ([cutover](../05-migracao/cutover-por-clinica.md), passo 10) | Token antigo revogado |
+| App Secret do app da clínica | **Não é resetado.** Na Meta, o reset invalida o secret anterior na hora, e o app é o mesmo que o WhatsApp Trigger do n8n usa. Resetar quebraria o rollback ([0017](0017-migracao-por-clinica-sem-dual-write.md)). O secret atual é cadastrado cifrado | Reset, depois do período de observação e do desligamento do n8n; novo valor cadastrado cifrado |
+
+As rotações pendentes do as-is fecham na F5.
 
 ## Alternativas consideradas
 
@@ -67,3 +74,5 @@ Status consolidado em [Pendências](../pendencias.md).
 
 - [ ] Cotas de requests do Cloud KMS para o volume de envios de WhatsApp (cada envio decifra o token, ou cache curto em memória).
 - [ ] Biblioteca: Tink (com KMS) ou `cryptography` + cliente KMS.
+- [ ] Inventário completo de segredos do as-is antes do cutover, sem copiar valores para docs.
+- [ ] Se a credencial do WhatsApp Trigger no n8n depende do App Secret atual até a F5, e a data do reset por clínica.

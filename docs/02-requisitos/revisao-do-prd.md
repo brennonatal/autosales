@@ -1,17 +1,18 @@
 # Revisão do PRD
 
-Revisão crítica do [System PRD](system-prd.md) (v1.0, 07/11/2026, rascunho) contra o que roda hoje no Glow Hub. Lista o que manter, o que falta, o que contradiz a operação e as edições recomendadas. Em 10/11/2026 as edições foram aceitas por default (ACE-01). E1, E2, E4, E7, E30 a E33 já estão no PRD; as demais entram conforme o trabalho. E34 e E40 saíram (sem importação).
+Revisão crítica do [System PRD](system-prd.md) (v1.0, 07/11/2026, rascunho) contra o que roda hoje no Glow Hub. Lista o que manter, o que falta, o que contradiz a operação e as edições recomendadas. O PRD não foi alterado.
 
-Leitura conforme o [ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md): o produto novo é desenhado do zero e a v0 é só referência de lições ([ADR 0021](../adr/0021-sem-migracao-da-v0.md)). Quando esta revisão cita uma tela, tabela ou estado da v0, é para registrar a capacidade ou a lição, não para propor que o PRD a reproduza.
+Leitura conforme o [ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md): o produto novo é desenhado do zero e a v0 é piso de features, fonte de lições e fonte de dados. Quando esta revisão cita uma tela, tabela ou estado da v0, é para registrar a capacidade ou a lição, não para propor que o PRD a reproduza.
 
-Revisão feita em 08/11/2026. Fontes do estado atual: repositório privado `glow-hub-docs` (README, CHANGELOG, SECURITY, `docs/01-produto` a `docs/05-ux`) e o código do painel `glow-hub-frontend` (`src/routes/_app/*.tsx`). As capacidades atuais estão em [Funcionalidades atuais](../01-estado-atual/funcionalidades-atuais.md). A feature nova que cobre cada item está no [Catálogo de features](catalogo-de-features.md).
+Revisão feita em 08/11/2026. Fontes do estado atual: repositório privado `glow-hub-docs` (README, CHANGELOG, SECURITY, `docs/01-produto` a `docs/05-ux`) e o código do painel `glow-hub-frontend` (`src/routes/_app/*.tsx`). O inventário completo, item a item, está na [Matriz de paridade](matriz-de-paridade.md). A feature nova que cobre cada item está no [Catálogo de features](catalogo-de-features.md).
 
 ## Resumo
 
 - O núcleo técnico do PRD é bom e deve ser mantido: invariantes, state machine de agendamento, idempotência, outbox, política fora do LLM, evals e isolamento por tenant.
-- O PRD desenha o produto do zero, e isso continua valendo ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md)). Faltam no PRD capacidades que as clínicas usam hoje: inbox humano completo, mídia, templates, copilot, buffer de mensagens, funis customizáveis, painel D-1, relacionamento, relatórios por atendente, admin da plataforma e planos. Entram como features do catálogo, sem gate.
+- O PRD desenha o produto do zero, e isso continua valendo ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md)). O que falta é o piso: o Glow Hub já opera há 4 meses com 2 clínicas, e boa parte do que as clínicas usam no dia a dia não está no PRD: inbox humano completo, mídia, templates, copilot, buffer de mensagens, funis customizáveis, painel D-1, relacionamento, relatórios por atendente, admin da plataforma e planos.
 - Três pontos do PRD contradizem a operação: a ordem dos canais (chat web antes do WhatsApp), o trial e a semântica de `confirmed` no agendamento.
-- Decididas pelo dono do produto: GCP, Next.js, codinome `autosales`, backend FastAPI, substituição do n8n, plataforma do zero com piso de features, sem migração da v0 e uv/ruff ([0001](../adr/0001-migracao-total-para-gcp.md), [0003](../adr/0003-modular-monolith-fastapi.md), [0004](../adr/0004-frontend-nextjs.md), [0005](../adr/0005-codinome-neutro.md), [0018](../adr/0018-substituicao-do-n8n.md), [0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md), [0021](../adr/0021-sem-migracao-da-v0.md), [0016](../adr/0016-monorepo-uv-pnpm.md) em parte). Região, Cloud Tasks, Identity Platform, `CalendarProvider`, WhatsApp direto são propostas, com ADR em status Proposta ou Em aberto. Juntas, decisões e propostas dão resposta a parte do backlog de ADRs do PRD.
+- Decididas pelo dono do produto: GCP, Next.js, codinome `autosales`, backend FastAPI, substituição do n8n, plataforma do zero com piso de features e uv/ruff ([0001](../adr/0001-migracao-total-para-gcp.md), [0003](../adr/0003-modular-monolith-fastapi.md), [0004](../adr/0004-frontend-nextjs.md), [0005](../adr/0005-codinome-neutro.md), [0018](../adr/0018-substituicao-do-n8n.md), [0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md), [0016](../adr/0016-monorepo-uv-pnpm.md) em parte). Região, Cloud Tasks, Identity Platform, `CalendarProvider`, WhatsApp direto e migração por clínica são propostas, com ADR em status Proposta ou Em aberto. Juntas, decisões e propostas dão resposta a parte do backlog de ADRs do PRD.
+- O plano de marcos (seção 14) não tem trilha de paridade nem de migração. Sem isso, o cutover das clínicas fica sem gate.
 - Modelo de dados, configuração e UX do produto novo agora têm documento próprio e divergem do PRD em pontos que exigem edição ([seção abaixo](#modelo-de-dados-configuração-e-ux)).
 
 ## O que está sólido
@@ -33,7 +34,7 @@ Revisão feita em 08/11/2026. Fontes do estado atual: repositório privado `glow
 
 ## Lacunas: o que roda em produção e o PRD não cobre
 
-As tabelas descrevem capacidades a cobrir. Os nomes de arquivo, função, tabela e status são da v0 e servem para achar a fonte; o desenho que cobre cada capacidade está no [Catálogo de features](catalogo-de-features.md).
+Cada linha tem item correspondente na [Matriz de paridade](matriz-de-paridade.md). As tabelas descrevem capacidades a cobrir. Os nomes de arquivo, função, tabela e status são da v0 e servem para achar a fonte; o desenho que cobre cada capacidade está no [Catálogo de features](catalogo-de-features.md).
 
 ### Inbox da equipe
 
@@ -84,7 +85,7 @@ Prompts e regras comerciais das clínicas não são reproduzidos aqui. Ver repos
 | Grade semanal por especialista com duração de slot | `schedules`, `medicos.tsx` | Parcial: `availability_policies.rules_json` |
 | Atendimento presencial em mais de uma unidade | clínica B (repositório privado `glow-hub-docs`, `docs/04-agentes/`) | PRD cita "locais" em Clinic Configuration, mas põe múltiplas unidades em P2 |
 
-Lacuna no sentido oposto: nas fontes não há envio automático de lembrete de consulta ao paciente. Os "lembretes" do Glow Hub (`send-nudges`) são cutucões de reengajamento dentro da janela de 24h. A confirmação de véspera é feita pela equipe no painel D-1. O PRD (SYS-AUT-01) assume lembrete automático. É funcionalidade nova.
+Lacuna no sentido oposto: nas fontes não há envio automático de lembrete de consulta ao paciente. Os "lembretes" do Glow Hub (`send-nudges`) são cutucões de reengajamento dentro da janela de 24h. A confirmação de véspera é feita pela equipe no painel D-1. O PRD (SYS-AUT-01) assume lembrete automático. É funcionalidade nova, não paridade.
 
 ### CRM, relacionamento e relatórios
 
@@ -134,18 +135,18 @@ Lacuna no sentido oposto: nas fontes não há envio automático de lembrete de c
 
 | # | O PRD diz | A realidade | Proposta |
 |---|---|---|---|
-| C1 | Chat web no P0 técnico; WhatsApp oficial só no lançamento público (0, 1.2, M3) | Operação é WhatsApp-first desde 07/07/2026. Chat web não existe | WhatsApp oficial no P0 técnico. Chat web vira sandbox interno (M1). Widget para sites fica para depois |
-| C2 | Billing com "Trial"; ameaça "abuso de trial"; testes de abuso de trials (2, 10.3, 13.2) | "Sem trial": a clínica nasce `pending` e só ativa após configurar o WhatsApp e pagar. Motivo registrado na v0: a conexão oficial exige configuração manual (planos-e-marca.md, decisoes.md) | O motivo da v0 deixa de valer com Embedded Signup (F-ONB-04). Default: sem trial (DEC-07) |
-| C3 | `confirmed` = reserva verificada no provider (4.3) | `confirmado` = paciente confirmou presença no D-1. A reserva no Google é implícita em `agendado` | Separar o estado da reserva (`appointments.status`, PRD 4.3) da confirmação de presença (`attendance_confirmed_at`), como no [Modelo de dados](../03-arquitetura/modelo-de-dados.md#appointments). Na oportunidade, `booked` = reserva verificada e `attendance_confirmed` = presença confirmada (E35). `confirmed` fica só em `appointment_status` |
-| C4 | Google Calendar como conector direto com `syncToken`, watch e reconciliação (8.2) | Google acessado pelo n8n, com OAuth por clínica guardado nas credenciais do n8n. Ações `busy`, `create`, `update`, `cancel`, `create_meet`. Nas fontes não há sync do Google para a plataforma | Integração direta no backend ([ADR 0014](../adr/0014-calendar-provider-google.md)). Sync incremental é funcionalidade nova |
+| C1 | Chat web no P0 técnico; WhatsApp oficial só no lançamento público (0, 1.2, M3) | Operação é WhatsApp-first desde 07/07/2026. Chat web não existe | WhatsApp oficial no núcleo da paridade. Chat web vira sandbox interno (M1). Widget para sites fica para depois |
+| C2 | Billing com "Trial"; ameaça "abuso de trial"; testes de abuso de trials (2, 10.3, 13.2) | "Sem trial": a clínica nasce `pending` e só ativa após configurar o WhatsApp e pagar. Motivo registrado na v0: a conexão oficial exige configuração manual (planos-e-marca.md, decisoes.md) | Decisão pendente (D10). O motivo da v0 deixa de valer com Embedded Signup (F-ONB-04). Até a decisão, o PRD não fixa trial nem regra de ativação |
+| C3 | `confirmed` = reserva verificada no provider (4.3) | `confirmado` = paciente confirmou presença no D-1. A reserva no Google é implícita em `agendado` | Separar o estado da reserva (`appointments.status`, PRD 4.3) da confirmação de presença (`attendance_confirmed_at`), como no [Modelo de dados](../03-arquitetura/modelo-de-dados.md#appointments). Na oportunidade, `booked` = reserva verificada e `attendance_confirmed` = presença confirmada (E35). `confirmed` fica só em `appointment_status`. Conversão dos dados da v0 em [Mapeamento de dados](../05-migracao/mapeamento-de-dados.md) |
+| C4 | Google Calendar como conector direto com `syncToken`, watch e reconciliação (8.2) | Google acessado pelo n8n, com OAuth por clínica guardado nas credenciais do n8n. Ações `busy`, `create`, `update`, `cancel`, `create_meet`. Nas fontes não há sync do Google para a plataforma | Integração direta no backend ([ADR 0014](../adr/0014-calendar-provider-google.md)). Sync incremental é funcionalidade nova. No cutover, cada clínica reconecta o OAuth |
 | C5 | Oportunidade com estados fixos (4.2) | Funis e estágios customizáveis por clínica, até 3 | Estado canônico fixo no backend + estágios de exibição configuráveis mapeados para ele |
 | C6 | Onboarding self-service e ativação de canal sem engenharia (SYS-ID-01, M3 "self-service onboarding", 17 item 3) | Conexão do WhatsApp é manual, por clínica, com app Meta, WABA e System User próprios | Manter conexão assistida até haver Tech Provider com Embedded Signup ([ADR 0013](../adr/0013-whatsapp-cloud-api-direta-e-tech-provider.md)) |
-| C7 | Coleta mínima: evitar CPF e histórico clínico (10.2) | Cadastro de clientes tem CPF, RG, endereço, profissão, Instagram, aniversário. Há tabela legada com CPF (SECURITY.md) | Decidir campos e retenção em [ADR 0019](../adr/0019-retencao-e-dados-sensiveis.md) |
+| C7 | Coleta mínima: evitar CPF e histórico clínico (10.2) | Cadastro de clientes tem CPF, RG, endereço, profissão, Instagram, aniversário. Há tabela legada com CPF (SECURITY.md) | Decidir campos e retenção em [ADR 0019](../adr/0019-retencao-e-dados-sensiveis.md) antes do ETL |
 | C8 | Nenhuma informação de saúde vinculada a pessoas sai para provedores de anúncios por padrão (invariante 3, 9.3) | Meta CAPI envia evento de agendamento com dados por hash quando a clínica configura Pixel e token | Compatível com "por padrão" só se for opt-in explícito. Definir o que pode ir no evento (sem procedimento) e validar juridicamente |
 | C9 | Consentimento validado antes do envio (invariante 8, SYS-CH-04) | Equipe pode iniciar conversa por template com qualquer número | Exigir registro de base legal no envio ativo |
 | C10 | Lembretes e follow-up "transacionais" (2) | Follow-up e cutucões são reengajamento comercial | Tratar como automação comercial, com base legal e opt-out próprios |
 | C11 | Compliance de publicidade por CFM (16, ref. 10) | Clínicas em produção seguem CFO e CFBM | Policy pack por conselho, aplicado também à conversa (ADR-011 do PRD) |
-| C12 | Múltiplas unidades em P2 (1.2) | A clínica B já agenda presencial por unidade | `locations` desde o P0 |
+| C12 | Múltiplas unidades em P2 (1.2) | A clínica B já agenda presencial por unidade | `locations` desde a paridade |
 | C13 | NFR-03: primeira resposta p95 < 15 s | O buffer espera de propósito (15 s ou 5 s, conforme a clínica) e reinicia a espera a cada mensagem nova, sem teto | Medir a partir do fechamento do buffer; tempo de buffer medido à parte ([Observabilidade](../04-infra/observabilidade.md)). Buffer com teto e medida ponta a ponta (E27) |
 
 ## Modelo de dados, configuração e UX
@@ -159,6 +160,8 @@ Com o [ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md), três 
 | Arquitetura de informação, rotas, telas, fluxos, estados exibidos, design system, acessibilidade | [UX e interface](../03-arquitetura/ux-e-interface.md) | O PRD não tem seção de interface. Cobre NFR-13 e traduz as invariantes 1 e 5.4 em regra de tela |
 | Capacidades por ator e fase | [Catálogo de features](catalogo-de-features.md) | Mapeia cada requisito `SYS-*` para features `F-*` ([cobertura](catalogo-de-features.md#cobertura-do-prd)) |
 
+Nada nesses documentos foi adaptado para facilitar o ETL. A importação se adapta ao modelo novo e registra as perdas ([Mapeamento de dados](../05-migracao/mapeamento-de-dados.md)).
+
 ## Itens do PRD com resposta nas novas ADRs
 
 O destino e o status de cada ADR-001 a ADR-015 do PRD estão no [README de ADRs](../adr/README.md#mapeamento-do-backlog-de-adrs-do-prd). GCP (ADR-001 do PRD, [0001](../adr/0001-migracao-total-para-gcp.md)) e a substituição do n8n (parte de ADR-007, [0018](../adr/0018-substituicao-do-n8n.md)) são decisões do dono do produto, com status Aceita. Os demais destinos são propostas ou seguem em aberto.
@@ -169,27 +172,29 @@ O que esta revisão acrescenta é a dependência entre os ADRs do PRD ainda aber
 |---|---|
 | ADR-009 (consentimento e bases legais) | C8, C9, C10 e a decisão D3 |
 | ADR-011 (segmento e policy pack) | C11 |
-| ADR-010 (SLA, RPO, RTO) | Piloto (M4a) |
-| ADR-014 (retenção e dados de saúde, [0019](../adr/0019-retencao-e-dados-sensiveis.md)) | C7 |
+| ADR-010 (SLA, RPO, RTO) | Primeiro cutover com dados reais |
+| ADR-014 (retenção e dados de saúde, [0019](../adr/0019-retencao-e-dados-sensiveis.md)) | C7 e o ETL (D1) |
 
-Itens que o PRD não previa: frontend Next.js ([0004](../adr/0004-frontend-nextjs.md)) e codinome ([0005](../adr/0005-codinome-neutro.md)), decididos; Cloud Run ([0006](../adr/0006-cloud-run-como-compute.md)), realtime por SSE ([0010](../adr/0010-realtime-sse-listen-notify.md)), segredos com KMS ([0011](../adr/0011-segredos-kms-e-secret-manager.md)), Terraform e GitHub Actions ([0015](../adr/0015-terraform-e-github-actions.md)), monorepo ([0016](../adr/0016-monorepo-uv-pnpm.md)), propostos; sem migração da v0 ([0021](../adr/0021-sem-migracao-da-v0.md)), aceita; substituição do n8n ([0018](../adr/0018-substituicao-do-n8n.md)) e plataforma do zero com piso de features ([0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md)), aceitas; retenção e dados sensíveis ([0019](../adr/0019-retencao-e-dados-sensiveis.md)), em aberto.
+Itens que o PRD não previa: frontend Next.js ([0004](../adr/0004-frontend-nextjs.md)) e codinome ([0005](../adr/0005-codinome-neutro.md)), decididos; Cloud Run ([0006](../adr/0006-cloud-run-como-compute.md)), realtime por SSE ([0010](../adr/0010-realtime-sse-listen-notify.md)), segredos com KMS ([0011](../adr/0011-segredos-kms-e-secret-manager.md)), Terraform e GitHub Actions ([0015](../adr/0015-terraform-e-github-actions.md)), monorepo ([0016](../adr/0016-monorepo-uv-pnpm.md)) e migração por clínica sem dual-write ([0017](../adr/0017-migracao-por-clinica-sem-dual-write.md)), propostos; substituição do n8n ([0018](../adr/0018-substituicao-do-n8n.md)) e plataforma do zero com piso de features ([0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md)), aceitas; retenção e dados sensíveis ([0019](../adr/0019-retencao-e-dados-sensiveis.md)), em aberto.
 
-## Decisões do dono (histórico)
+## Decisões pendentes do dono do produto
 
-Status consolidado em [Pendências](../pendencias.md). Em 10/11/2026 as decisões abaixo foram tomadas por default, salvo D8.
+Status consolidado em [Pendências](../pendencias.md).
 
-| # | ID | Situação |
+Itens que esta revisão não resolve e que bloqueiam requisito ou ETL.
+
+| # | Pergunta | Bloqueia |
 |---|---|---|
-| D1 | DEC-10 | Default: coleta mínima (PRD 10.2), sem CPF nem RG. Campo extra só por tenant, com base legal ([ADR 0019](../adr/0019-retencao-e-dados-sensiveis.md)) |
-| D2 | DEC-13 | Default: Meta CAPI fora do P0. Entra no M5, opt-in por clínica, sem procedimento nem dado de saúde |
-| D3 | JUR-10 | Default: envio ativo para número novo exige registro de base legal, escolhida de lista curta |
-| D4 | DEC-15 | Default: piso global de declaração de IA quando perguntado; a clínica só pode apertar |
-| D5 | DEC-23 | Default: simulador financeiro descontinuado; pesquisa de satisfação no P1, desligada por padrão |
-| D6 | DEC-17 | Default: lembrete de consulta no P0 lançamento (M4b), desligado por padrão |
-| D7 | DEC-11 | Sem objeto: a checagem de piso deixou de existir. WhatsApp por QR code segue proibido |
-| D8 | DEC-03 | Aberta: marca do produto. Até lá, tema neutro. Obrigatória no lançamento (M4b) |
-| D9 | DEC-06 | Default: estado canônico fixo com etapas obrigatórias, uma oportunidade aberta por contato, ganho só após comparecimento. A discovery pode rever ([Modelo de dados](../03-arquitetura/modelo-de-dados.md#funnels-e-funnel_stages)) |
-| D10 | DEC-07 | Default: sem trial. Conta ativa com WhatsApp conectado e pagamento ou cortesia. Clínicas piloto em cortesia até o M4b |
+| D1 (DEC-10, JUR-05) | Quais campos do cadastro de clientes migram (CPF, RG, endereço)? | ETL, [ADR 0019](../adr/0019-retencao-e-dados-sensiveis.md) |
+| D2 (DEC-13) | Meta CAPI continua? Com quais dados no evento? | Paridade de marketing, invariante 3 |
+| D3 (JUR-10) | Envio ativo de template para número novo: qual registro de base legal exigir? | INB-11 e FUN-06 da matriz |
+| D4 (DEC-15) | Existe piso global para o agente se declarar IA quando perguntado? | Persona, policy pack |
+| D5 (DEC-23) | Gestão Financeira (simulador) e NPS (sem coleta identificada nas fontes): manter, adiar ou descontinuar? | Escopo da paridade |
+| D6 (DEC-17) | Lembrete automático de consulta ao paciente entra antes ou depois do cutover? | Escopo da paridade |
+| D7 (DEC-11) | Confirmar a descontinuação de AGT-23 (desenho n8n fora de uso), AGD-16 (tabela legada sem uso), AGC-07 (geração de prompt pelo n8n, substituída pela publicação de configuração) e AGC-13 (WhatsApp por QR code, contra "só API oficial")? | [Checagem de piso](catalogo-de-features.md#checagem-de-piso) |
+| D8 (DEC-03) | Marca do produto novo (nome, logotipo, identidade visual). Glow Hub é a marca da v0 | E1, design system em [UX e interface](../03-arquitetura/ux-e-interface.md#identidade-visual) |
+| D9 (DEC-06, VER-08) | O funil novo restringe o que a v0 permite: etapas obrigatórias (`new`, `engaged`, `booked`, `attended`, `lost`) em todo funil, uma oportunidade aberta por contato, ganho só depois de comparecimento, sem arraste para etapas de estado de agenda. As clínicas aceitam? Validar na discovery (EP-90). Se não, o [Modelo de dados](../03-arquitetura/modelo-de-dados.md#funnels-e-funnel_stages) muda | FUN-01, FUN-02 da matriz; F-CRM-03, F-CRM-04; regra de importação `open_opportunity_merge` |
+| D10 (DEC-07) | Modelo de trial e ativação do produto novo. A v0 não tem trial porque a conexão oficial exige configuração manual (decisoes.md); o motivo deixa de valer com Embedded Signup (F-ONB-04, [ADR 0013](../adr/0013-whatsapp-cloud-api-direta-e-tech-provider.md)). Quais requisitos ativam a conta? | C2, E7, F-COB-01, BIL-02 da matriz; estados de assinatura e acesso no [Modelo de dados](../03-arquitetura/modelo-de-dados.md#identity-billing-e-plataforma) |
 
 ## Edições recomendadas ao PRD
 
@@ -199,13 +204,13 @@ Numeradas para referência em épicos e PRs. Aplicar numa v1.1 do PRD, sem reesc
 
 | # | Seção | Mudança proposta |
 |---|---|---|
-| E1 (ACE-14) | Cabeçalho | Trocar o título "Clinic Autopilot" pelo nome do produto (em aberto, D8; Glow Hub é a marca da v0) e citar o codinome `autosales` para código e infra. Versão 1.1, com link para esta revisão e para o [ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md). Aplicada em 10/11/2026. |
-| E2 (ACE-09) | 0 (tabela) | Mensageria P0: "WhatsApp Cloud API oficial; chat web como sandbox interno". Agendamento P0: "Google Calendar direto, sem intermediário". Aplicada em 10/11/2026. |
+| E1 (ACE-14) | Cabeçalho | Trocar o título "Clinic Autopilot" pelo nome do produto (em aberto, D8; Glow Hub é a marca da v0) e citar o codinome `autosales` para código e infra. Versão 1.1, com link para esta revisão e para o [ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md) |
+| E2 (ACE-09) | 0 (tabela) | Mensageria P0: "WhatsApp Cloud API oficial; chat web como sandbox interno". Agendamento P0: "Google Calendar direto, sem intermediário" |
 | E3 (ACE-02) | 0 (tabela) | Registrar as escolhas de infra: GCP na região `southamerica-east1`, Cloud Run, Cloud SQL, Cloud Tasks, Identity Platform, SSE, segredos com KMS e Secret Manager. Linkar ADRs 0001, 0002, 0006 a 0011 |
-| E4 (ACE-09) | 1.2 | Mover "WhatsApp oficial" para P0 técnico. Adicionar linhas: inbox humano e templates (P0 técnico), relatórios por atendente (P0 lançamento), admin da plataforma (P0 técnico), planos (P0 lançamento, sem trial), copilot e relacionamento (P1). Link para o [Catálogo de features](catalogo-de-features.md). Aplicada em 10/11/2026. |
+| E4 (ACE-09) | 1.2 | Mover "WhatsApp oficial" para P0 técnico. Adicionar linhas: inbox humano, copilot, relacionamento, relatórios por atendente, admin da plataforma, planos (trial conforme D10). Adicionar nota "piso de features" com link para o [Catálogo de features](catalogo-de-features.md) e a [Matriz de paridade](matriz-de-paridade.md) |
 | E5 (ACE-09) | 1.2 (excluído) | Explicitar que agendar avaliação online por vídeo é ato administrativo e está no escopo |
 | E6 (ACE-10) | 1.1 | Detalhar `platform_operator`: o que o admin vê e faz (clínicas, conexões, pagamentos, onboarding), sempre escopado e auditado |
-| E7 (ACE-10) | 2 | Billing & Usage: sem trial (DEC-07) e requisitos de ativação. Separar estado de acesso do tenant de estado da assinatura; os valores ficam no [Modelo de dados](../03-arquitetura/modelo-de-dados.md#identity-billing-e-plataforma), não no PRD. Incluir conta cortesia, cupom e indicação entre clínicas no P1. Aplicada em 10/11/2026. |
+| E7 (ACE-10) | 2 | Billing & Usage: trial e requisitos de ativação conforme D10. Separar estado de acesso do tenant de estado da assinatura; os valores ficam no [Modelo de dados](../03-arquitetura/modelo-de-dados.md#identity-billing-e-plataforma), não no PRD. Incluir conta cortesia, cupom e indicação entre clínicas |
 | E8 (ACE-11) | 2 | Conversation & Agent: incluir o inbox humano (assumir, devolver, não lidas, etiquetas) como responsabilidade explícita |
 | E9 (ACE-11) | 3.1 | Novos requisitos de configuração: persona (nome, tom, idioma, saudação, declaração de IA); janela de agendamento do agente separada do horário da clínica; modalidade online/presencial com link de vídeo; conteúdo temporário com vigência (campanhas); locais/unidades. Seções e campos em [Configurações, catálogo](../03-arquitetura/configuracoes.md#catálogo-de-configurações) |
 | E10 (ACE-04) | 3.2 | SYS-CH-07: incluir `read` e a regra de status. Ordem `sent` < `delivered` < `read`; transição para trás é ignorada. `failed` é aceito a partir de `accepted`/`sent`, é terminal e é ignorado depois de `delivered`/`read`. Dedup por (`provider_message_id`, `status`). Guardar o código de erro do `failed` |
@@ -219,7 +224,7 @@ Numeradas para referência em épicos e PRs. Aplicar numa v1.1 do PRD, sem reesc
 | E18 (ACE-12) | Nova 3.x "Relatórios" | Por período, por especialista, por atendente humano, por origem com marcos (qualificado, agendado, compareceu). Todos como projeções com `data_freshness_at` |
 | E19 (ACE-10) | Nova 3.x "Admin da plataforma" | Clínicas, usuários, conexões, onboarding, pagamentos. Acesso a conteúdo de conversa só com escopo e trilha (10.1) |
 | E20 (ACE-13) | 3.6 e invariante 3 | Requisito de Meta CAPI opt-in por clínica, com lista fechada de campos, sem procedimento nem dado de saúde, e revisão jurídica (D2). Citar a exceção na invariante 3. Fixar o gatilho do evento `Schedule` em D2 (hoje só a confirmação no D-1 dispara, pelo navegador e com erro silencioso). Emitir via outbox, com `event_id` determinístico (hash de `appointment_id` + `event_name`) e retry com DLQ |
-| E21 (ACE-14) | 4.1, 4.2, 4.3 | Não trazer os estados da v0 para o PRD. As state machines do PRD seguem como base dos enums, com os desvios de E35 |
+| E21 (ACE-14) | 4.1, 4.2, 4.3 | Não trazer os estados da v0 para o PRD. A correspondência v0 → alvo é assunto do ETL e fica só em [Mapeamento de dados](../05-migracao/mapeamento-de-dados.md#conversões-de-status). As state machines do PRD seguem como base dos enums, com os desvios de E35 |
 | E22 (ACE-03) | 5.2 | Novas entidades, com os nomes do [Modelo de dados](../03-arquitetura/modelo-de-dados.md): `message_templates`, `conversation_read_cursors`, `funnels`, `funnel_stages`, `work_items`, `locations`, `media_objects`, `tenant_referrals` + `referral_codes`, `product_feedback`, `survey_responses` (D5). Persona no release de configuração, sem tabela. `contacts.birth_date` com base legal (D1) |
 | E23 (ACE-14) | 5.1 e 10.2 | Remeter a decisão sobre CPF, RG e endereço ao [ADR 0019](../adr/0019-retencao-e-dados-sensiveis.md) (D1) |
 | E24 (ACE-14) | 6.2 | Endpoints faltantes: envio de texto, mídia e template; assumir e devolver; marcar lida; templates; funis e oportunidades; fila de trabalho; persona; admin. Contrato final em OpenAPI gerado pelo `api` |
@@ -227,15 +232,15 @@ Numeradas para referência em épicos e PRs. Aplicar numa v1.1 do PRD, sem reesc
 | E26 (ACE-13) | 9.1, 10.2, 16 | Incluir CFO e CFBM nas referências. Aplicar o policy pack de conselho também ao texto do agente (C11) |
 | E27 (ACE-11) | 11 | NFR-03 medido a partir do fechamento do buffer (C13, [Observabilidade](../04-infra/observabilidade.md)). Buffer com teto de espera (ex.: 30 a 45 s desde a primeira mensagem do lote, configurável), porque hoje a espera reinicia a cada mensagem. Medida ponta a ponta, da primeira mensagem inbound do lote até a primeira resposta, acompanhada à parte. Novo NFR: detecção de agente silencioso, com alerta quando inbound elegível fica sem resposta além de um limiar |
 | E28 (ACE-02) | 12.1 | Topologia alvo: `web`, `api`, `webhooks`, `worker` no Cloud Run; workers separados só com escala; Redis fora ([ADR 0006](../adr/0006-cloud-run-como-compute.md), [ADR 0008](../adr/0008-filas-outbox-cloud-tasks.md)) |
-| E29 (ACE-15) | 12.2 e 12.3 | Alertas e runbooks vindos da operação: agente silencioso, OAuth do Google expirado, template aprovado sem sync, WABA sem forma de pagamento (erro 141006). Gate: app OAuth do Google publicado e verificado para os escopos de Calendar antes do piloto (M4a) (em modo Testing o refresh token expira em 7 dias). Pedido iniciado no M1, como o Tech Provider |
-| E30 (ACE-09) | 14 | Inserir M0d antes e em paralelo ao M0. M3 Console e prontidão, M4a Piloto, M4b Lançamento público (Public Beta do PRD), M5 P1 (Marketing e recursos), M6 P2. Ver [Roadmap](../06-planejamento/roadmap.md). Aplicada em 10/11/2026. |
-| E31 (ACE-14) | 15 | Substituir o backlog de ADRs por um link para o [mapeamento no README de ADRs](../adr/README.md#mapeamento-do-backlog-de-adrs-do-prd). Aplicada em 10/11/2026. |
-| E32 (ACE-09) | 17 | Item 3 do DoD (e SYS-ID-01): ativação do WhatsApp por conexão assistida até haver Embedded Signup (C6). Item 7: lembrete desligado por padrão (DEC-17). Item 8: sem rascunho de campanha no P0 (E33). Aplicada em 10/11/2026. |
-| E33 (ACE-09) | 1.2, 3.6, 14, 17 | Briefing e rascunho de campanha (SYS-MKT-01, SYS-MKT-02) saem do P0 e vão para o Marketing P1 (M5 do [Roadmap](../06-planejamento/roadmap.md#mudanças-em-relação-ao-prd)). A seção 14 já põe goals/briefs no milestone de Marketing P1; alinhar 1.2, 3.6 e o item 8 da 17. Aplicada em 10/11/2026. |
-| E34 (ACE-03) | 5.1 | Removida em 10/11/2026: sem importação ([ADR 0021](../adr/0021-sem-migracao-da-v0.md)) |
+| E29 (ACE-15) | 12.2 e 12.3 | Alertas e runbooks vindos da operação: agente silencioso, OAuth do Google expirado, template aprovado sem sync, WABA sem forma de pagamento (erro 141006), troca e rollback de URL de webhook no cutover. Gate: app OAuth do Google publicado e verificado para os escopos de Calendar antes do primeiro cutover (em modo Testing o refresh token expira em 7 dias). Pedido iniciado no M1, como o Tech Provider |
+| E30 (ACE-09) | 14 | Inserir o [M0d Design do produto](../06-planejamento/roadmap.md#m0d-design-do-produto) antes e em paralelo ao M0 (domínio, dados, configuração e UX desenhados do zero, EP-90 a EP-95, [ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md)). Inserir trilha de paridade e migração depois do M2: M3 passa a ser console Next.js (M3a), cutover por clínica (M3b) e desligamento do legado (M3c). Public Beta vira M4 e o Marketing P1, M5. Ver [Roadmap](../06-planejamento/roadmap.md) e [Estratégia de migração](../05-migracao/estrategia.md) |
+| E31 (ACE-14) | 15 | Substituir o backlog de ADRs por um link para o [mapeamento no README de ADRs](../adr/README.md#mapeamento-do-backlog-de-adrs-do-prd) |
+| E32 (ACE-09) | 17 | Item 3 do DoD (e SYS-ID-01): ativação do WhatsApp por conexão assistida até haver Embedded Signup (C6). Item 7: lembrete automático só se D6 o puser no P0. Item 8: sem rascunho de campanha no P0 (E33) |
+| E33 (ACE-09) | 1.2, 3.6, 14, 17 | Briefing e rascunho de campanha (SYS-MKT-01, SYS-MKT-02) saem do P0 e vão para o Marketing P1 (M5 do [Roadmap](../06-planejamento/roadmap.md#mudanças-em-relação-ao-prd)). Não existem no as-is e não bloqueiam o cutover. A seção 14 já põe goals/briefs no milestone de Marketing P1; alinhar 1.2, 3.6 e o item 8 da 17 |
+| E34 (ACE-03) | 5.1 | Sem exceção à regra de UUIDv7: o ETL grava UUIDv7 determinístico (tempo do `created_at` de origem) e liga origem e destino em `migration.id_map`. Nenhum UUID da v0 é reaproveitado. Ver [Modelo de dados, importação](../03-arquitetura/modelo-de-dados.md#importação-da-v0) |
 | E35 (ACE-04) | 4.2 | Estados da oportunidade conforme o [Modelo de dados](../03-arquitetura/modelo-de-dados.md#oportunidade): incluir `qualified` e `won` (terminal); remover `needs_human` (handoff é da conversa); `booked` = reserva verificada e `attendance_confirmed` = presença confirmada (C3). O nome `confirmed` fica só em `appointment_status`. Estados de agenda na oportunidade são projeção de `appointments` |
 | E36 (ACE-03) | 5.2 | Remeter a tabela ao [Modelo de dados](../03-arquitetura/modelo-de-dados.md) como fonte do schema. Mudanças: `tenants` sem `plan_id` e `settings_version` (plano em `subscriptions`, configuração ativa em `config_deployments`); `clinics`, `service_professionals` e `availability_policies` saem (perfil, vínculos e grade no release de configuração); `lead_sources` vira enum em `attribution_touches`; o `content_ref` de `messages` vira a tabela `message_contents`; `handoffs` ganha ciclos append-only (E13); `inbox_dedup` vira `consumer_dedup`; o cursor de sync do Google sai de `calendar_connections.sync_cursor` para `calendar_mappings.sync_token` (o watch é por agenda); `conversations.agent_policy_version` sai, substituído por `config_release_id` em cada mensagem e turno (E38) |
 | E37 (ACE-03) | 5.3, 9.4 | `budget_policies` sai: tetos de verba no release (`marketing.budget`), reduções operacionais e ledger de mudança de verba em tabelas próprias ([Modelo de dados, marketing](../03-arquitetura/modelo-de-dados.md#marketing)). Incluir `campaign_brief_revisions` e `conversion_events` (D2) |
 | E38 (ACE-05) | 3.1 (SYS-CFG-04, SYS-CFG-05), 7.2 | Configuração como release único por tenant (rascunho, publicação, rollback), com escopos e precedência, e `policy_version` = `(config_release_id, platform_bundle_version)` em cada decisão ([Configurações](../03-arquitetura/configuracoes.md#policy_version-em-cada-decisão)). Controles operacionais (kill switch, pausa, plantão) valem na hora, fora da publicação |
 | E39 (ACE-06) | 0, 11 (NFR-13), 12.1 | Linkar [UX e interface](../03-arquitetura/ux-e-interface.md) como referência de interface: um app `web` com console da clínica e área admin, widget em P2. Princípios de tela que viram requisito: estado de verificação explícito (invariante 1), dado defasado marcado (5.4), bloqueio com motivo, simulação nunca toca dado real |
-| E40 (ACE-04) | 4.3, 5.4 | Removida em 10/11/2026: sem importação ([ADR 0021](../adr/0021-sem-migracao-da-v0.md)) |
+| E40 (ACE-04) | 4.3, 5.4 | Registrar a exceção de importação: agendamentos da v0 entram como `confirmed`, `attended` ou `cancelled` sem as transições da state machine (sem verificação no provider; `attended` sem `confirmed`), só com `created_via = 'import'` e `last_verified_at` nulo no histórico. Se o `concluido` e o `confirmado` passado da v0 contam como comparecimento depende do critério do 5.4 ([Mapeamento de dados](../05-migracao/mapeamento-de-dados.md#appointmentsstatus)) |

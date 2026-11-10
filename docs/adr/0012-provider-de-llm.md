@@ -1,8 +1,8 @@
 # 0012. Provider de LLM
 
-- **Status:** Proposta (OpenAI no piloto atrás da interface; troca por eval após o lançamento)
+- **Status:** Em aberto
 - **Data:** 08/11/2026
-- **Relacionadas:** [0002](0002-regiao-e-residencia-de-dados.md), [0018](0018-substituicao-do-n8n.md), [0019](0019-retencao-e-dados-sensiveis.md), [0021](0021-sem-migracao-da-v0.md), PRD seções 7 e ADR-008, NFR-03, NFR-12
+- **Relacionadas:** [0002](0002-regiao-e-residencia-de-dados.md), [0018](0018-substituicao-do-n8n.md), [0019](0019-retencao-e-dados-sensiveis.md), PRD seções 7 e ADR-008, NFR-03, NFR-12
 
 ## Contexto
 
@@ -56,10 +56,10 @@ Duas decisões, em momentos diferentes:
 
 | Decisão | Quando | Conteúdo |
 |---|---|---|
-| 1. Provider no piloto | Antes do M4a ([0021](0021-sem-migracao-da-v0.md)) | OpenAI atrás da interface de provider, com perfil do bundle. Pré-requisito: parecer de transferência internacional e DPA (JUR-13). O eval comparativo não bloqueia o piloto |
-| 2. Troca de provider | Depois do lançamento (VAL-16) | Via eval e canary. Se um candidato via Vertex empatar, preferir o que processa mais perto |
+| 1. Provider no cutover | Antes do M3b ([0017](0017-migracao-por-clinica-sem-dual-write.md)) | OpenAI com os modelos atuais de cada clínica. Trocar runtime e modelo ao mesmo tempo mistura duas fontes de regressão. Pré-requisito: checagem jurídica mínima do envio de conversas a provider fora do Brasil, que já ocorre no as-is (R-07 em [riscos](../06-planejamento/riscos.md)). O eval comparativo não bloqueia o cutover |
+| 2. Troca de provider | F4 ou depois, com as duas clínicas estáveis | Via eval e canary. Se um candidato via Vertex empatar em qualidade, preferir o que processa mais perto (Gemini regional ou Claude regional, se confirmado) por residência e contrato único |
 
-- **Depois do lançamento (VAL-16):** rodar a suíte de eval com Claude Haiku/Sonnet via Vertex e Gemini via Vertex, usando dataset sintético (JUR-06).
+- **Em paralelo, desde já:** rodar a suíte de eval com Claude Haiku/Sonnet via Vertex e Gemini via Vertex, usando conversas sintéticas e anonimizadas.
 - Transcrição e visão podem ficar em provider diferente do agente; avaliar separado.
 
 ## Alternativas consideradas
