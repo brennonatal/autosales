@@ -265,6 +265,7 @@ Templates obrigatórios: com a feature ligada, o vínculo da finalidade precisa 
 | `automations.satisfaction_survey.enabled` | `satisfaction_survey` |
 | `automations.reactivation.enabled` | `reactivation` |
 | `notifications.kpi_alerts[]` com `enabled` | `kpi_alert` |
+| Algum `services[].post_care_document` não nulo | `post_care_document` |
 
 Como `notifications` é controle operacional, ligar uma regra ou um alerta que exige template sem vínculo aprovado no release ativo é recusado na hora, com o mesmo motivo.
 
@@ -346,6 +347,10 @@ Nome e especialidade exibível (`display_name`, `headline`) ficam no registro `p
 | `services[].modalities` | subconjunto de `in_person`, `online` | [`in_person`] | S | Sim | Online gera link de vídeo; usa `scheduling.online_hours` |
 | `services[].price_info` | `{kind: fixed\|from\|range\|on_request\|free, amount_minor?, max_amount_minor?}` | `on_request` | S | Sim | Única fonte de preço para o agente; o validador de saída bloqueia preço fora daqui |
 | `services[].payment` | `{mode: none\|deposit_required\|charge_non_blocking, amount_minor?, hold_minutes?}` | `{mode: none}` | S | Sim | P1 ([ADR 0022](../adr/0022-asaas-como-provider-de-pagamentos.md), F-FIN-02). `deposit_required`: o horário fica reservado por `hold_minutes` e só confirma com o pagamento. Única fonte de valor para o link que o agente envia. Exige `payment_accounts` ativa e `module.payments` |
+| `services[].consent_term` | `Ref<consent_terms>` ou null | null | S | Sim | M4 (F-PRV-07, [ADR 0023](../adr/0023-autentique-para-termo-de-consentimento.md)). Termo que o paciente assina no Autentique ao agendar este serviço. Pendente não bloqueia a agenda |
+| `consent_terms[]` | `{key, title ≤ 120, body ≤ 20000}` | [] | T | Sim | Texto do termo (contrato prévio clínica ↔ paciente). O envio guarda o hash do texto; editar não muda documento já enviado. Exige `module.consent_terms` e JUR-22 fechado |
+| `services[].post_care_document` | `{template_key: Ref<document_templates>, send_delay_min 0..10080}` ou null | null | S | Sim | M4 (F-DOC-01, F-DOC-02, [ADR 0024](../adr/0024-documentos-do-paciente-e-prontuario.md)). Documento enviado ao paciente depois que o agendamento vira `attended`, no atraso dado, respeitando `automations.quiet_hours`. Exige `module.patient_documents` |
+| `document_templates[]` | `{key, title ≤ 120, kind: post_care, mode: fixed\|generated, body ≤ 20000, generation_instructions ≤ 4000?}` | [] | T | Sim | Texto do modelo com variáveis da lista fechada (`{{contact.name}}`, `{{service.name}}`, `{{appointment.date}}`, `{{professional.name}}`, `{{clinic.name}}`); variável fora da lista falha na validação. `fixed` no M4. `generated` no P1, com `module.clinical_records`: o LLM redige a partir da evolução e de `generation_instructions`, e quem atendeu aprova antes do envio. O documento guarda hash e release; editar não muda documento já gerado. Exige JUR-25 fechado |
 | `services[].agent_booking` | enum `book`, `qualify_only`, `not_offered` | `qualify_only` | S | Sim | O agente agenda, só qualifica e passa, ou não oferece |
 | `services[].min_lead_time_min`, `max_days_ahead` | int | herda `scheduling` | S (`override`) | Sim | Antecedência por serviço (PRD 8.1) |
 | `services[].preparation_notes` | texto ≤ 500 | null | S | Sim | Enviado na confirmação |
@@ -431,7 +436,7 @@ Limites (ACE-05, 10/11/2026): 300 entradas e 60 mil caracteres no total por rele
 
 | Chave | Tipo | Default | Escopo | Versionada | Efeito |
 |---|---|---|---|---|---|
-| `channels.template_bindings.<purpose>` | `Ref<message_templates>` | null | T, C (`override`) | Sim | Template por finalidade: `team_handoff_alert`, `reengagement_after_window`, `appointment_reminder`, `birthday`, `satisfaction_survey`, `reactivation`, `kpi_alert`, `conversation_start`. Obrigatório quando a feature está ligada ([Validação](#validação)) |
+| `channels.template_bindings.<purpose>` | `Ref<message_templates>` | null | T, C (`override`) | Sim | Template por finalidade: `team_handoff_alert`, `reengagement_after_window`, `appointment_reminder`, `birthday`, `satisfaction_survey`, `reactivation`, `kpi_alert`, `conversation_start`, `post_care_document` (template com cabeçalho de documento para a janela fechada, VER-59; M4). Obrigatório quando a feature está ligada ([Validação](#validação)) |
 | `channels.read_receipts_and_typing` | bool | true | T, C (`override`) | Sim | Marca como lida e mostra "digitando" (F-ATD-14) |
 | `channels.overrides.<channel_account_id>.default_location_id` | `Ref<locations>` | null | C | Sim | Unidade presumida para o número |
 | `channels.overrides.<channel_account_id>.*` | subconjunto tipado (ver [Modos de combinação](#modos-de-combinação)) | {} | C | Sim | Saudação, vínculos de template, recibos e funil de entrada do número |
@@ -541,6 +546,9 @@ Chaves propostas. Nomes e preços dos planos novos estão em aberto (F-COB-02); 
 | `module.advanced_analytics` | bool | Relatórios por atendente e por origem |
 | `module.payments` | bool | Pagamento do paciente pelo chat (`services[].payment`, F-FIN-01 a F-FIN-05; P1) |
 | `module.invoicing` | bool | Nota fiscal ao paciente (`payments.invoice_mode`, F-FIN-08; P1). Em que plano entra: DEC-50 |
+| `module.consent_terms` | bool | Termo de consentimento assinado no Autentique (`consent_terms[]`, F-PRV-07; M4). Custo por documento (VER-58) entra no preço do plano (DEC-19) |
+| `module.patient_documents` | bool | Modelos de documento e envio após o atendimento (`document_templates[]`, `services[].post_care_document`, F-DOC-01 a F-DOC-04; M4) |
+| `module.clinical_records` | bool | Evolução clínica e modelo `generated` (F-DOC-05, F-DOC-06; P1). Exige JUR-24 fechado |
 | `module.financial` | bool | Gestão financeira (F-FIN-06; P1). Em que plano entra: DEC-50 |
 | `seats.max` | int | Membros ativos (F-EQP-03) |
 | `channel_accounts.max` | int | Números de WhatsApp |
@@ -778,6 +786,8 @@ Status consolidado em [Pendências](../pendencias.md).
 | Definição de conversa não faturada para o excedente (DEC-36) | Antes do M4 |
 | Aval jurídico do piso `when_asked` (DEC-15) e revisão dos três policy packs (JUR-07) | Jurídico |
 | Parecer sobre Meta CAPI (JUR-11) | Jurídico, antes do M4 |
+| Base legal dos documentos do paciente (JUR-25) e template com cabeçalho de documento (VER-59) | Antes do M4 |
+| Regras do prontuário para o modo `generated` (JUR-24) | Antes do P1 |
 | Defaults marcados "v0" (reengajamento, inatividade, `slots_per_offer`, `confirmation_lead_h`) (VER-44) | Dado de uso e eval |
 
 ## Documentos afetados

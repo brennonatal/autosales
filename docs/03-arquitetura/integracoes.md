@@ -154,6 +154,16 @@ Provider único de pagamentos ([ADR 0022](../adr/0022-asaas-como-provider-de-pag
 - Sem evento não há "pago": o agente não confirma pagamento por comprovante enviado na conversa. A tool `get_payment_status` lê `patient_charges`; se a cobrança está pendente há mais que o atraso normal do webhook, o `worker` reconsulta o Asaas (`get_charge`) antes de responder.
 - Nota fiscal (F-FIN-08, VER-57): `PaymentProvider.issue_invoice` e `cancel_invoice`, chamados pelo `worker` depois de `payment.confirmed` quando `payments.invoice_mode = on_payment`, ou por ação da equipe. A subconta da clínica é a emitente; os dados do tomador ficam no Asaas.
 
+## Autentique (M4)
+
+Assinatura eletrônica do termo de consentimento do procedimento (F-PRV-07, [ADR 0023](../adr/0023-autentique-para-termo-de-consentimento.md), DEC-51). Detalhes da API a confirmar em VER-58.
+
+- Conta da plataforma; token em `autentique-api-token`. Nenhuma credencial por tenant.
+- Adapter `SignatureProvider` no módulo `integrations`, chamado só no `worker`: `create_document` (devolve o link de assinatura), `get_document`, `cancel_document`, `download_signed`. Chave de idempotência derivada de `procedure_consents.id`.
+- `appointment.booked` de serviço com `services[].consent_term` → task `consent-term-send`: grava `procedure_consents`, gera o PDF do texto publicado, cria o documento e envia o link pelo WhatsApp, com a elegibilidade de envio de sempre (SYS-CH-04). Signatário por nome e telefone; sem CPF no nosso banco (JUR-05).
+- Webhook em `POST /webhooks/autentique`, autenticado conforme VER-58 e deduplicado em `provider_event_dedup`. O `worker` (task `consent-term-sync`) reconsulta o documento antes de mudar o estado e guarda o PDF assinado em `autosales-{env}-documents`.
+- O agente lê o estado e reenvia o link (tool de leitura); não marca termo como assinado. Na véspera, termo não assinado abre item na fila de trabalho.
+
 ## E-mail transacional
 
 - Adapter `EmailSender.send(template_id, to, params)` no módulo `integrations`, chamado no `worker`: task `invitation-send` (convites gravados por `identity`) e `messaging_automation` (`notification_deliveries` com canal `email`). Um provider, a escolher (Resend é candidato). Templates no repo.

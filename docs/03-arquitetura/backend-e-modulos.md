@@ -34,12 +34,13 @@ Um módulo por contexto do PRD (seção 2). O nome do pacote é o identificador 
 | `marketing` | Marketing | Objetivos, briefs, revisões, aprovações, campanhas, verba, sync de métricas (P1); eventos de conversão (DEC-13, M4) | `marketing_goals`, `campaign_briefs`, `campaign_brief_revisions`, `campaign_assets`, `campaign_approvals`, `campaigns`, `campaign_budget_changes`, `campaign_metric_snapshots`, `optimization_proposals`, `budget_cap_reductions`, `conversion_events` |
 | `analytics` | Attribution & Analytics | Origem do lead, atribuição, projeções, funil, relatórios | `attribution_touches`, `projection_checkpoints`, projeções `*_daily` |
 | `billing` | Billing & Usage | Planos, entitlements, assinatura da plataforma no Asaas, franquias, medição | `plans`, `plan_entitlements`, `entitlement_overrides`, `billing_customers`, `subscriptions`, `payments`, `usage_records`, `referral_codes`, `tenant_referrals` |
-| `policy` | Policy & Compliance | `PolicyDecisionService` sobre o `EffectiveConfig`, kill switches, consentimento, auditoria | `kill_switches`, `test_allowlist_entries`, `consent_records`, `contact_consents`, `data_subject_requests`, `retention_runs`, `audit_logs` |
+| `policy` | Policy & Compliance | `PolicyDecisionService` sobre o `EffectiveConfig`, kill switches, consentimento, auditoria | `kill_switches`, `test_allowlist_entries`, `consent_records`, `contact_consents`, `procedure_consents`, `data_subject_requests`, `retention_runs`, `audit_logs` |
+| `records` (M4, proposto) | Clinical Records | Documentos do paciente a partir de modelos do release, texto renderizado e PDF; evolução clínica e adendos (P1); rascunho redigido por LLM (P1) | `patient_documents`, `clinical_notes` (P1), `clinical_note_addenda` (P1) |
 | `integrations` | Integrations | OAuth, credenciais cifradas (`credential_ref`), adapters de provider (inclusive `EmailSender`), mapeamento de erros | `integration_credentials`, `calendar_connections`, `ad_account_connections`, `conversion_api_connections`, `oauth_states` |
 
-No P1 entra um 13º módulo proposto, `payments` (pagamento do paciente e gestão financeira; [ADR 0022](../adr/0022-asaas-como-provider-de-pagamentos.md)). Tabelas e arestas do grafo fecham no desenho do EP-56.
+No M4 entra o 13º módulo, `records` (documentos do paciente e, no P1, evolução clínica; [ADR 0024](../adr/0024-documentos-do-paciente-e-prontuario.md)). No P1 entra o 14º módulo proposto, `payments` (pagamento do paciente e gestão financeira; [ADR 0022](../adr/0022-asaas-como-provider-de-pagamentos.md)). Tabelas e arestas do grafo fecham no desenho do EP-56.
 
-Infra compartilhada (não é contexto de negócio) fica em `autosales.core`: config, sessão de banco e tenancy, IDs, erros, outbox, idempotência, enfileiramento, auth, telemetria, relógio.
+Infra compartilhada (não é contexto de negócio) fica em `autosales.core`: config, sessão de banco e tenancy, IDs, erros, outbox, idempotência, enfileiramento, auth, telemetria, relógio e renderização de PDF (HTML → PDF, usada pelo termo de consentimento e pelos documentos do paciente; biblioteca em VAL-43).
 
 Tabelas, campos e estados detalhados em [Modelo de dados](modelo-de-dados.md). `core` guarda `outbox`, `consumer_dedup`, `idempotency_keys`, `domain_events`, `feature_flags` e `feature_flag_targets`.
 
@@ -55,7 +56,7 @@ Dependências síncronas permitidas (aceitas em ACE-18, 10/11/2026; o import-lin
 
 | Módulo | Pode chamar |
 |---|---|
-| `conversations` | `clinic_config`, `scheduling`, `crm`, `policy`, `channels`, `integrations` (LLM) |
+| `conversations` | `clinic_config`, `scheduling`, `crm`, `policy`, `channels`, `integrations` (LLM), `records` (só leitura de documentos `sent` do contato, tool `get_patient_documents`; M4) |
 | `scheduling` | `clinic_config`, `policy`, `integrations` (CalendarProvider) |
 | `messaging_automation` | `channels`, `policy`, `clinic_config` (release, `kpi_alert_rules`), `integrations` (`EmailSender`), `conversations` (só leitura de `ai_mode`, para suspender jobs em handoff), `crm` (leitura de contato e oportunidade; perda por inatividade e gravação de `survey_responses` pelos casos de uso de `crm.public`), `scheduling` (releitura do agendamento antes do lembrete, último agendamento na reativação), `analytics` (agregados para `kpi_alert_evaluation`) |
 | `channels` | `integrations`, `policy` (consentimento, opt-out, kill switch). Janela de 24h é tabela própria (`channel_sessions`) |
@@ -64,6 +65,7 @@ Dependências síncronas permitidas (aceitas em ACE-18, 10/11/2026; o import-lin
 | `identity` | `integrations` (só `EmailSender`, no handler `invitation-send` do `worker`; a `api` grava o convite e a outbox) |
 | `policy` | `clinic_config` (`EffectiveConfig`) |
 | `clinic_config` | `billing` (entitlements no resolvedor). Validação referencial e publicação são compostas no entrypoint ([Configurações](configuracoes.md#armazenamento)) |
+| `records` | `clinic_config` (modelo e serviço do release), `integrations` (LLM do rascunho, P1). Não chama `channels`: o envio é composto no entrypoint |
 | `integrations` | Só `core` |
 
 Alerta de indicador: o job `kpi_alert_evaluation` lê a regra em `clinic_config`, pede o valor agregado a `analytics.public` e avisa a equipe. O `analytics` não conhece regra de alerta.
@@ -75,6 +77,9 @@ Composições no entrypoint:
 | `webhooks` WhatsApp | `channels.public.verify_and_parse()` (material de verificação vindo da função de resolução) e `channels.public.record_raw_inbound()`: grava `provider_event_dedup`, `inbound_events` e outbox. Depois do commit, `create_task` e `mark_outbox_enqueued`. Nada mais |
 | `worker` `/tasks/inbound-process` | `crm.public.upsert_contact()` (contato e identidade), `channels.public.touch_session()` (janela 24h, chaveada pela identidade), `conversations.public.record_inbound()`, `analytics.public.record_touch()` (origem), na mesma transação. Agenda `agent-turn` e, se houver mídia, `media-prepare`. Evento de status: `conversations.public.apply_delivery_status()`; com `wamid` ainda desconhecido, `channels.public.park_delivery_status()` (`pending_delivery_status`) |
 | `worker` `/tasks/message-send` | Para mensagem do agente, `conversations.public.agent_send_allowed()` (`ai_mode = auto`). `conversations.public.begin_send()` grava `send_state = sending`. `channels.public.send()` checa janela, consentimento, opt-out e kill switch, chama o provider e devolve `SendResult` (`wamid` ou `block_reason`) sem gravar em `messages`. `conversations.public.record_send_result()` grava o resultado e aplica os status que `channels.public.take_pending_statuses(wamid)` devolver |
+| `worker` evento `appointment.attendance_recorded` (`attended`) | `clinic_config.public` resolve `services[].post_care_document`; `records.public.create_document()` grava `patient_documents` (`scheduled`), renderiza texto e PDF; `messaging_automation.public.schedule()` cria o job `post_care_document`. Comparecimento desfeito cancela os dois |
+| `worker` job `post_care_document` | `scheduling.public` relê o agendamento (ainda `attended`); `records.public.get_document()` (`scheduled`, aprovado se `llm_draft`); envio pelo mesmo caminho de `/tasks/message-send` (documento com legenda na janela, template `post_care_document` fora); `records.public.mark_sent()` ou `mark_blocked()` + `crm.public` abre `work_items` `patient_document` |
+| `worker` `/tasks/document-draft` (P1) | Evolução assinada com modelo `generated`: `records.public.draft_from_note()` chama o LLM por `integrations` e grava `draft`. A aprovação pela `api` leva a `scheduled` e cria o job |
 
 `channels` não conhece `conversations`, e `conversations` usa `channels.public.send()` só via outbox. As colunas de envio e entrega de `messages` são gravadas só por `conversations`; `channels` devolve resultados e grava apenas as tabelas dele (`channel_sessions`, `pending_delivery_status`).
 
@@ -107,11 +112,11 @@ apps/api/
   src/autosales/
     core/
       config.py  db.py  tenancy.py  ids.py  errors.py  outbox.py
-      idempotency.py  tasks.py  auth.py  telemetry.py  clock.py
+      idempotency.py  tasks.py  auth.py  telemetry.py  clock.py  pdf.py
     modules/
       identity/  clinic_config/  channels/  conversations/  scheduling/
       crm/  messaging_automation/  marketing/  analytics/  billing/
-      policy/  integrations/
+      policy/  integrations/  records/
     entrypoints/
       api.py         # FastAPI pública /api/v1
       webhooks.py    # FastAPI de ingress externo
@@ -131,7 +136,7 @@ Mesma imagem de container. O comando define o papel.
 | Serviço Cloud Run | Comando | Monta | Auth de entrada |
 |---|---|---|---|
 | `api` | `uvicorn autosales.entrypoints.api:app` | Routers `http/` de cada módulo sob `/api/v1`, SSE `/api/v1/stream` | Cookie de sessão Identity Platform; RBAC por rota |
-| `webhooks` | `uvicorn autosales.entrypoints.webhooks:app` | `/webhooks/whatsapp/{channel_account_id}` (`own_app`), `/webhooks/whatsapp` (`tech_provider`), `/webhooks/google/calendar`, `/webhooks/meta/...`, `/webhooks/asaas` | Assinatura do provider. Sem sessão de usuário |
+| `webhooks` | `uvicorn autosales.entrypoints.webhooks:app` | `/webhooks/whatsapp/{channel_account_id}` (`own_app`), `/webhooks/whatsapp` (`tech_provider`), `/webhooks/google/calendar`, `/webhooks/meta/...`, `/webhooks/asaas`, `/webhooks/autentique` (M4) | Assinatura do provider. Sem sessão de usuário |
 | `worker` | `uvicorn autosales.entrypoints.worker:app` | `/tasks/{kind}`, `/cron/{name}` | Token OIDC do Cloud Tasks/Scheduler; Cloud Run sem acesso público, `run.invoker` só para as service accounts das filas |
 | Job `migrate` | `python -m autosales.entrypoints.jobs.migrate` | | Service account de migração (dono do schema) |
 

@@ -68,6 +68,7 @@ Ponto de partida do desenho. Derivado da [Visão](../00-visao/visao-da-plataform
 | PB-6 | A clínica precisa controlar o que a IA diz e faz, com segurança jurídica | Configuração, Agente de IA, Privacidade |
 | PB-7 | Anúncio gasta verba sem controle e pode expor dado de paciente | Marketing |
 | PB-8 | A plataforma precisa operar e cobrar muitas clínicas com pouca gente | Onboarding, Conta e cobrança, Administração |
+| PB-9 | Depois do procedimento, o paciente não recebe a orientação no tempo certo e a equipe responde as mesmas dúvidas toda vez | Documentos e prontuário, Agente de IA |
 
 ## Mapa de domínios
 
@@ -90,6 +91,9 @@ flowchart LR
   COB[Conta e cobrança] -.libera.-> CFG
   IAG --> FIN[Pagamentos e financeiro]
   FIN --> AGN
+  AGN --> DOC[Documentos e prontuário]
+  DOC --> P
+  IAG -.lê enviados.-> DOC
   EQP[Equipe e acesso] -.autoriza.-> ATD
 ```
 
@@ -275,6 +279,19 @@ O paciente paga a clínica pelo chat e a clínica acompanha o dinheiro. Resolve 
 | F-FIN-07 | Validação de pagamento | O sistema valida cada pagamento contra o Asaas (evento do provider mais reconsulta da cobrança) e só então muda o estado da cobrança e da reserva. O agente de conversa não valida nada: quando o paciente diz que pagou ou manda comprovante, ele só lê esse estado e responde. Comprovante não confirma pagamento. Pagamento feito fora do link vira item da fila de trabalho; a equipe confere e registra a confirmação manual, auditada | Sistema, Dono, Equipe | P1 | SYS-PAY-07 | Novo |
 | F-FIN-08 | Nota fiscal ao paciente | Emitir NFS-e da cobrança paga pela subconta da clínica: desligada, manual ou automática ao confirmar o pagamento. Quem emite é o sistema (no pagamento validado) ou a equipe pelo console; o agente de conversa não emite nota nem tem tool para isso. Ver estado, baixar, reenviar ao paciente e cancelar. A clínica é a emitente e cadastra os dados fiscais. Depende de VER-57 e JUR-23 | Dono, Equipe, Sistema | P1 | SYS-PAY-08 | Novo |
 
+## Documentos e prontuário (DOC)
+
+A clínica escreve modelos de documento, o sistema gera o PDF e envia ao paciente pelo chat, e o agente responde dúvidas com o que já foi enviado. Resolve PB-9. Decisão em [ADR 0024](../adr/0024-documentos-do-paciente-e-prontuario.md) (DEC-52, DEC-38, 10/11/2026). No M4 o documento só preenche variáveis; no P1 entra a evolução clínica e o rascunho redigido por IA, sempre aprovado por quem atendeu. Anamnese estruturada segue fora.
+
+| ID | Feature | O que o usuário consegue fazer | Ator | Fase | PRD | v0 |
+|---|---|---|---|---|---|---|
+| F-DOC-01 | Modelos de documento | Escrever modelos (ex.: orientações de pós-procedimento) com variáveis de uma lista fechada (nome do paciente, serviço, data, profissional, clínica) e ligar um modelo a cada serviço, com o atraso de envio. Vale depois de publicado; editar não muda documento já gerado | Dono | P0 lançamento (DEC-52) | SYS-DOC-01 | Novo |
+| F-DOC-02 | Envio após o atendimento | Quando o agendamento vira "compareceu", o sistema gera o PDF do modelo do serviço e envia ao paciente pelo WhatsApp no atraso configurado. Com a janela fechada, vai por template com documento (VER-59). Envio bloqueado vira item na fila de trabalho | Paciente, Sistema | P0 lançamento (DEC-52; depende de JUR-25) | SYS-DOC-02 | Novo |
+| F-DOC-03 | Documentos do paciente | Ver no contato e no agendamento os documentos gerados e o estado de cada um (agendado, enviado, bloqueado, cancelado), baixar o PDF e reenviar | Dono, Equipe | P0 lançamento (DEC-52) | SYS-DOC-03 | Novo |
+| F-DOC-04 | Agente consulta documentos enviados | O agente responde dúvidas do paciente com base nos documentos já enviados a ele. Rascunho e prontuário não chegam ao agente. O que o documento não cobre, ou pede julgamento clínico, vira handoff | Paciente, Sistema | P0 lançamento (DEC-52) | SYS-DOC-04 | Novo |
+| F-DOC-05 | Evolução clínica (prontuário) | Quem atendeu registra a evolução do atendimento na tela do agendamento, durante ou depois da consulta. Assinada não muda; correção por adendo. Leem os profissionais vinculados e o dono | Dono, Equipe (profissional vinculado) | P1 (DEC-38; depende de JUR-24) | SYS-DOC-05 | Novo |
+| F-DOC-06 | Documento redigido por IA | Modelo do tipo "gerado": a IA redige o documento a partir do modelo e da evolução; quem atendeu revisa, edita e aprova. Sem aprovação, nada é enviado | Dono, Equipe (profissional vinculado), Sistema | P1 (DEC-52; depende de JUR-24) | SYS-DOC-06 | Novo |
+
 ## Onboarding (ONB)
 
 | ID | Feature | O que o usuário consegue fazer | Ator | Fase | PRD | v0 |
@@ -296,7 +313,7 @@ Regras que valem para todo envio e todo dado. Resolve PB-6. Detalhe em [Seguran�
 | F-PRV-04 | Auditoria | Consultar quem fez o quê em agenda, consentimento, configuração, papéis e acesso de suporte, com horário e motivo | Dono, Operação | P0 técnico (mecanismo no M0, EP-05) | NFR-07, SYS-ID-02 | Novo |
 | F-PRV-05 | Pedidos do titular | Atender pedido de acesso, correção, exportação e exclusão de um contato, com registro | Dono, Operação | P0 técnico (mínimo pela operação) / P0 lançamento (fluxo no console) | PRD 10.2 | Novo |
 | F-PRV-06 | Retenção | Dados apagados ou anonimizados por tipo e prazo, inclusive após o fim do contrato | Sistema | P0 técnico (mecanismo; expurgo só em relatório até os prazos, fixados antes do go-live da clínica piloto, ADR 0019) | PRD 10.2, [ADR 0019](../adr/0019-retencao-e-dados-sensiveis.md) | Novo |
-| F-PRV-07 | Termo de consentimento do procedimento | Enviar ao paciente o termo de consentimento do procedimento e registrar o aceite, ligado ao agendamento. Base legal, classe de dado (saúde), retenção e forma de coleta em JUR-22 | Dono, Equipe, Paciente | P0 lançamento (DEC-37, 10/11/2026; depende de JUR-22) | SYS-REL-04 | Novo |
+| F-PRV-07 | Termo de consentimento do procedimento | Contrato prévio clínica ↔ paciente: ao agendar serviço com termo, o paciente recebe pelo WhatsApp o link de assinatura eletrônica (Autentique, DEC-51, [ADR 0023](../adr/0023-autentique-para-termo-de-consentimento.md)); a equipe vê o estado no agendamento e o PDF assinado. Base legal, classe de dado (saúde) e retenção em JUR-22 | Dono, Equipe, Paciente | P0 lançamento (DEC-37, 10/11/2026; depende de JUR-22) | SYS-REL-04 | Novo |
 
 ## Administração da plataforma (OPS)
 
@@ -385,6 +402,7 @@ Requisitos funcionais da seção 3 do PRD e onde estão.
 | SYS-ANL-02 | F-ANL-05 |
 | SYS-ANL-03 | F-ANL-08 |
 | SYS-OPS-01 a SYS-OPS-03 | F-OPS-01 a F-OPS-06 |
+| SYS-DOC-01 a SYS-DOC-06 | F-DOC-01 a F-DOC-06 |
 
 Widget de chat web para o site da clínica (PRD 1.2 e 12.1): F-IAG-13, P2 sob demanda ([Escopo e fases](../00-visao/escopo-e-fases.md#p2-otimização-limitada-roadmap-m6--prd-m5), EP-64). Itens do backlog da v0 fora do PRD (tempo médio de resposta humana, alerta de lead quente e outros) estão em [Escopo e fases, backlog](../00-visao/escopo-e-fases.md#backlog-do-glow-hub) e entram aqui quando priorizados.
 

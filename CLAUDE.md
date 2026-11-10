@@ -65,7 +65,7 @@ Detalhe em `docs/03-arquitetura/visao-geral.md`. O essencial para não contradiz
 - **Quatro serviços Cloud Run.** `web` (console e admin), `api` (`/api/v1`, RBAC, SSE), `webhooks` (ingress de WhatsApp, Google, Meta, Asaas) e `worker` (privado). `api`, `webhooks` e `worker` são a mesma imagem com entrypoints diferentes.
 - **Efeito externo só pelo `worker`.** `api` e `webhooks` gravam e enfileiram; quem fala com WhatsApp, Google Calendar e LLM é o `worker`. Única exceção: a `api` troca o código do callback OAuth.
 - **Postgres é a fonte de verdade** (Cloud SQL, RLS por tenant). Outbox no Postgres + Cloud Tasks, entrega "pelo menos uma vez" com idempotência em todo ponto. Sem Redis, Pub/Sub, Temporal ou Celery no P0.
-- **12 módulos** por contexto do PRD, mais `core`. Um módulo só importa outro pelo `public.py`, não grava em tabela alheia, e o grafo síncrono permitido é uma tabela fechada em `backend-e-modulos.md`.
+- **12 módulos** por contexto do PRD, mais `core`; `records` (documentos do paciente, M4) e `payments` (P1) entram depois. Um módulo só importa outro pelo `public.py`, não grava em tabela alheia, e o grafo síncrono permitido é uma tabela fechada em `backend-e-modulos.md`.
 - **Agente:** um runtime único para todos os tenants, no módulo `conversations`. O LLM só muda estado por tools tipadas, autorizadas pelo `PolicyDecisionService`; regra crítica fica em código, não em prompt.
 - **Configuração por tenant, código único.** Diferenças entre clínicas são releases de configuração publicados (rascunho → candidato → publicado). Só o publicado tem efeito.
 - **8 invariantes do PRD** (seção 0) atravessam tudo; a tabela com o mecanismo de cada um está em `visao-geral.md`.

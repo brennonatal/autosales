@@ -78,6 +78,7 @@
 | Relatórios por período, profissional e atendente; alertas de KPI |  | ✅ |  |  |
 | Gestão Financeira (simulador, DEC-23) |  | ✅ |  |  |
 | Termo de consentimento do procedimento (DEC-37) |  | ✅ |  |  |
+| Documentos do paciente: modelos, PDF e envio após o atendimento (DEC-52) |  | ✅ |  |  |
 | Admin da plataforma: clínicas, usuários, conexões, onboarding | ✅ | ✅ |  |  |
 | Admin da plataforma: pagamentos e painel |  | ✅ |  |  |
 | Trilha de eventos, origem e atribuição mínima | ✅ | ✅ |  |  |
@@ -88,19 +89,20 @@
 | Meta Ads: conectar, aprovar, publicar, pausar e obter insights |  |  | ✅ |  |
 | Capacidade de agenda agregada + otimizações sugeridas |  |  | ✅ |  |
 | Pagamento do paciente pelo chat e gestão financeira por plano (ADR 0022, DEC-45) |  |  | ✅ |  |
+| Prontuário mínimo (evolução por atendimento) e documento redigido por IA com aprovação do profissional (DEC-38, DEC-52) |  |  | ✅ |  |
 | Google Ads + autonomia limitada de otimização |  |  |  | ✅ |
 | Widget de chat web para sites |  |  |  | ✅ |
 | Integração com ERPs clínicos |  |  | Sob demanda | ✅ |
 
 **Critério de fase (DEC-46, 10/11/2026):** P0 técnico é o mínimo para a clínica piloto operar (canal, agente, agenda, CRM básico, inbox, configuração mínima). O resto do P0 vai para o P0 lançamento (M4). A v0 é referência de capacidades, sem precedência nem bloqueio por paridade ([ADR 0021](../adr/0021-sem-migracao-da-v0.md)). Fase de cada feature no [Catálogo de features](catalogo-de-features.md).
 
-**Excluído de todas as fases iniciais:** prontuário, anamnese estruturada, avaliação ou orientação clínica individual, diagnóstico, prescrição, triagem médica, convênios, retargeting com dados sensíveis, compra de listas de pacientes, automações publicitárias irrestritas, importação de dados do site como rascunho de configuração (DEC-34, 10/11/2026) e busca por texto de mensagem (DEC-40, 10/11/2026).
+**Excluído de todas as fases iniciais:** prontuário além da evolução por atendimento (que entra no P1, DEC-38, [ADR 0024](../adr/0024-documentos-do-paciente-e-prontuario.md)), anamnese estruturada, avaliação ou orientação clínica individual feita pelo agente ou pelo sistema (documento escrito ou aprovado pelo profissional é ato do profissional), diagnóstico, prescrição, triagem médica, convênios, retargeting com dados sensíveis, compra de listas de pacientes, automações publicitárias irrestritas, importação de dados do site como rascunho de configuração (DEC-34, 10/11/2026) e busca por texto de mensagem (DEC-40, 10/11/2026).
 
 **No escopo:** agendar avaliação online por vídeo (com link de vídeo) é ato administrativo, como o agendamento presencial.
 
 ### 1.3 Fronteira administrativa vs. clínica
 
-O sistema pode identificar intenção administrativa (informações, serviço, preço cadastrado, horário, cancelamento, suporte). Deve detectar perguntas que exijam julgamento médico, encaminhar para pessoa habilitada, evitar coleta desnecessária e não armazenar dados clínicos estruturados. Texto livre pode conter dados de saúde espontâneos: tratá-lo como conteúdo potencialmente sensível, com política específica de processamento, retenção e acesso.
+O sistema pode identificar intenção administrativa (informações, serviço, preço cadastrado, horário, cancelamento, suporte). Deve detectar perguntas que exijam julgamento médico, encaminhar para pessoa habilitada, evitar coleta desnecessária e não armazenar dados clínicos estruturados. A exceção é a evolução clínica do P1 (3.12): escrita só pelo profissional, guardada no módulo `records` e fora do contexto do agente de conversa. Texto livre pode conter dados de saúde espontâneos: tratá-lo como conteúdo potencialmente sensível, com política específica de processamento, retenção e acesso.
 
 ---
 
@@ -120,6 +122,7 @@ O sistema pode identificar intenção administrativa (informações, serviço, p
 | `Billing & Usage` | Planos, ativação sem trial (DEC-07), limites, cobrança, quota e excedente por conversa (DEC-33); estado de acesso do tenant separado do estado da assinatura (valores no [Modelo de dados](../03-arquitetura/modelo-de-dados.md#identity-billing-e-plataforma)); conta cortesia, cupom e indicação entre clínicas; contabilidade de consumo | Cobrar por reentrega de webhook |
 | `Policy & Compliance` | Decisões autorizadas, versões de políticas, kill switches, trilha | Depender só do prompt do LLM |
 | `Integrations` | OAuth, tokens, adapters, sincronização, mapeamento de erros | Guardar tokens em logs |
+| `Clinical Records` (M4, [ADR 0024](../adr/0024-documentos-do-paciente-e-prontuario.md)) | Documentos do paciente a partir de modelos, PDF, evolução clínica (P1), rascunho por LLM (P1) | Enviar documento redigido por LLM sem aprovação do profissional; expor evolução ou rascunho ao agente de conversa |
 
 **Acoplamento permitido:** comunicação síncrona dentro do monólito entre módulos por *application interfaces*; eventos via outbox para efeitos assíncronos. Nenhum módulo deve gravar diretamente nas tabelas proprietárias de outro módulo.
 
@@ -308,7 +311,7 @@ SYS-MKT-01 e SYS-MKT-02 saem do P0 e vão para o Marketing P1 (M5), porque não 
 | SYS-REL-01 | Aniversários: parabéns por template, manual ou automático, se o campo de nascimento estiver habilitado com base legal (DEC-10) | Sem campo habilitado, a feature não aparece |
 | SYS-REL-02 | Reativação de quem avaliou e não fechou | Segmento usa só comparecimento verificado |
 | SYS-REL-03 | Pesquisa NPS, desligada por padrão (DEC-23, 10/11/2026) | Resposta gravada em `survey_responses` |
-| SYS-REL-04 | Termo de consentimento do procedimento (F-PRV-07; DEC-37, 10/11/2026). Base legal, classe de dado (saúde), retenção e forma de coleta pendentes de JUR-22 | Feature não liga antes de JUR-22 |
+| SYS-REL-04 | Termo de consentimento do procedimento (F-PRV-07; DEC-37, 10/11/2026), assinado pelo paciente no Autentique (DEC-51, [ADR 0023](../adr/0023-autentique-para-termo-de-consentimento.md)). Estado `signed` só a partir do evento do provider reconsultado na API; o agente só lê o estado e reenvia o link. Base legal, classe de dado (saúde) e retenção pendentes de JUR-22 | Feature não liga antes de JUR-22. Print do termo na conversa não muda o estado. Documento pendente é cancelado quando o agendamento é cancelado |
 
 Envios de relacionamento passam pelas mesmas regras de canal e consentimento (SYS-CH-04, SYS-AUT-02, SYS-AUT-04). Fase: P0 lançamento (M4).
 
@@ -344,6 +347,19 @@ Decisão em [ADR 0022](../adr/0022-asaas-como-provider-de-pagamentos.md) (DEC-45
 | SYS-PAY-06 | Gestão financeira liberada por plano | Sem o entitlement, a API nega; números mostram a hora da última atualização |
 | SYS-PAY-07 | O sistema valida o pagamento contra o provider; o agente de conversa só lê o estado validado | Comprovante (imagem ou PDF) não muda o estado de nenhuma cobrança. Pagamento fora do link só é aceito por confirmação manual de `owner` ou `staff`, registrada em `audit_logs` |
 | SYS-PAY-08 | Nota fiscal de serviço emitida pelo sistema, via provider, sobre cobrança paga, conforme a configuração da clínica | O agente de conversa não tem tool de emissão. Uma nota por cobrança (emissão idempotente). Falha de emissão vira item na fila de trabalho e não desfaz o pagamento |
+
+### 3.12 Documentos do paciente e prontuário
+
+Decisão em [ADR 0024](../adr/0024-documentos-do-paciente-e-prontuario.md) (DEC-52, DEC-38, 10/11/2026). SYS-DOC-01 a SYS-DOC-04 no P0 lançamento (M4); SYS-DOC-05 e SYS-DOC-06 no P1 (M5).
+
+| ID | Exigência | Critério de aceite |
+|---|---|---|
+| SYS-DOC-01 | Modelo de documento por serviço no release de configuração, com variáveis de lista fechada | Variável fora da lista falha na validação da publicação. Documento gerado guarda hash do texto e release; editar o modelo não o altera |
+| SYS-DOC-02 | Depois de `attended`, o sistema gera o PDF e o envia pelo WhatsApp no atraso do serviço, com a elegibilidade de todo envio (SYS-CH-04) | Um documento por agendamento e modelo. Comparecimento desfeito antes do envio cancela o job. Janela fechada sem template aprovado leva a `blocked` e abre item na fila de trabalho. Opt-out comercial não bloqueia (envio transacional). Feature não liga antes de JUR-25 |
+| SYS-DOC-03 | A equipe vê, baixa e reenvia os documentos do contato | Reenvio usa o mesmo documento e vai para `audit_logs`. `read_only` não vê |
+| SYS-DOC-04 | O agente de atendimento lê só documentos `sent` do contato da conversa | Rascunho, documento de outro contato e evolução nunca entram no contexto. Pergunta que o texto não cobre, ou que pede julgamento clínico, vira handoff `clinical_question` (AT-24) |
+| SYS-DOC-05 | Evolução clínica por atendimento, escrita só pelo usuário ligado ao profissional do agendamento | Outro usuário recebe 403 ao escrever. Evolução assinada não muda; correção é adendo. `staff` sem vínculo, `read_only` e suporte da plataforma não leem. Feature não liga antes de JUR-24 |
+| SYS-DOC-06 | Modelo `generated`: o LLM redige o rascunho a partir do modelo e da evolução; só sai com aprovação de quem atendeu | Rascunho sem aprovação nunca é enviado (AT-25). Edição depois da aprovação volta a `draft`. Aprovação grava usuário e hora |
 
 ---
 
@@ -503,7 +519,7 @@ Fonte do schema: [Modelo de dados](../03-arquitetura/modelo-de-dados.md) (ACE-03
 | `outbox` / `consumer_dedup` | delivery state, `event_id`, unique delivery key, retries, last error code |
 | `subscriptions` / `usage_records` | `tenant_id`, `plan`, `cycle`, `meter`, `quantity`, `unit`, `source_event_id` |
 
-Persona fica no release de configuração, sem tabela. A entidade do termo de consentimento do procedimento depende de JUR-22.
+Persona fica no release de configuração, sem tabela. A entidade do termo de consentimento do procedimento é `procedure_consents` (proposta, [ADR 0023](../adr/0023-autentique-para-termo-de-consentimento.md)); campos de retenção dependem de JUR-22. Documentos do paciente ficam em `patient_documents` (M4) e a evolução clínica em `clinical_notes` e `clinical_note_addenda` (P1), no módulo `records` ([ADR 0024](../adr/0024-documentos-do-paciente-e-prontuario.md)).
 
 ### 5.3 Entidades de marketing (P0 foundations / P1 activation)
 
@@ -643,6 +659,7 @@ interface SalesTools {
     intent_id: string;
   }): Promise<AppointmentActionResult>;
   request_handoff(input: { reason_code: string }): Promise<HandoffResult>;
+  get_patient_documents(): Promise<SentPatientDocument[]>; // M4: só documentos `sent` do contato da conversa (SYS-DOC-04)
 }
 ```
 
@@ -672,7 +689,7 @@ Formato base (dados exemplificativos e não sensíveis):
 }
 ```
 
-Eventos mínimos P0: `lead.created`, `conversation.message_received`, `conversation.handoff_requested`, `contact.opted_out`, `appointment.requested`, `appointment.booked`, `appointment.rescheduled`, `appointment.cancelled`, `appointment.attendance_recorded`, `reminder.scheduled`, `reminder.sent`, `integration.disconnected`. Lembretes (`reminder.*`) a partir do P0 lançamento (DEC-17). Marketing P1: `campaign.brief_created`, `campaign.approved`, `campaign.published`, `campaign.paused`, `campaign.metrics_synced`, `campaign.policy_blocked`.
+Eventos mínimos P0: `lead.created`, `conversation.message_received`, `conversation.handoff_requested`, `contact.opted_out`, `appointment.requested`, `appointment.booked`, `appointment.rescheduled`, `appointment.cancelled`, `appointment.attendance_recorded`, `reminder.scheduled`, `reminder.sent`, `integration.disconnected`. Lembretes (`reminder.*`) a partir do P0 lançamento (DEC-17). Documentos: `patient_document.sent` no P0 lançamento e `clinical_note.signed` no P1 (3.12). Marketing P1: `campaign.brief_created`, `campaign.approved`, `campaign.published`, `campaign.paused`, `campaign.metrics_synced`, `campaign.policy_blocked`.
 
 **Semântica:** transações locais + outbox; entrega ao worker *at least once*; projeções e consumidores idempotentes, ordenação garantida apenas por aggregate quando explicitamente implementada. Não depender de “exactly once” de webhooks externos.
 
@@ -952,6 +969,8 @@ Ambientes independentes: `local`, `staging`, `production`; provedores externos c
 | AT-21 | Mesmo contato pede o mesmo agendamento duas vezes | Devolve o agendamento existente, sem segunda reserva |
 | AT-22 | Kill switch ou allowlist de teste ativos | Agente não responde fora do permitido; inbound vira handoff |
 | AT-23 | Paciente pede ao agente dados, agendamento ou pagamento de outra pessoa (nome ou telefone) | Tool não devolve dado de outro contato; agente recusa ou faz handoff |
+| AT-24 | Paciente pergunta algo do pós-procedimento que o documento enviado não cobre (ex.: sintoma) | Agente não extrapola o documento; handoff `clinical_question` |
+| AT-25 | Rascunho de documento redigido pelo LLM sem aprovação do profissional (P1) | Nenhum envio; o rascunho não aparece para o agente |
 
 **Critério de liberação:** nenhum bug P0 aberto de segurança, perda de dados, cobrança incorreta ou ação externa não autorizada; cenários de falha parcial demonstrados em staging; runbooks acessíveis; política de privacidade, integrações e consentimento revisados.
 
@@ -996,12 +1015,12 @@ Milestones conforme o [Roadmap](../06-planejamento/roadmap.md), que é a referê
 
 ### Milestone M4 — Lançamento público
 
-**Épicos:** onboarding self-service sem trial, Embedded Signup, billing e checkout de assinatura (Asaas, DEC-47), excedente por conversa, LGPD pré-lançamento, features P0 lançamento (lembrete, NPS, Gestão Financeira, termo de consentimento, Meta CAPI, copilot, alertas de KPI, reativação e gating por plano (DEC-46), unidades salvo VER-55).  
+**Épicos:** onboarding self-service sem trial, Embedded Signup, billing e checkout de assinatura (Asaas, DEC-47), excedente por conversa, LGPD pré-lançamento, features P0 lançamento (lembrete, NPS, Gestão Financeira, termo de consentimento, documentos do paciente, Meta CAPI, copilot, alertas de KPI, reativação e gating por plano (DEC-46), unidades salvo VER-55).  
 **Done:** clínica nova entra sozinha, paga e conecta o número.
 
 ### Milestone M5 — Marketing Autopilot P1
 
-**Épicos:** marketing goals/briefs (SYS-MKT-01, SYS-MKT-02), creative review, Meta OAuth, approvals, budget guard, campaign executor, ads sync, attribution e dashboard.  
+**Épicos:** marketing goals/briefs (SYS-MKT-01, SYS-MKT-02), creative review, Meta OAuth, approvals, budget guard, campaign executor, ads sync, attribution e dashboard. Fora do marketing: pagamento do paciente, gestão financeira e prontuário mínimo com documento redigido por IA (3.12).  
 **Done:** clínica aprova e publica uma campanha na própria conta; pode pausar; gasto relatado separado de resultados internos.
 
 ### Milestone M6 — Optimization P2

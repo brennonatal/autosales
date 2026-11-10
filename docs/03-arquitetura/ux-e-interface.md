@@ -115,6 +115,8 @@ Referência para o menu. Quem aplica é a `api` ([RBAC](seguranca-e-lgpd.md#rbac
 | Agente | Edita rascunho e publica | Edita rascunho e usa o Simulador | — |
 | Configurações | Tudo | Edita rascunho de Serviços, Profissionais e Disponibilidade (seções `services`, `professionals`, `scheduling`; [Quem edita](configuracoes.md#quem-edita)). Cria e remove exceções de agenda (bloqueio, férias, feriado), que valem na hora. Templates, Funis e etiquetas em leitura. Notificações: só as preferências próprias | — |
 
+Documentos do paciente (P0 lançamento) não aparecem para `read_only`. Evolução clínica (P1) aparece só para o profissional vinculado ao agendamento e para o `owner` (JUR-24).
+
 Publicar, Conexões, Equipe, Plano, Privacidade e Auditoria ficam com `owner` ([RBAC](seguranca-e-lgpd.md#rbac)).
 
 ## Mapa de rotas
@@ -165,12 +167,12 @@ Depois do go-live, `/setup` redireciona para `/today`. Itens que ficarem pendent
 | `/inbox/[conversationId]` | Conversa | F-ATD-04 a F-ATD-08, F-ATD-11 a F-ATD-13, F-IAG-07, F-IAG-12 | P0 técnico |
 | `/calendar` | Agenda. `?view=day\|week\|month\|list`, `?date=`, `?professional=`, `?location=` | F-AGN-01, F-AGN-10 | P0 técnico (filtro `?location=`: P0 lançamento, salvo VER-55) |
 | `/calendar/new` | Agendar | F-AGN-02 | P0 técnico |
-| `/calendar/[appointmentId]` | Agendamento | F-AGN-03 a F-AGN-07, F-AGN-09 | P0 técnico |
+| `/calendar/[appointmentId]` | Agendamento. Documentos do agendamento; no P1, evolução clínica e aprovação do rascunho, só para o profissional vinculado e o dono | F-AGN-03 a F-AGN-07, F-AGN-09, F-PRV-07, F-DOC-03, F-DOC-05, F-DOC-06 | P0 técnico (termo de consentimento e documentos: P0 lançamento; evolução e rascunho: P1) |
 | `/pipeline` | Funil. `?pipeline=`, `?owner=`, `?source=`, `?service=` | F-CRM-04 | P0 técnico |
 | `/pipeline/[opportunityId]` | Oportunidade | F-CRM-05, F-CRM-07, F-ATD-09 | P0 técnico |
 | `/contacts` | Contatos. `?segment=birthdays\|reactivation\|opted_out` | F-CRM-01, F-AUT-07, F-AUT-08 | P0 técnico (`birthdays`: P0 lançamento, DEC-10; `reactivation`: P0 lançamento, DEC-46) |
 | `/contacts/new` | Novo contato | F-CRM-01, F-CRM-02 | P0 técnico (DEC-10) |
-| `/contacts/[contactId]` | Contato | F-CRM-01, F-CRM-02, F-CRM-07, F-PRV-02, F-PRV-03, F-PRV-05 | P0 técnico (consentimento por finalidade e pedido do titular no console: P0 lançamento) |
+| `/contacts/[contactId]` | Contato | F-CRM-01, F-CRM-02, F-CRM-07, F-PRV-02, F-PRV-03, F-PRV-05, F-DOC-03 | P0 técnico (consentimento por finalidade, pedido do titular no console e documentos do paciente: P0 lançamento) |
 | `/insights` | Resultados: resumo | F-ANL-02 | P0 técnico |
 | `/insights/funnel` | Funil de conversão | F-ANL-02 | P0 técnico |
 | `/insights/appointments` | Agendamentos | F-ANL-03 | P0 lançamento (DEC-46) |
@@ -199,7 +201,8 @@ Depois do go-live, `/setup` redireciona para `/today`. Itens que ficarem pendent
 | `/agent/versions/[versionId]` | Versão: diff e rollback | F-CFG-10 | P0 técnico |
 | `/agent/activity` | Rastro de decisões (resumo) | F-IAG-11 | P0 técnico |
 | `/settings/clinic` | Dados da clínica | F-CFG-01 | P0 técnico |
-| `/settings/services` | Serviços | F-CFG-02 | P0 técnico |
+| `/settings/services` | Serviços. Texto do termo de consentimento e termo por serviço; modelo de documento e atraso de envio por serviço (P0 lançamento) | F-CFG-02, F-PRV-07, F-DOC-01 | P0 técnico |
+| `/settings/documents` | Modelos de documento: texto, variáveis, prévia do PDF; o modelo de cada serviço e o atraso são editados em Serviços. Modo gerado e instruções no P1 | F-DOC-01, F-DOC-06 | P0 lançamento (modo gerado: P1) |
 | `/settings/professionals` | Profissionais | F-CFG-03 | P0 técnico |
 | `/settings/availability` | Disponibilidade e regras de agendamento | F-CFG-04 | P0 técnico |
 | `/settings/locations` | Unidades: endereço, fuso, horário de funcionamento | F-CFG-01, F-AGN-10, F-CFG-13 | P0 lançamento, ou P0 técnico se VER-55 (DEC-46); gestão de várias unidades (F-CFG-13): P2 |
@@ -265,11 +268,11 @@ Dados e ações principais. A coluna Features liga ao [catálogo](../02-requisit
 | Iniciar conversa | Contato ativo | Número ou contato, templates aprovados, variáveis, prévia, base legal | Escolher template, preencher, registrar base legal, enviar; se a conversa existe, abre a existente | F-ATD-09, F-ATD-08, F-PRV-03 |
 | Agenda | Ver e organizar o tempo | Grade dia/semana/mês ou lista; estado de cada agendamento (U3); confirmação de presença; filtro por profissional e unidade; bloqueios externos do Google como "Ocupado" sem detalhe | Ir para hoje, trocar visão, agendar, abrir agendamento | F-AGN-01, F-AGN-10 |
 | Agendar | Reservar com verificação | Serviço, profissional, unidade, horários verificados com hora da consulta, contato (busca ou cadastro rápido) | Escolher horário, reservar; acompanhar "Verificando na agenda" até confirmar | F-AGN-02, F-AGN-08 |
-| Agendamento | Cuidar de uma reserva | Contato, serviço, profissional, horário no fuso do agendamento, estado e "verificado às HH:MM", confirmação de presença, link de vídeo, histórico de consultas, resumo da conversa de origem, linha do tempo de estados | Remarcar, cancelar com motivo, editar observações, registrar confirmação de presença, compareceu/faltou, conferir de novo no calendário (em conferência) | F-AGN-03 a F-AGN-07, F-AGN-09 |
+| Agendamento | Cuidar de uma reserva | Contato, serviço, profissional, horário no fuso do agendamento, estado e "verificado às HH:MM", confirmação de presença, link de vídeo, histórico de consultas, resumo da conversa de origem, linha do tempo de estados | Remarcar, cancelar com motivo, editar observações, registrar confirmação de presença, compareceu/faltou, conferir de novo no calendário (em conferência). P0 lançamento: documentos do agendamento com estado, baixar e reenviar. P1: escrever e assinar a evolução, adendo, revisar e aprovar o rascunho redigido por IA (só profissional vinculado e dono) | F-AGN-03 a F-AGN-07, F-AGN-09, F-DOC-03, F-DOC-05, F-DOC-06 |
 | Funil | Ver oportunidades por etapa | Colunas do funil escolhido, cartões com contato, serviço, valor estimado, origem, tempo na etapa | Mover entre etapas por arraste ou menu; etapas ligadas à agenda abrem a ação na agenda; no menu do cartão, abrir conversa ou "Iniciar conversa (template)" | F-CRM-04, F-ATD-09 |
 | Oportunidade | Detalhe comercial | Serviço, valor estimado, objeção, data prevista, notas, origem, linha do tempo de etapas com ator, hora e causa | Editar campos, mover etapa, abrir conversa. Sem conversa ou com a janela fechada: "Iniciar conversa (template)", que abre `/inbox/new` com contato e oportunidade preenchidos (3.3.7) e exige a base legal (D3) | F-CRM-05, F-CRM-06, F-CRM-07, F-ATD-09 |
 | Contatos | Base de pessoas | Lista com busca; segmentos salvos: aniversariantes, para reativar, com opt-out | Criar, abrir, iniciar conversa, enviar parabéns por template | F-CRM-01, F-AUT-07, F-AUT-08 |
-| Contato | Tudo sobre uma pessoa | Dados mínimos, conversas, agendamentos, oportunidades, linha do tempo, consentimento por finalidade, opt-out | Editar, registrar consentimento ou opt-out, iniciar pedido do titular (exportar, corrigir, excluir) | F-CRM-01, F-CRM-02, F-PRV-02, F-PRV-03, F-PRV-05 |
+| Contato | Tudo sobre uma pessoa | Dados mínimos, conversas, agendamentos, oportunidades, linha do tempo, consentimento por finalidade, opt-out | Editar, registrar consentimento ou opt-out, iniciar pedido do titular (exportar, corrigir, excluir). P0 lançamento: documentos enviados, baixar e reenviar | F-CRM-01, F-CRM-02, F-PRV-02, F-PRV-03, F-PRV-05, F-DOC-03 |
 
 ### Gerir
 
@@ -300,6 +303,7 @@ Dados e ações principais. A coluna Features liga ao [catálogo](../02-requisit
 |---|---|---|---|---|
 | Dados da clínica | Identidade | Nome exibido, cidade, fuso padrão, site | Editar | F-CFG-01 |
 | Serviços | Catálogo | Descrição, preço informativo, duração, intervalos, modalidade, se o agente agenda, antecedência e horizonte próprios do serviço | Criar e arquivar (vale na hora no cadastro; o agente só oferece o serviço depois da publicação, e a tela diz isso no serviço novo). Editar campos no rascunho | F-CFG-02 |
+| Modelos de documento | O que o paciente recebe depois do atendimento | Modelos com título, texto e variáveis; serviços que usam cada um; no P1, modo gerado e instruções para a IA | Criar, editar com prévia do PDF, arquivar ("Entra na próxima publicação") | F-DOC-01, F-DOC-06 |
 | Profissionais | Quem atende | Especialidade, serviços, unidade, agenda conectada, ativo | Criar e desativar (cadastro, vale na hora; o agente só usa depois da publicação). Editar campos no rascunho. Conectar agenda | F-CFG-03, F-AGN-08 |
 | Disponibilidade | Quando atende e regras de agendamento | Bloco "Grade": semanal por profissional, janela de agendamento do agente, horários online. Bloco "Regras": antecedência mínima, horizonte, se o agente remarca e cancela, aviso mínimo para mudança, título do evento no calendário, link de vídeo, quando a confirmação de presença entra em Hoje. Bloco "Exceções": bloqueios, férias e feriados | Grade e Regras: editar rascunho. Exceções: criar e remover, vale na hora | F-CFG-04 |
 | Unidades | Onde atende e em que horário | Nome, endereço, fuso (herda o da clínica), horário de funcionamento por dia, instruções de chegada, profissionais. O horário da unidade é o teto de toda disponibilidade | Criar (cadastro), editar no rascunho, copiar horário entre dias | F-CFG-01, F-AGN-10, F-CFG-13 |
@@ -344,6 +348,7 @@ Uma linha por seção de [Configurações](configuracoes.md#catálogo-de-configu
 | `locations[]` | Unidades; unidade principal também em `/setup/clinic` | Próxima publicação. Criar unidade: vale agora |
 | `professionals[]` | Profissionais; grade em Disponibilidade | Próxima publicação. Criar e desativar: vale agora |
 | `services[]` | Serviços | Próxima publicação. Criar e arquivar: vale agora |
+| `document_templates[]` | Modelos de documento | Próxima publicação |
 | `scheduling` | Disponibilidade, blocos Grade e Regras | Próxima publicação |
 | Exceções de agenda | Disponibilidade, bloco Exceções; também pela Agenda | Vale agora |
 | `agent.persona` | Persona | Próxima publicação |

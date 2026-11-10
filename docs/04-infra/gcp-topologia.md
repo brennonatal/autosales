@@ -205,7 +205,7 @@ Valores iniciais, iguais em staging e prod. Limites relevantes do serviço:
 | `agent-turns` | Turno do agente após o buffer de mensagens | 20 | 20 | 5 | 2 s / 60 s | 4 | 300 s |
 | `messages` | Envio de mensagens e templates WhatsApp, download de mídia | 20 | 10 | 8 | 5 s / 300 s | 5 | 60 s |
 | `scheduling` | Mutações e sync de agenda, reconciliação | 5 | 5 | 10 | 10 s / 600 s | 5 | 120 s |
-| `automation` | Lembretes, follow-ups, reações de CRM a eventos | 10 | 10 | 5 | 10 s / 600 s | 4 | 120 s |
+| `automation` | Lembretes, follow-ups, reações de CRM a eventos, documento pós-atendimento (render do PDF e envio) e rascunho por LLM (`document-draft`, P1) | 10 | 10 | 5 | 10 s / 600 s | 4 | 120 s |
 | `default` | Demais consumidores do outbox: projeções, Meta CAPI | 10 | 5 | 10 | 10 s / 600 s | 5 | 120 s |
 | `marketing` (P1) | Publicação, pausa e sync de Meta Ads | 2 | 2 | 10 | 30 s / 3600 s | 6 | 300 s |
 
@@ -218,7 +218,7 @@ Todos chamam `/cron/{name}` do `worker` com OIDC de `sa-tasks-invoker`. Cron em 
 | Job | Cron (UTC) | O que faz | Equivalente na v0 (referência) |
 |---|---|---|---|
 | `outbox-sweep` | `* * * * *` | Reenfileira outbox `pending` com a mesma geração. `enqueued` além da janela de retry ganha `enqueue_generation + 1` e é reenfileirada até um teto; acima dele, `dead` ([ADR-0008](../adr/0008-filas-outbox-cloud-tasks.md)). Grava heartbeat e métricas de estado ([observabilidade.md](observabilidade.md#métricas)) | — |
-| `scheduled-jobs-sweep` | `* * * * *` | Move `scheduled_jobs` vencidos para a outbox (`reengagement_*`, `appointment_reminder`, `attendance_confirmation_due`, `inactivity_close`, `satisfaction_survey`, `birthday`, `reactivation`, `handoff_auto_return`, `kpi_alert_evaluation`) | `send-nudges`, `send-followups`, `create-reminder-tasks`, `mark-lost-inactive`, execução do `kpi-alert-check` |
+| `scheduled-jobs-sweep` | `* * * * *` | Move `scheduled_jobs` vencidos para a outbox (`reengagement_*`, `appointment_reminder`, `attendance_confirmation_due`, `inactivity_close`, `satisfaction_survey`, `birthday`, `reactivation`, `handoff_auto_return`, `kpi_alert_evaluation`, `post_care_document`) | `send-nudges`, `send-followups`, `create-reminder-tasks`, `mark-lost-inactive`, execução do `kpi-alert-check` |
 | `automation-planner` | `0 9 * * *` | Cria os jobs por data que nenhum evento dispara, a partir do release ativo de cada tenant: `birthday`, `reactivation` e `kpi_alert_evaluation` (pelo `schedule_days` e `schedule_time` de `kpi_alert_rules`) | Horário fixo do `kpi-alert-check` |
 | `calendar-reconcile` | `*/15 * * * *` | Resolve `pending_provider` e `needs_reconciliation`, sync incremental | Workflow de sync de agenda no n8n |
 | `calendar-watch-renew` | `0 6 * * *` | Renova canais de watch do Google Calendar | — |
@@ -236,6 +236,7 @@ Todos com uniform bucket-level access, public access prevention e acesso só por
 |---|---|---|---|
 | `autosales-{env}-media` | Mídia do WhatsApp (entrada e saída) | Exclusão conforme retenção ([ADR-0019](../adr/0019-retencao-e-dados-sensiveis.md)) | staging, prod |
 | `autosales-{env}-assets` | Assets de campanha, com versionamento | Versões antigas apagadas após 90 dias | staging, prod (criar no M5) |
+| `autosales-{env}-documents` | Termos de consentimento assinados (PDF do Autentique, [ADR 0023](../adr/0023-autentique-para-termo-de-consentimento.md)) e documentos do paciente gerados pelo `worker` ([ADR 0024](../adr/0024-documentos-do-paciente-e-prontuario.md)) | Exclusão conforme retenção (JUR-22, JUR-25) | staging, prod (criar no M4) |
 | `autosales-{env}-exports` | Exportações LGPD e relatórios | Apagar após 7 dias | staging, prod |
 | `autosales-ops-tfstate` | State do Terraform | Versionamento ligado, 50 versões | ops |
 
@@ -253,6 +254,7 @@ Uma revisão do Cloud Run que monta segredo sem versão falha no deploy. Por iss
 | `google-oauth-client-secret` | `api` (callback OAuth), `worker` (refresh) |
 | `meta-app-secret` | `webhooks`, `api`. Só existe quando houver app de Tech Provider ([ADR-0013](../adr/0013-whatsapp-cloud-api-direta-e-tech-provider.md)) |
 | `asaas-api-key`, `asaas-webhook-token` | `api`, `webhooks` (quando o billing entrar) |
+| `autentique-api-token`, `autentique-webhook-secret` | `worker`, `webhooks` (M4, [ADR 0023](../adr/0023-autentique-para-termo-de-consentimento.md)) |
 | `resend-api-key` | `worker` |
 
 Tokens por tenant não vão para o Secret Manager. Ficam no banco, cifrados com KMS.
