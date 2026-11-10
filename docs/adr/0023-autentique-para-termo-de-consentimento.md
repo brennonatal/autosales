@@ -2,7 +2,7 @@
 
 - **Status:** Aceita (DEC-51, 10/11/2026; VER-58 e JUR-22 podem reabrir)
 - **Data:** 10/11/2026
-- **Relacionadas:** [0008](0008-filas-outbox-cloud-tasks.md), [0011](0011-segredos-kms-e-secret-manager.md), [0019](0019-retencao-e-dados-sensiveis.md), DEC-37, DEC-51, JUR-22, F-PRV-07, EP-45
+- **Relacionadas:** [0008](0008-filas-outbox-cloud-tasks.md), [0011](0011-segredos-kms-e-secret-manager.md), [0019](0019-retencao-e-dados-sensiveis.md), [0024](0024-documentos-do-paciente-e-prontuario.md) (renderizador de PDF compartilhado em `core`), DEC-37, DEC-51, JUR-22, F-PRV-07, EP-45
 
 ## Contexto
 

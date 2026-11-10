@@ -14,6 +14,9 @@ Papéis do PRD 10.1, guardados em `memberships` (tenant) e `platform_roles` (pla
 | Responder, assumir e devolver conversa | ✅ | ✅ | | |
 | Agenda: criar, remarcar, cancelar, registrar comparecimento; exceções de agenda | ✅ | ✅ | | |
 | Contatos e CRM | ✅ | ✅ | leitura | Concessão `content_read` |
+| Documentos do paciente: ver, baixar e reenviar (M4) | ✅ | ✅ | | Concessão `content_read` com `include_health_content` |
+| Evolução clínica: escrever, assinar, adendo; aprovar rascunho redigido por IA (P1) | Só se ligado ao profissional do agendamento | Só se ligado ao profissional do agendamento | | |
+| Evolução clínica: ler (P1) | ✅ | Só se ligado a um profissional | | Nunca, nem com concessão (JUR-24) |
 | Rascunho de `agent.*`, `knowledge`, `handoff`, `automations`, `professionals`, `services`, `scheduling` | ✅ | ✅ | | Concessão `config` |
 | Rascunho de `clinic`, `locations`, `channels`, `crm`, `privacy`, `marketing` | ✅ | | | Concessão `config` |
 | Publicar release e rollback | ✅ | | | Concessão `config`, com registro |
@@ -137,6 +140,8 @@ Na v0, o cadastro de pacientes guarda CPF, RG, data de nascimento e observaçõe
 Consentimento: `consent_records` (eventos, append-only) e `contact_consents` (estado atual por finalidade), finalidades em `privacy.purposes_enabled`; checagem no instante do envio (invariante 8). Opt-out (`privacy.opt_out.keywords` e classificador de intenção) é regra do router, não decisão do modelo: revoga as finalidades para envio automático e cancela jobs futuros (AT-07).
 
 Termo de consentimento do procedimento: entra no produto até o M4 (DEC-37, 10/11/2026), assinado no Autentique ([ADR 0023](../adr/0023-autentique-para-termo-de-consentimento.md), DEC-51). O Autentique vira suboperador com dado de saúde; o PDF assinado é classe SAÚDE no bucket `autosales-{env}-documents`. Base legal, retenção e DPA estão pendentes em JUR-22, que bloqueia a feature.
+
+Documentos do paciente e evolução clínica ([ADR 0024](../adr/0024-documentos-do-paciente-e-prontuario.md)): o documento enviado é classe SAÚDE, vai pelo WhatsApp e seu texto entra no contexto do agente; base legal e retenção em JUR-25 (M4). A evolução clínica é escrita só por quem atendeu, não entra no contexto do agente de conversa e tem guarda mínima de 20 anos (Lei 13.787/2018); regras em JUR-24 (P1).
 
 ## Modelo de ameaças (PRD 10.3)
 

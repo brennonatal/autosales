@@ -67,6 +67,7 @@ Complementam as [convenções gerais](dados-e-tenancy.md#convenções-prd-51).
 | [Marketing](#marketing) | `marketing` | `marketing_goals`, `campaign_briefs`, `campaign_brief_revisions`, `campaign_assets`, `campaign_approvals`, `campaigns`, `campaign_budget_changes`, `campaign_metric_snapshots`, `optimization_proposals`, `budget_cap_reductions`, `conversion_events` |
 | [Analytics e projeções](#analytics-e-projeções) | `analytics` | `attribution_touches`, `projection_checkpoints`, `appointment_funnel_daily`, `appointment_volume_daily`, `staff_performance_daily`, `channel_metrics_daily`, `campaign_attribution_daily` |
 | [Billing](#billing) | `billing` | `plans`, `plan_entitlements`, `entitlement_overrides`, `billing_customers`, `subscriptions`, `payments`, `usage_records`, `referral_codes`, `tenant_referrals` |
+| [Documentos e prontuário](#documentos-e-prontuário) | `records` | `patient_documents`, `clinical_notes` (P1), `clinical_note_addenda` (P1) |
 | [Privacidade](#privacidade) | `policy` | `consent_records`, `contact_consents`, `procedure_consents`, `data_subject_requests`, `retention_runs` |
 | [Integrações](#integrações) | `integrations` | `integration_credentials`, `calendar_connections`, `ad_account_connections`, `conversion_api_connections`, `oauth_states` |
 | [Auditoria, eventos e entrega](#auditoria-eventos-e-entrega) | `core`, `policy` | `outbox`, `consumer_dedup`, `idempotency_keys`, `domain_events`, `audit_logs` |
@@ -89,6 +90,7 @@ flowchart LR
   ANL -.projeta.-> SCH
   BIL[billing] --> ID
   POL[policy] -.checa.-> CH
+  SCH --> REC[records]
   CORE[core: outbox, eventos, auditoria] -.-> ID
 ```
 
@@ -1434,6 +1436,56 @@ Proposta do [ADR 0022](../adr/0022-asaas-como-provider-de-pagamentos.md) (DEC-45
 
 Cortesia é `subscriptions.billing_mode = 'courtesy'`, fora das métricas de receita (F-OPS-01).
 
+## Documentos e prontuário
+
+Proposta do [ADR 0024](../adr/0024-documentos-do-paciente-e-prontuario.md) (DEC-52, DEC-38, 10/11/2026). Módulo `records`. Classe de dado e retenção em JUR-25 (documentos) e JUR-24 (evolução).
+
+```mermaid
+erDiagram
+  appointments ||--o{ patient_documents : "gera"
+  contacts ||--o{ patient_documents : "recebe"
+  appointments ||--o| clinical_notes : "evolução (P1)"
+  clinical_notes ||--o{ clinical_note_addenda : "correções (P1)"
+```
+
+### `patient_documents`
+
+Documento gerado a partir de um modelo do release e enviado ao paciente (F-DOC-02, F-DOC-03). O agente lê só os `sent` (F-DOC-04).
+
+Módulo `records` · Dados SAÚDE · Retenção a definir (JUR-25)
+
+| Coluna | Tipo | Nulo | Default | Nota |
+|---|---|---|---|---|
+| `contact_id` | uuid | N | | → `contacts` |
+| `appointment_id` | uuid | N | | → `appointments` |
+| `service_id` | uuid | N | | → `services` |
+| `release_id` | uuid | N | | Release de onde veio o modelo |
+| `template_key` | text | N | | `document_templates[].key` |
+| `kind` | text | N | | `post_care` |
+| `source` | text | N | | `template` (M4), `llm_draft` (P1) |
+| `status` | text | N | | [`patient_document_status`](#documentos-e-prontuário-1) |
+| `body_text` | text | N | | Texto renderizado. É o que o agente lê |
+| `body_sha256` | bytea | N | | Hash do texto enviado |
+| `pdf_object_path` | text | S | | PDF no bucket `documents` |
+| `clinical_note_id` | uuid | S | | → `clinical_notes` (P1, `llm_draft`) |
+| `approved_by_user_id`, `approved_at` | uuid, timestamptz | S | | → `users`. Obrigatórios para `llm_draft` sair de `draft` |
+| `send_due_at` | timestamptz | S | | Vencimento do job `post_care_document` |
+| `sent_message_id`, `sent_at` | uuid, timestamptz | S | | → `messages` |
+| `block_reason` | text | S | | `CHANNEL_POLICY_BLOCKED`, `template_missing`, `render_failed` |
+
+Constraints: `UNIQUE (tenant_id, appointment_id, template_key)` (idempotência); `CHECK (source <> 'llm_draft' OR status IN ('draft','cancelled') OR approved_by_user_id IS NOT NULL)`. Índice `(tenant_id, contact_id, status)` para a tool do agente.
+
+Comparecimento desfeito antes do envio leva `scheduled` a `cancelled` e cancela o job. Reenvio pela equipe usa a mesma linha e grava em `audit_logs`.
+
+### Evolução clínica (P1, proposta)
+
+Fecha no desenho do EP-58, com JUR-24.
+
+| Tabela | Propósito | Colunas principais | Constraints e índices |
+|---|---|---|---|
+| `clinical_notes` | Evolução do atendimento, escrita por quem atendeu (F-DOC-05) | `appointment_id`; `contact_id`; `professional_id`; `author_user_id` (ligado ao profissional por `professionals.user_id`); `body` (SAÚDE); `status` (`open`, `signed`); `signed_at` | `UNIQUE (tenant_id, appointment_id)`. Trigger recusa `UPDATE` de `body` com `status = 'signed'`. Retenção a definir (JUR-24; mínimo de 20 anos pela Lei 13.787/2018) |
+| `clinical_note_addenda` | Correção de evolução assinada | `clinical_note_id`; `author_user_id`; `body` (SAÚDE) | Append-only |
+
 ## Privacidade
 
 ```mermaid
@@ -1774,14 +1826,20 @@ stateDiagram-v2
 | Enum | Valores |
 |---|---|
 | `contact_type` | `prospect`, `non_patient`, `test` |
-| `work_item_kind` | `handoff_open`, `appointment_reconciliation`, `attendance_confirmation`, `unanswered_conversation`, `connection_broken`, `send_ambiguous`, `data_subject_request` |
+| `work_item_kind` | `handoff_open`, `appointment_reconciliation`, `attendance_confirmation`, `unanswered_conversation`, `connection_broken`, `send_ambiguous`, `data_subject_request`, `patient_document` (envio bloqueado no M4; rascunho aguardando aprovação no P1) |
 | `work_item_status` | `open`, `done`, `dismissed`, `expired` |
+
+### Documentos e prontuário
+
+| Enum | Valores |
+|---|---|
+| `patient_document_status` | `draft` (P1), `scheduled`, `sent`, `blocked`, `cancelled` |
 
 ### Automação e entrega
 
 | Enum | Valores |
 |---|---|
-| `job_kind` | `reengagement_in_window`, `reengagement_after_window`, `appointment_reminder`, `attendance_confirmation_due`, `inactivity_close`, `birthday`, `satisfaction_survey`, `reactivation`, `handoff_auto_return`, `kpi_alert_evaluation` |
+| `job_kind` | `reengagement_in_window`, `reengagement_after_window`, `appointment_reminder`, `attendance_confirmation_due`, `inactivity_close`, `birthday`, `satisfaction_survey`, `reactivation`, `handoff_auto_return`, `kpi_alert_evaluation`, `post_care_document` (M4) |
 | `job_status` | `pending`, `enqueued`, `done`, `skipped` (condição mudou), `cancelled`, `failed` |
 | `outbox_status` | `pending`, `enqueued`, `done`, `dead` |
 
@@ -1889,3 +1947,5 @@ Status consolidado em [Pendências](../pendencias.md).
 | Prazos das classes de retenção (JUR-12) | [ADR 0019](../adr/0019-retencao-e-dados-sensiveis.md) |
 | `EXCLUDE` de sobreposição em `appointments` com encaixe intencional (VER-13) | Validar com as clínicas |
 | Retenção de `procedure_consents` e do PDF assinado (DEC-37, DEC-51) | JUR-22: base legal, classe SAÚDE e retenção. Feature no M4 |
+| Base legal e retenção de `patient_documents` e do PDF (DEC-52) | JUR-25. Feature no M4 |
+| Guarda, acesso e autoria de `clinical_notes` (DEC-38) | JUR-24. Feature no P1 |

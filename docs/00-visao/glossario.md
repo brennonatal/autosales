@@ -102,6 +102,8 @@ Convenções:
 | v0 | O Glow Hub em produção. Referência de capacidades e fonte de lições. Não há migração de dados da v0 ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md), [ADR 0021](../adr/0021-sem-migracao-da-v0.md)) |
 | Tenant | Organização cliente. Todo recurso pertence a exatamente um tenant |
 | Release de configuração | Documento versionado com tudo o que o agente e as automações usam. Rascunho, validação, publicação e volta a uma versão anterior ([Configurações](../03-arquitetura/configuracoes.md)) |
+| Modelo de documento | Texto da clínica com variáveis, ligado a um serviço, que vira o PDF enviado ao paciente depois do atendimento (`document_templates[]`, F-DOC-01; [ADR 0024](../adr/0024-documentos-do-paciente-e-prontuario.md)) |
+| Evolução clínica | Registro do atendimento escrito por quem atendeu, no agendamento. É o prontuário mínimo do P1 (`clinical_notes`, F-DOC-05, DEC-38) |
 | Intent (de conversa) | Intenção classificada da mensagem: FAQ, agendar, cancelar, remarcar, confirmar, humano, opt-out, clínica/sensível, desconhecida (SYS-AI-01) |
 | Intent (de agendamento) | Registro em `appointment_intents`: pedido de reserva, remarcação ou cancelamento persistido antes de chamar o provider. Mesmo nome, coisa diferente da intent de conversa |
 | Policy | Regras determinísticas do que o agente pode fazer, na seção `agent.policy` do release. Cada decisão grava o `policy_version` ([Configurações](../03-arquitetura/configuracoes.md#policy_version-em-cada-decisão)). Políticas globais prevalecem sobre as do tenant |

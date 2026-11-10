@@ -140,8 +140,8 @@ footer{margin-top:56px;font-size:12px;color:var(--muted)}
   <h1>Mapa do sistema autosales</h1>
   <p class="lede">SaaS multi-tenant para clínicas de estética: um agente de IA atende o paciente no WhatsApp, tira dúvidas e agenda na agenda real; a equipe acompanha conversas, agenda, CRM e resultados num console. Esta página reúne todos os componentes planejados. Estado dos docs: 10/11/2026, nenhum código escrito ainda. Fonte de verdade: os <a href="README.md">documentos em Markdown</a>.</p>
   <ul class="stats">
-    <li><b>4</b>serviços Cloud Run</li><li><b>12</b>módulos de backend</li><li><b>6</b>filas Cloud Tasks</li>
-    <li><b>10</b>crons</li><li><b>10</b>integrações externas</li><li><b>9</b>milestones (M0d a M6)</li><li><b>23</b>ADRs</li>
+    <li><b>4</b>serviços Cloud Run</li><li><b>13</b>módulos de backend</li><li><b>6</b>filas Cloud Tasks</li>
+    <li><b>10</b>crons</li><li><b>10</b>integrações externas</li><li><b>9</b>milestones (M0d a M6)</li><li><b>24</b>ADRs</li>
   </ul>
 </header>
 
@@ -263,7 +263,7 @@ footer{margin-top:56px;font-size:12px;color:var(--muted)}
     <tr><td><b>Configuração versionada</b></td><td>Persona, policy, conhecimento, handoff, automações, agenda do agente</td><td>Só após publicar</td></tr>
     <tr><td><b>Controle operacional</b></td><td>Kill switch, pausa, exceção de agenda, plantão, feature flags</td><td>Na hora, auditado</td></tr></table></div></div>
   <div class="card"><h3>Seções do release</h3>
-    <p class="small" style="margin:0"><code>clinic</code> · <code>locations[]</code> · <code>professionals[]</code> · <code>services[]</code> · <code>scheduling</code> · <code>agent.persona</code> · <code>agent.policy</code> · <code>knowledge</code> · <code>handoff</code> · <code>channels</code> · <code>automations</code> · <code>crm</code> · <code>privacy</code> · <code>notifications</code> · <code>marketing</code></p>
+    <p class="small" style="margin:0"><code>clinic</code> · <code>locations[]</code> · <code>professionals[]</code> · <code>services[]</code> · <code>consent_terms[]</code> · <code>document_templates[]</code> · <code>scheduling</code> · <code>agent.persona</code> · <code>agent.policy</code> · <code>knowledge</code> · <code>handoff</code> · <code>channels</code> · <code>automations</code> · <code>crm</code> · <code>privacy</code> · <code>notifications</code> · <code>marketing</code></p>
     <p class="small" style="margin:8px 0 0">Segredo nunca entra em configuração: ela aponta para uma conexão, que aponta para <code>credential_ref</code> (cifrado com KMS).</p></div>
 </div>
 
@@ -347,7 +347,7 @@ const tag = p => `<span class="tag ${p}">${PH[p]}</span>`;
 $('#ctx-ext').innerHTML = [
   ['WhatsApp Cloud API', 'Mensagens, mídia, templates, status', 'p0t'],
   ['Google Calendar', 'Ocupado, eventos, link do Meet', 'p0t'],
-  ['Provider de LLM', 'Geração, transcrição, visão', 'p0t'],
+  ['Provider de LLM', 'Geração, transcrição, visão; rascunho de documento a partir da evolução (P1)', 'p0t'],
   ['Identity Platform', 'Login, MFA', 'p0t'],
   ['E-mail transacional', 'Convites, avisos à equipe', 'p0t'],
   ['Asaas', 'Assinatura (M4); pagamento do paciente por subconta (P1)', 'p0l p1'],
@@ -388,8 +388,8 @@ const N = {
     d:'Provedor de identidade. Só autentica; tenant e papel ficam no Postgres (memberships).',i:['TOTP obrigatório para owner','Uma instância por ambiente','E-mails de verificação e redefinição de senha saem daqui'],l:'adr/0009-identity-platform.md'},
   sql:{x:375,y:492,w:162,h:68,k:'data',t:'Cloud SQL',s:['PostgreSQL 16 · RLS','outbox · scheduled_jobs'],
     d:'Fonte de verdade de tudo. Fila, cache e provider nunca são o único registro de estado crítico.',i:['RLS por tenant: set_config(app.tenant_id) em cada transação','Repositórios também filtram por tenant; RLS é a segunda barreira','outbox, dedup, idempotency_keys e scheduled_jobs moram aqui','LISTEN/NOTIFY alimenta o SSE da api','IP privado, login por IAM, PITR'],l:'03-arquitetura/dados-e-tenancy.md'},
-  gcs:{x:550,y:492,w:125,h:68,k:'data',t:'Cloud Storage',s:['mídia, exports','privado'],
-    d:'Mídia do WhatsApp, exportações LGPD e assets de campanha.',i:['Acesso só por URL assinada de 15 min','Caminho sempre prefixado por tenant','Retenção por lifecycle']},
+  gcs:{x:550,y:492,w:125,h:68,k:'data',t:'Cloud Storage',s:['mídia, documentos','exports, privado'],
+    d:'Mídia do WhatsApp, documentos (termo assinado e PDF enviado ao paciente), exportações LGPD e assets de campanha.',i:['Acesso só por URL assinada de 15 min','Caminho sempre prefixado por tenant','Retenção por lifecycle']},
   kms:{x:688,y:492,w:122,h:68,k:'data',t:'Cloud KMS',s:['credenciais por clínica','campos de PII'],
     d:'Envelope de cifra. Tokens por clínica e PII ficam no banco, cifrados.',i:['tenant-credentials: WhatsApp, Google OAuth, Meta','pii-fields: telefone e e-mail','api só cifra credencial; quem decifra é o worker'],l:'adr/0011-segredos-kms-e-secret-manager.md'},
   sm:{x:823,y:492,w:142,h:68,k:'data',t:'Secret Manager',s:['segredos da plataforma'],
@@ -449,7 +449,7 @@ const M = {
   identity:['Identidade e tenancy','Tenants, usuários, memberships, convites, RBAC, quotas, sessão','tenants, users, memberships, invitations, platform_roles, support_grants',['integrations']],
   clinic_config:['Configuração da clínica','Registro de unidades, profissionais e serviços; rascunho, releases versionados e o resolvedor EffectiveConfig','locations, professionals, services, config_drafts, config_releases, config_deployments',['billing']],
   channels:['Gateway de canal','Contas de canal, verificação de webhook, normalização, envio, templates, mídia, status de entrega, janela de 24h, elegibilidade de envio','channel_accounts, channel_sessions, message_templates, provider_event_dedup, inbound_events, media_objects',['integrations','policy']],
-  conversations:['Conversa e agente','Conversas, mensagens, handoff, memória curta, agent runtime, copilot, sandbox, evals','conversations, messages, handoffs, agent_memory, agent_turns, tool_calls, sandbox_sessions, eval_runs',['clinic_config','scheduling','crm','policy','channels','integrations']],
+  conversations:['Conversa e agente','Conversas, mensagens, handoff, memória curta, agent runtime, copilot, sandbox, evals','conversations, messages, handoffs, agent_memory, agent_turns, tool_calls, sandbox_sessions, eval_runs',['clinic_config','scheduling','crm','policy','channels','integrations','records']],
   scheduling:['Agenda','Disponibilidade, intents, reserva, remarcação, cancelamento, reconciliação, comparecimento','appointments, appointment_intents, verified_slots, calendar_mappings, calendar_busy_blocks',['clinic_config','policy','integrations']],
   crm:['CRM','Contatos, identidades por canal, oportunidades, funis, etiquetas, notas, timeline, fila de trabalho, pesquisa de satisfação','contacts, contact_channel_identities, funnels, funnel_stages, opportunities, tags, notes, work_items',[]],
   messaging_automation:['Automações','Jobs agendados: reengajamento, lembrete, confirmação de presença, inatividade, aniversário, pesquisa, reativação, devolução de handoff, alerta de indicador; avisos à equipe','scheduled_jobs, notification_deliveries',['channels','policy','clinic_config','integrations','conversations','crm','scheduling','analytics']],
@@ -457,8 +457,9 @@ const M = {
   analytics:['Atribuição e analytics','Origem do lead, atribuição, projeções diárias, funil, relatórios','attribution_touches, projection_checkpoints, projeções *_daily',[]],
   billing:['Cobrança e uso','Planos, entitlements, assinatura no Asaas, franquias, medição de uso, indicações','plans, plan_entitlements, subscriptions, payments, usage_records',[]],
   policy:['Policy e compliance','PolicyDecisionService, kill switches, allowlist de teste, consentimento, termo de consentimento do procedimento, pedidos do titular, auditoria','kill_switches, test_allowlist_entries, consent_records, procedure_consents, data_subject_requests, audit_logs',['clinic_config']],
+  records:['Documentos e prontuário (M4)','Documentos do paciente a partir de modelos do release, texto e PDF; evolução clínica e rascunho redigido por LLM com aprovação do profissional (P1). O agente lê só documentos enviados (ADR 0024)','patient_documents, clinical_notes (P1), clinical_note_addenda (P1)',['clinic_config','integrations']],
   integrations:['Integrações','OAuth, credenciais cifradas (credential_ref), adapters de provider (WhatsApp, Calendar, LLM, e-mail, Meta), mapeamento de erros','integration_credentials, calendar_connections, ad_account_connections, oauth_states',[]],
-  core:['Infra compartilhada','Config, sessão de banco e tenancy, IDs, erros, outbox, idempotência, enfileiramento, auth, telemetria, relógio. Não é contexto de negócio','outbox, consumer_dedup, idempotency_keys, domain_events, feature_flags',[]],
+  core:['Infra compartilhada','Config, sessão de banco e tenancy, IDs, erros, outbox, idempotência, enfileiramento, auth, telemetria, relógio, renderização de PDF. Não é contexto de negócio','outbox, consumer_dedup, idempotency_keys, domain_events, feature_flags',[]],
 };
 function showMod(id) {
   const [t, resp, tabs, calls] = M[id];
@@ -508,6 +509,7 @@ $('#tools').innerHTML = '<tr><th>Tool</th><th>Módulo</th><th>Efeito</th></tr>' 
   ['get_availability', 'scheduling', 'Horários verificados no provider, com ID opaco'],
   ['book_appointment', 'scheduling', 'Reserva idempotente, com link de vídeo se online'],
   ['reschedule_appointment, cancel_appointment', 'scheduling', 'Exigem verificação do contato; em cima da hora viram handoff'],
+  ['get_patient_documents (M4)', 'records', 'Texto dos documentos já enviados ao contato; nunca rascunho nem evolução clínica. O que o documento não cobre vira handoff'],
   ['request_handoff', 'conversations', 'Passa para a equipe; não pode ser desligada'],
   ['save_contact_name', 'crm', 'Grava o nome informado'],
   ['update_opportunity', 'crm', 'Avança a oportunidade, interesse, objeção, origem declarada'],
@@ -534,7 +536,7 @@ const AREAS = [
     ['Clínica', '/settings/clinic', T], ['Serviços', '/settings/services', T], ['Profissionais', '/settings/professionals', T], ['Disponibilidade', '/settings/availability', T],
     ['Conexões', '/settings/connections', T], ['Templates', '/settings/templates', T], ['Funis', '/settings/pipelines', T], ['Etiquetas', '/settings/tags', T],
     ['Equipe', '/settings/team', T], ['Notificações', '/settings/notifications', T], ['Auditoria', '/settings/audit', T], ['Conta', '/settings/billing', T], ['Meu perfil', '/account', T],
-    ['Unidades', '/settings/locations', L], ['Uso e franquia', '/settings/usage', L], ['Indicações', '/settings/referrals', L], ['Privacidade', '/settings/privacy', L], ['Sugestões', '/feedback', L]]],
+    ['Unidades', '/settings/locations', L], ['Uso e franquia', '/settings/usage', L], ['Indicações', '/settings/referrals', L], ['Privacidade', '/settings/privacy', L], ['Modelos de documento', '/settings/documents', L], ['Sugestões', '/feedback', L]]],
   ['Entrada e ativação', 'Público e checklist até o go-live. A ativação reutiliza os formulários de Configurações e Agente.', [
     ['Entrar', '/login', T], ['Convite', '/invite/[token]', T], ['MFA', '/mfa', T], ['Redefinir senha', '/forgot-password', T],
     ['Checklist', '/setup', T], ['Clínica', '/setup/clinic', T], ['Serviços', '/setup/services', T], ['Profissionais', '/setup/professionals', T],
@@ -573,7 +575,7 @@ $('#integ').innerHTML = [
 /* infra */
 $('#queues').innerHTML = '<tr><th>Fila</th><th>Conteúdo</th><th>Disp/s</th><th>Tentativas</th></tr>' + [
   ['agent-turns', 'Turno do agente após o debounce', 20, 5], ['messages', 'inbound-process, media-prepare, message-send', 20, 8],
-  ['scheduling', 'Mutações e sync de agenda, reconciliação', 5, 10], ['automation', 'Lembretes, follow-ups, reações de CRM', 10, 5],
+  ['scheduling', 'Mutações e sync de agenda, reconciliação', 5, 10], ['automation', 'Lembretes, follow-ups, reações de CRM, documento pós-atendimento', 10, 5],
   ['default', 'Projeções, Meta CAPI, demais consumidores', 10, 10], ['marketing', 'Publicação e sync de Meta Ads', 2, 10, 'p1'],
 ].map(r => `<tr ${r[4] ? `data-phase="${r[4]}"` : ''}><td><code>${r[0]}</code> ${r[4] ? tag(r[4]) : ''}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('');
 $('#crons').innerHTML = '<tr><th>Cron</th><th>Quando</th><th>O que faz</th></tr>' + [
@@ -592,8 +594,8 @@ $('#road').innerHTML = [
   ['M2', 'Agenda + CRM', 'p0t', '5 a 7 sem.', 'Agendar, remarcar, cancelar no Google; automações; funis; comparecimento'],
   ['M3a', 'Console novo', 'p0t', '6 a 9 sem.', 'Console e admin com o design system novo; inbox em tempo real'],
   ['M3b', 'Piloto', 'p0t', 'a reestimar', 'Clínica piloto no ar por onboarding assistido, sem migração'],
-  ['M4', 'Lançamento público', 'p0l', '4 a 6 sem.', 'Clínica nova se cadastra, paga e conecta o número sozinha'],
-  ['M5', 'Marketing P1', 'p1', '6 a 8 sem.', 'Campanha Meta aprovada, publicada e pausável pela clínica. Link de pagamento ao paciente pelo chat e gestão financeira'],
+  ['M4', 'Lançamento público', 'p0l', '4 a 6 sem.', 'Clínica nova se cadastra, paga e conecta o número sozinha. Termo de consentimento e documento de pós-procedimento enviado após o atendimento'],
+  ['M5', 'Marketing P1', 'p1', '6 a 8 sem.', 'Campanha Meta aprovada, publicada e pausável pela clínica. Link de pagamento ao paciente pelo chat e gestão financeira. Prontuário mínimo e documento redigido por IA com aprovação do profissional'],
   ['M6', 'P2', 'p2', 'em aberto', 'Google Ads, otimização limitada, várias unidades, widget web'],
 ].map(([m, t, p, e, r]) => `<div class="card ${p}" data-phase="${p}"><b style="font-size:18px">${m}</b> ${tag(p)}<h3 style="margin-top:4px">${t}</h3><span class="small">${r}</span><div class="small" style="margin-top:6px">Esforço: ${e}</div></div>`).join('');
 

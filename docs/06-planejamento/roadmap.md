@@ -80,7 +80,7 @@ flowchart LR
 
 Em relação ao plano anterior (porte da v0), o desenho do zero acrescenta o M0d e sobe o M3a de 5 a 7 para 6 a 9 semanas (design system e telas novos em vez de componentes portados). Sem a migração ([ADR 0021](../adr/0021-sem-migracao-da-v0.md)), saem ETL, import de usuários, cutover com seu relógio fixo e o M3c; o esforço do M3b e o caminho crítico ficam a reestimar. Hipótese, como o resto.
 
-O DEC-46 (10/11/2026) tira do M1 ao M3 os itens `*`, o checkout de assinatura (Asaas, DEC-47) e as unidades (salvo VER-55) e os põe no M4, junto com Meta CAPI, lembrete de consulta, NPS, simulador financeiro e termo de consentimento (DEC-13, DEC-17, DEC-23, DEC-37). As faixas de M2, M3a e M4 acima são as de antes dessa mudança; reestimar em VAL-41.
+O DEC-46 (10/11/2026) tira do M1 ao M3 os itens `*`, o checkout de assinatura (Asaas, DEC-47) e as unidades (salvo VER-55) e os põe no M4, junto com Meta CAPI, lembrete de consulta, NPS, simulador financeiro, documentos do paciente (DEC-52) e termo de consentimento (DEC-13, DEC-17, DEC-23, DEC-37). As faixas de M2, M3a e M4 acima são as de antes dessa mudança; reestimar em VAL-41.
 
 Caminho crítico em semanas de relógio, com a reserva de 20% aplicada ao esforço:
 
@@ -256,7 +256,7 @@ Detalhe: [frontend.md](../03-arquitetura/frontend.md).
 
 **Objetivo:** clínica nova se cadastra, configura, paga e conecta o WhatsApp sem a engenharia.
 
-**Épicos:** EP-40 a EP-45: onboarding self-service, Embedded Signup como Tech Provider, billing e uso, LGPD e segurança pré-lançamento, recursos da v0 de fase P0 lançamento, termo de consentimento. Mais EP-25 (Meta CAPI), EP-26 (lembrete de consulta) e EP-39 (recursos da v0 fora do PRD), que vieram do M2 e do M3 (DEC-13, DEC-17, DEC-46, 10/11/2026).
+**Épicos:** EP-40 a EP-46: onboarding self-service, Embedded Signup como Tech Provider, billing e uso, LGPD e segurança pré-lançamento, recursos da v0 de fase P0 lançamento, termo de consentimento, documentos do paciente. Mais EP-25 (Meta CAPI), EP-26 (lembrete de consulta) e EP-39 (recursos da v0 fora do PRD), que vieram do M2 e do M3 (DEC-13, DEC-17, DEC-46, 10/11/2026).
 
 **Critério de pronto:**
 
@@ -264,12 +264,12 @@ Detalhe: [frontend.md](../03-arquitetura/frontend.md).
 - Signup cria um tenant (clínica) e um owner (SYS-ID-01), usando o estado `onboarding` que já existe desde o M3. Sem trial: o tenant vai a `active` após WhatsApp conectado e pagamento (DEC-07, 10/11/2026).
 - Número conectado por Embedded Signup, sem criação manual de token (modelo B, DEC-31). Sem aprovação da Meta a tempo, conexão assistida.
 - Planos do produto novo (nomes e valores em DEC-19; F-COB-02, F-COB-03) cobrados por checkout de assinatura (Asaas, DEC-47) self-service, com cupom e quotas medidas. Excedente de `quota.conversations_month` cobrado por conversa (DEC-33, 10/11/2026), com DEC-36 fechado.
-- Features de fase P0 lançamento do [catálogo](../02-requisitos/catalogo-de-features.md) entregues (EP-40 a EP-45, EP-25, EP-26, EP-39), incluindo os itens `*` e as unidades (salvo VER-55) que saíram do P0 técnico (DEC-46).
-- Meta CAPI opt-in por clínica e desligada por padrão (DEC-13), com parecer JUR-11. Lembrete de consulta (DEC-17) e pesquisa NPS (DEC-23) desligados por padrão. Simulador financeiro como na v0 (F-ANL-08, DEC-23). Termo de consentimento (F-PRV-07, EP-45) assinado no Autentique (DEC-51), com JUR-22 fechado (DEC-37).
+- Features de fase P0 lançamento do [catálogo](../02-requisitos/catalogo-de-features.md) entregues (EP-40 a EP-46, EP-25, EP-26, EP-39), incluindo os itens `*` e as unidades (salvo VER-55) que saíram do P0 técnico (DEC-46).
+- Meta CAPI opt-in por clínica e desligada por padrão (DEC-13), com parecer JUR-11. Lembrete de consulta (DEC-17) e pesquisa NPS (DEC-23) desligados por padrão. Simulador financeiro como na v0 (F-ANL-08, DEC-23). Termo de consentimento (F-PRV-07, EP-45) assinado no Autentique (DEC-51), com JUR-22 fechado (DEC-37). Documento de pós-procedimento gerado do modelo do serviço e enviado depois de `attended`; o agente responde pelo documento enviado e passa o resto para a equipe (F-DOC-01 a F-DOC-04, EP-46, [ADR 0024](../adr/0024-documentos-do-paciente-e-prontuario.md)), com JUR-25 fechado. AT-24 passa.
 - Testes do modelo de ameaças (PRD 10.3) no CI. Pedido do titular (acesso, exclusão) atendido por fluxo auditado no console. O mecanismo, o expurgo em modo relatório e o atendimento mínimo pela operação vêm do P0 técnico ([ADR-0019](../adr/0019-retencao-e-dados-sensiveis.md)).
 - Critério de liberação do PRD 13.1 cumprido.
 
-**Dependências:** M3; planos e preços do produto novo (DEC-19, prazo início do M4); DEC-36 ("conversa não faturada"), por causa do DEC-33; aprovação Meta como Tech Provider ([ADR-0013](../adr/0013-whatsapp-cloud-api-direta-e-tech-provider.md), DEC-31); conta Asaas da plataforma (VER-45) e API validada (VER-56); decisão sobre créditos pré-pagos (DEC-48); revisão jurídica de termos, privacidade e DPA; pareceres JUR-11 (CAPI) e JUR-22 (termo de consentimento).
+**Dependências:** M3; planos e preços do produto novo (DEC-19, prazo início do M4); DEC-36 ("conversa não faturada"), por causa do DEC-33; aprovação Meta como Tech Provider ([ADR-0013](../adr/0013-whatsapp-cloud-api-direta-e-tech-provider.md), DEC-31); conta Asaas da plataforma (VER-45) e API validada (VER-56); decisão sobre créditos pré-pagos (DEC-48); revisão jurídica de termos, privacidade e DPA; pareceres JUR-11 (CAPI), JUR-22 (termo de consentimento) e JUR-25 (documentos do paciente); template com documento (VER-59) e renderizador de PDF (VAL-43).
 
 ---
 
@@ -277,11 +277,11 @@ Detalhe: [frontend.md](../03-arquitetura/frontend.md).
 
 **Objetivo:** a clínica aprova e publica campanha Meta na própria conta, com teto e pausa, e vê gasto separado dos resultados internos. Também entram aqui o pagamento do paciente pelo chat e a gestão financeira ([ADR 0022](../adr/0022-asaas-como-provider-de-pagamentos.md), DEC-45, DEC-47, 10/11/2026): são P1, independentes do marketing, e podem ser entregues antes dele.
 
-**Épicos:** EP-50 a EP-55: briefing e copy, conexão Meta Ads, aprovação e BudgetGuard, executor de campanhas, sync de insights e atribuição, recomendação por capacidade agregada. Mais EP-56 (pagamento do paciente) e EP-57 (gestão financeira).
+**Épicos:** EP-50 a EP-55: briefing e copy, conexão Meta Ads, aprovação e BudgetGuard, executor de campanhas, sync de insights e atribuição, recomendação por capacidade agregada. Mais EP-56 (pagamento do paciente), EP-57 (gestão financeira) e EP-58 (prontuário mínimo e documento redigido por IA, DEC-38, DEC-52).
 
-**Critério de pronto:** gate de Marketing P1 do PRD (seção 17). Pagamento: o agente envia o link, o sinal obrigatório segura o horário e só confirma com o evento do Asaas, a reserva não paga expira e libera o horário (F-FIN-01 a F-FIN-05); o agente responde "já paguei" pelo estado real da cobrança e comprovante não confirma nada (F-FIN-07); a clínica vê recebimentos e saldo conforme o plano (F-FIN-06) e emite nota fiscal da cobrança paga (F-FIN-08). AT-11, AT-12, AT-13 e AT-17 passam. F-MKT-02 (visão de mídia) e F-MKT-09 (atribuição) com dados reais e sync agendado, na área definida em [UX e interface](../03-arquitetura/ux-e-interface.md) (na v0, `meta-ads-sync` e `meta-ads-analyze` não têm rotina agendada).
+**Critério de pronto:** gate de Marketing P1 do PRD (seção 17). Pagamento: o agente envia o link, o sinal obrigatório segura o horário e só confirma com o evento do Asaas, a reserva não paga expira e libera o horário (F-FIN-01 a F-FIN-05); o agente responde "já paguei" pelo estado real da cobrança e comprovante não confirma nada (F-FIN-07); a clínica vê recebimentos e saldo conforme o plano (F-FIN-06) e emite nota fiscal da cobrança paga (F-FIN-08). Prontuário: quem atendeu escreve e assina a evolução, o LLM redige o documento e nada sai sem a aprovação do profissional (F-DOC-05, F-DOC-06; AT-25 passa). AT-11, AT-12, AT-13 e AT-17 passam. F-MKT-02 (visão de mídia) e F-MKT-09 (atribuição) com dados reais e sync agendado, na área definida em [UX e interface](../03-arquitetura/ux-e-interface.md) (na v0, `meta-ads-sync` e `meta-ads-analyze` não têm rotina agendada).
 
-**Dependências:** M4; app Meta com permissões de Marketing API aprovadas; [ADR-0019](../adr/0019-retencao-e-dados-sensiveis.md) cobrindo dados enviados a plataformas de anúncio. Para EP-56 e EP-57: billing no Asaas do M4 (EP-42), VER-56, VER-57, VAL-42, JUR-23, DEC-49 e DEC-50.
+**Dependências:** M4; app Meta com permissões de Marketing API aprovadas; [ADR-0019](../adr/0019-retencao-e-dados-sensiveis.md) cobrindo dados enviados a plataformas de anúncio. Para EP-56 e EP-57: billing no Asaas do M4 (EP-42), VER-56, VER-57, VAL-42, JUR-23, DEC-49 e DEC-50. Para EP-58: EP-46 e JUR-24.
 
 ---
 

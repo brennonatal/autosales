@@ -87,6 +87,7 @@ Abrir a plataforma para clínicas novas.
 | Lembrete automático de consulta (F-AUT-03, SYS-AUT-01/02) | Depois do go-live da clínica piloto, até o lançamento. Desligado por padrão, 1 lembrete 24 h antes (DEC-17, 10/11/2026) |
 | Pesquisa NPS (F-AUT-09) e Gestão Financeira, simulador como na v0 (F-ANL-08) | DEC-23, 10/11/2026. NPS desligada por padrão |
 | Termo de consentimento do procedimento (F-PRV-07) | DEC-37, 10/11/2026. Assinatura pelo Autentique (DEC-51, [ADR 0023](../adr/0023-autentique-para-termo-de-consentimento.md)). Base legal, classe de dado (saúde) e retenção em JUR-22, que bloqueia a feature |
+| Documentos do paciente (F-DOC-01 a F-DOC-04) | DEC-52, 10/11/2026, [ADR 0024](../adr/0024-documentos-do-paciente-e-prontuario.md). Modelos por serviço só com variáveis, PDF enviado pelo WhatsApp depois de `attended`, reenvio pela equipe, agente lê só os documentos enviados. Base legal e retenção em JUR-25 |
 
 Dois itens P0 do PRD saem desta fase (mantido no DEC-46, 10/11/2026): briefing de campanha e rascunho de textos (SYS-MKT-01, SYS-MKT-02) vão para o P1, e o widget de chat web para o site da clínica vai para o P2, sob demanda. Ver [Roadmap](../06-planejamento/roadmap.md#mudanças-em-relação-ao-prd).
 
@@ -105,6 +106,7 @@ Pronto quando: itens 1 a 10 da Definition of Done do PRD (seção 17), exceto a 
 | Atribuição: gasto da plataforma vs agendamentos internos | Medidas separadas |
 | Pagamento do paciente pelo chat (F-FIN-01 a F-FIN-05) | O agente envia link de pagamento (Asaas, subconta da clínica). Por serviço: sem cobrança, sinal obrigatório ou cobrança sem bloquear a agenda ([ADR 0022](../adr/0022-asaas-como-provider-de-pagamentos.md); DEC-45, DEC-47, 10/11/2026) |
 | Validação de pagamento pelo sistema (F-FIN-07) | O sistema valida contra o Asaas; o agente só lê o estado. Comprovante não confirma; pagamento fora do link vai para a equipe |
+| Prontuário mínimo e documento redigido por IA (F-DOC-05, F-DOC-06) | DEC-38 e DEC-52, 10/11/2026, [ADR 0024](../adr/0024-documentos-do-paciente-e-prontuario.md). Evolução clínica por atendimento, escrita por quem atendeu; o LLM redige o documento a partir dela e o profissional aprova antes do envio. O agente de conversa não lê a evolução. Regras legais em JUR-24 |
 | Gestão financeira (F-FIN-06) e nota fiscal ao paciente (F-FIN-08) | Recebimentos, a receber, estornos e saldo, liberada por plano. NFS-e pela subconta da clínica (VER-57). Escopo além disso em DEC-50 |
 
 Pronto quando: gate do Marketing P1 do PRD (seção 17).
@@ -132,7 +134,7 @@ Itens do backlog atual (repositório privado `glow-hub-docs`, `docs/01-produto/b
 - Score de lead com refinamento por IA. O score da v0 vai para o backend no P0 lançamento.
 - Modo em que a IA observa o humano antes de assumir (grande escopo). P2, sob demanda.
 
-"Ativar Gestão de Tráfego" (alta prioridade no backlog) é coberto pelo P1. Termo de consentimento entra no P0 lançamento (DEC-37). Prontuário, anamnese e vertical cirúrgico estão em [Em aberto](#em-aberto).
+"Ativar Gestão de Tráfego" (alta prioridade no backlog) é coberto pelo P1. Termo de consentimento entra no P0 lançamento (DEC-37). Evolução clínica (prontuário mínimo) entra no P1 (DEC-38); anamnese e vertical cirúrgico seguem fora.
 
 ## Fora de escopo
 
@@ -140,8 +142,8 @@ União do PRD (seção 1.2) com o fora de escopo e as decisões de produto tomad
 
 | Item | Fonte |
 |---|---|
-| Diagnóstico, prescrição, triagem médica, avaliação ou orientação clínica individual | PRD |
-| Prontuário clínico | PRD. Estava em "grande escopo" no backlog do Glow Hub |
+| Diagnóstico, prescrição, triagem médica, avaliação ou orientação clínica individual pelo agente ou pelo sistema | PRD. Documento aprovado pelo profissional é ato dele (F-DOC-06) |
+| Prontuário clínico além da evolução por atendimento | PRD. Estava em "grande escopo" no backlog do Glow Hub. A evolução entra no P1 (DEC-38, 10/11/2026) |
 | Anamnese estruturada | PRD. Estava em média prioridade no backlog do Glow Hub |
 | Convênios | PRD |
 | Retargeting, custom audiences ou lookalikes com dados de pacientes ou de saúde | PRD |
@@ -165,8 +167,6 @@ Status consolidado em [Pendências](../pendencias.md).
 
 Pontos em que o PRD e as decisões da v0 divergem. Resolução em [Revisão do PRD](../02-requisitos/revisao-do-prd.md).
 
-| Ponto | PRD | Glow Hub |
-|---|---|---|
-| Prontuário, anamnese, vertical cirúrgico (DEC-38) | Excluídos | Backlog de média prioridade e grande escopo |
+Nenhum ponto em aberto hoje.
 
-Resolvidos na revisão: onboarding self-service (C6, ver P0 lançamento) e funis configuráveis (C5, ver P0 técnico). Resolvidos em 10/11/2026: termo de consentimento (DEC-37, P0 lançamento, depende de JUR-22), importação do site (DEC-34, fora) e Meta CAPI (DEC-13, P0 lançamento, depende de JUR-11).
+Resolvidos na revisão: onboarding self-service (C6, ver P0 lançamento) e funis configuráveis (C5, ver P0 técnico). Resolvidos em 10/11/2026: termo de consentimento (DEC-37, P0 lançamento, depende de JUR-22), importação do site (DEC-34, fora), Meta CAPI (DEC-13, P0 lançamento, depende de JUR-11) e prontuário (DEC-38: evolução por atendimento no P1, depende de JUR-24; anamnese e vertical cirúrgico fora).
