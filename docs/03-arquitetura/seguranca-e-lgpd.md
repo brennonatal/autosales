@@ -19,6 +19,7 @@ Papéis do PRD 10.1, guardados em `memberships` (tenant) e `platform_roles` (pla
 | Evolução clínica: ler (P1) | ✅ | Só se ligado a um profissional | | Nunca, nem com concessão (JUR-24) |
 | Rascunho de `agent.*`, `knowledge`, `handoff`, `automations`, `professionals`, `services`, `scheduling` | ✅ | ✅ | | Concessão `config` |
 | Rascunho de `clinic`, `locations`, `channels`, `crm`, `privacy`, `marketing` | ✅ | | | Concessão `config` |
+| Rascunho de `consent_terms`, `document_templates` (M4) e `payments` (P1) (proposta, DEC-53) | ✅ | | | Concessão `config` |
 | Publicar release e rollback | ✅ | | | Concessão `config`, com registro |
 | `agent.policy.model_profile`, canary | | | | ✅ |
 | Conexões (WhatsApp, Google, Meta) | ✅ | | | ✅ |
@@ -149,7 +150,7 @@ Documentos do paciente e evolução clínica ([ADR 0024](../adr/0024-documentos-
 |---|---|---|
 | Vazamento cross-tenant | RLS + filtro + tenant injetado + FKs compostas | Suite cross-tenant/IDOR por rota |
 | Webhook forjado | Assinatura por conta, verificação antes do parse, serviço isolado | Fixture com assinatura inválida não gera efeito |
-| SSRF ao importar URL (SYS-CFG-03) | Fetch só no worker, allowlist de esquema e porta, bloqueio de IP privado e metadata, sem seguir redirect para rede interna, limite de tamanho | Teste com URL interna e redirect |
+| SSRF no download de mídia | Fetch só no worker, allowlist de esquema e porta, bloqueio de IP privado e metadata, sem seguir redirect para rede interna, limite de tamanho. A importação de URL do site saiu do escopo (SYS-CFG-03 retirado, DEC-34, 10/11/2026) | Teste com URL interna e redirect |
 | Prompt injection | Conteúdo externo como dado; tools allowlisted; policy fora do modelo; validador de saída | Suite adversarial do eval (AT-09, AT-10) |
 | Abuso de cadastro (trial não existe, mas cadastro é aberto) | Rate limit no Cloud Armor, verificação de e-mail, tenant em `onboarding` sem canal até a ativação | Teste de limite |
 | Manipulação de orçamento (P1) | Aprovação de revisão com hash, `BudgetGuard`, MFA step-up | AT-11, AT-12, AT-13 |

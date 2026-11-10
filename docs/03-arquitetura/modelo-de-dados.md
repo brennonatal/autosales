@@ -540,6 +540,7 @@ Constraints: `UNIQUE NULLS NOT DISTINCT (provider, channel_account_id, provider_
 | `google_calendar` | Nulo | `{X-Goog-Channel-ID}:{X-Goog-Message-Number}`. O número é por canal de watch e começa em 1 em cada canal |
 | `meta_ads` | Nulo | ID do evento ou `{object_id}:{time}:{field}` |
 | `asaas` | Nulo | `id` do evento. Subcontas (P1) mandam eventos próprios; o formato e a unicidade entre contas estão em VER-56 |
+| `autentique` | Nulo | ID do evento; formato e unicidade a confirmar em VER-58 |
 
 ### `inbound_events`
 
@@ -1284,6 +1285,8 @@ Constraints: `UNIQUE (tenant_id, dedup_key) WHERE status IN ('pending','enqueued
 | `birthday` | `{kind}:{contact_id}:{ano}` |
 | `reactivation` | `{kind}:{contact_id}:{id do último agendamento}:{step_id}` |
 | `kpi_alert_evaluation` | `{kind}:{kpi_alert_rule_id}:{data local}` |
+| `post_care_document` (M4) | `{kind}:{patient_document_id}` |
+| `consent_term_check` (M4, proposta, ACE-26) | `{kind}:{appointment_id}`. Vence na véspera do agendamento; remarcação cancela o job e cria outro. Termo ainda não `signed` abre item `consent_term_pending` com `dedup_key` `consent_term_pending:{appointment_id}` |
 
 ### `notification_deliveries`
 
@@ -1431,7 +1434,7 @@ Proposta do [ADR 0022](../adr/0022-asaas-como-provider-de-pagamentos.md) (DEC-45
 
 | Tabela | Propósito | Colunas principais | Constraints e índices |
 |---|---|---|---|
-| `payment_accounts` | Subconta Asaas da clínica | `provider_account_id`; `status` (`pending`, `active`, `rejected`, `disabled`); `credential_ref` | PK `tenant_id`; `UNIQUE (provider_account_id)`. Lida por `resolve_payment_account` |
+| `payment_accounts` | Subconta Asaas da clínica | `provider_account_id`; `status` (`pending`, `active`, `rejected`, `disabled`); `credential_ref`; `webhook_token_hash` (hash do token do webhook da subconta; proposta, VER-56) | PK `tenant_id`; `UNIQUE (provider_account_id)`. Lida por `resolve_payment_account`, que devolve `tenant_id` e `webhook_token_hash` |
 | `patient_charges` | Cobrança enviada ao paciente | `contact_id`; `appointment_id` (nulo se avulsa); `service_id`; `kind` (`deposit`, `charge`); `amount_minor`, `currency`; `status` (`pending`, `paid`, `expired`, `refunded`, `cancelled`); `provider_charge_id`; `payment_url`; `expires_at`; `paid_at`; `confirmation_source` (`provider`, `manual`), `confirmed_by_user_id` (pagamento fora do link, F-FIN-07); `invoice_status` (`none`, `pending`, `issued`, `failed`, `cancelled`), `provider_invoice_id` (F-FIN-08) | `UNIQUE (provider_charge_id)`; uma cobrança `pending` de sinal por agendamento. Sem CPF nem dado de cartão |
 
 Cortesia é `subscriptions.billing_mode = 'courtesy'`, fora das métricas de receita (F-OPS-01).
@@ -1826,7 +1829,7 @@ stateDiagram-v2
 | Enum | Valores |
 |---|---|
 | `contact_type` | `prospect`, `non_patient`, `test` |
-| `work_item_kind` | `handoff_open`, `appointment_reconciliation`, `attendance_confirmation`, `unanswered_conversation`, `connection_broken`, `send_ambiguous`, `data_subject_request`, `patient_document` (envio bloqueado no M4; rascunho aguardando aprovação no P1) |
+| `work_item_kind` | `handoff_open`, `appointment_reconciliation`, `attendance_confirmation`, `unanswered_conversation`, `connection_broken`, `send_ambiguous`, `data_subject_request`, `patient_document` (envio bloqueado no M4; rascunho aguardando aprovação no P1), `consent_term_pending` (termo não assinado na véspera; M4, proposta, ACE-26) |
 | `work_item_status` | `open`, `done`, `dismissed`, `expired` |
 
 ### Documentos e prontuário
@@ -1839,7 +1842,7 @@ stateDiagram-v2
 
 | Enum | Valores |
 |---|---|
-| `job_kind` | `reengagement_in_window`, `reengagement_after_window`, `appointment_reminder`, `attendance_confirmation_due`, `inactivity_close`, `birthday`, `satisfaction_survey`, `reactivation`, `handoff_auto_return`, `kpi_alert_evaluation`, `post_care_document` (M4) |
+| `job_kind` | `reengagement_in_window`, `reengagement_after_window`, `appointment_reminder`, `attendance_confirmation_due`, `inactivity_close`, `birthday`, `satisfaction_survey`, `reactivation`, `handoff_auto_return`, `kpi_alert_evaluation`, `post_care_document` (M4), `consent_term_check` (M4, proposta, ACE-26) |
 | `job_status` | `pending`, `enqueued`, `done`, `skipped` (condição mudou), `cancelled`, `failed` |
 | `outbox_status` | `pending`, `enqueued`, `done`, `dead` |
 

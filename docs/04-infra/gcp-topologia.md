@@ -131,7 +131,7 @@ Staging tem a mesma forma de prod, com tamanhos menores, sem HA e sem Cloud Armo
 |---|---|---|---|---|---|
 | `web` | Next.js standalone: console da clínica e área admin | `internal-and-cloud-load-balancing` | público (`allUsers` invoker); auth na aplicação | min 0, max 2, 1 vCPU, 512 MiB | min 1, max 5, 1 vCPU, 1 GiB |
 | `api` | FastAPI autenticada, SSE do inbox | `internal-and-cloud-load-balancing` | público; cookie de sessão do Identity Platform validado na aplicação | min 0, max 2, 1 vCPU, 512 MiB, concorrência 80, timeout 3600 s | min 1, max 4, 1 vCPU, 1 GiB, concorrência 200 (conexões SSE ociosas contam como requisição), timeout 3600 s |
-| `webhooks` | Recebe WhatsApp, Google e Meta; valida assinatura, persiste, enfileira, responde | `internal-and-cloud-load-balancing` | público; assinatura do provider validada na aplicação | min 0, max 2, 1 vCPU, 512 MiB | min 1 (ack p95 < 2 s, NFR-02), max 4, timeout 30 s |
+| `webhooks` | Recebe WhatsApp, Google, Meta, Asaas e Autentique; valida assinatura, persiste, enfileira, responde | `internal-and-cloud-load-balancing` | público; assinatura do provider validada na aplicação | min 0, max 2, 1 vCPU, 512 MiB | min 1 (ack p95 < 2 s, NFR-02), max 4, timeout 30 s |
 | `worker` | Recebe tasks do Cloud Tasks e chamadas do Cloud Scheduler | `internal` | privado; só `sa-tasks-invoker` tem `run.invoker` | min 0, max 3, 1 vCPU, 1 GiB, concorrência 10 | min 0, max 8, 1 vCPU, 1 GiB, concorrência 10, timeout 600 s |
 
 Notas:
@@ -203,7 +203,7 @@ Valores iniciais, iguais em staging e prod. Limites relevantes do serviço:
 | Fila | Conteúdo | Rate (disp/s) | Concorrência | Tentativas | Backoff mín/máx | Doublings | Deadline |
 |---|---|---|---|---|---|---|---|
 | `agent-turns` | Turno do agente após o buffer de mensagens | 20 | 20 | 5 | 2 s / 60 s | 4 | 300 s |
-| `messages` | Envio de mensagens e templates WhatsApp, download de mídia | 20 | 10 | 8 | 5 s / 300 s | 5 | 60 s |
+| `messages` | Processamento de entrada (`inbound-process`), download e preparo de mídia (`media-prepare`), envio de mensagens e templates WhatsApp (`message-send`) | 20 | 10 | 8 | 5 s / 300 s | 5 | 60 s |
 | `scheduling` | Mutações e sync de agenda, reconciliação | 5 | 5 | 10 | 10 s / 600 s | 5 | 120 s |
 | `automation` | Lembretes, follow-ups, reações de CRM a eventos, documento pós-atendimento (render do PDF e envio) e rascunho por LLM (`document-draft`, P1) | 10 | 10 | 5 | 10 s / 600 s | 4 | 120 s |
 | `default` | Demais consumidores do outbox: projeções, Meta CAPI | 10 | 5 | 10 | 10 s / 600 s | 5 | 120 s |
@@ -218,7 +218,7 @@ Todos chamam `/cron/{name}` do `worker` com OIDC de `sa-tasks-invoker`. Cron em 
 | Job | Cron (UTC) | O que faz | Equivalente na v0 (referência) |
 |---|---|---|---|
 | `outbox-sweep` | `* * * * *` | Reenfileira outbox `pending` com a mesma geração. `enqueued` além da janela de retry ganha `enqueue_generation + 1` e é reenfileirada até um teto; acima dele, `dead` ([ADR-0008](../adr/0008-filas-outbox-cloud-tasks.md)). Grava heartbeat e métricas de estado ([observabilidade.md](observabilidade.md#métricas)) | — |
-| `scheduled-jobs-sweep` | `* * * * *` | Move `scheduled_jobs` vencidos para a outbox (`reengagement_*`, `appointment_reminder`, `attendance_confirmation_due`, `inactivity_close`, `satisfaction_survey`, `birthday`, `reactivation`, `handoff_auto_return`, `kpi_alert_evaluation`, `post_care_document`) | `send-nudges`, `send-followups`, `create-reminder-tasks`, `mark-lost-inactive`, execução do `kpi-alert-check` |
+| `scheduled-jobs-sweep` | `* * * * *` | Move `scheduled_jobs` vencidos para a outbox (`reengagement_*`, `appointment_reminder`, `attendance_confirmation_due`, `inactivity_close`, `satisfaction_survey`, `birthday`, `reactivation`, `handoff_auto_return`, `kpi_alert_evaluation`, `post_care_document`; `consent_term_check` no M4, proposta ACE-26) | `send-nudges`, `send-followups`, `create-reminder-tasks`, `mark-lost-inactive`, execução do `kpi-alert-check` |
 | `automation-planner` | `0 9 * * *` | Cria os jobs por data que nenhum evento dispara, a partir do release ativo de cada tenant: `birthday`, `reactivation` e `kpi_alert_evaluation` (pelo `schedule_days` e `schedule_time` de `kpi_alert_rules`) | Horário fixo do `kpi-alert-check` |
 | `calendar-reconcile` | `*/15 * * * *` | Resolve `pending_provider` e `needs_reconciliation`, sync incremental | Workflow de sync de agenda no n8n |
 | `calendar-watch-renew` | `0 6 * * *` | Renova canais de watch do Google Calendar | — |
@@ -253,7 +253,8 @@ Uma revisão do Cloud Run que monta segredo sem versão falha no deploy. Por iss
 | `openai-api-key` (e o do provider escolhido em [ADR-0012](../adr/0012-provider-de-llm.md)) | `worker` (inclui o copilot) |
 | `google-oauth-client-secret` | `api` (callback OAuth), `worker` (refresh) |
 | `meta-app-secret` | `webhooks`, `api`. Só existe quando houver app de Tech Provider ([ADR-0013](../adr/0013-whatsapp-cloud-api-direta-e-tech-provider.md)) |
-| `asaas-api-key`, `asaas-webhook-token` | `api`, `webhooks` (quando o billing entrar) |
+| `asaas-api-key` | `worker` (quando o billing entrar; só o `worker` chama o Asaas, [ADR 0022](../adr/0022-asaas-como-provider-de-pagamentos.md)) |
+| `asaas-webhook-token` | `webhooks` (quando o billing entrar) |
 | `autentique-api-token`, `autentique-webhook-secret` | `worker`, `webhooks` (M4, [ADR 0023](../adr/0023-autentique-para-termo-de-consentimento.md)) |
 | `resend-api-key` | `worker` |
 
@@ -310,9 +311,9 @@ Uma SA por serviço, papéis mínimos. Papéis de Cloud SQL valem para o papel d
 | SA | Papéis |
 |---|---|
 | `sa-web` | `logging.logWriter`, `monitoring.metricWriter`, `cloudtrace.agent` |
-| `sa-api` | Os três acima; `cloudsql.client`, `cloudsql.instanceUser`; `secretmanager.secretAccessor` nos segredos listados para a `api`; `cloudkms.cryptoKeyEncrypter` em `tenant-credentials` e `cryptoKeyEncrypterDecrypter` em `pii-fields`; `storage.objectAdmin` em `media` e `exports`; `iam.serviceAccountTokenCreator` em si mesma (URL assinada); `cloudtasks.enqueuer`; `iam.serviceAccountUser` em `sa-tasks-invoker`; papel mínimo do Identity Platform para `createSessionCookie` e `revokeRefreshTokens` (candidato `roles/firebaseauth.admin`; confirmar o mínimo no M0) |
-| `sa-webhooks` | Os três de telemetria; `cloudsql.client`, `cloudsql.instanceUser`; `secretmanager.secretAccessor` em `meta-app-secret` e `asaas-webhook-token`, quando existirem; `cloudkms.cryptoKeyDecrypter` só em `tenant-credentials` (app secret por clínica); `cloudtasks.enqueuer`; `iam.serviceAccountUser` em `sa-tasks-invoker` |
-| `sa-worker` | Os três de telemetria; `cloudsql.client`, `cloudsql.instanceUser`; `secretmanager.secretAccessor` nos segredos do worker; `cloudkms.cryptoKeyEncrypterDecrypter` em `tenant-credentials` e `pii-fields`; `storage.objectAdmin` em `media`, `assets`, `exports`; `iam.serviceAccountTokenCreator` em si mesma; `cloudtasks.enqueuer`; `iam.serviceAccountUser` em `sa-tasks-invoker` |
+| `sa-api` | Os três acima; `cloudsql.client`, `cloudsql.instanceUser`; `secretmanager.secretAccessor` nos segredos listados para a `api`; `cloudkms.cryptoKeyEncrypter` em `tenant-credentials` e `cryptoKeyEncrypterDecrypter` em `pii-fields`; `storage.objectAdmin` em `media` e `exports`; `storage.objectViewer` em `documents` (M4, quando existir; URL assinada de download); `iam.serviceAccountTokenCreator` em si mesma (URL assinada); `cloudtasks.enqueuer`; `iam.serviceAccountUser` em `sa-tasks-invoker`; papel mínimo do Identity Platform para `createSessionCookie` e `revokeRefreshTokens` (candidato `roles/firebaseauth.admin`; confirmar o mínimo no M0) |
+| `sa-webhooks` | Os três de telemetria; `cloudsql.client`, `cloudsql.instanceUser`; `secretmanager.secretAccessor` em `meta-app-secret`, `asaas-webhook-token` e `autentique-webhook-secret` (M4), quando existirem; `cloudkms.cryptoKeyDecrypter` só em `tenant-credentials` (app secret por clínica); `cloudtasks.enqueuer`; `iam.serviceAccountUser` em `sa-tasks-invoker` |
+| `sa-worker` | Os três de telemetria; `cloudsql.client`, `cloudsql.instanceUser`; `secretmanager.secretAccessor` nos segredos do worker; `cloudkms.cryptoKeyEncrypterDecrypter` em `tenant-credentials` e `pii-fields`; `storage.objectAdmin` em `media`, `assets`, `exports` e `documents` (M4, quando existir); `iam.serviceAccountTokenCreator` em si mesma; `cloudtasks.enqueuer`; `iam.serviceAccountUser` em `sa-tasks-invoker` |
 | `sa-tasks-invoker` | `run.invoker` só no serviço `worker`. Identidade dos tokens OIDC do Cloud Tasks e do Cloud Scheduler |
 | `sa-migrator` | `cloudsql.client`, `cloudsql.instanceUser` (papel `autosales_migrator`) |
 | `sa-deployer-staging`, `sa-deployer-prod` (em `autosales-ops`, via WIF) | Uma por ambiente ([ADR-0015](../adr/0015-terraform-e-github-actions.md)): `run.developer` e `iam.serviceAccountUser` nas SAs de runtime só do seu projeto. Staging: `artifactregistry.writer` no repositório `autosales` (build e push). Prod: papel customizado só com `artifactregistry.tags.create`, `tags.update`, `tags.get`, `tags.list` no repositório `autosales` (tag `prod-<short_sha>`, sem push de imagem) e `monitoring.viewer` em `autosales-prod` (decisão do canary). A de prod só pode ser assumida com token cujo `environment` seja `prod` ([ambientes-e-deploy.md](ambientes-e-deploy.md#pipeline)) |

@@ -162,7 +162,8 @@ Assinatura eletrônica do termo de consentimento do procedimento (F-PRV-07, [ADR
 - Adapter `SignatureProvider` no módulo `integrations`, chamado só no `worker`: `create_document` (devolve o link de assinatura), `get_document`, `cancel_document`, `download_signed`. Chave de idempotência derivada de `procedure_consents.id`.
 - `appointment.booked` de serviço com `services[].consent_term` → task `consent-term-send`: grava `procedure_consents`, gera o PDF do texto publicado, cria o documento e envia o link pelo WhatsApp, com a elegibilidade de envio de sempre (SYS-CH-04). Signatário por nome e telefone; sem CPF no nosso banco (JUR-05).
 - Webhook em `POST /webhooks/autentique`, autenticado conforme VER-58 e deduplicado em `provider_event_dedup`. O `worker` (task `consent-term-sync`) reconsulta o documento antes de mudar o estado e guarda o PDF assinado em `autosales-{env}-documents`.
-- O agente lê o estado e reenvia o link (tool de leitura); não marca termo como assinado. Na véspera, termo não assinado abre item na fila de trabalho.
+- O agente lê o estado e reenvia o link (tool `get_consent_term_status`, proposta, ACE-25; [tools tipadas](agent-runtime.md#tools-tipadas)); não marca termo como assinado. Na véspera, termo não assinado abre item na fila de trabalho (job `consent_term_check` → item `consent_term_pending`, proposta, ACE-26; [modelo](modelo-de-dados.md#crm-1)).
+- Tenant do webhook resolvido por `provider_document_id` em `procedure_consents` (`UNIQUE (provider, provider_document_id)`). A função de resolução ([operações cross-tenant](dados-e-tenancy.md#operações-cross-tenant)) é definida depois que VER-58 confirmar o formato do evento.
 
 ## E-mail transacional
 

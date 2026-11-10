@@ -57,4 +57,4 @@ Status consolidado em [Pendências](../pendencias.md).
 - [x] Revisão do PRD com os desvios de estado propostos no [Modelo de dados](../03-arquitetura/modelo-de-dados.md#estados-e-enums): aceitos (ACE-03, ACE-04, 10/11/2026), aplicados no PRD v1.1 (ACE-01).
 - [x] D5: Gestão Financeira (simulador da v0) mantida, no P0 lançamento (M4) (DEC-23, 10/11/2026).
 - [x] Fase dos itens justificados por migração ou paridade (DEC-46, 10/11/2026) e catálogo oficial (ACE-08).
-- [ ] Clínica piloto com mais de uma unidade (VER-55). Se sim, unidades (F-AGN-10, EP-62, parte do EP-10) voltam ao P0 técnico; se não, ficam no M4.
+- [ ] Clínica piloto com mais de uma unidade (VER-55). Se sim, unidades (F-AGN-10, EP-44, parte de unidades do EP-10) voltam ao P0 técnico; se não, ficam no M4.

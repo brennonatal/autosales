@@ -126,7 +126,7 @@ O agente que atende o paciente no WhatsApp. Resolve PB-1 e PB-2. Desenho em [Age
 
 | ID | Feature | O que o usuário consegue fazer | Ator | Fase | PRD | v0 |
 |---|---|---|---|---|---|---|
-| F-IAG-01 | Atendimento no WhatsApp | O paciente conversa a qualquer hora. O agente entende a intenção e responde só com fatos da configuração publicada e resultados de ferramentas. Um runtime para todas as clínicas | Paciente, Sistema | P0 técnico | SYS-AI-01, SYS-AI-02, SYS-AI-03, SYS-AI-05, SYS-CH-01, SYS-CH-02, SYS-CH-03, NFR-03 | Sim |
+| F-IAG-01 | Atendimento no WhatsApp | O paciente conversa a qualquer hora. O agente entende a intenção e responde só com fatos da configuração publicada e resultados de ferramentas. Um runtime para todas as clínicas | Paciente, Sistema | P0 técnico | SYS-AI-01, SYS-AI-02, SYS-AI-03, SYS-AI-05, SYS-AI-15, SYS-CH-01, SYS-CH-02, SYS-CH-03, NFR-03 | Sim |
 | F-IAG-02 | Entender mídia | O paciente manda áudio, imagem ou PDF e o agente responde ao conteúdo (transcrição, descrição, leitura). Vídeo e tipos não suportados têm resposta definida | Paciente, Sistema | P0 técnico | SYS-AI-01 | Sim |
 | F-IAG-03 | Mensagens em sequência | O paciente manda várias mensagens seguidas e recebe uma resposta ao conjunto. A espera tem teto desde a primeira mensagem do lote. Reações de emoji não disparam resposta | Paciente, Sistema | P0 técnico | NFR-03 | Sim |
 | F-IAG-04 | Resposta em partes | Respostas longas saem em várias mensagens curtas, conforme a persona | Sistema | P0 técnico | — | Sim |
@@ -388,6 +388,7 @@ Requisitos funcionais da seção 3 do PRD e onde estão.
 | SYS-AI-11, SYS-AI-12 | F-IAG-06 |
 | SYS-AI-13 | F-BAS-02 |
 | SYS-AI-14 | F-ATD-12 |
+| SYS-AI-15 | F-IAG-01 |
 | SYS-SCH-10 | F-AGN-02 a F-AGN-04 |
 | SYS-SCH-11 | F-AGN-05 |
 | SYS-SCH-12 | F-ATD-16 |
@@ -403,6 +404,7 @@ Requisitos funcionais da seção 3 do PRD e onde estão.
 | SYS-ANL-03 | F-ANL-08 |
 | SYS-OPS-01 a SYS-OPS-03 | F-OPS-01 a F-OPS-06 |
 | SYS-DOC-01 a SYS-DOC-06 | F-DOC-01 a F-DOC-06 |
+| SYS-PAY-01 a SYS-PAY-08 | F-FIN-01 a F-FIN-08 (um para um) |
 
 Widget de chat web para o site da clínica (PRD 1.2 e 12.1): F-IAG-13, P2 sob demanda ([Escopo e fases](../00-visao/escopo-e-fases.md#p2-otimização-limitada-roadmap-m6--prd-m5), EP-64). Itens do backlog da v0 fora do PRD (tempo médio de resposta humana, alerta de lead quente e outros) estão em [Escopo e fases, backlog](../00-visao/escopo-e-fases.md#backlog-do-glow-hub) e entram aqui quando priorizados.
 

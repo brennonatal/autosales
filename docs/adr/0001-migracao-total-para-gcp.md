@@ -70,4 +70,4 @@ Status consolidado em [Pendências](../pendencias.md).
 
 - [ ] Elegibilidade a créditos do Google for Startups Cloud Program.
 - [ ] Aceite do Cloud Data Processing Addendum do Google Cloud na conta de faturamento.
-- [ ] Estado real de Stripe e Resend no as-is antes de desenhar billing e e-mail.
+- [ ] Estado real do Resend no as-is antes de desenhar e-mail (Stripe saiu do plano: [ADR 0022](0022-asaas-como-provider-de-pagamentos.md); a parte de Stripe do VER-22 é só referência da v0).

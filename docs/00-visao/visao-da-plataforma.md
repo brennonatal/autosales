@@ -21,7 +21,7 @@ Alvo da plataforma (PRD): um SaaS multi-tenant que cobre a jornada externa da cl
 - A equipe assume conversas quando precisa e acompanha agenda, funil e resultados em um console.
 - Marketing supervisionado: a IA propõe, a clínica aprova, a plataforma executa só o que foi aprovado (alvo, PRD seção 9).
 
-A operação clínica interna (prontuário, anamnese, estoque) fica fora. Ver [Escopo e fases](escopo-e-fases.md#fora-de-escopo).
+A operação clínica interna (anamnese estruturada, prontuário além da evolução por atendimento, estoque) fica fora; a evolução clínica mínima entra no P1 (DEC-38). Ver [Escopo e fases](escopo-e-fases.md#fora-de-escopo).
 
 O que cada ator consegue fazer, por fase, está no [Catálogo de features](../02-requisitos/catalogo-de-features.md).
 

@@ -15,7 +15,7 @@ Os requisitos vêm do [System PRD](../02-requisitos/system-prd.md) e do [Catálo
 | [configuracoes.md](configuracoes.md) | Modelo de configuração: escopos, release, publicação, `policy_version` |
 | [ux-e-interface.md](ux-e-interface.md) | Arquitetura de informação, telas, fluxos, design system |
 | [frontend.md](frontend.md) | Next.js, auth, SSE, área admin, widget |
-| [integracoes.md](integracoes.md) | WhatsApp, Google Calendar, Meta, Asaas, e-mail, LLM |
+| [integracoes.md](integracoes.md) | WhatsApp, Google Calendar, Meta, Asaas, Autentique (M4), e-mail, LLM |
 | [seguranca-e-lgpd.md](seguranca-e-lgpd.md) | RBAC, MFA, KMS, LGPD, modelo de ameaças |
 
 Infra (projetos, rede, deploy, custos) fica em [04-infra](../04-infra/gcp-topologia.md).
@@ -36,6 +36,7 @@ flowchart LR
   META[Meta CAPI e<br/>Marketing API]
   LLM[Provider de LLM<br/>OpenAI / Vertex AI / Anthropic]
   STR[Asaas]
+  AUT[Autentique<br/>M4]
   EM[E-mail transacional]
   IDP[Identity Platform]
 
@@ -49,6 +50,7 @@ flowchart LR
   AS -->|conversões, campanhas P1| META
   AS -->|geração, transcrição, visão| LLM
   AS <-->|assinatura, webhooks| STR
+  AS <-->|termo de consentimento, webhooks| AUT
   AS -->|convites, avisos| EM
   AS <-->|login, MFA| IDP
 ```
@@ -84,6 +86,7 @@ flowchart TB
   Meta((Meta)) --> LB
   Google((Google)) --> LB
   Asaas((Asaas)) --> LB
+  Autentique((Autentique<br/>M4)) --> LB
   LB -->|app.dominio /*| WEB
   LB -->|app.dominio /api/*| API
   LB -->|hooks.dominio| WH
@@ -113,7 +116,7 @@ flowchart TB
 |---|---|---|
 | `web` | Console da clínica e área admin da plataforma. Sem segredos de negócio | Público via LB |
 | `api` | API `/api/v1` autenticada (sessão Identity Platform), RBAC, SSE do inbox. Não chama provider externo, exceto a troca do código OAuth no callback. E-mail de convite sai pela outbox (`invitation-send`, no `worker`) | Público via LB, só path `/api/*` |
-| `webhooks` | Ingress de WhatsApp, Google, Meta e Asaas. Valida assinatura, deduplica, grava o evento bruto e enfileira. Não lê conversa, não chama LLM | Público via LB, host separado |
+| `webhooks` | Ingress de WhatsApp, Google, Meta, Asaas e Autentique (M4). Valida assinatura, deduplica, grava o evento bruto e enfileira. Não lê conversa, não chama LLM | Público via LB, host separado |
 | `worker` | Turnos do agente, envio de mensagens, agenda, lembretes, sync, reconciliação | Privado. Só Cloud Tasks e Cloud Scheduler invocam (IAM) |
 | Cloud Run Jobs | `alembic upgrade` | Execução manual ou pelo pipeline |
 
@@ -199,7 +202,7 @@ Lições da v0 que este fluxo trata por design ([Operação e lições](../01-es
 - **Do zero, com a v0 como referência.** Modelo, nomes, estados e telas nascem do PRD e do [catálogo](../02-requisitos/catalogo-de-features.md). Capacidades da v0 são insumo do catálogo, não piso. Sem migração de dados ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md), [ADR 0021](../adr/0021-sem-migracao-da-v0.md)).
 - **Monolito modular primeiro.** Um pacote Python, módulos por contexto do PRD, sem chamadas de rede entre módulos ([ADR-0003](../adr/0003-modular-monolith-fastapi.md)).
 - **Postgres é a fonte de verdade.** Fila, cache e provider externo nunca são o único registro de estado crítico. Redis não entra no P0.
-- **Efeito externo só pelo worker.** `api` e `webhooks` gravam e enfileiram. Quem fala com Google, Meta e LLM é o `worker`. Única exceção: a `api` troca o código do callback OAuth (Google, Meta) por tokens e grava a credencial cifrada, sem decifrar nenhuma ([ADR-0011](../adr/0011-segredos-kms-e-secret-manager.md)). O copilot também roda no `worker`, como task, com resultado por SSE. No console, disponibilidade lê a projeção `calendar_busy_blocks`; reservar, remarcar e cancelar viram task com resposta 202 e resultado por SSE. Por isso a `api` não decifra credencial de integração ([segurança](seguranca-e-lgpd.md#segredos-e-credenciais)).
+- **Efeito externo só pelo worker.** `api` e `webhooks` gravam e enfileiram. Quem fala com Google, Meta, Asaas, Autentique e LLM é o `worker`. Única exceção: a `api` troca o código do callback OAuth (Google, Meta) por tokens e grava a credencial cifrada, sem decifrar nenhuma ([ADR-0011](../adr/0011-segredos-kms-e-secret-manager.md)). O copilot também roda no `worker`, como task, com resultado por SSE. No console, disponibilidade lê a projeção `calendar_busy_blocks`; reservar, remarcar e cancelar viram task com resposta 202 e resultado por SSE. Por isso a `api` não decifra credencial de integração ([segurança](seguranca-e-lgpd.md#segredos-e-credenciais)).
 - **At least once + idempotência.** Nenhuma etapa depende de entrega única de webhook ou de fila.
 - **Regra crítica no servidor, não no prompt.** Lição L21 de [operação e lições](../01-estado-atual/operacao-e-licoes.md).
 - **Configuração por tenant, código único.** Nada de um fluxo por clínica. Diferenças entre clínicas são releases de configuração publicados ([Configurações](configuracoes.md)).
