@@ -525,7 +525,7 @@ Módulo `channels` · Dados — · Retenção OPERACIONAL (7 dias) · Append-onl
 
 | Coluna | Tipo | Nulo | Default | Nota |
 |---|---|---|---|---|
-| `provider` | text | N | | `whatsapp_cloud`, `google_calendar`, `meta_ads`, `stripe` |
+| `provider` | text | N | | `whatsapp_cloud`, `google_calendar`, `meta_ads`, `asaas` |
 | `channel_account_id` | uuid | S | | Nulo para provider sem conta de canal |
 | `provider_event_id` | text | N | | Chave composta pelo `webhooks` (tabela abaixo) |
 | `received_at` | timestamptz | N | now() | |
@@ -537,7 +537,7 @@ Constraints: `UNIQUE NULLS NOT DISTINCT (provider, channel_account_id, provider_
 | `whatsapp_cloud` | Conta resolvida | `{wamid}:{status}` para status; `{wamid}` para mensagem |
 | `google_calendar` | Nulo | `{X-Goog-Channel-ID}:{X-Goog-Message-Number}`. O número é por canal de watch e começa em 1 em cada canal |
 | `meta_ads` | Nulo | ID do evento ou `{object_id}:{time}:{field}` |
-| `stripe` | Nulo | `id` do evento (`evt_...`), único na conta Stripe da plataforma |
+| `asaas` | Nulo | `id` do evento. Subcontas (P1) mandam eventos próprios; o formato e a unicidade entre contas estão em VER-56 |
 
 ### `inbound_events`
 
@@ -1403,7 +1403,7 @@ erDiagram
   plans ||--o{ plan_entitlements : "libera"
   plans ||--o{ subscriptions : "assinado"
   tenants ||--o{ subscriptions : "assina"
-  tenants ||--o| billing_customers : "cliente Stripe"
+  tenants ||--o| billing_customers : "cliente Asaas"
   tenants ||--o{ entitlement_overrides : "exceção"
   tenants ||--o{ payments : "paga"
   tenants ||--o{ usage_records : "consome"
@@ -1413,15 +1413,24 @@ erDiagram
 
 | Tabela | Propósito | Colunas principais | Constraints e índices | Dados | Retenção |
 |---|---|---|---|---|---|
-| `plans` (global) | Plano comercial | `id`; `code text`; `name`; `status` (`active`, `retired`); `price_minor`, `currency`; `interval` (`month`, `year`); `stripe_price_id` | `UNIQUE (code)` | — | TRANSACIONAL |
+| `plans` (global) | Plano comercial | `id`; `code text`; `name`; `status` (`active`, `retired`); `price_minor`, `currency`; `interval` (`month`, `year`) | `UNIQUE (code)` | — | TRANSACIONAL |
 | `plan_entitlements` (global) | Direito por plano (chaves em [Configurações](configuracoes.md#entitlements-por-plano)) | `plan_id` → `plans`; `key`; `value jsonb`; `version int` | PK `(plan_id, key)`; escrita só por `platform_*` | — | TRANSACIONAL |
 | `entitlement_overrides` | Exceção comercial ou cortesia por tenant | `key`; `value jsonb`; `reason`; `granted_by_user_id`; `expires_at` | Append-only; índice `(tenant_id, key, created_at DESC)`; vale o mais recente não expirado | — | LEGAL |
-| `billing_customers` | Cliente Stripe do tenant, reaproveitado entre assinaturas | `stripe_customer_id text` | PK `tenant_id`; `UNIQUE (stripe_customer_id)`. Lido por `resolve_stripe_customer` | — | LEGAL (fiscal) |
-| `subscriptions` | Assinatura do tenant | `plan_id` → `plans`; `billing_mode` (`stripe`, `courtesy`, `manual_invoice`); `status` ([`subscription_status`](#identity-billing-e-plataforma)); `stripe_subscription_id`; `current_period_start`, `current_period_end`; `cancel_at`; `courtesy_reason`; `promotion_code`; `version` | `UNIQUE (tenant_id) WHERE status IN ('incomplete','active','past_due')`; `UNIQUE (stripe_subscription_id)`; histórico de assinaturas do mesmo cliente fica em linhas separadas; `CHECK ((billing_mode = 'courtesy') = (courtesy_reason IS NOT NULL))` | — | LEGAL (fiscal) |
-| `payments` | Cobrança reportada pelo Stripe, para a operação (F-OPS-05) | `subscription_id` → `subscriptions`; `provider_payment_id`; `amount_minor`, `currency`; `status` (`succeeded`, `failed`, `refunded`); `occurred_at` | `UNIQUE (provider_payment_id)` | — | LEGAL (fiscal) |
+| `billing_customers` | Cliente do tenant no provider (Asaas, [ADR 0022](../adr/0022-asaas-como-provider-de-pagamentos.md)), reaproveitado entre assinaturas | `provider_customer_id text` | PK `tenant_id`; `UNIQUE (provider_customer_id)`. Lido por `resolve_billing_customer` | — | LEGAL (fiscal) |
+| `subscriptions` | Assinatura do tenant | `plan_id` → `plans`; `billing_mode` (`asaas`, `courtesy`, `manual_invoice`); `status` ([`subscription_status`](#identity-billing-e-plataforma)); `provider_subscription_id`; `current_period_start`, `current_period_end`; `cancel_at`; `courtesy_reason`; `promotion_code`; `version` | `UNIQUE (tenant_id) WHERE status IN ('incomplete','active','past_due')`; `UNIQUE (provider_subscription_id)`; histórico de assinaturas do mesmo cliente fica em linhas separadas; `CHECK ((billing_mode = 'courtesy') = (courtesy_reason IS NOT NULL))` | — | LEGAL (fiscal) |
+| `payments` | Cobrança da assinatura reportada pelo Asaas, para a operação (F-OPS-05) | `subscription_id` → `subscriptions`; `provider_payment_id`; `amount_minor`, `currency`; `status` (`succeeded`, `failed`, `refunded`); `occurred_at` | `UNIQUE (provider_payment_id)` | — | LEGAL (fiscal) |
 | `usage_records` | Medição de consumo (F-COB-04, NFR-12) | `meter` (`conversations`, `business_initiated_messages`, `llm_cost_micros`); `quantity bigint`; `unit`; `period_start date`; `source_event_id`; `occurred_at` | `UNIQUE (tenant_id, meter, source_event_id)` (reentrega não cobra duas vezes); índice `(tenant_id, meter, period_start)` | — | LEGAL (fiscal) |
 | `referral_codes` | Código de indicação do tenant (F-COB-06) | `code text`; `status` (`active`, `disabled`) | PK `tenant_id`; `UNIQUE (code)` | — | TRANSACIONAL |
 | `tenant_referrals` | Indicação de um tenant por outro | `tenant_id` = quem indicou; `referred_tenant_id` → `tenants`; `code`; `status` (`pending`, `qualified`, `rewarded`, `void`); `reward_minor`, `currency`; `qualified_at`, `rewarded_at` | `UNIQUE (referred_tenant_id)`. O indicado não lê a linha (RLS do indicador) | — | TRANSACIONAL |
+
+### Pagamento do paciente (P1, proposta)
+
+Proposta do [ADR 0022](../adr/0022-asaas-como-provider-de-pagamentos.md) (DEC-45, DEC-47). Módulo `payments` (proposto). Colunas, estados e a reserva que espera pagamento fecham no desenho do EP-56 (VAL-42); classe de dado e retenção em JUR-23.
+
+| Tabela | Propósito | Colunas principais | Constraints e índices |
+|---|---|---|---|
+| `payment_accounts` | Subconta Asaas da clínica | `provider_account_id`; `status` (`pending`, `active`, `rejected`, `disabled`); `credential_ref` | PK `tenant_id`; `UNIQUE (provider_account_id)`. Lida por `resolve_payment_account` |
+| `patient_charges` | Cobrança enviada ao paciente | `contact_id`; `appointment_id` (nulo se avulsa); `service_id`; `kind` (`deposit`, `charge`); `amount_minor`, `currency`; `status` (`pending`, `paid`, `expired`, `refunded`, `cancelled`); `provider_charge_id`; `payment_url`; `expires_at`; `paid_at` | `UNIQUE (provider_charge_id)`; uma cobrança `pending` de sinal por agendamento. Sem CPF nem dado de cartão |
 
 Cortesia é `subscriptions.billing_mode = 'courtesy'`, fora das métricas de receita (F-OPS-01).
 
@@ -1818,7 +1827,7 @@ stateDiagram-v2
 | Enum | Valores |
 |---|---|
 | `tenant_status` | `onboarding`, `active`, `restricted`, `suspended`, `closed`, `erased`. Estado de acesso, decidido por `identity` a partir de eventos de `billing` e do checklist. A API aplica o bloqueio (F-COB-01) |
-| `subscription_status` | Derivado do ciclo de vida da assinatura no Stripe. `incomplete`: criada, primeiro pagamento não confirmado (Stripe `incomplete`); existe para a conta não operar sem pagamento. `active`: em dia (Stripe `active`; também cortesia e fatura manual). `past_due`: cobrança falhou e há retentativa (Stripe `past_due`, `unpaid`); leva o tenant a `restricted`. `cancelled`: encerrada (Stripe `canceled`, `incomplete_expired`); a linha fica como histórico. Sem `trialing`: não há trial (DEC-07, 10/11/2026). O Simulador funciona em `onboarding` sem ser trial |
+| `subscription_status` | Derivado das cobranças da assinatura no Asaas (ADR 0022; mapeamento exato em VER-56). `incomplete`: criada, primeira cobrança não paga; existe para a conta não operar sem pagamento. `active`: em dia (também cortesia e fatura manual). `past_due`: cobrança vencida; leva o tenant a `restricted`. `cancelled`: assinatura encerrada; a linha fica como histórico. Sem `trialing`: não há trial (DEC-07, 10/11/2026). O Simulador funciona em `onboarding` sem ser trial |
 | `membership_role` | `owner`, `staff`, `read_only` |
 | `platform_role` | `platform_support_scoped`, `platform_billing`, `platform_admin` |
 

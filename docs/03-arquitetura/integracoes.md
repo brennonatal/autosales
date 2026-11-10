@@ -131,15 +131,27 @@ class CalendarProvider(Protocol):
 - Sync de métricas por cron, respeitando quota; métricas exibidas como "reportado pelo provider" com timestamp.
 - Até o M5 só existe captura de origem. Briefs e rascunhos entram junto com a Marketing API no M5 ([roadmap](../06-planejamento/roadmap.md#mudanças-em-relação-ao-prd)).
 
-## Stripe
+## Asaas
 
-- Planos e preços do produto novo estão em aberto (F-COB-02). Referência da v0: Start R$ 449, Pro R$ 647, Clínica R$ 997, Enterprise sob consulta, sem trial.
+Provider único de pagamentos ([ADR 0022](../adr/0022-asaas-como-provider-de-pagamentos.md), DEC-47, 10/11/2026). Substitui o Stripe do plano anterior. Detalhes da API a confirmar em VER-56.
+
+### Assinatura da plataforma (M4)
+
+- Planos e preços do produto novo estão em aberto (F-COB-02, DEC-19). Referência da v0: Start R$ 449, Pro R$ 647, Clínica R$ 997, Enterprise sob consulta, sem trial.
 - Alvo: módulo `billing` ([Modelo de dados, billing](modelo-de-dados.md#billing)).
-  - Checkout para assinar e Customer Portal para trocar plano e forma de pagamento. Cliente Stripe em `billing_customers`.
-  - Webhook em `POST /webhooks/stripe`, validado por `Stripe-Signature` (inclui timestamp, com tolerância contra replay) e deduplicado pelo `event.id` em `provider_event_dedup`.
-  - `subscriptions.status` vem dos eventos de assinatura. `tenants.status` sai de `onboarding` para `active` com WhatsApp conectado e pagamento; não há trial (DEC-07, 10/11/2026); `past_due` leva a `restricted` ([estados](modelo-de-dados.md#identity-billing-e-plataforma)).
-  - Cortesia é `subscriptions.billing_mode = courtesy`, fora do Stripe e das métricas de receita.
-- Uso medido (`usage_records`) fica pronto para franquias. Acima de `quota.conversations_month`, cobrança de excedente por conversa (DEC-33, 10/11/2026); a definição de conversa não faturada segue em DEC-36.
+  - Assinatura recorrente na conta Asaas da plataforma. Cliente Asaas em `billing_customers`. Assinar, trocar plano e ver faturas em `/settings/billing`, tela própria; o pagamento acontece na página hospedada do Asaas (Pix, boleto ou cartão).
+  - Webhook em `POST /webhooks/asaas`, autenticado pelo token do cabeçalho `asaas-access-token` (comparação em tempo constante) e deduplicado pelo ID do evento em `provider_event_dedup`. O token não protege contra replay: antes de qualquer efeito, o `worker` reconsulta a cobrança na API.
+  - `subscriptions.status` vem dos eventos de cobrança e de assinatura. `tenants.status` sai de `onboarding` para `active` com WhatsApp conectado e pagamento; não há trial (DEC-07, 10/11/2026); `past_due` leva a `restricted` ([estados](modelo-de-dados.md#identity-billing-e-plataforma)).
+  - Cortesia é `subscriptions.billing_mode = courtesy`, fora do Asaas e das métricas de receita.
+- Uso medido (`usage_records`) fica pronto para franquias. Acima de `quota.conversations_month`, cobrança de excedente por conversa (DEC-33, 10/11/2026); a definição de conversa não faturada segue em DEC-36. Créditos pré-pagos no lugar do excedente estão em DEC-48.
+
+### Pagamento do paciente (P1)
+
+- Cada clínica tem uma subconta Asaas criada pela plataforma (`payment_accounts`). A chave da subconta é credencial do tenant (`credential_ref`).
+- Contrato do adapter `PaymentProvider` no módulo `integrations`, chamado só no `worker`: `create_account`, `create_charge` (devolve o link da página hospedada), `get_charge`, `refund_charge`. Toda chamada leva chave de idempotência derivada do ID da cobrança interna.
+- O paciente informa os dados de pagador na página do Asaas. CPF não passa pela plataforma (JUR-05).
+- Webhook da subconta na mesma rota, com token próprio; o tenant é resolvido por `resolve_payment_account`. Evento de pagamento confirmado atualiza `patient_charges` e publica `payment.confirmed` na outbox; `scheduling` confirma a reserva que esperava o sinal.
+- Sem evento não há "pago": o agente não confirma pagamento por comprovante enviado na conversa.
 
 ## E-mail transacional
 

@@ -63,9 +63,10 @@ O Identity Platform não obriga MFA por papel. A imposição é da `api`:
 - Serviço `webhooks` separado da `api`: outro host no Load Balancer, outra service account, sem rota de usuário.
 - O `webhooks` grava só `provider_event_dedup`, `inbound_events` (evento normalizado) e `outbox`, cria a task `inbound-process` e marca a linha `enqueued` por `mark_outbox_enqueued`. Contato, conversa, janela e origem são resolvidos no `worker` ([backend](backend-e-modulos.md#regras-de-dependência)).
 - A restrição vale no banco: o `webhooks` usa o papel `autosales_ingress`, com `INSERT` só nessas tabelas e `EXECUTE` só nas funções de resolução de tenant e em `mark_outbox_enqueued` ([dados](dados-e-tenancy.md#operações-cross-tenant)). Não faz `SELECT` em tabela nenhuma.
-- O material de verificação vem da própria função de resolução: `resolve_channel_account` devolve o App Secret cifrado do `app_secret_ref` (`ciphertext`, `wrapped_dek`, `kms_key_version`) e o `verify_token_hash`; `resolve_watch_channel` devolve o `watch_token_hash`. Token recebido é comparado por hash, em tempo constante. Segredos do modo `tech_provider` e do Stripe vêm do Secret Manager. No IAM, o `webhooks` decifra só esse App Secret (`tenant-credentials`) e não tem acesso a LLM nem a Google.
-- Verificação de assinatura antes de qualquer parse de negócio (Meta `X-Hub-Signature-256`, Stripe `Stripe-Signature`, Google `X-Goog-Channel-Token`). Falha = 401 sem efeito colateral (SYS-CH-01).
-- Replay: dedup por ID de evento do provider; Stripe também por janela de timestamp.
+- O material de verificação vem da própria função de resolução: `resolve_channel_account` devolve o App Secret cifrado do `app_secret_ref` (`ciphertext`, `wrapped_dek`, `kms_key_version`) e o `verify_token_hash`; `resolve_watch_channel` devolve o `watch_token_hash`. Token recebido é comparado por hash, em tempo constante. Segredos do modo `tech_provider` e do Asaas (conta da plataforma) vêm do Secret Manager. No IAM, o `webhooks` decifra só esse App Secret (`tenant-credentials`) e não tem acesso a LLM nem a Google.
+- Verificação de assinatura antes de qualquer parse de negócio (Meta `X-Hub-Signature-256`, Google `X-Goog-Channel-Token`). Falha = 401 sem efeito colateral (SYS-CH-01).
+- Asaas não assina o corpo: manda um token fixo no cabeçalho `asaas-access-token`, comparado em tempo constante. Por isso nenhum evento do Asaas tem efeito sem o `worker` reconsultar a cobrança na API ([ADR 0022](../adr/0022-asaas-como-provider-de-pagamentos.md), VER-56).
+- Replay: dedup por ID de evento do provider.
 - Corpo máximo limitado.
 - Cloud Armor no host de webhooks: **sem** regras OWASP CRS de inspeção de corpo (texto de paciente dentro do JSON gera falso positivo de SQLi/XSS) e rate limit alto por path, só contra abuso. A Meta entrega de poucos IPs e em rajadas; um 403 vira atraso, reentrega e, se persistir, desativação do webhook pela Meta. A defesa principal é a assinatura validada no app. 403/429 do Cloud Armor nesse host geram alerta ([observabilidade](../04-infra/observabilidade.md)).
 - `worker` não é público: só Cloud Tasks e Cloud Scheduler invocam, com OIDC e IAM.
@@ -76,7 +77,7 @@ Decisão em [ADR-0011](../adr/0011-segredos-kms-e-secret-manager.md).
 
 | Tipo | Onde | Exemplo |
 |---|---|---|
-| Segredo da plataforma | Secret Manager, injetado como variável no Cloud Run | Chave de LLM, chave Stripe, segredo do Identity Platform |
+| Segredo da plataforma | Secret Manager, injetado como variável no Cloud Run | Chave de LLM, chave e token de webhook do Asaas, segredo do Identity Platform |
 | Credencial por tenant | Tabela `integration_credentials`, cifrada com envelope KMS; referida por `credential_ref` | Token WhatsApp, App Secret do app Meta da clínica, refresh token Google, token CAPI |
 | Senha de banco | Não existe: IAM database auth | |
 

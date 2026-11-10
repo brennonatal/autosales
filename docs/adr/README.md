@@ -83,6 +83,7 @@ Status consolidado em [Pendências](../pendencias.md). Os aceites de 10/11/2026 
 | [0019](0019-retencao-e-dados-sensiveis.md) | Retenção e dados sensíveis | Em aberto (CPF, RG e endereço: decidido por JUR-05) |
 | [0020](0020-plataforma-do-zero-com-piso-de-features.md) | Plataforma do zero com piso de features | Aceita (revista em parte por 0021: piso vira referência; critério de fase por DEC-46) |
 | [0021](0021-sem-migracao-da-v0.md) | Sem migração da v0 | Aceita (fases revistas por DEC-46) |
+| [0022](0022-asaas-como-provider-de-pagamentos.md) | Asaas como provider de pagamentos | Aceita (DEC-47; VER-56 e JUR-23 podem reabrir) |
 
 ## Mapeamento do backlog de ADRs do PRD
 
@@ -106,4 +107,4 @@ O [System PRD](../02-requisitos/system-prd.md), seção 15, listava ADR-001 a AD
 | ADR-012 | Tracking de campanhas por WhatsApp | Permanece em aberto (DEC-41) | O as-is já grava `referral`/`ctwa_clid` de Click-to-WhatsApp. Decidir no épico de atribuição |
 | ADR-013 | Critérios de promoção L1→L2→L3 de anúncios | Permanece em aberto (DEC-42) | Escopo P1/P2. Hoje a Gestão de Tráfego só sugere (`autopilot_enabled=false`) |
 | ADR-014 | Retenção de mensagens e dados de saúde | [0019](0019-retencao-e-dados-sensiveis.md) | Proposta técnica. Prazos dependem do jurídico. CPF, RG e endereço fora do schema (JUR-05) |
-| ADR-015 | Depósitos e pré-pagamento de avaliações | Permanece em aberto (DEC-45) | Fora do P0, como no PRD |
+| ADR-015 | Depósitos e pré-pagamento de avaliações | [0022](0022-asaas-como-provider-de-pagamentos.md) | Decidido (DEC-45, 10/11/2026): link de pagamento pelo chat no P1 |

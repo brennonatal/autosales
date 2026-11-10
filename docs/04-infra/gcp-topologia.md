@@ -245,14 +245,14 @@ URLs assinadas no Cloud Run usam `signBlob` via IAM, porque não há chave priva
 
 Segredos da plataforma, um por integração. Replicação gerenciada pelo usuário em `southamerica-east1`. O Terraform cria o segredo vazio; o valor é adicionado fora do Terraform para não ficar no state.
 
-Uma revisão do Cloud Run que monta segredo sem versão falha no deploy. Por isso cada integração tem uma variável no módulo do ambiente (ex.: `enable_stripe`) e o segredo só é montado quando ela é `true`. Ordem de bootstrap em [ambientes-e-deploy.md](ambientes-e-deploy.md#aplicação).
+Uma revisão do Cloud Run que monta segredo sem versão falha no deploy. Por isso cada integração tem uma variável no módulo do ambiente (ex.: `enable_asaas`) e o segredo só é montado quando ela é `true`. Ordem de bootstrap em [ambientes-e-deploy.md](ambientes-e-deploy.md#aplicação).
 
 | Segredo | Usado por |
 |---|---|
 | `openai-api-key` (e o do provider escolhido em [ADR-0012](../adr/0012-provider-de-llm.md)) | `worker` (inclui o copilot) |
 | `google-oauth-client-secret` | `api` (callback OAuth), `worker` (refresh) |
 | `meta-app-secret` | `webhooks`, `api`. Só existe quando houver app de Tech Provider ([ADR-0013](../adr/0013-whatsapp-cloud-api-direta-e-tech-provider.md)) |
-| `stripe-secret-key`, `stripe-webhook-secret` | `api`, `webhooks` (quando o billing entrar) |
+| `asaas-api-key`, `asaas-webhook-token` | `api`, `webhooks` (quando o billing entrar) |
 | `resend-api-key` | `worker` |
 
 Tokens por tenant não vão para o Secret Manager. Ficam no banco, cifrados com KMS.
@@ -309,7 +309,7 @@ Uma SA por serviço, papéis mínimos. Papéis de Cloud SQL valem para o papel d
 |---|---|
 | `sa-web` | `logging.logWriter`, `monitoring.metricWriter`, `cloudtrace.agent` |
 | `sa-api` | Os três acima; `cloudsql.client`, `cloudsql.instanceUser`; `secretmanager.secretAccessor` nos segredos listados para a `api`; `cloudkms.cryptoKeyEncrypter` em `tenant-credentials` e `cryptoKeyEncrypterDecrypter` em `pii-fields`; `storage.objectAdmin` em `media` e `exports`; `iam.serviceAccountTokenCreator` em si mesma (URL assinada); `cloudtasks.enqueuer`; `iam.serviceAccountUser` em `sa-tasks-invoker`; papel mínimo do Identity Platform para `createSessionCookie` e `revokeRefreshTokens` (candidato `roles/firebaseauth.admin`; confirmar o mínimo no M0) |
-| `sa-webhooks` | Os três de telemetria; `cloudsql.client`, `cloudsql.instanceUser`; `secretmanager.secretAccessor` em `meta-app-secret` e `stripe-webhook-secret`, quando existirem; `cloudkms.cryptoKeyDecrypter` só em `tenant-credentials` (app secret por clínica); `cloudtasks.enqueuer`; `iam.serviceAccountUser` em `sa-tasks-invoker` |
+| `sa-webhooks` | Os três de telemetria; `cloudsql.client`, `cloudsql.instanceUser`; `secretmanager.secretAccessor` em `meta-app-secret` e `asaas-webhook-token`, quando existirem; `cloudkms.cryptoKeyDecrypter` só em `tenant-credentials` (app secret por clínica); `cloudtasks.enqueuer`; `iam.serviceAccountUser` em `sa-tasks-invoker` |
 | `sa-worker` | Os três de telemetria; `cloudsql.client`, `cloudsql.instanceUser`; `secretmanager.secretAccessor` nos segredos do worker; `cloudkms.cryptoKeyEncrypterDecrypter` em `tenant-credentials` e `pii-fields`; `storage.objectAdmin` em `media`, `assets`, `exports`; `iam.serviceAccountTokenCreator` em si mesma; `cloudtasks.enqueuer`; `iam.serviceAccountUser` em `sa-tasks-invoker` |
 | `sa-tasks-invoker` | `run.invoker` só no serviço `worker`. Identidade dos tokens OIDC do Cloud Tasks e do Cloud Scheduler |
 | `sa-migrator` | `cloudsql.client`, `cloudsql.instanceUser` (papel `autosales_migrator`) |

@@ -210,6 +210,9 @@ Depois do go-live, `/setup` redireciona para `/today`. Itens que ficarem pendent
 | `/settings/team` | Equipe e convites | F-EQP-03, F-EQP-04 | P0 técnico |
 | `/settings/notifications` | Notificações e plantão | F-BAS-02 | P0 técnico |
 | `/settings/billing` | Plano, assinatura, faturas | F-COB-01, F-COB-02, F-COB-03, F-COB-05 | P0 técnico (estado da conta, F-COB-01) / P0 lançamento (plano, checkout e gating por plano; DEC-46) |
+| `/settings/payments` | Conta de recebimento (subconta Asaas) e estado da aprovação. A cobrança por serviço é editada em Serviços | F-FIN-01, F-FIN-02 | P1 |
+| `/finance` | Gestão financeira: recebido, a receber, estornos, saldo. Só com `module.financial` | F-FIN-06 | P1 |
+| `/finance/charges` | Cobranças: estado, reenviar link, cancelar, estornar. Também no painel do contato na conversa | F-FIN-03, F-FIN-05 | P1 |
 | `/settings/usage` | Uso e franquia | F-COB-04 | P0 lançamento |
 | `/settings/referrals` | Indicações | F-COB-06 | P0 lançamento |
 | `/settings/privacy` | Finalidades, bases de contato ativo, opt-out, retenção, campos opcionais do contato, pedidos do titular | F-PRV-02, F-PRV-03, F-PRV-05, F-PRV-06, F-CRM-02 | P0 lançamento (mínimo no P0 técnico) |
@@ -305,7 +308,7 @@ Dados e ações principais. A coluna Features liga ao [catálogo](../02-requisit
 | Funis e etiquetas | Estrutura do CRM | Funis, etapas e estado canônico de cada etapa, funil de entrada; etiquetas e quais excluem automação | Criar, ordenar, mapear, escolher funil de entrada | F-CRM-03, F-ATD-10, F-AUT-05 |
 | Equipe | Quem acessa | Membros, papel, convites pendentes, limite do plano | Convidar, reenviar, revogar, remover, mudar papel | F-EQP-03, F-EQP-04 |
 | Notificações | Ser avisado | Regras da clínica (`notifications.rules`): evento × canal (navegador, WhatsApp por template, e-mail) × destinatários (papéis ou usuários). Ex.: handoff aberto, mensagem sem responsável, item novo na fila, conexão quebrada. Plantão por WhatsApp. Por usuário: permissão e som do navegador | Dono: editar regras e plantão (vale na hora). Cada usuário: ativar a notificação do navegador | F-BAS-02 |
-| Plano | Conta e cobrança | Estado da conta e o que falta para ativar, plano, próxima cobrança, faturas | Assinar, trocar plano, cupom, atualizar pagamento (Customer Portal) | F-COB-01, F-COB-02, F-COB-03, F-COB-05 |
+| Plano | Conta e cobrança | Estado da conta e o que falta para ativar, plano, próxima cobrança, faturas | Assinar, trocar plano, cupom, atualizar pagamento (página hospedada do Asaas, ADR 0022) | F-COB-01, F-COB-02, F-COB-03, F-COB-05 |
 | Uso | Consumo contra franquia | Conversas e mensagens no ciclo | — | F-COB-04 |
 | Indicações | Programa de indicação | Código, indicações, recompensas | Copiar e compartilhar código | F-COB-06 |
 | Privacidade | Regras de dado | Finalidades usadas, bases aceitas para contato ativo (D3), palavras extras de opt-out e texto de confirmação, prazos de retenção com o teto da plataforma, campos opcionais do contato (DEC-10; deles dependem aniversários e F-AUT-07), pedidos do titular e seus estados | Editar no rascunho ("Entra na próxima publicação"; retenção só abaixo do teto). Abrir e acompanhar pedido | F-PRV-02, F-PRV-03, F-PRV-05, F-PRV-06, F-CRM-02 |

@@ -142,7 +142,7 @@ Dados de produção nunca são copiados para staging. Para reproduzir um caso re
 | Google Calendar | Conta Google de teste com agendas por profissional fictício. Cliente OAuth separado, com o app em status "In production" (em "Testing" o refresh token expira em 7 dias, [ADR-0014](../adr/0014-calendar-provider-google.md)); antes do go-live da clínica piloto, conferir o token depois de 7 dias | Elimina o teste em agenda real |
 | Meta Marketing API e CAPI | Conta de anúncios de teste e pixel de teste | CAPI com `test_event_code` |
 | LLM | Chave e projeto separados por ambiente, com limite de gasto mensal | Custos de staging visíveis à parte |
-| Stripe | Modo de teste | Quando o billing entrar |
+| Asaas | Sandbox | Quando o billing entrar |
 | Resend | Domínio de teste | |
 | Identity Platform | Instância própria de staging | Usuários de teste não existem em prod |
 
@@ -197,7 +197,7 @@ Segredos novos seguem esta ordem, porque revisão que monta segredo sem versão 
 
 1. `apply` cria o segredo vazio (variável da integração ainda `false`).
 2. Alguém com acesso adiciona a versão (`gcloud secrets versions add`).
-3. PR liga a variável da integração (ex.: `enable_stripe = true`); o `apply` monta o segredo no serviço.
+3. PR liga a variável da integração (ex.: `enable_asaas = true`); o `apply` monta o segredo no serviço.
 4. Deploy normal.
 
 ## Mudanças manuais

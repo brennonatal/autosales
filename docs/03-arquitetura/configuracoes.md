@@ -345,6 +345,7 @@ Nome e especialidade exibível (`display_name`, `headline`) ficam no registro `p
 | `services[].buffer_before_min`, `buffer_after_min` | int 0..120 | 0 | S | Sim | Intervalo antes e depois |
 | `services[].modalities` | subconjunto de `in_person`, `online` | [`in_person`] | S | Sim | Online gera link de vídeo; usa `scheduling.online_hours` |
 | `services[].price_info` | `{kind: fixed\|from\|range\|on_request\|free, amount_minor?, max_amount_minor?}` | `on_request` | S | Sim | Única fonte de preço para o agente; o validador de saída bloqueia preço fora daqui |
+| `services[].payment` | `{mode: none\|deposit_required\|charge_non_blocking, amount_minor?, hold_minutes?}` | `{mode: none}` | S | Sim | P1 ([ADR 0022](../adr/0022-asaas-como-provider-de-pagamentos.md), F-FIN-02). `deposit_required`: o horário fica reservado por `hold_minutes` e só confirma com o pagamento. Única fonte de valor para o link que o agente envia. Exige `payment_accounts` ativa e `module.payments` |
 | `services[].agent_booking` | enum `book`, `qualify_only`, `not_offered` | `qualify_only` | S | Sim | O agente agenda, só qualifica e passa, ou não oferece |
 | `services[].min_lead_time_min`, `max_days_ahead` | int | herda `scheduling` | S (`override`) | Sim | Antecedência por serviço (PRD 8.1) |
 | `services[].preparation_notes` | texto ≤ 500 | null | S | Sim | Enviado na confirmação |
@@ -516,6 +517,7 @@ O release só aponta para conexões. Estado, conta e credencial ficam no registr
 | `channel_accounts` (WhatsApp) | `channels.overrides.<id>`; ativação do agente no número é kill switch operacional | `credential_ref` do token e do App Secret |
 | `calendar_connections`, `calendar_mappings` (Google) | `professionals[].agent_bookable` exige mapeamento ativo | `credential_ref` do OAuth |
 | `ad_account_connections` (Meta Ads, P1) | `marketing.*` | `credential_ref` do OAuth |
+| `payment_accounts` (Asaas, P1) | `services[].payment` exige subconta ativa | `credential_ref` da chave da subconta |
 | `conversion_api_connections` (Meta CAPI) | `marketing.conversions_api.connection_id` | `credential_ref` do token; o pixel ID fica na conexão |
 
 Conexão quebrada não muda o release: a validação do próximo candidato falha, o checklist de ativação (F-ONB-02) mostra a pendência e o agente cai no comportamento seguro (ex.: não agenda naquela agenda, faz handoff).
@@ -529,11 +531,13 @@ Chaves propostas. Nomes e preços dos planos novos estão em aberto (F-COB-02); 
 | `module.marketing` | bool | Libera `marketing.*` |
 | `module.relationship` | bool | Aniversário e pesquisa de satisfação |
 | `module.advanced_analytics` | bool | Relatórios por atendente e por origem |
+| `module.payments` | bool | Pagamento do paciente pelo chat (`services[].payment`, F-FIN-01 a F-FIN-05; P1) |
+| `module.financial` | bool | Gestão financeira (F-FIN-06; P1). Em que plano entra: DEC-50 |
 | `seats.max` | int | Membros ativos (F-EQP-03) |
 | `channel_accounts.max` | int | Números de WhatsApp |
 | `locations.max` | int | Unidades ativas (F-CFG-13) |
 | `professionals.max` | int | Profissionais ativos |
-| `quota.conversations_month` | int | Franquia medida (F-COB-04). Acima dela, cobrança de excedente por conversa (DEC-33, 10/11/2026). O que é "conversa não faturada" segue em DEC-36 |
+| `quota.conversations_month` | int | Franquia medida (F-COB-04). Acima dela, cobrança de excedente por conversa (DEC-33, 10/11/2026). O que é "conversa não faturada" segue em DEC-36. Créditos pré-pagos no lugar do excedente: DEC-48 (aberto) |
 | `limit.llm_cost_daily_micros` | int, micros de USD | Teto de `agent.policy.daily_llm_cost_cap_micros` |
 | `marketing.max_autonomy_level` | enum | Teto de `marketing.autonomy_level` |
 | `agent.model_profiles` | lista | Perfis de modelo permitidos |

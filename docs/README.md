@@ -93,6 +93,7 @@ Plataforma SaaS para clínicas de estética. Um agente de IA atende o paciente n
 - [0019. Retenção e dados sensíveis](adr/0019-retencao-e-dados-sensiveis.md)
 - [0020. Plataforma do zero com piso de features](adr/0020-plataforma-do-zero-com-piso-de-features.md) (revista em parte por 0021: piso vira referência)
 - [0021. Sem migração da v0](adr/0021-sem-migracao-da-v0.md)
+- [0022. Asaas como provider de pagamentos](adr/0022-asaas-como-provider-de-pagamentos.md)
 
 ## Regras deste repositório de docs
 

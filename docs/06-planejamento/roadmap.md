@@ -80,7 +80,7 @@ flowchart LR
 
 Em relação ao plano anterior (porte da v0), o desenho do zero acrescenta o M0d e sobe o M3a de 5 a 7 para 6 a 9 semanas (design system e telas novos em vez de componentes portados). Sem a migração ([ADR 0021](../adr/0021-sem-migracao-da-v0.md)), saem ETL, import de usuários, cutover com seu relógio fixo e o M3c; o esforço do M3b e o caminho crítico ficam a reestimar. Hipótese, como o resto.
 
-O DEC-46 (10/11/2026) tira do M1 ao M3 os itens `*`, o checkout Stripe e as unidades (salvo VER-55) e os põe no M4, junto com Meta CAPI, lembrete de consulta, NPS, simulador financeiro e termo de consentimento (DEC-13, DEC-17, DEC-23, DEC-37). As faixas de M2, M3a e M4 acima são as de antes dessa mudança; reestimar em VAL-41.
+O DEC-46 (10/11/2026) tira do M1 ao M3 os itens `*`, o checkout de assinatura (Asaas, DEC-47) e as unidades (salvo VER-55) e os põe no M4, junto com Meta CAPI, lembrete de consulta, NPS, simulador financeiro e termo de consentimento (DEC-13, DEC-17, DEC-23, DEC-37). As faixas de M2, M3a e M4 acima são as de antes dessa mudança; reestimar em VAL-41.
 
 Caminho crítico em semanas de relógio, com a reserva de 20% aplicada ao esforço:
 
@@ -229,14 +229,14 @@ Tem duas partes. M3a pode começar durante o M1, com agentes de IA em paralelo (
 
 | Parte | Conteúdo |
 |---|---|
-| M3a Console novo | EP-30 a EP-33: Next.js com o design system novo, inbox com realtime, telas das features P0 técnico, admin da plataforma e estado do tenant. Recursos da v0 fora do PRD (EP-39) e checkout Stripe foram para o M4 (DEC-46, 10/11/2026). Arquitetura de informação de [UX e interface](../03-arquitetura/ux-e-interface.md), sem copiar telas, menu ou rotas da v0 |
+| M3a Console novo | EP-30 a EP-33: Next.js com o design system novo, inbox com realtime, telas das features P0 técnico, admin da plataforma e estado do tenant. Recursos da v0 fora do PRD (EP-39) e checkout de assinatura (Asaas, DEC-47) foram para o M4 (DEC-46, 10/11/2026). Arquitetura de informação de [UX e interface](../03-arquitetura/ux-e-interface.md), sem copiar telas, menu ou rotas da v0 |
 | M3b Piloto | EP-36 (só a parte de go-live), EP-38: onboarding da clínica piloto (cadastro assistido pela operação, configuração do zero no console, conexão do WhatsApp, OAuth Google feito pela clínica, eval antes de ligar o agente), prontidão operacional e jurídica, treino da equipe, go-live |
 
 **Critério de pronto:**
 
 - Toda feature de fase P0 técnico do [catálogo](../02-requisitos/catalogo-de-features.md) funciona no console novo, desktop e celular. O teste de aceite compara o resultado da tarefa, não a tela.
 - Antes do go-live, uma pessoa da clínica piloto testou o tenant de demonstração e a equipe foi treinada por papel. Depois do go-live, atender, assumir e devolver, agendar e remarcar, mover no funil e confirmar presença feitos sem ajuda.
-- Estado do tenant (`onboarding`, `active`, `restricted`, `suspended`; [`tenant_status`](../03-arquitetura/modelo-de-dados.md#identity-billing-e-plataforma)) aplicado na API e cortesia fora das métricas. Sem estado `trialing` (DEC-07, 10/11/2026). Checkout Stripe fica no M4 (DEC-46, 10/11/2026).
+- Estado do tenant (`onboarding`, `active`, `restricted`, `suspended`; [`tenant_status`](../03-arquitetura/modelo-de-dados.md#identity-billing-e-plataforma)) aplicado na API e cortesia fora das métricas. Sem estado `trialing` (DEC-07, 10/11/2026). Checkout de assinatura (Asaas, DEC-47) fica no M4 (DEC-46, 10/11/2026).
 - Controles de ativação no sistema novo: pausa de automações por tenant e allowlist de teste do agente (F-IAG-14, P0 técnico; DEC-46).
 - Inbox atualiza em tempo real via SSE ([ADR-0010](../adr/0010-realtime-sse-listen-notify.md)).
 - Piloto em staging com número de teste: login, conversa, agendamento, handoff.
@@ -263,25 +263,25 @@ Detalhe: [frontend.md](../03-arquitetura/frontend.md).
 - Itens 1 a 10 da Definition of Done P0 do PRD (seção 17), exceto o item 8 na parte de campanha, que vai para o M5.
 - Signup cria um tenant (clínica) e um owner (SYS-ID-01), usando o estado `onboarding` que já existe desde o M3. Sem trial: o tenant vai a `active` após WhatsApp conectado e pagamento (DEC-07, 10/11/2026).
 - Número conectado por Embedded Signup, sem criação manual de token (modelo B, DEC-31). Sem aprovação da Meta a tempo, conexão assistida.
-- Planos do produto novo (nomes e valores em DEC-19; F-COB-02, F-COB-03) cobrados por checkout Stripe self-service, com cupom e quotas medidas. Excedente de `quota.conversations_month` cobrado por conversa (DEC-33, 10/11/2026), com DEC-36 fechado.
+- Planos do produto novo (nomes e valores em DEC-19; F-COB-02, F-COB-03) cobrados por checkout de assinatura (Asaas, DEC-47) self-service, com cupom e quotas medidas. Excedente de `quota.conversations_month` cobrado por conversa (DEC-33, 10/11/2026), com DEC-36 fechado.
 - Features de fase P0 lançamento do [catálogo](../02-requisitos/catalogo-de-features.md) entregues (EP-40 a EP-45, EP-25, EP-26, EP-39), incluindo os itens `*` e as unidades (salvo VER-55) que saíram do P0 técnico (DEC-46).
 - Meta CAPI opt-in por clínica e desligada por padrão (DEC-13), com parecer JUR-11. Lembrete de consulta (DEC-17) e pesquisa NPS (DEC-23) desligados por padrão. Simulador financeiro como na v0 (F-ANL-08, DEC-23). Termo de consentimento (F-PRV-07, EP-45) com JUR-22 fechado (DEC-37).
 - Testes do modelo de ameaças (PRD 10.3) no CI. Pedido do titular (acesso, exclusão) atendido por fluxo auditado no console. O mecanismo, o expurgo em modo relatório e o atendimento mínimo pela operação vêm do P0 técnico ([ADR-0019](../adr/0019-retencao-e-dados-sensiveis.md)).
 - Critério de liberação do PRD 13.1 cumprido.
 
-**Dependências:** M3; planos e preços do produto novo (DEC-19, prazo início do M4); DEC-36 ("conversa não faturada"), por causa do DEC-33; aprovação Meta como Tech Provider ([ADR-0013](../adr/0013-whatsapp-cloud-api-direta-e-tech-provider.md), DEC-31); conta Stripe; revisão jurídica de termos, privacidade e DPA; pareceres JUR-11 (CAPI) e JUR-22 (termo de consentimento).
+**Dependências:** M3; planos e preços do produto novo (DEC-19, prazo início do M4); DEC-36 ("conversa não faturada"), por causa do DEC-33; aprovação Meta como Tech Provider ([ADR-0013](../adr/0013-whatsapp-cloud-api-direta-e-tech-provider.md), DEC-31); conta Asaas da plataforma (VER-45) e API validada (VER-56); decisão sobre créditos pré-pagos (DEC-48); revisão jurídica de termos, privacidade e DPA; pareceres JUR-11 (CAPI) e JUR-22 (termo de consentimento).
 
 ---
 
 ## M5 Marketing P1
 
-**Objetivo:** a clínica aprova e publica campanha Meta na própria conta, com teto e pausa, e vê gasto separado dos resultados internos.
+**Objetivo:** a clínica aprova e publica campanha Meta na própria conta, com teto e pausa, e vê gasto separado dos resultados internos. Também entram aqui o pagamento do paciente pelo chat e a gestão financeira ([ADR 0022](../adr/0022-asaas-como-provider-de-pagamentos.md), DEC-45, DEC-47, 10/11/2026): são P1, independentes do marketing, e podem ser entregues antes dele.
 
-**Épicos:** EP-50 a EP-55: briefing e copy, conexão Meta Ads, aprovação e BudgetGuard, executor de campanhas, sync de insights e atribuição, recomendação por capacidade agregada.
+**Épicos:** EP-50 a EP-55: briefing e copy, conexão Meta Ads, aprovação e BudgetGuard, executor de campanhas, sync de insights e atribuição, recomendação por capacidade agregada. Mais EP-56 (pagamento do paciente) e EP-57 (gestão financeira).
 
-**Critério de pronto:** gate de Marketing P1 do PRD (seção 17). AT-11, AT-12, AT-13 e AT-17 passam. F-MKT-02 (visão de mídia) e F-MKT-09 (atribuição) com dados reais e sync agendado, na área definida em [UX e interface](../03-arquitetura/ux-e-interface.md) (na v0, `meta-ads-sync` e `meta-ads-analyze` não têm rotina agendada).
+**Critério de pronto:** gate de Marketing P1 do PRD (seção 17). Pagamento: o agente envia o link, o sinal obrigatório segura o horário e só confirma com o evento do Asaas, a reserva não paga expira e libera o horário (F-FIN-01 a F-FIN-05); a clínica vê recebimentos e saldo conforme o plano (F-FIN-06). AT-11, AT-12, AT-13 e AT-17 passam. F-MKT-02 (visão de mídia) e F-MKT-09 (atribuição) com dados reais e sync agendado, na área definida em [UX e interface](../03-arquitetura/ux-e-interface.md) (na v0, `meta-ads-sync` e `meta-ads-analyze` não têm rotina agendada).
 
-**Dependências:** M4; app Meta com permissões de Marketing API aprovadas; [ADR-0019](../adr/0019-retencao-e-dados-sensiveis.md) cobrindo dados enviados a plataformas de anúncio.
+**Dependências:** M4; app Meta com permissões de Marketing API aprovadas; [ADR-0019](../adr/0019-retencao-e-dados-sensiveis.md) cobrindo dados enviados a plataformas de anúncio. Para EP-56 e EP-57: billing no Asaas do M4 (EP-42), VER-56, VAL-42, JUR-23, DEC-49 e DEC-50.
 
 ---
 

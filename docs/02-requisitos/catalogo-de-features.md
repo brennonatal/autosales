@@ -62,7 +62,7 @@ Ponto de partida do desenho. Derivado da [Visão](../00-visao/visao-da-plataform
 |---|---|---|
 | PB-1 | Lead espera resposta e esfria, inclusive fora do horário | Agente de IA, Atendimento |
 | PB-2 | Conversa não vira consulta marcada na agenda real | Agente de IA, Agenda |
-| PB-3 | Paciente marcado falta | Agenda, Automações |
+| PB-3 | Paciente marcado falta | Agenda, Automações, Pagamentos e financeiro |
 | PB-4 | Lead some por falta de acompanhamento | Automações, Contatos e CRM |
 | PB-5 | A clínica não sabe de onde vêm os pacientes nem o que converte | Analytics, Marketing |
 | PB-6 | A clínica precisa controlar o que a IA diz e faz, com segurança jurídica | Configuração, Agente de IA, Privacidade |
@@ -88,6 +88,8 @@ flowchart LR
   ONB[Onboarding] --> CFG
   OPS[Administração da plataforma] --> ONB
   COB[Conta e cobrança] -.libera.-> CFG
+  IAG --> FIN[Pagamentos e financeiro]
+  FIN --> AGN
   EQP[Equipe e acesso] -.autoriza.-> ATD
 ```
 
@@ -215,7 +217,7 @@ Números para decidir. Toda projeção mostra a hora da última atualização. R
 | F-ANL-04 | Desempenho da equipe | Ver por atendente as conversas assumidas e quantas viraram agendamento e comparecimento, a partir do histórico de handoff. Fase (DEC-46): não é preciso para o piloto operar | Dono | P0 lançamento | — | Sim |
 | F-ANL-05 | Origem e marcos | Ver por origem e por semana quantos leads foram qualificados, agendados, compareceram ou eram não-pacientes, sem SQL manual | Dono, Leitura | P0 técnico | SYS-MKT-03, SYS-AUT-03 | Sim |
 | F-ANL-06 | Custo de mensagens | Ver custo de envio por período e por template, calculado por mensagem a partir da categoria e da cobrança informadas pela Meta no status (objeto `pricing`) e da tabela de preço vigente, conciliado com a pricing analytics da WABA. Estimativa antes de enviar | Dono, Operação | P0 lançamento | NFR-12 | Sim |
-| F-ANL-08 | Gestão Financeira | Simular receita e lucro com parâmetros digitados, como na v0. Não usa dados reais e a tela diz isso | Dono | P0 lançamento (DEC-23, 10/11/2026) | SYS-ANL-03 | Sim |
+| F-ANL-08 | Gestão Financeira | Simular receita e lucro com parâmetros digitados, como na v0. Não usa dados reais e a tela diz isso. A gestão com dados reais é [F-FIN-06](#pagamentos-e-financeiro-fin) | Dono | P0 lançamento (DEC-23, 10/11/2026) | SYS-ANL-03 | Sim |
 | F-ANL-07 | Alertas de indicador | Definir meta (ex.: taxa de confirmação) e receber alerta quando o número sair da meta. Botão de teste | Dono | P0 lançamento (DEC-46) | SYS-AUT-05 | Sim |
 
 ## Configuração da clínica (CFG)
@@ -252,11 +254,24 @@ Tudo o que o agente e as automações usam. Rascunho, publicação e versão val
 | ID | Feature | O que o usuário consegue fazer | Ator | Fase | PRD | v0 |
 |---|---|---|---|---|---|---|
 | F-COB-01 | Estado da conta | Ver o estado da conta e o que fazer para regularizar. A API aplica o bloqueio; a interface explica o motivo. Sem trial: o Simulador fica liberado em `onboarding` sem ser trial, e a conta vai a `active` depois de WhatsApp conectado e pagamento; não há estado `trialing` (DEC-07, 10/11/2026). Conta inativa vê só `/settings/billing`, `/account` e sair (DEC-32, 10/11/2026). Estados no [Modelo de dados](../03-arquitetura/modelo-de-dados.md). Retenção dos dados conforme [ADR 0019](../adr/0019-retencao-e-dados-sensiveis.md) | Dono | P0 técnico | PRD 2 (Billing) | Sim |
-| F-COB-02 | Plano e assinatura | Ver planos, assinar, trocar de plano, ver faturas e atualizar pagamento. Planos na v0: Start R$ 449, Pro R$ 647, Clínica R$ 997, Enterprise sob consulta; valores e nomes do produto novo em DEC-19. Checkout no M4 (DEC-46) | Dono | P0 lançamento (DEC-46) | PRD 2 (Billing) | Sim |
+| F-COB-02 | Plano e assinatura | Ver planos, assinar, trocar de plano, ver faturas e atualizar pagamento. Planos na v0: Start R$ 449, Pro R$ 647, Clínica R$ 997, Enterprise sob consulta; valores e nomes do produto novo em DEC-19. Checkout no M4 (DEC-46), pelo Asaas ([ADR 0022](../adr/0022-asaas-como-provider-de-pagamentos.md), DEC-47) | Dono | P0 lançamento (DEC-46) | PRD 2 (Billing) | Sim |
 | F-COB-03 | Direitos por plano | Módulos, assentos e franquias liberados pelo plano, checados no backend | Sistema | P0 lançamento (DEC-46) | PRD 1.2, PRD 2 | Sim |
-| F-COB-04 | Medição de uso | Ver consumo de conversas e mensagens contra a franquia. Acima de `quota.conversations_month`, o excedente é cobrado por conversa (DEC-33, 10/11/2026); o que é "conversa não faturada" é DEC-36 | Dono, Operação | P0 lançamento | PRD 1.2, NFR-12 | Novo |
+| F-COB-04 | Medição de uso | Ver consumo de conversas e mensagens contra a franquia. Acima de `quota.conversations_month`, o excedente é cobrado por conversa (DEC-33, 10/11/2026); o que é "conversa não faturada" é DEC-36. Créditos pré-pagos com recarga no lugar do excedente: DEC-48 (aberto) | Dono, Operação | P0 lançamento | PRD 1.2, NFR-12 | Novo |
 | F-COB-05 | Cupom | Aplicar cupom no checkout | Dono | P0 lançamento | — | Sim |
 | F-COB-06 | Indicação | Ter código próprio, compartilhar, acompanhar indicações e recompensas | Dono | P0 lançamento | — | Sim |
+
+## Pagamentos e financeiro (FIN)
+
+O paciente paga a clínica pelo chat e a clínica acompanha o dinheiro. Resolve PB-3 (o sinal reduz a falta). Decisão em [ADR 0022](../adr/0022-asaas-como-provider-de-pagamentos.md) (DEC-45, DEC-47, 10/11/2026). Não confundir com [Conta e cobrança](#conta-e-cobrança-cob), que é a clínica pagando a plataforma.
+
+| ID | Feature | O que o usuário consegue fazer | Ator | Fase | PRD | v0 |
+|---|---|---|---|---|---|---|
+| F-FIN-01 | Conta de recebimento | Ativar o recebimento: a plataforma cria a subconta Asaas da clínica a partir dos dados cadastrais. Ver o estado da aprovação e o que falta | Dono, Operação | P1 | SYS-PAY-01 | Novo |
+| F-FIN-02 | Cobrança por serviço | Definir por serviço: sem cobrança, sinal obrigatório (valor e prazo para pagar) ou cobrança que não bloqueia a agenda. Vale só depois de publicado | Dono, Operação | P1 | SYS-PAY-02 | Novo |
+| F-FIN-03 | Link de pagamento pelo chat | O agente envia o link de pagamento na conversa, com o valor da configuração publicada. A equipe também envia pela conversa. Pix, boleto ou cartão na página do Asaas; a plataforma não guarda CPF nem cartão | Paciente, Sistema, Dono, Equipe | P1 | SYS-PAY-03 | Novo |
+| F-FIN-04 | Reserva condicionada ao sinal | Com sinal obrigatório, o horário fica reservado pelo prazo e o paciente só ouve "confirmado" depois do pagamento. Sem pagar, a reserva expira, o horário é liberado e o paciente é avisado. Pagamento que chega depois da expiração vira item da fila de trabalho | Paciente, Sistema | P1 | SYS-PAY-04 | Novo |
+| F-FIN-05 | Cobranças | Ver cobranças por contato e agendamento com estado (pendente, paga, expirada, estornada), reenviar o link, cancelar e estornar | Dono, Equipe | P1 | SYS-PAY-05 | Novo |
+| F-FIN-06 | Gestão financeira | Ver recebido, a receber, estornos e saldo da subconta, por período, serviço e profissional. Liberada por plano (`module.financial`). O que entra além disso (contas a pagar, fluxo de caixa, comissão, nota fiscal) e em que plano: DEC-50 | Dono | P1 | SYS-PAY-06 | Novo |
 
 ## Onboarding (ONB)
 

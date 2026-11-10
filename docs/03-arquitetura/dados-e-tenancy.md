@@ -55,7 +55,7 @@ O que precisa enxergar mais de um tenant vira função `SECURITY DEFINER` perten
 | `resolve_channel_account(channel_account_id)` | `autosales_ingress` | `tenant_id`, `verify_token_hash` e o App Secret cifrado do `app_secret_ref` (`ciphertext`, `wrapped_dek`, `kms_key_version` e o ID da credencial, para o AAD). Só contas `own_app` ativas |
 | `resolve_whatsapp_number(phone_number_id)` | `autosales_ingress` | `tenant_id`, `channel_account_id`, `waba_id`. Só contas `tech_provider`, chamada depois de validar a assinatura com o app secret da plataforma ([Modelo de dados](modelo-de-dados.md#channel_accounts)) |
 | `resolve_watch_channel(watch_channel_id)` | `autosales_ingress` | `tenant_id`, `calendar_mapping_id`, `watch_token_hash` |
-| `resolve_stripe_customer(customer_id)` | `autosales_ingress` | `tenant_id`, por `billing_customers` |
+| `resolve_billing_customer(customer_id)` | `autosales_ingress` | `tenant_id`, por `billing_customers` |
 | `claim_pending_outbox(limit)`, `claim_stale_enqueued(limit)` | `autosales_app` (worker) | IDs, `tenant_id`, `kind`, `dedup_key`. Usa `FOR UPDATE SKIP LOCKED` |
 | `claim_due_jobs(limit)` | `autosales_app` (worker) | Idem para `scheduled_jobs` |
 | `mark_outbox_enqueued(ids)` | `autosales_ingress` | Nada. Só passa `pending` → `enqueued` com `enqueued_at` nas linhas indicadas |

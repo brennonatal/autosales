@@ -15,7 +15,7 @@ Os requisitos vêm do [System PRD](../02-requisitos/system-prd.md) e do [Catálo
 | [configuracoes.md](configuracoes.md) | Modelo de configuração: escopos, release, publicação, `policy_version` |
 | [ux-e-interface.md](ux-e-interface.md) | Arquitetura de informação, telas, fluxos, design system |
 | [frontend.md](frontend.md) | Next.js, auth, SSE, área admin, widget |
-| [integracoes.md](integracoes.md) | WhatsApp, Google Calendar, Meta, Stripe, e-mail, LLM |
+| [integracoes.md](integracoes.md) | WhatsApp, Google Calendar, Meta, Asaas, e-mail, LLM |
 | [seguranca-e-lgpd.md](seguranca-e-lgpd.md) | RBAC, MFA, KMS, LGPD, modelo de ameaças |
 
 Infra (projetos, rede, deploy, custos) fica em [04-infra](../04-infra/gcp-topologia.md).
@@ -35,7 +35,7 @@ flowchart LR
   GC[Google Calendar<br/>OAuth por clínica]
   META[Meta CAPI e<br/>Marketing API]
   LLM[Provider de LLM<br/>OpenAI / Vertex AI / Anthropic]
-  STR[Stripe]
+  STR[Asaas]
   EM[E-mail transacional]
   IDP[Identity Platform]
 
@@ -83,7 +83,7 @@ flowchart TB
   Browser((Navegador)) --> LB
   Meta((Meta)) --> LB
   Google((Google)) --> LB
-  Stripe((Stripe)) --> LB
+  Asaas((Asaas)) --> LB
   LB -->|app.dominio /*| WEB
   LB -->|app.dominio /api/*| API
   LB -->|hooks.dominio| WH
@@ -113,7 +113,7 @@ flowchart TB
 |---|---|---|
 | `web` | Console da clínica e área admin da plataforma. Sem segredos de negócio | Público via LB |
 | `api` | API `/api/v1` autenticada (sessão Identity Platform), RBAC, SSE do inbox. Não chama provider externo, exceto a troca do código OAuth no callback. E-mail de convite sai pela outbox (`invitation-send`, no `worker`) | Público via LB, só path `/api/*` |
-| `webhooks` | Ingress de WhatsApp, Google, Meta e Stripe. Valida assinatura, deduplica, grava o evento bruto e enfileira. Não lê conversa, não chama LLM | Público via LB, host separado |
+| `webhooks` | Ingress de WhatsApp, Google, Meta e Asaas. Valida assinatura, deduplica, grava o evento bruto e enfileira. Não lê conversa, não chama LLM | Público via LB, host separado |
 | `worker` | Turnos do agente, envio de mensagens, agenda, lembretes, sync, reconciliação | Privado. Só Cloud Tasks e Cloud Scheduler invocam (IAM) |
 | Cloud Run Jobs | `alembic upgrade` | Execução manual ou pelo pipeline |
 

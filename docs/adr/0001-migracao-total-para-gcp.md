@@ -29,7 +29,7 @@ O PRD deixou a nuvem em aberto (ADR-001, seção 15) e pede IaC, ambientes separ
 
 Toda a plataforma nova roda no Google Cloud. O desligamento da v0 (Supabase, n8n e Lovable) fica fora do plano da plataforma nova ([0021](0021-sem-migracao-da-v0.md)).
 
-Fica fora do GCP só o que é provedor externo por natureza: WhatsApp Cloud API e Meta Marketing/Conversions API, Google Calendar API, provider de LLM quando não for Vertex AI ([0012](0012-provider-de-llm.md)), Stripe e Resend (previstos no as-is, estado a confirmar).
+Fica fora do GCP só o que é provedor externo por natureza: WhatsApp Cloud API e Meta Marketing/Conversions API, Google Calendar API, provider de LLM quando não for Vertex AI ([0012](0012-provider-de-llm.md)), Stripe (trocado por Asaas no [ADR 0022](0022-asaas-como-provider-de-pagamentos.md)) e Resend (previstos no as-is, estado a confirmar).
 
 Mapa de substituição:
 

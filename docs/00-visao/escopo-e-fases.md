@@ -78,7 +78,7 @@ Abrir a plataforma para clínicas novas.
 
 | Capacidade | Nota |
 |---|---|
-| Cobrança self-service e medição de uso para clínicas novas | Checkout Stripe, plano e gating por plano (F-COB-02, F-COB-03) entram aqui (DEC-46, 10/11/2026). Sem trial (DEC-07, 10/11/2026). Excedente de `quota.conversations_month` cobrado por conversa (DEC-33, 10/11/2026), com DEC-36 fechado antes |
+| Cobrança self-service e medição de uso para clínicas novas | Checkout de assinatura (Asaas, DEC-47), plano e gating por plano (F-COB-02, F-COB-03) entram aqui (DEC-46, 10/11/2026). Sem trial (DEC-07, 10/11/2026). Excedente de `quota.conversations_month` cobrado por conversa (DEC-33, 10/11/2026), com DEC-36 fechado antes |
 | Onboarding self-service (SYS-ID-01) com Embedded Signup | Modelo B (Tech Provider + Embedded Signup) para clínicas novas, pedido no M1; a clínica piloto fica no modelo A (DEC-31, 10/11/2026; [ADR 0013](../adr/0013-whatsapp-cloud-api-direta-e-tech-provider.md)). Sem aprovação a tempo, conexão assistida (C6 da [Revisão do PRD](../02-requisitos/revisao-do-prd.md#contradições-com-a-realidade)) |
 | Consentimento por finalidade (EP-43) e revisão jurídica das bases legais | Antes de abrir (PRD ADR-009). A checagem de elegibilidade no envio já vem do P0 técnico |
 | Runbooks e testes de segurança | PRD 12.3 e 13 |
@@ -103,6 +103,8 @@ Pronto quando: itens 1 a 10 da Definition of Done do PRD (seção 17), exceto a 
 | Teto de verba, alertas e kill switch de campanha | PRD SYS-MKT-07 |
 | Capacidade de agenda agregada para planejar campanhas | Sem identificar pacientes |
 | Atribuição: gasto da plataforma vs agendamentos internos | Medidas separadas |
+| Pagamento do paciente pelo chat (F-FIN-01 a F-FIN-05) | O agente envia link de pagamento (Asaas, subconta da clínica). Por serviço: sem cobrança, sinal obrigatório ou cobrança sem bloquear a agenda ([ADR 0022](../adr/0022-asaas-como-provider-de-pagamentos.md); DEC-45, DEC-47, 10/11/2026) |
+| Gestão financeira (F-FIN-06) | Recebimentos, a receber, estornos e saldo, liberada por plano. Escopo além disso em DEC-50 |
 
 Pronto quando: gate do Marketing P1 do PRD (seção 17).
 
@@ -144,11 +146,10 @@ União do PRD (seção 1.2) com o fora de escopo e as decisões de produto tomad
 | Retargeting, custom audiences ou lookalikes com dados de pacientes ou de saúde | PRD |
 | Compra de listas de pacientes | PRD |
 | Automação publicitária irrestrita (L4) | PRD |
-| Depósito ou pré-pagamento de avaliação | PRD ADR-015, fora do P0 |
 | Base de conhecimento por upload | Glow Hub |
 | Antes e depois por IA | Glow Hub (risco jurídico) |
 | Monitoramento de reputação, radar de tendências | Glow Hub |
-| Conciliação financeira, estoque | Glow Hub |
+| Estoque, conciliação bancária e contabilidade | Glow Hub. A gestão financeira dos recebimentos feitos pela plataforma entra no P1 (F-FIN-06); o resto está em DEC-50 |
 | App nativo, assinatura pela App Store | Glow Hub |
 | Trial | DEC-07, 10/11/2026: sem trial nem estado `trialing`. Simulador liberado em onboarding não é trial |
 | Importar dados públicos do site como rascunho de configuração (SYS-CFG-03, F-ONB-03) | DEC-34, 10/11/2026 |

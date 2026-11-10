@@ -33,9 +33,11 @@ Um módulo por contexto do PRD (seção 2). O nome do pacote é o identificador 
 | `messaging_automation` | Messaging Automation | Jobs agendados (`job_kind`: reengajamento, lembrete, confirmação de presença (`attendance_confirmation_due`), inatividade, aniversário, pesquisa, reativação, devolução de handoff, alerta de indicador), planejador diário dos jobs por data e avisos à equipe. Regras vêm do release (`automations`) e de `notification_rules` | `scheduled_jobs`, `notification_deliveries` |
 | `marketing` | Marketing | Objetivos, briefs, revisões, aprovações, campanhas, verba, sync de métricas (P1); eventos de conversão (DEC-13, M4) | `marketing_goals`, `campaign_briefs`, `campaign_brief_revisions`, `campaign_assets`, `campaign_approvals`, `campaigns`, `campaign_budget_changes`, `campaign_metric_snapshots`, `optimization_proposals`, `budget_cap_reductions`, `conversion_events` |
 | `analytics` | Attribution & Analytics | Origem do lead, atribuição, projeções, funil, relatórios | `attribution_touches`, `projection_checkpoints`, projeções `*_daily` |
-| `billing` | Billing & Usage | Planos, entitlements, assinatura Stripe, franquias, medição | `plans`, `plan_entitlements`, `entitlement_overrides`, `billing_customers`, `subscriptions`, `payments`, `usage_records`, `referral_codes`, `tenant_referrals` |
+| `billing` | Billing & Usage | Planos, entitlements, assinatura da plataforma no Asaas, franquias, medição | `plans`, `plan_entitlements`, `entitlement_overrides`, `billing_customers`, `subscriptions`, `payments`, `usage_records`, `referral_codes`, `tenant_referrals` |
 | `policy` | Policy & Compliance | `PolicyDecisionService` sobre o `EffectiveConfig`, kill switches, consentimento, auditoria | `kill_switches`, `test_allowlist_entries`, `consent_records`, `contact_consents`, `data_subject_requests`, `retention_runs`, `audit_logs` |
 | `integrations` | Integrations | OAuth, credenciais cifradas (`credential_ref`), adapters de provider (inclusive `EmailSender`), mapeamento de erros | `integration_credentials`, `calendar_connections`, `ad_account_connections`, `conversion_api_connections`, `oauth_states` |
+
+No P1 entra um 13º módulo proposto, `payments` (pagamento do paciente e gestão financeira; [ADR 0022](../adr/0022-asaas-como-provider-de-pagamentos.md)). Tabelas e arestas do grafo fecham no desenho do EP-56.
 
 Infra compartilhada (não é contexto de negócio) fica em `autosales.core`: config, sessão de banco e tenancy, IDs, erros, outbox, idempotência, enfileiramento, auth, telemetria, relógio.
 
@@ -129,7 +131,7 @@ Mesma imagem de container. O comando define o papel.
 | Serviço Cloud Run | Comando | Monta | Auth de entrada |
 |---|---|---|---|
 | `api` | `uvicorn autosales.entrypoints.api:app` | Routers `http/` de cada módulo sob `/api/v1`, SSE `/api/v1/stream` | Cookie de sessão Identity Platform; RBAC por rota |
-| `webhooks` | `uvicorn autosales.entrypoints.webhooks:app` | `/webhooks/whatsapp/{channel_account_id}` (`own_app`), `/webhooks/whatsapp` (`tech_provider`), `/webhooks/google/calendar`, `/webhooks/meta/...`, `/webhooks/stripe` | Assinatura do provider. Sem sessão de usuário |
+| `webhooks` | `uvicorn autosales.entrypoints.webhooks:app` | `/webhooks/whatsapp/{channel_account_id}` (`own_app`), `/webhooks/whatsapp` (`tech_provider`), `/webhooks/google/calendar`, `/webhooks/meta/...`, `/webhooks/asaas` | Assinatura do provider. Sem sessão de usuário |
 | `worker` | `uvicorn autosales.entrypoints.worker:app` | `/tasks/{kind}`, `/cron/{name}` | Token OIDC do Cloud Tasks/Scheduler; Cloud Run sem acesso público, `run.invoker` só para as service accounts das filas |
 | Job `migrate` | `python -m autosales.entrypoints.jobs.migrate` | | Service account de migração (dono do schema) |
 
@@ -150,7 +152,7 @@ async with tenant_tx(tenant_id) as tx:   # BEGIN; SELECT set_config('app.tenant_
 ```
 
 - `SET LOCAL` não aceita parâmetro de bind. `set_config(..., true)` tem o mesmo escopo de transação e aceita. Interpolar o tenant em string SQL é proibido.
-- Na `api`, o `tenant_id` vem da membership ativa da sessão. No `webhooks`, das funções de resolução (`resolve_channel_account`, `resolve_whatsapp_number`, `resolve_watch_channel`, `resolve_stripe_customer`) ([dados](dados-e-tenancy.md#operações-cross-tenant)). No `worker`, do payload da task, que foi gerado pelo próprio sistema. Nunca do corpo enviado pelo cliente (PRD 6.1).
+- Na `api`, o `tenant_id` vem da membership ativa da sessão. No `webhooks`, das funções de resolução (`resolve_channel_account`, `resolve_whatsapp_number`, `resolve_watch_channel`, `resolve_billing_customer`) ([dados](dados-e-tenancy.md#operações-cross-tenant)). No `worker`, do payload da task, que foi gerado pelo próprio sistema. Nunca do corpo enviado pelo cliente (PRD 6.1).
 - Repositórios também filtram por `tenant_id`. RLS é a segunda barreira, não a única.
 - Detalhes de RLS e papéis de banco em [dados-e-tenancy.md](dados-e-tenancy.md#rls).
 

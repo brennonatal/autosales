@@ -87,6 +87,7 @@
 | Múltiplas unidades (atendimento presencial por unidade) | Só se VER-55 | ✅ |  |  |
 | Meta Ads: conectar, aprovar, publicar, pausar e obter insights |  |  | ✅ |  |
 | Capacidade de agenda agregada + otimizações sugeridas |  |  | ✅ |  |
+| Pagamento do paciente pelo chat e gestão financeira por plano (ADR 0022, DEC-45) |  |  | ✅ |  |
 | Google Ads + autonomia limitada de otimização |  |  |  | ✅ |
 | Widget de chat web para sites |  |  |  | ✅ |
 | Integração com ERPs clínicos |  |  | Sob demanda | ✅ |
@@ -327,6 +328,19 @@ Todos os relatórios são projeções com `data_freshness_at` (5.4).
 | SYS-OPS-01 | Clínicas, usuários, conexões assistidas e onboarding (P0 técnico) | Toda ação do admin vai para `audit_logs` |
 | SYS-OPS-02 | Pagamentos e painel da plataforma (P0 lançamento) | Conta cortesia fica fora das métricas de receita |
 | SYS-OPS-03 | Acesso a conteúdo de conversa só com escopo, prazo e trilha (10.1) | Sem escopo ativo, conteúdo de conversa retorna 403 |
+
+### 3.11 Pagamento do paciente e financeiro (P1)
+
+Decisão em [ADR 0022](../adr/0022-asaas-como-provider-de-pagamentos.md) (DEC-45, DEC-47, 10/11/2026). Provider: Asaas, com subconta por clínica.
+
+| ID | Exigência | Critério de aceite |
+|---|---|---|
+| SYS-PAY-01 | A clínica recebe numa subconta criada pela plataforma | Sem subconta ativa, nenhum serviço com cobrança é publicado |
+| SYS-PAY-02 | Cobrança definida por serviço na configuração publicada: sem cobrança, sinal obrigatório ou cobrança sem bloquear a agenda | Valor e modo vêm só do release publicado; valor informado pelo modelo é rejeitado |
+| SYS-PAY-03 | O agente e a equipe enviam link de pagamento pela conversa | Criação idempotente: repetir a tool não gera segunda cobrança. CPF e dado de cartão não são gravados pela plataforma |
+| SYS-PAY-04 | Com sinal obrigatório, a reserva só é confirmada com o evento de pagamento do provider | O agente nunca afirma "pago" ou "confirmado" por comprovante na conversa. Reserva não paga no prazo expira e libera o horário. Evento repetido não confirma duas vezes |
+| SYS-PAY-05 | Cobrança tem estado consultável, cancelamento e estorno auditados | Estorno exige `owner` e vai para `audit_logs` |
+| SYS-PAY-06 | Gestão financeira liberada por plano | Sem o entitlement, a API nega; números mostram a hora da última atualização |
 
 ---
 
@@ -978,7 +992,7 @@ Milestones conforme o [Roadmap](../06-planejamento/roadmap.md), que é a referê
 
 ### Milestone M4 — Lançamento público
 
-**Épicos:** onboarding self-service sem trial, Embedded Signup, billing e checkout Stripe, excedente por conversa, LGPD pré-lançamento, features P0 lançamento (lembrete, NPS, Gestão Financeira, termo de consentimento, Meta CAPI, copilot, alertas de KPI, reativação e gating por plano (DEC-46), unidades salvo VER-55).  
+**Épicos:** onboarding self-service sem trial, Embedded Signup, billing e checkout de assinatura (Asaas, DEC-47), excedente por conversa, LGPD pré-lançamento, features P0 lançamento (lembrete, NPS, Gestão Financeira, termo de consentimento, Meta CAPI, copilot, alertas de KPI, reativação e gating por plano (DEC-46), unidades salvo VER-55).  
 **Done:** clínica nova entra sozinha, paga e conecta o número.
 
 ### Milestone M5 — Marketing Autopilot P1
@@ -1015,7 +1029,7 @@ Status consolidado em [Pendências](../pendencias.md). Destino de cada item em [
 | ADR-012 | Ferramenta para tracking de campanhas por WhatsApp | Aberto (DEC-41) |
 | ADR-013 | Critérios de promoção L1→L2→L3 de anúncios | Aberto (DEC-42) |
 | ADR-014 | Retenção de mensagens e isolamento de dados de saúde | Aberto ([0019](../adr/0019-retencao-e-dados-sensiveis.md); prazos em JUR-12). CPF, RG e endereço fora do schema (JUR-05, decidido) |
-| ADR-015 | Necessidade de depósitos/pré-pagamento de avaliações | Aberto (DEC-45). Fora do P0 |
+| ADR-015 | Necessidade de depósitos/pré-pagamento de avaliações | Decidido (DEC-45, 10/11/2026): link de pagamento pelo chat no P1 ([0022](../adr/0022-asaas-como-provider-de-pagamentos.md), seção 3.11) |
 
 ---
 
