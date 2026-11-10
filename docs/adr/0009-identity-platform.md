@@ -2,7 +2,7 @@
 
 - **Status:** Proposta
 - **Data:** 08/11/2026
-- **Relacionadas:** [0002](0002-regiao-e-residencia-de-dados.md), [0004](0004-frontend-nextjs.md), [0007](0007-cloud-sql-postgres-e-rls.md), [0017](0017-migracao-por-clinica-sem-dual-write.md), PRD seção 10.1, ADR-003
+- **Relacionadas:** [0002](0002-regiao-e-residencia-de-dados.md), [0004](0004-frontend-nextjs.md), [0007](0007-cloud-sql-postgres-e-rls.md), PRD seção 10.1, ADR-003
 
 ## Contexto
 
@@ -18,11 +18,9 @@ O PRD pede OIDC gerenciado, sessões curtas, MFA para owner em operações sens�
 ## Decisão
 
 - **Identity Platform** (GCP) como provedor de identidade: e-mail e senha, recuperação de senha, MFA.
-- MFA obrigatório para `owner` e para papéis de plataforma; opcional para `staff`. Preferir TOTP a SMS (custo e risco de SIM swap). O Identity Platform habilita MFA por projeto ou tenant, não por papel, e o papel fica no Postgres. Por isso a `api` impõe a regra: no login de owner ou papel de plataforma e em operações sensíveis, exige `firebase.sign_in_second_factor` no ID token ou no session cookie; sem ele, redireciona ao enrollment. O enrollment exige e-mail verificado, então o import leva `emailVerified` correto.
+- MFA obrigatório para `owner` e para papéis de plataforma; opcional para `staff`. Preferir TOTP a SMS (custo e risco de SIM swap). O Identity Platform habilita MFA por projeto ou tenant, não por papel, e o papel fica no Postgres. Por isso a `api` impõe a regra: no login de owner ou papel de plataforma e em operações sensíveis, exige `firebase.sign_in_second_factor` no ID token ou no session cookie; sem ele, redireciona ao enrollment. O enrollment exige e-mail verificado.
 - **Autorização no Postgres**, não em claims: `users` (com `idp_uid`) e `memberships (tenant_id, user_id, role, status)`. A `api` valida o ID token, resolve o usuário e carrega as memberships a cada request (com cache curto). O tenant ativo vem da rota ou de header e é conferido contra as memberships.
 - Cadastro e convite por endpoints da `api`: criar clínica, convidar membro, aceitar convite. Sem trigger no banco de auth.
-- **Migração de usuários:** exportar `auth.users` do Supabase (e-mail, hash bcrypt, status de verificação) e importar no Identity Platform com algoritmo `BCRYPT`, que não exige parâmetros extras. Usuários entram com a senha atual, sem reset. Importar com o mesmo UID do Supabase para simplificar o mapeamento. Lotes de até 1.000 usuários por chamada.
-- Contas com senha inicial nunca trocada são importadas sem hash de senha e recebem link de redefinição antes do cutover. O modelo não tem coluna para isso ([segurança](../03-arquitetura/seguranca-e-lgpd.md#mfa)).
 
 ## Alternativas consideradas
 
@@ -37,7 +35,6 @@ O PRD pede OIDC gerenciado, sessões curtas, MFA para owner em operações sens�
 ## Consequências
 
 **Positivas**
-- Migração sem reset de senha.
 - MFA disponível sem código próprio.
 - Uma fonte de verdade para permissões (Postgres), auditável e coberta por testes de IDOR.
 
@@ -50,7 +47,6 @@ O PRD pede OIDC gerenciado, sessões curtas, MFA para owner em operações sens�
 
 Status consolidado em [Pendências](../pendencias.md).
 
-- [ ] Formato do hash exportado do Supabase (`$2a$`/`$2b$`) aceito pelo import `BCRYPT` (testar com conta de teste em staging).
 - [ ] Suporte e preço de TOTP e SMS para MFA no Identity Platform.
 - [ ] Localização de armazenamento dos dados de usuário no Identity Platform.
 - [ ] Sessão no Next.js: proposta de cookie de sessão HttpOnly emitido pela `api` ([0004](0004-frontend-nextjs.md), [frontend](../03-arquitetura/frontend.md#auth-com-identity-platform)). Validar em staging.

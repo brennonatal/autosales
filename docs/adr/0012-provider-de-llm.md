@@ -56,8 +56,8 @@ Duas decisões, em momentos diferentes:
 
 | Decisão | Quando | Conteúdo |
 |---|---|---|
-| 1. Provider no cutover | Antes do M3b ([0017](0017-migracao-por-clinica-sem-dual-write.md)) | OpenAI com os modelos atuais de cada clínica. Trocar runtime e modelo ao mesmo tempo mistura duas fontes de regressão. Pré-requisito: checagem jurídica mínima do envio de conversas a provider fora do Brasil, que já ocorre no as-is (R-07 em [riscos](../06-planejamento/riscos.md)). O eval comparativo não bloqueia o cutover |
-| 2. Troca de provider | F4 ou depois, com as duas clínicas estáveis | Via eval e canary. Se um candidato via Vertex empatar em qualidade, preferir o que processa mais perto (Gemini regional ou Claude regional, se confirmado) por residência e contrato único |
+| 1. Provider no go-live da clínica piloto | Antes do M3b | Recomendação (a rever, DEC-29/DEC-46): OpenAI com os modelos que as clínicas usam na v0. A justificativa original (não misturar troca de runtime e de modelo) vinha da migração ([ADR 0021](0021-sem-migracao-da-v0.md)). Pré-requisito: checagem jurídica mínima do envio de conversas a provider fora do Brasil (R-07 em [riscos](../06-planejamento/riscos.md)). O eval comparativo não bloqueia o go-live da clínica piloto |
+| 2. Troca de provider | Depois do go-live, com a clínica piloto estável | Via eval e canary. Se um candidato via Vertex empatar em qualidade, preferir o que processa mais perto (Gemini regional ou Claude regional, se confirmado) por residência e contrato único |
 
 - **Em paralelo, desde já:** rodar a suíte de eval com Claude Haiku/Sonnet via Vertex e Gemini via Vertex, usando conversas sintéticas e anonimizadas.
 - Transcrição e visão podem ficar em provider diferente do agente; avaliar separado.

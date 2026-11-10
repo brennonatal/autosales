@@ -2,22 +2,21 @@
 
 Termos do produto novo (`autosales`) e, ao lado, o nome correspondente na v0 (Glow Hub).
 
-Os termos do produto novo vêm do [Catálogo de features](../02-requisitos/catalogo-de-features.md), de [UX e interface](../03-arquitetura/ux-e-interface.md) (rótulos) e do [Modelo de dados](../03-arquitetura/modelo-de-dados.md) (entidades e estados). Em diferença de rótulo, vale UX e interface. Em diferença de nome técnico, vale o Modelo de dados. A coluna da v0 serve para ler a fonte da importação e as lições. Não é referência de desenho ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md)).
+Os termos do produto novo vêm do [Catálogo de features](../02-requisitos/catalogo-de-features.md), de [UX e interface](../03-arquitetura/ux-e-interface.md) (rótulos) e do [Modelo de dados](../03-arquitetura/modelo-de-dados.md) (entidades e estados). Em diferença de rótulo, vale UX e interface. Em diferença de nome técnico, vale o Modelo de dados. A coluna da v0 serve para ler as lições e como a v0 resolvia cada coisa. Não é referência de desenho nem fonte de dados: não há migração da v0 ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md), [ADR 0021](../adr/0021-sem-migracao-da-v0.md)).
 
 Convenções:
 
 - **Termo**: rótulo na interface nova (proposta). "(interno)" quando não aparece na interface.
 - **Modelo novo**: tabela, coluna ou enum do [Modelo de dados](../03-arquitetura/modelo-de-dados.md), ou seção do release em [Configurações](../03-arquitetura/configuracoes.md). Tudo nesta coluna é proposta, salvo o que vem do PRD (seções 4 a 6).
-- **v0 (importação)**: tabela, campo ou mecanismo da v0 (repositório privado `glow-hub-docs`, `docs/02-arquitetura/banco-de-dados.md`, e [Dados atuais](../01-estado-atual/dados-atuais.md)). "—" quando a v0 não tem.
-- O mapeamento campo a campo fica em [Mapeamento de dados](../05-migracao/mapeamento-de-dados.md) (dados transacionais) e em [Configurações, importação da v0](../03-arquitetura/configuracoes.md#importação-da-v0) (configuração).
+- **v0 (referência)**: tabela, campo ou mecanismo da v0 (repositório privado `glow-hub-docs`, `docs/02-arquitetura/banco-de-dados.md`, e [Dados atuais](../01-estado-atual/dados-atuais.md)). "—" quando a v0 não tem.
 
 ## Conta e acesso
 
-| Termo | Modelo novo | v0 (importação) | Nota |
+| Termo | Modelo novo | v0 (referência) | Nota |
 |---|---|---|---|
 | Clínica | `tenants` (organização) + `locations`; perfil na seção `clinic` do release | `clinics` | Não há tabela `clinics` no novo ([Modelo de dados](../03-arquitetura/modelo-de-dados.md#tenants)) |
 | (interno) | `tenant_id` | `clinic_id` | Chave de isolamento. RLS com `SELECT set_config('app.tenant_id', :tenant_id, true)` no início de cada transação (escopo da transação, com bind) + filtro no backend ([Dados e tenancy](../03-arquitetura/dados-e-tenancy.md#rls), [ADR 0007](../adr/0007-cloud-sql-postgres-e-rls.md)) |
-| Unidade | `locations`; horário em `locations[].opening_hours` | `clinics.city`, `agent_configs.business_hours` | Uma unidade por padrão. A v0 não tem cadastro de unidades: na clínica B (presencial por unidade, AGD-15) a operação cadastra as unidades a partir do briefing e do prompt durante a importação |
+| Unidade | `locations`; horário em `locations[].opening_hours` | `clinics.city`, `agent_configs.business_hours` | Uma unidade por padrão. A v0 não tem cadastro de unidades: o atendimento presencial por unidade fica só no prompt e na agenda |
 | Equipe | `users` + `memberships` | `profiles` | Papéis: `owner`, `staff`, `read_only` |
 | Convite | `invitations` | `clinic_invites` | |
 | Acesso de suporte | `platform_roles` + `support_grants` | `admin_users`, `is_admin()` | Papel `platform_support_scoped` do PRD 10.1. Concessão temporária por tenant, com motivo, expiração e auditoria. Sem acesso irrestrito a conteúdo de saúde ([Dados e tenancy](../03-arquitetura/dados-e-tenancy.md#acesso-de-plataforma)) |
@@ -30,9 +29,9 @@ Convenções:
 
 ## Agente e configuração
 
-| Termo | Modelo novo | v0 (importação) | Nota |
+| Termo | Modelo novo | v0 (referência) | Nota |
 |---|---|---|---|
-| Agente (área) | Seções `agent.persona`, `agent.policy`, `knowledge` e `handoff` do release (`config_drafts`, `config_releases`) | `agent_configs` e o prompt no workflow n8n | Na v0 a tela de configuração não alimenta o prompt real. Prompts não são convertidos por máquina ([Configurações](../03-arquitetura/configuracoes.md#importação-da-v0)) |
+| Agente (área) | Seções `agent.persona`, `agent.policy`, `knowledge` e `handoff` do release (`config_drafts`, `config_releases`) | `agent_configs` e o prompt no workflow n8n | Na v0 a tela de configuração não alimenta o prompt real |
 | Rascunho, Publicar, Versões | `config_drafts`, `config_releases`, `config_deployments` | — | `policy_version` = (`config_release_id`, `platform_bundle_version`) + `effective_hash`, gravado em cada decisão ([Configurações](../03-arquitetura/configuracoes.md#policy_version-em-cada-decisão)) |
 | Persona | `agent.persona` (nome, tom, idioma, saudação) | `agent_configs.agent_name`, `agent_tone` | Cada clínica escolhe nome e tom |
 | Regras de ação | `agent.policy` (`enabled_actions`, `collect_fields`) | Variação de prompt por clínica, `info_to_collect` | |
@@ -41,16 +40,16 @@ Convenções:
 | Exceção de agenda | `availability_exceptions` | — | Bloqueio, férias, feriado. Vale na hora |
 | Simulador | `sandbox_sessions`, `sandbox_messages` | — | Não envia mensagem nem cria reserva real |
 | Pausar agente | `conversations.ai_mode = 'paused'`; `kill_switches` | `conversations.ai_paused` (só por conversa) | Pausa por conversa: `ai_mode`. Kill switch por clínica, canal, campanha ou global (`kill_switches.scope`), por alvo (`target`: `agent`, `automations`, `all_outbound`, `marketing`) |
-| Conexões: WhatsApp | `channel_accounts` + `integration_credentials` (`credential_ref`) | `whatsapp_instances` | Token em texto puro na v0. No novo, cifrado com KMS ([ADR 0011](../adr/0011-segredos-kms-e-secret-manager.md)); token novo no cutover |
-| Templates | `message_templates`; finalidade em `channels.template_bindings` | `message_templates` | Nome vem da Meta. Importado pela sincronização, não linha a linha |
-| (ferramentas do agente) | Tools tipadas do PRD 6.4 (`get_availability`, `book_appointment` etc.), registradas em `tool_calls` | Ferramentas do workflow n8n (`consultar_horarios`, `salvar_nome`, `mover_pipeline`, `passar_humano` e outras) | Executadas só via `PolicyDecisionService`. Não há dado a importar |
+| Conexões: WhatsApp | `channel_accounts` + `integration_credentials` (`credential_ref`) | `whatsapp_instances` | Token em texto puro na v0. No novo, cifrado com KMS ([ADR 0011](../adr/0011-segredos-kms-e-secret-manager.md)) |
+| Templates | `message_templates`; finalidade em `channels.template_bindings` | `message_templates` | Nome vem da Meta, lido pela sincronização com a Meta |
+| (ferramentas do agente) | Tools tipadas do PRD 6.4 (`get_availability`, `book_appointment` etc.), registradas em `tool_calls` | Ferramentas do workflow n8n (`consultar_horarios`, `salvar_nome`, `mover_pipeline`, `passar_humano` e outras) | Executadas só via `PolicyDecisionService` |
 
 ## Atendimento
 
-| Termo | Modelo novo | v0 (importação) | Nota |
+| Termo | Modelo novo | v0 (referência) | Nota |
 |---|---|---|---|
 | Conversa | `conversations` (`state`, `ai_mode`) | `conversations` (uma por telefone) | Estados: enum `conversation_state` em `conversations.state` ([Modelo de dados](../03-arquitetura/modelo-de-dados.md#conversa)) |
-| Estado da conversa | `conversations.state` (enum `conversation_state`) + `ai_mode`; desfecho em `opportunities.state` | `conversations.status` (valores em português) | A v0 mistura atendimento e funil num campo só. O ETL separa |
+| Estado da conversa | `conversations.state` (enum `conversation_state`) + `ai_mode`; desfecho em `opportunities.state` | `conversations.status` (valores em português) | A v0 mistura atendimento e funil num campo só. No novo são separados |
 | Mensagem | `messages` (metadado) + `message_contents` (texto) | `messages` | Só outbound tem estado: `messages.send_state` e `messages.delivery_state` (monotônico) ([valores](../03-arquitetura/modelo-de-dados.md#canais-e-mensagens)). Inbound não tem estado: o turno do agente o consome via `turn_id` |
 | Não lidas | `conversation_read_cursors` | `conversation_reads` | Por usuário |
 | Etiquetas | `tags` + `contact_tags` | `conversations.tags` | Etiqueta é do contato. Não-paciente e teste viram `contacts.contact_type`. Etiquetas automáticas de status viram estado |
@@ -59,22 +58,21 @@ Convenções:
 | Sugestão de resposta | `reply_suggestions`; modo `suggest` do agent runtime | Edge function `suggest-reply` ("copilot") | |
 | (agrupamento de mensagens) | `agent.policy.inbound_debounce_s` no agent runtime | Redis + espera no workflow n8n | Agrupa mensagens em sequência antes de responder |
 | Possível robô | Budget por conversa (SYS-AI-08); `handoffs.reason_code = automated_sender_loop` | Freio na `inbox-ingest`, `bot_loop_detected` | |
-| Hoje (fila de trabalho) | `work_items` | `operator_tasks` (tarefas D-1) | Fila única do que pede ação humana (F-ATD-16). Tarefas abertas da v0 não são importadas: o sistema gera |
+| Hoje (fila de trabalho) | `work_items` | `operator_tasks` (tarefas D-1) | Fila única do que pede ação humana (F-ATD-16) |
 
 ## Contatos, agenda e CRM
 
-| Termo | Modelo novo | v0 (importação) | Nota |
+| Termo | Modelo novo | v0 (referência) | Nota |
 |---|---|---|---|
 | Contato | `contacts` + `contact_channel_identities` | `patients` | Telefone deixa de ser identificador primário. CPF e RG: [ADR 0019](../adr/0019-retencao-e-dados-sensiveis.md). Campos opcionais dependem da D1 |
 | Nota | `notes` (sujeito: contato, agendamento ou oportunidade) | Observações do paciente | |
 | Profissional | `professionals` | `doctors` | |
 | Serviço | `services`; duração e intervalos em `services[]` do release | `procedure_durations`, `agent_configs.services` | Buffers não existem na v0 |
-| Agendamento | `appointments` + `appointment_intents` | `appointments` (status em português) | `appointment_status` do PRD 4.3, com `needs_reconciliation`. `concluido` da v0 vira `attended` com `attendance_source = manual_verified`, pendente do critério do PRD 5.4 ([Mapeamento](../05-migracao/mapeamento-de-dados.md#appointmentsstatus)) |
+| Agendamento | `appointments` + `appointment_intents` | `appointments` (status em português) | `appointment_status` do PRD 4.3, com `needs_reconciliation` |
 | Horário verificado | `verified_slots` | — | |
-| (legado) | Sem destino | `pending_appointments` | Perda documentada |
-| Conexões: Google Agenda | `calendar_connections`, `calendar_mappings`, `CalendarProvider` | Webhook n8n por clínica | OAuth da plataforma, novo no cutover |
+| Conexões: Google Agenda | `calendar_connections`, `calendar_mappings`, `CalendarProvider` | Webhook n8n por clínica | OAuth da plataforma, feito pela clínica |
 | Presença confirmada | `appointments.attendance_confirmed_at`; `opportunities.state = 'attendance_confirmed'` | Status "confirmado" do agendamento | Selo separado do estado da reserva |
-| Compareceu, Faltou | `appointments.status` `attended`, `no_show` + `attendance_source` | `appointments.status = 'concluido'` | Só com fonte confiável. `vw_lead_marcos` serve só para validar a importação |
+| Compareceu, Faltou | `appointments.status` `attended`, `no_show` + `attendance_source` | `appointments.status = 'concluido'` | Só com fonte confiável |
 | Funil, etapa | `funnels`, `funnel_stages` (`canonical_state`) | `pipelines`, `pipeline_stages` (até 3 funis, limite só na tela) | Cada etapa mapeia para um estado canônico ([Modelo de dados](../03-arquitetura/modelo-de-dados.md#funnels-e-funnel_stages)) |
 | Oportunidade | `opportunities` (`opportunity_state`) | `opportunities` (movida por triggers) | Estados: `new`, `engaged`, `qualified`, `scheduling`, `booked`, `attendance_confirmed`, `attended`, `no_show`, `cancelled`, `won`, `lost` ([Modelo de dados](../03-arquitetura/modelo-de-dados.md#oportunidade)) |
 | Origem | `attribution_touches` (enum `touch_source`); `opportunities.origin_touch_id` | `conversations.lead_source`, `ctwa_clid` | Sem origem observada: `unknown`, exibido como "Desconhecido" |
@@ -86,25 +84,22 @@ Convenções:
 
 ## Marketing
 
-| Termo | Modelo novo | v0 (importação) | Nota |
+| Termo | Modelo novo | v0 (referência) | Nota |
 |---|---|---|---|
 | Conexões: Meta Ads | `ad_account_connections` | `ads_accounts` | P1 |
 | Limites de verba | `marketing.budget` no release; `budget_cap_reductions` | `ads_config` | |
-| Nível de autonomia | `marketing.autonomy_level` (L0 a L3, PRD 9.2) | `ads_config.autopilot_enabled` | L4 é proibido. Importado como L0 |
+| Nível de autonomia | `marketing.autonomy_level` (L0 a L3, PRD 9.2) | `ads_config.autopilot_enabled` | L4 é proibido. Começa em L0 |
 | Métricas | `campaign_metric_snapshots` | `ads_metrics_daily` | Gasto da plataforma é estimativa externa, com hora da sincronização |
 | Sugestões | `optimization_proposals` | `ads_suggestions` | |
 | Aprovação | `campaign_approvals`, `audit_logs` | `ads_decisions_log` | |
 | Briefing, Campanha | `campaign_briefs`, `campaign_brief_revisions`, `campaigns` | — | P1 |
-| Envio de conversões | `conversion_api_connections`, `conversion_events` | `send-meta-conversion`, `agent_configs.meta_capi_token` | Existe só se a D2 mantiver. Token da v0 não é copiado |
+| Envio de conversões | `conversion_api_connections`, `conversion_events` | `send-meta-conversion`, `agent_configs.meta_capi_token` | Existe só se a D2 mantiver |
 
 ## Conceitos técnicos
 
 | Termo | Significado |
 |---|---|
-| v0 | O Glow Hub em produção. Piso de features, fonte de lições e fonte de dados da importação ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md)) |
-| Piso de features | Toda capacidade que as clínicas usam na v0 existe no novo. Paridade de capacidade, não de tela, rota, nome, schema ou comportamento. Lista em [Catálogo de features, checagem de piso](../02-requisitos/catalogo-de-features.md#checagem-de-piso) |
-| Paridade | Mesmo que piso de features, lido por linha da [Matriz de paridade](../02-requisitos/matriz-de-paridade.md). Condição para o cutover de uma clínica |
-| Importação | ETL que lê a v0 e grava no modelo novo. O modelo não se adapta à v0; o que não tem destino vai para o relatório de perdas (`migration.losses`) |
+| v0 | O Glow Hub em produção. Referência de capacidades e fonte de lições. Não há migração de dados da v0 ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md), [ADR 0021](../adr/0021-sem-migracao-da-v0.md)) |
 | Tenant | Organização cliente. Todo recurso pertence a exatamente um tenant |
 | Release de configuração | Documento versionado com tudo o que o agente e as automações usam. Rascunho, validação, publicação e volta a uma versão anterior ([Configurações](../03-arquitetura/configuracoes.md)) |
 | Intent (de conversa) | Intenção classificada da mensagem: FAQ, agendar, cancelar, remarcar, confirmar, humano, opt-out, clínica/sensível, desconhecida (SYS-AI-01) |
@@ -131,7 +126,7 @@ Convenções:
 | Tech Provider / Embedded Signup | Modelo da Meta em que a própria clínica conecta o número pela plataforma ([ADR 0013](../adr/0013-whatsapp-cloud-api-direta-e-tech-provider.md)) |
 | CAPI | Meta Conversions API |
 | `ctwa_clid` | Identificador de clique em anúncio click-to-WhatsApp |
-| Cutover | Troca de uma clínica da v0 para a plataforma nova, por importação ([Cutover por clínica](../05-migracao/cutover-por-clinica.md)) |
+| Clínica piloto | Primeira clínica (estética) na plataforma nova. Entra por onboarding normal, configurada do zero, sem dados da v0 (M3b, [ADR 0021](../adr/0021-sem-migracao-da-v0.md)) |
 
 ## Nomes
 

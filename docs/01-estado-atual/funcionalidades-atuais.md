@@ -1,8 +1,8 @@
 # Funcionalidades atuais
 
-**Referência da v0, não base do desenho.** Descreve o Glow Hub (v0) como está em produção. Serve de piso de features, fonte de lições e fonte de dados da importação. Modelo de dados, interface e configuração da plataforma nova são feitos do zero ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md)). Alvo: [Catálogo de features](../02-requisitos/catalogo-de-features.md) e [UX e interface](../03-arquitetura/ux-e-interface.md). Telas, rotas e menu daqui não são referência de interface.
+**Referência da v0, não base do desenho.** Descreve o Glow Hub (v0) como está em produção. Serve de referência de capacidades e comportamento e de fonte de lições. Não há migração de dados da v0 ([ADR 0021](../adr/0021-sem-migracao-da-v0.md)). Modelo de dados, interface e configuração da plataforma nova são feitos do zero ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md)). Alvo: [Catálogo de features](../02-requisitos/catalogo-de-features.md) e [UX e interface](../03-arquitetura/ux-e-interface.md). Telas, rotas e menu daqui não são referência de interface.
 
-Inventário do que o Glow Hub faz hoje, conferido no código do frontend (`glow-hub-frontend/src/routes`) e nos docs de produto (`glow-hub-docs/docs/01-produto/funcionalidades.md`). Serve de entrada para a [matriz de paridade](../02-requisitos/matriz-de-paridade.md).
+Inventário do que o Glow Hub faz hoje, conferido no código do frontend (`glow-hub-frontend/src/routes`) e nos docs de produto (`glow-hub-docs/docs/01-produto/funcionalidades.md`).
 
 Legenda de estado: **Funciona** (usado em produção), **Parcial** (funciona com lacunas), **Placeholder** (tela sem dado real ou só visual), **Legado** (código de um fluxo abandonado).
 
@@ -107,7 +107,7 @@ Automação dentro do banco (triggers): criação de oportunidade para conversa 
 
 Fonte: `docs/01-produto/funcionalidades.md`. O código não está no repositório do frontend analisado.
 
-Seções listadas: dashboard, clínicas, pagamentos, calculadora, usuários, agentes, onboarding, conexões e ações. A conexão do WhatsApp de uma clínica é feita pela function `admin-connect-whatsapp`. Comportamento detalhado **não verificado**; levantar antes de fechar a matriz de paridade.
+Seções listadas: dashboard, clínicas, pagamentos, calculadora, usuários, agentes, onboarding, conexões e ações. A conexão do WhatsApp de uma clínica é feita pela function `admin-connect-whatsapp`. Comportamento detalhado **não verificado**.
 
 ## Integrações incompletas
 

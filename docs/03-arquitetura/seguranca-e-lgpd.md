@@ -48,10 +48,6 @@ O Identity Platform não obriga MFA por papel. A imposição é da `api`:
 - **Step-up:** o session cookie guarda o `auth_time` do login original, então não serve para provar autenticação recente. Nas operações sensíveis, o cliente reautentica com segundo fator, envia o ID token fresco junto da chamada e a `api` valida `auth_time` recente (proposta: 5 min) e o claim de segundo fator na própria operação.
 - **Sessão e revogação:** cookie com validade definida (proposta: 5 dias para console, 8 h para papel de plataforma). A `api` verifica com `verify_session_cookie(check_revoked=True)`, com cache curto (proposta: 60 s) para não consultar a revogação em toda request. Logout e troca de senha revogam os refresh tokens; a revogação vale no fim do cache.
 
-Usuários migrados do Supabase Auth entram com o hash bcrypt importado, sem reset de senha, e cadastram MFA no primeiro login se forem owner ([ADR-0009](../adr/0009-identity-platform.md)).
-
-Exceção (proposta): contas da v0 com senha inicial criada manualmente e nunca trocada. A lista sai do repositório privado glow-hub-docs e do checklist do [cutover](../05-migracao/cutover-por-clinica.md); não é inferida pelo ETL. Essas contas são importadas sem hash de senha e recebem o link de redefinição do Identity Platform antes do cutover. O modelo não tem coluna para isso: `users.must_change_password` foi descartado, porque existiria só para a importação ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md)). Troca forçada de senha como recurso geral, se for pedida, entra como requisito próprio da plataforma. Todas as outras contas seguem a decisão: import sem reset.
-
 ## RLS e isolamento entre tenants
 
 - RLS com `set_config('app.tenant_id', :tenant_id, true)` em toda transação, mais filtro no repositório ([dados](dados-e-tenancy.md#rls)). Nunca `SET LOCAL` montado por interpolação.
@@ -98,10 +94,10 @@ Duas chaves KMS por ambiente, com papéis diferentes:
 | `pii-fields` | Colunas `*_ciphertext`: `contact_channel_identities.external_id_ciphertext`, `users.phone_ciphertext`, `notification_recipients.phone_ciphertext` | Cifra e decifra (o console exibe o telefone) | Nenhum | Cifra e decifra (cria contato no `inbound-process`) |
 
 - Modelo escolhido: a `api` nunca decifra credencial de integração. Disponibilidade no console lê a projeção `calendar_busy_blocks`; reservar, remarcar e cancelar pelo console viram task no `worker` com resposta 202 e resultado por SSE ([integrações](integracoes.md#regras-comuns)).
-- `pii-fields`: DEK por tenant, cifrada pela chave KMS, decifrada uma vez e mantida em cache curto na memória da instância. Não há chamada ao KMS por linha. O ETL cifra com a DEK que o tenant já tiver (ou cria a primeira), por isso `sa-etl` também decifra `pii-fields` enquanto durar a migração.
-- IAM refletido em [gcp-topologia](../04-infra/gcp-topologia.md#service-accounts): `sa-api` com `cryptoKeyEncrypter` em `tenant-credentials` e `cryptoKeyEncrypterDecrypter` em `pii-fields`; `sa-webhooks` só `cryptoKeyDecrypter` em `tenant-credentials`; `sa-worker` com `cryptoKeyEncrypterDecrypter` nas duas; `sa-etl` com `cryptoKeyEncrypter` em `tenant-credentials` e `cryptoKeyEncrypterDecrypter` em `pii-fields`, apagada na F5.
+- `pii-fields`: DEK por tenant, cifrada pela chave KMS, decifrada uma vez e mantida em cache curto na memória da instância. Não há chamada ao KMS por linha.
+- IAM refletido em [gcp-topologia](../04-infra/gcp-topologia.md#service-accounts): `sa-api` com `cryptoKeyEncrypter` em `tenant-credentials` e `cryptoKeyEncrypterDecrypter` em `pii-fields`; `sa-webhooks` só `cryptoKeyDecrypter` em `tenant-credentials` e `sa-worker` com `cryptoKeyEncrypterDecrypter` nas duas.
 
-Lição da v0 (S3): tokens de WhatsApp, de conversões da Meta e o segredo de sincronização de agenda ficavam em texto puro, protegidos só por RLS, e um deles chegava ao navegador. Por design, o schema de configuração não tem campo de segredo e a API nunca devolve credencial ([Configurações, segredos](configuracoes.md#segredos)). Na importação **nenhuma credencial é copiada como está**: o padrão é token novo na janela de cutover; cópia cifrada só como fallback documentado ([mapeamento](../05-migracao/mapeamento-de-dados.md)). O App Secret já exposto é rotacionado na F0; os demais segredos compartilhados com o legado, na F5 ([rotação de credenciais](../05-migracao/estrategia.md#rotação-de-credenciais)). A lista de rotações pendentes fica no `SECURITY.md` do repositório privado glow-hub-docs. A autorização fixa em nós HTTP do n8n desaparece com o n8n.
+Lição da v0 (S3): tokens de WhatsApp, de conversões da Meta e o segredo de sincronização de agenda ficavam em texto puro, protegidos só por RLS, e um deles chegava ao navegador. Por design, o schema de configuração não tem campo de segredo e a API nunca devolve credencial ([Configurações, segredos](configuracoes.md#segredos)). Nenhuma credencial da v0 é reaproveitada: a clínica conecta WhatsApp, Google e Meta no onboarding, com token novo.
 
 ## Logs sem PII
 
@@ -116,14 +112,13 @@ Lição da v0 (S3): tokens de WhatsApp, de conversões da Meta e o segredo de si
 
 Requisito: coleta mínima (PRD 10.2). `contacts` não tem CPF, RG nem campo clínico estruturado; campos extras só com base legal ([Modelo de dados, `contacts`](modelo-de-dados.md#contacts)).
 
-Na v0, o cadastro de pacientes guarda CPF, RG, data de nascimento e observações em texto livre, e uma tabela legada de leads de uma clínica tem coluna de CPF. Destino na importação (proposta, alinhada ao [mapeamento de dados](../05-migracao/mapeamento-de-dados.md#patients) e a fechar no [ADR-0019](../adr/0019-retencao-e-dados-sensiveis.md)):
+Na v0, o cadastro de pacientes guarda CPF, RG, data de nascimento e observações em texto livre. Tratamento no modelo novo (proposta, a fechar no [ADR-0019](../adr/0019-retencao-e-dados-sensiveis.md)):
 
-| Dado da v0 | Destino |
+| Dado da v0 | No modelo novo |
 |---|---|
-| CPF, RG | Descartados no ETL. Se uma clínica pedir o recurso depois, entra por ADR próprio com campo cifrado (`pii-fields`), exibição mascarada e fora de busca, export, prompt e integrações |
-| Observações do paciente | `notes` com `contact_id` e `author_type = import`. Classe SAÚDE: retenção de conteúdo, fora de log, de prompt de marketing, de CAPI e de qualquer integração |
+| CPF, RG | Não existem. Se uma clínica pedir o recurso depois, entra por ADR próprio com campo cifrado (`pii-fields`), exibição mascarada e fora de busca, export, prompt e integrações |
+| Observações do paciente | `notes` com `contact_id`. Classe SAÚDE: retenção de conteúdo, fora de log, de prompt de marketing, de CAPI e de qualquer integração |
 | Data de nascimento | `contacts.birth_date`, só se a clínica ligar `birth_date` em `privacy.contact_optional_fields` com base legal (D1). Usada por F-AUT-07 |
-| Tabela legada de leads | Não migra. Fica só no backup final do Supabase até o fim da retenção ([mapeamento](../05-migracao/mapeamento-de-dados.md#legado)) |
 
 ## LGPD (PRD 10.2)
 

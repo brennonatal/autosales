@@ -1,6 +1,6 @@
 # Configurações
 
-Modelo de configuração da plataforma `autosales`: o que é configurável, em que escopo, quem edita, como valida, versiona, publica e volta atrás, e como cada decisão registra a versão usada. Desenhado do zero ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md)). A configuração da v0 entra só pela [importação](#importação-da-v0), como mapeamento.
+Modelo de configuração da plataforma `autosales`: o que é configurável, em que escopo, quem edita, como valida, versiona, publica e volta atrás, e como cada decisão registra a versão usada. Desenhado do zero ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md)). Não há importação da configuração da v0 ([ADR 0021](../adr/0021-sem-migracao-da-v0.md)): a configuração de cada clínica, inclusive a clínica piloto, é feita do zero no onboarding.
 
 Estado: **proposta**, 08/11/2026. Requisitos: PRD 3.1 (SYS-CFG-01 a 05, SYS-ID-03), 7.2, 7.4, 8.1, 9.2 e 9.4. Features: domínio CFG do [catálogo](../02-requisitos/catalogo-de-features.md#configuração-da-clínica-cfg), mais F-AUT-01 a F-AUT-09, F-BAS-02, F-COB-03, F-IAG-09, F-IAG-11 e F-IAG-12.
 
@@ -365,7 +365,7 @@ Nome e especialidade exibível (`display_name`, `headline`) ficam no registro `p
 | `scheduling.require_contact_verification_for_changes` | bool | true (piso G, `restrict`) | G, T | Sim | Verificação do contato antes de mudar agendamento (PRD 4.5) |
 | `scheduling.calendar_event_title` | string ≤ 60, sem variável de pessoa | `Atendimento reservado` (PRD 8.3) | T | Sim | Título do evento externo |
 | `scheduling.create_video_link_online` | bool | true | T | Sim | Link de vídeo para modalidade online |
-| `scheduling.confirmation_lead_h` | int 1..72 | 24 (v0 usa 25 h) | T | Sim | Quando a confirmação de presença entra na fila de trabalho (F-ATD-16). A validar pela taxa de confirmação por antecedência no histórico importado |
+| `scheduling.confirmation_lead_h` | int 1..72 | 24 (v0 usa 25 h) | T | Sim | Quando a confirmação de presença entra na fila de trabalho (F-ATD-16). A validar pela taxa de confirmação por antecedência |
 
 ### Persona do agente (`agent.persona`)
 
@@ -408,7 +408,7 @@ Nome e especialidade exibível (`display_name`, `headline`) ficam no registro `p
 | `knowledge.entries[].answer` | texto ≤ 1500 | obrigatório | T | Sim | Fato que o agente pode afirmar |
 | `knowledge.entries[].service_ids` | `Ref<services>[]` | [] | T, S | Sim | Escopo do fato |
 | `knowledge.entries[].valid_from`, `valid_until` | timestamp | null | T | Sim | Fora da vigência, sai do contexto sozinho (F-CFG-08) |
-| `knowledge.entries[].origin` | enum `manual`, `site_import`, `v0_import` | `manual` | T | Sim | Item importado entra no rascunho e só vale depois de publicado (SYS-CFG-03) |
+| `knowledge.entries[].origin` | enum `manual`, `site_import` | `manual` | T | Sim | Item importado entra no rascunho e só vale depois de publicado (SYS-CFG-03) |
 
 Limites propostos: 300 entradas e 60 mil caracteres no total por release.
 
@@ -450,9 +450,9 @@ O release não liga nem desliga o agente num número. Isso é só o kill switch 
 | `automations.exclusions.tag_ids` | `Ref<tags>[]` | [] | T (`restrict`) | Sim | Etiquetas que nunca recebem automação (F-AUT-05) |
 | `automations.exclusions.non_patients` | bool | true | T (`restrict`) | Sim | Contato classificado como não-paciente fica de fora |
 | (fixo) exclusões | conversa em handoff ou pausada, opt-out, kill switch, consentimento ausente | — | G | Bundle | Checadas no envio |
-| `automations.reengagement_in_window` | `{enabled, steps[≤3]: {id, after_min, text ≤ 500}}` | ligado; passos 60 e 300 min (v0) | T | Sim | Retoma lead calado com janela aberta. `after_min` é cumulativo: conta da última mensagem do agente antes do primeiro passo, não do passo anterior. Último passo ≤ 1380 min. Para em resposta, agendamento, handoff ou opt-out (F-AUT-01). Prazos a validar pela taxa de resposta por atraso no histórico importado |
+| `automations.reengagement_in_window` | `{enabled, steps[≤3]: {id, after_min, text ≤ 500}}` | ligado; passos 60 e 300 min (v0) | T | Sim | Retoma lead calado com janela aberta. `after_min` é cumulativo: conta da última mensagem do agente antes do primeiro passo, não do passo anterior. Último passo ≤ 1380 min. Para em resposta, agendamento, handoff ou opt-out (F-AUT-01). Prazos a validar pela taxa de resposta por atraso |
 | `automations.reengagement_after_window` | `{enabled, steps[≤3]: {id, after_days 1..30, template_purpose}}` | desligado até haver template aprovado; 1 passo, 2 dias (v0) | T | Sim | Retoma por template depois da janela (F-AUT-02). Prazo a validar pela taxa de resposta por atraso |
-| `automations.inactivity_close` | `{enabled, after_days 1..60}` | ligado, 5 dias (v0) | T | Sim | Oportunidade sem resposta vira perdida (F-AUT-04). Prazo a validar pela distribuição de tempo até resposta tardia no histórico importado |
+| `automations.inactivity_close` | `{enabled, after_days 1..60}` | ligado, 5 dias (v0) | T | Sim | Oportunidade sem resposta vira perdida (F-AUT-04). Prazo a validar pela distribuição de tempo até resposta tardia |
 | `automations.appointment_reminder` | `{enabled, offsets_min[≤3]}` | desligado, [1440] (D6) | T | Sim | Lembrete no fuso do agendamento (F-AUT-03) |
 | `automations.birthday` | `{enabled, send_at_local}` | desligado, 09:00 (D1) | T, gate `module.relationship` | Sim | Parabéns por template (F-AUT-07) |
 | `automations.satisfaction_survey` | `{enabled, after_attended_h}` | desligado, 24 (D5) | T, gate `module.relationship` | Sim | Pesquisa após consulta (F-AUT-09) |
@@ -752,58 +752,6 @@ document:
     conversions_api: { enabled: false }
 ```
 
-## Importação da v0
-
-A configuração de cada clínica da v0 vira um **rascunho** no tenant novo, com `origin: v0_import` onde couber, durante a importação (F-OPS-08, [Cutover](../05-migracao/cutover-por-clinica.md)). Regras:
-
-- O modelo acima não ganha campo para acomodar a v0. O que não tem destino entra no relatório de perdas.
-- O rascunho importado passa pelo mesmo ciclo: validação, sandbox, eval e publicação pela operação com concessão. Nada é publicado direto pelo ETL.
-- Os prompts dos workflows n8n não são convertidos por máquina. A operação reescreve o conteúdo nas seções `agent.persona`, `agent.policy`, `knowledge` e `handoff`. Rascunho assistido por LLM é aceitável, sempre revisado. O texto dos prompts não sai do repositório privado.
-- Valores observados na v0 só servem de default para aquela clínica e de referência para o eval.
-- Credencial exposta na v0 (token de conversões da Meta, token do WhatsApp) não é copiada. O padrão é token novo gerado na janela de cutover e o antigo revogado na F5. Cópia cifrada só como fallback documentado, com rotação na F5 ([Mapeamento de dados](../05-migracao/mapeamento-de-dados.md), tabela de segredos).
-- Fonte única: esta tabela é o mapeamento campo a campo da **configuração** (`agent_configs`, `schedules`, `procedure_durations`, `ads_config` e parâmetros do workflow). [Mapeamento de dados](../05-migracao/mapeamento-de-dados.md) cobre dados transacionais e credenciais e linka para cá.
-
-Fontes: [Dados atuais](../01-estado-atual/dados-atuais.md) e o workflow n8n de cada clínica.
-
-| Origem na v0 | Destino | Regra e perda |
-|---|---|---|
-| `agent_configs.clinic_display_name` | `clinic.display_name` | Direto |
-| `clinics.city` | `locations[0].address.city` | Endereço completo é preenchido pela operação |
-| `agent_configs.agent_name`, `agent_tone` | `agent.persona.name`, `tone` | Tom livre vira enum (com revisão) + `style_notes` |
-| `agent_configs.language` | `agent.persona.reply_language` | `pt-BR`, `en`, `es` → `{fixed, <valor>, [<valor>]}`. `auto` → `{match_contact, pt-BR, [pt-BR, en, es]}`. `clinic.locale` fica `pt-BR`. Sem perda |
-| `agent_configs.greeting_auto` | `agent.persona.time_of_day_salutation` | Direto (bool). `agent.persona.greeting` fica null (texto do template de sistema) |
-| `agent_configs.services` + `procedure_durations` | Registro `services` (`label`, `default_duration_min`) + `services[].name`, `description`, `duration_min` | União por nome normalizado. Serviço sem duração: registro com `default_duration_min` nulo e `duration_min` pendente no rascunho (reprova a validação até a operação preencher). Duração sem serviço: serviço criado a partir de `procedure_name`. Os dois casos vão para o relatório |
-| `procedure_durations.duration_minutes` | `services[].duration_min` | Arredondado ao múltiplo de 5 mais próximo dentro de 5..480. Valor alterado vai para o relatório e é confirmado com a clínica. Buffers não existem na v0: 0 |
-| `agent_configs.info_to_collect` | `agent.policy.collect_fields` (+ `privacy.contact_optional_fields`) | `nome` → `name`, `interesse` → `service_interest`, `disponibilidade` → `preferred_period`, `origem` → `how_found_us`. `data_nascimento` → `birth_date` e `regiao` → `city` só se a base legal for registrada (D1); sem ela, ficam fora e entram no relatório. `telefone` não é campo: vem do canal |
-| `agent_configs.additional_instructions` | `knowledge`, `handoff.custom_topics` ou `agent.persona.style_notes` | Triagem manual. Regra dura vira configuração tipada ou é descartada |
-| `agent_configs.business_hours` | `locations[].opening_hours` | Uma unidade por padrão. A v0 não tem cadastro de unidades: na clínica B (presencial por unidade, AGD-15) a operação cadastra as unidades a partir do briefing e do prompt. `handoff.team_hours` fica no default (igual ao funcionamento) |
-| `agent_configs.ai_booking_hours` | `scheduling.agent_booking_hours` | Nulo: fica no default. Intervalos fora do funcionamento são cortados e listados |
-| `agent_configs.online_hours` | `scheduling.online_hours` | Intervalos fora do funcionamento são cortados e listados |
-| `doctors` | Registro `professionals` (nome, especialidade) + `professionals[]` | `is_active = false` vira `archived`. E-mail e telefone não entram (nem no registro, salvo se o profissional virar usuário) |
-| — (a v0 não liga profissional a serviço) | `professionals[].service_ids` | Preenchido pela operação com a clínica. Pendência no relatório; até lá, serviço com `agent_booking = book` reprova na validação |
-| Calendário de cada clínica no workflow n8n | Nova `calendar_connections` (OAuth novo) + `calendar_mappings` | IDs de agenda lidos do workflow, mapeados por profissional e conferidos manualmente com a clínica. Pendência no relatório até conferir |
-| `schedules` | `professionals[].weekly_availability` | `slot_duration_minutes` é descartado: duração vem do serviço e a grade de início vem de `scheduling.slot_step_min`. Diferença listada no relatório |
-| `agent_configs.nudge_enabled`, `nudge_1h_body`, `nudge_5h_body`, `nudge_first_after_hours`, `nudge_second_after_hours` | `automations.reengagement_in_window` | Horas viram `after_min` cumulativo. Segundo passo com zero na v0 vira passo ausente |
-| `agent_configs.followup_enabled`, `followup_days`, `followup_template_name` | `automations.reengagement_after_window`, `channels.template_bindings.reengagement_after_window` | Template casado por nome no registro sincronizado |
-| Exclusões fixas da rotina de lembretes (etiquetas de teste, fornecedor e similares) | Registro `tags` + `automations.exclusions.tag_ids` | Etiquetas automáticas de status não viram etiqueta: são estado da conversa no modelo novo |
-| Rotina de perdido por inatividade | `automations.inactivity_close` | Prazo da v0 |
-| `agent_configs.handoff_notify_name`, `handoff_notify_phone` | Registro `notification_recipients` + plantão (`notification_recipients.is_on_call`) | Gravado pelo modo `config` do ETL, plantão ligado no T0 passo 19. Vira destinatário só de aviso, sem assento, com base legal registrada. Se a pessoa já é usuário, liga ao `user_id` |
-| `agent_configs.kpi_alerts_enabled`, `kpi_confirm_rate_target`, `kpi_alert_template_name` | `notifications.kpi_alerts[]` (tabela `kpi_alert_rules`, gravada pelo modo `config` com `enabled = false` e ligada no T0 passo 19 se a v0 tinha alerta ligado) + `channels.template_bindings.kpi_alert` | Métrica `confirmation_rate`, `threshold` = meta, `window_days` 7, `min_sample` 3, dias úteis, `recipients.on_call` true (como a v0, que envia ao contato de handoff) |
-| `agent_configs.meta_pixel_id` | `conversion_api_connections` | Só se D2 mantiver a CAPI |
-| `agent_configs.meta_capi_token` | Não copiado | Token novo na conexão, antigo revogado na F5. Já foi exposto ao navegador na v0 |
-| `agent_configs.meta_test_event_code` | Descartado | Recriado na conexão se necessário |
-| `agent_configs.calendar_sync_webhook_url`, `calendar_sync_secret` | Descartado | Mecanismo n8n. Segredo não é copiado |
-| `agent_configs.whatsapp_connected`, `whatsapp_instance_name`, `whatsapp_number`, `onboarding_status` | Descartado | Fluxo QR fora de uso (AGC-13) |
-| `whatsapp_instances` | Registro `channel_accounts` | Token novo de System User; cópia cifrada só como fallback ([Mapeamento de dados](../05-migracao/mapeamento-de-dados.md#whatsapp_instances)) |
-| `message_templates` | Registro `message_templates` | Importados pela sincronização com a Meta, não copiados linha a linha. Vínculos por finalidade casados por nome |
-| `pipelines`, `pipeline_stages` | Registro `funnels`, `funnel_stages` + `crm.intake_funnel_id` | Cada etapa recebe um estado canônico na importação; sem correspondência clara: revisão manual. Etapas sem uso podem ser fundidas |
-| `ads_config.target_cost_per_result`, `alert_cost_per_result`, `max_daily_spend` | `marketing.budget.target_cpa_minor`, `alert_cpa_minor`, `daily_cap_minor` | Valores convertidos para centavos |
-| `ads_config.autopilot_enabled` | Descartado; `marketing.autonomy_level = L0` | Nada executava na v0 |
-| Debounce do workflow (Redis + espera) | `agent.policy.inbound_debounce_s` | Valor da clínica |
-| Modelo do workflow | `agent.policy.model_profile` | Perfil equivalente do bundle |
-| Máximo de horários oferecidos | `scheduling.slots_per_offer` | Valor da clínica |
-| `clinics.plan`, `is_courtesy` | Assinatura e `entitlement_overrides` | Não é configuração; ver [Mapeamento de dados](../05-migracao/mapeamento-de-dados.md) |
-
 ## Em aberto
 
 Status consolidado em [Pendências](../pendencias.md).
@@ -813,12 +761,12 @@ Status consolidado em [Pendências](../pendencias.md).
 | Piso de `agent.persona.ai_disclosure` (DEC-15) | D4 |
 | Bases aceitas em `privacy.outbound_start_bases` (JUR-10) | D3 |
 | Campos de `marketing.conversions_api.events` e se a seção existe (DEC-13) | D2 |
-| `automations.appointment_reminder` antes ou depois do cutover (DEC-17) | D6 |
+| `automations.appointment_reminder` antes ou depois do go-live da clínica piloto (DEC-17) | D6 |
 | Tetos globais de retenção (JUR-12) | [ADR 0019](../adr/0019-retencao-e-dados-sensiveis.md) |
 | Default de `inbound_debounce_s` para tenant novo (VAL-17) | Eval |
 | Valores de entitlement por plano (DEC-19) | Decisão comercial (F-COB-02) |
 | Se esta decisão de armazenamento vira ADR próprio (VAL-40) | Revisão de arquitetura |
-| Defaults marcados "v0" (reengajamento, inatividade, `slots_per_offer`, `confirmation_lead_h`) (VER-44) | Dado do histórico importado e eval |
+| Defaults marcados "v0" (reengajamento, inatividade, `slots_per_offer`, `confirmation_lead_h`) (VER-44) | Dado de uso e eval |
 
 ## Documentos afetados
 
@@ -831,6 +779,5 @@ Este modelo substitui as tabelas `agent_personas`, `agent_policies`, `faq_entrie
 | [Agent runtime](agent-runtime.md) | Camadas do prompt, `inbound_debounce_s`, ciclo de vida |
 | [Glossário](../00-visao/glossario.md) | Linhas de Meu Agente, horário do agente, especialista, procedimento, tráfego |
 | [ADR 0018](../adr/0018-substituicao-do-n8n.md) | Nota de nomes superados pelo ADR 0020 |
-| [Mapeamento de dados](../05-migracao/mapeamento-de-dados.md) | `agent_configs`, `schedules`, `ads_config` apontam para a [importação](#importação-da-v0) |
 | [UX e interface](ux-e-interface.md) | Onde se publica cada seção; `crm.intake_funnel_id` |
 | [Ambientes e deploy](../04-infra/ambientes-e-deploy.md) | Kill switch fora da tabela de flags |

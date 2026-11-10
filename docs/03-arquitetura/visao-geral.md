@@ -1,6 +1,6 @@
 # Arquitetura alvo: visão geral
 
-Como a plataforma `autosales` se organiza no GCP. Tudo neste grupo é **proposta/alvo**. A plataforma é desenhada do zero ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md)): o Glow Hub (v0) entra como piso de features, fonte de lições e fonte de dados a importar, nunca como referência de schema, nome, tela ou fluxo. O que a v0 faz hoje está em [01-estado-atual](../01-estado-atual/arquitetura-atual.md).
+Como a plataforma `autosales` se organiza no GCP. Tudo neste grupo é **proposta/alvo**. A plataforma é desenhada do zero ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md), [ADR 0021](../adr/0021-sem-migracao-da-v0.md)): o Glow Hub (v0) entra como referência de capacidades e fonte de lições, sem prender schema, nome, tela ou fluxo. Não há migração de dados da v0. O que a v0 faz hoje está em [01-estado-atual](../01-estado-atual/arquitetura-atual.md).
 
 Os requisitos vêm do [System PRD](../02-requisitos/system-prd.md) e do [Catálogo de features](../02-requisitos/catalogo-de-features.md). Pontos do PRD revisados estão na [revisão do PRD](../02-requisitos/revisao-do-prd.md).
 
@@ -65,7 +65,7 @@ flowchart TB
     API[api<br/>FastAPI autenticada<br/>SSE do inbox]
     WH[webhooks<br/>mesma imagem do backend<br/>verifica, persiste, enfileira]
     WK[worker<br/>mesma imagem<br/>recebe Cloud Tasks]
-    JOB[Cloud Run Jobs<br/>migrações Alembic, ETL]
+    JOB[Cloud Run Jobs<br/>migrações Alembic]
   end
   subgraph Async
     CT[Cloud Tasks<br/>filas por tipo]
@@ -115,7 +115,7 @@ flowchart TB
 | `api` | API `/api/v1` autenticada (sessão Identity Platform), RBAC, SSE do inbox. Não chama provider externo, exceto a troca do código OAuth no callback. E-mail de convite sai pela outbox (`invitation-send`, no `worker`) | Público via LB, só path `/api/*` |
 | `webhooks` | Ingress de WhatsApp, Google, Meta e Stripe. Valida assinatura, deduplica, grava o evento bruto e enfileira. Não lê conversa, não chama LLM | Público via LB, host separado |
 | `worker` | Turnos do agente, envio de mensagens, agenda, lembretes, sync, reconciliação | Privado. Só Cloud Tasks e Cloud Scheduler invocam (IAM) |
-| Cloud Run Jobs | `alembic upgrade`, ETL de migração por clínica | Execução manual ou pelo pipeline |
+| Cloud Run Jobs | `alembic upgrade` | Execução manual ou pelo pipeline |
 
 `api`, `webhooks` e `worker` são **a mesma imagem** com entrypoints diferentes ([backend-e-modulos.md](backend-e-modulos.md#entrypoints)). A separação em `worker-inbound`, `worker-scheduling` e `worker-marketing` (PRD 12.1) só acontece quando a escala pedir; as filas já nascem separadas, então a divisão é configuração de destino da fila. Decisão em [ADR-0006](../adr/0006-cloud-run-como-compute.md).
 
@@ -196,7 +196,7 @@ Lições da v0 que este fluxo trata por design ([Operação e lições](../01-es
 
 ### Princípios de construção
 
-- **Do zero, com piso.** Modelo, nomes, estados e telas nascem do PRD e do [catálogo](../02-requisitos/catalogo-de-features.md). Paridade com a v0 é de capacidade. O ETL se adapta ao modelo novo e registra perdas ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md)).
+- **Do zero, com a v0 como referência.** Modelo, nomes, estados e telas nascem do PRD e do [catálogo](../02-requisitos/catalogo-de-features.md). Capacidades da v0 são insumo do catálogo, não piso. Sem migração de dados ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md), [ADR 0021](../adr/0021-sem-migracao-da-v0.md)).
 - **Monolito modular primeiro.** Um pacote Python, módulos por contexto do PRD, sem chamadas de rede entre módulos ([ADR-0003](../adr/0003-modular-monolith-fastapi.md)).
 - **Postgres é a fonte de verdade.** Fila, cache e provider externo nunca são o único registro de estado crítico. Redis não entra no P0.
 - **Efeito externo só pelo worker.** `api` e `webhooks` gravam e enfileiram. Quem fala com Google, Meta e LLM é o `worker`. Única exceção: a `api` troca o código do callback OAuth (Google, Meta) por tokens e grava a credencial cifrada, sem decifrar nenhuma ([ADR-0011](../adr/0011-segredos-kms-e-secret-manager.md)). O copilot também roda no `worker`, como task, com resultado por SSE. No console, disponibilidade lê a projeção `calendar_busy_blocks`; reservar, remarcar e cancelar viram task com resposta 202 e resultado por SSE. Por isso a `api` não decifra credencial de integração ([segurança](seguranca-e-lgpd.md#segredos-e-credenciais)).

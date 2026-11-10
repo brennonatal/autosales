@@ -1,6 +1,6 @@
 # 0004. Frontend reescrito em Next.js
 
-- **Status:** Aceita (revista em parte por [0020](0020-plataforma-do-zero-com-piso-de-features.md))
+- **Status:** Aceita (revista em parte por [0020](0020-plataforma-do-zero-com-piso-de-features.md) e [0021](0021-sem-migracao-da-v0.md))
 - **Data:** 08/11/2026
 - **Relacionadas:** [0006](0006-cloud-run-como-compute.md), [0009](0009-identity-platform.md), [0010](0010-realtime-sse-listen-notify.md), [0016](0016-monorepo-uv-pnpm.md), [0020](0020-plataforma-do-zero-com-piso-de-features.md), PRD seção 0
 
@@ -46,7 +46,7 @@ Detalhes em [frontend](../03-arquitetura/frontend.md).
 - Tipos compartilhados com o backend via OpenAPI.
 
 **Negativas**
-- Desenhar e construir o console do zero, cobrindo o piso de capacidade da v0 ([catálogo de features](../02-requisitos/catalogo-de-features.md), [matriz de paridade](../02-requisitos/matriz-de-paridade.md)). Paridade de capacidade, não de tela.
+- Desenhar e construir o console do zero, cobrindo as features P0 técnico do [catálogo de features](../02-requisitos/catalogo-de-features.md). A v0 é referência de capacidade, não de tela ([0021](0021-sem-migracao-da-v0.md)).
 - Realtime precisa de solução própria ([0010](0010-realtime-sse-listen-notify.md)).
 - Next.js em Cloud Run não tem CDN de borda automática como na Vercel; assets estáticos via Load Balancer com Cloud CDN, se necessário.
 

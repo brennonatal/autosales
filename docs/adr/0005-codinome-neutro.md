@@ -21,7 +21,7 @@
 - **"Glow Hub"** é a marca da v0. A marca do produto novo está em aberto, decisão do dono ([0020](0020-plataforma-do-zero-com-piso-de-features.md)). Até lá, docs falam em "plataforma nova" ou `autosales`.
 - **"Clinic Autopilot"** é o nome antigo do documento de PRD. Não é usado em código nem em docs novos.
 - Nomes de clínicas, profissionais e agentes nunca entram em identificadores. São dados de tenant.
-- O schema novo é desenhado do zero com os termos do domínio do PRD (`contacts`, `professionals`, `services`), sem nomes herdados da v0 (`patients`, `doctors`). Fonte: [modelo de dados](../03-arquitetura/modelo-de-dados.md). A tradução fica só no ETL ([mapeamento de dados](../05-migracao/mapeamento-de-dados.md)).
+- O schema novo é desenhado do zero com os termos do domínio do PRD (`contacts`, `professionals`, `services`), sem nomes herdados da v0 (`patients`, `doctors`). Fonte: [modelo de dados](../03-arquitetura/modelo-de-dados.md).
 
 ## Alternativas consideradas
 
