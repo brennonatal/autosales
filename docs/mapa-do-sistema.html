@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>autosales · mapa do sistema</title>
+<style>
+:root{
+  --bg:#f6f6f3;--surface:#fff;--ink:#1b1f23;--muted:#5c636e;--line:#e1e0da;--accent:#0f6e6e;
+  --run-f:#e1f1ef;--run-s:#0f6e6e;--async-f:#fcefd6;--async-s:#b0741a;--data-f:#e6eefa;--data-s:#3a66b0;
+  --ext-f:#efeeea;--ext-s:#868c95;--edge-f:#ebe7f6;--edge-s:#6b55a8;
+  --p0t:#0f6e6e;--p0l:#2f62b5;--p1:#b0741a;--p2:#6b55a8;--base:#6c727c;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#131619;--surface:#1b1f23;--ink:#e7e8ea;--muted:#9aa1ab;--line:#2d3237;--accent:#55bdb7;
+  --run-f:#143432;--run-s:#55bdb7;--async-f:#392b12;--async-s:#dba64f;--data-f:#162943;--data-s:#7ba6e8;
+  --ext-f:#23272c;--ext-s:#7d848e;--edge-f:#292340;--edge-s:#a592dd;
+  --p0t:#55bdb7;--p0l:#7ba6e8;--p1:#dba64f;--p2:#a592dd;--base:#9aa1ab;
+}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em}
+a{color:var(--accent)}
+nav{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--line);display:flex;gap:18px;align-items:center;padding:8px 16px;overflow-x:auto;white-space:nowrap}
+nav a{text-decoration:none;color:var(--muted);font-size:13px}
+nav a:hover{color:var(--ink)}
+nav strong{font-size:14px}
+.filter{margin-left:auto;display:flex;gap:4px;align-items:center}
+.filter span{font-size:12px;color:var(--muted);margin-right:4px}
+button{font:inherit;color:inherit;cursor:pointer}
+.filter button{font-size:12px;border:1px solid var(--line);background:none;border-radius:99px;padding:2px 10px}
+.filter button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+main{max-width:1240px;margin:0 auto;padding:0 16px 80px}
+header.hero{padding:44px 0 8px}
+h1{font-size:30px;line-height:1.2;margin:0 0 10px;letter-spacing:-.01em}
+h2{font-size:21px;margin:56px 0 4px;letter-spacing:-.01em}
+h3{font-size:15px;margin:0 0 6px}
+.lede{max-width:74ch;color:var(--muted);margin:0 0 16px}
+.sub{color:var(--muted);max-width:80ch;margin:0 0 16px}
+.stats{display:flex;flex-wrap:wrap;gap:8px 28px;margin:18px 0 0;padding:0;list-style:none}
+.stats b{font-size:22px;display:block;line-height:1.1}
+.stats li{font-size:12px;color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.small{font-size:13px;color:var(--muted)}
+ul.tight{margin:6px 0 0;padding-left:18px}
+ul.tight li{margin:2px 0}
+.tag{display:inline-block;font-size:11px;line-height:1;padding:3px 7px;border-radius:99px;border:1px solid currentColor;white-space:nowrap;vertical-align:middle}
+.p0t{color:var(--p0t)}.p0l{color:var(--p0l)}.p1{color:var(--p1)}.p2{color:var(--p2)}.base{color:var(--base)}
+body[data-f=p0t] [data-phase]:not([data-phase~=p0t]),
+body[data-f=p0l] [data-phase]:not([data-phase~=p0l]),
+body[data-f=p1] [data-phase]:not([data-phase~=p1]),
+body[data-f=p2] [data-phase]:not([data-phase~=p2]){opacity:.18}
+/* contexto */
+.ctx{display:grid;grid-template-columns:1fr auto 1.1fr auto 1fr;gap:10px;align-items:center}
+.ctx .col{display:grid;gap:8px}
+.ctx .box{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 12px}
+.ctx .box b{display:block;font-size:14px}
+.ctx .core{border:2px solid var(--run-s);background:var(--run-f);border-radius:12px;padding:22px 16px;text-align:center}
+.ctx .core b{font-size:20px}
+.ctx .arr{color:var(--muted);font-size:20px}
+@media(max-width:820px){.ctx{grid-template-columns:1fr}.ctx .arr{text-align:center;transform:rotate(90deg)}}
+/* diagrama */
+.arch{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.svgwrap{overflow-x:auto;padding:8px}
+svg#arch{min-width:900px;width:100%;height:auto;display:block}
+svg text{fill:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+svg .t{font-size:13px;font-weight:650}
+svg .s{font-size:10.5px;fill:var(--muted)}
+svg .lbl{font-size:10px;fill:var(--muted)}
+svg .node{cursor:pointer}
+svg .node rect{stroke-width:1.2}
+svg .node:hover rect,svg .node:focus rect,svg .node.sel rect{stroke-width:2.6}
+svg .node:focus{outline:none}
+.k-run rect{fill:var(--run-f);stroke:var(--run-s)}.k-async rect{fill:var(--async-f);stroke:var(--async-s)}
+.k-data rect{fill:var(--data-f);stroke:var(--data-s)}.k-ext rect{fill:var(--ext-f);stroke:var(--ext-s)}
+.k-edge rect{fill:var(--edge-f);stroke:var(--edge-s)}
+svg .e{stroke:var(--muted);stroke-width:1.2;fill:none}
+svg .frame{fill:none;stroke:var(--line);stroke-dasharray:5 4}
+#arrow path{fill:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--muted);padding:0 8px 8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;border:1.5px solid;vertical-align:-2px;margin-right:5px}
+.panel{min-height:150px}
+.panel .kind{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+/* módulos */
+.mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+.mod{text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 11px}
+.mod b{display:block;font-family:ui-monospace,Menlo,monospace;font-size:13px}
+.mod span{font-size:12px;color:var(--muted)}
+.mod.sel{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.mod.calls{border-color:var(--run-s);background:var(--run-f)}
+.mod.calledby{border-color:var(--async-s);background:var(--async-f)}
+/* passos */
+ol.steps{list-style:none;margin:0;padding:0;counter-reset:s}
+ol.steps li{counter-increment:s;position:relative;padding:0 0 14px 40px;border-left:2px solid var(--line);margin-left:13px}
+ol.steps li:last-child{border-left-color:transparent}
+ol.steps li::before{content:counter(s);position:absolute;left:-14px;top:-2px;width:26px;height:26px;border-radius:50%;background:var(--surface);border:1.5px solid var(--accent);color:var(--accent);font-size:12px;font-weight:700;display:grid;place-items:center}
+.who{font-size:11px;font-family:ui-monospace,Menlo,monospace;color:var(--muted);display:block}
+.pipe{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;counter-reset:p}
+.pipe div{counter-increment:p;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px}
+.pipe div::before{content:counter(p);font-weight:700;color:var(--accent);margin-right:6px}
+.pipe div small{display:block;color:var(--muted);font-size:11.5px}
+.pipe .gate{border-color:var(--async-s);background:var(--async-f)}
+/* tabelas */
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600}
+/* rotas */
+.routes{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.route{font-size:12px;border:1px solid currentColor;border-radius:6px;padding:2px 7px}
+.route code{color:var(--muted);margin-left:4px;font-size:10.5px}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px}
+.flow span{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:4px 9px}
+.flow i{color:var(--muted);font-style:normal}
+/* roadmap */
+.road{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(170px,1fr);gap:8px;overflow-x:auto;padding-bottom:6px}
+.road .card{border-top:3px solid currentColor}
+.road .card>*{color:var(--ink)}
+.road .card .small{color:var(--muted)}
+footer{margin-top:56px;font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<nav>
+  <strong>autosales</strong>
+  <a href="#contexto">Contexto</a><a href="#arquitetura">Arquitetura</a><a href="#modulos">Módulos</a>
+  <a href="#fluxo">Fluxo da mensagem</a><a href="#agente">Agente</a><a href="#config">Configuração</a>
+  <a href="#console">Console</a><a href="#integracoes">Integrações</a><a href="#infra">Infra</a>
+  <a href="#roadmap">Roadmap</a><a href="#garantias">Garantias</a>
+  <div class="filter" id="filter"><span>Destacar fase:</span></div>
+</nav>
+<main>
+
+<header class="hero">
+  <h1>Mapa do sistema autosales</h1>
+  <p class="lede">SaaS multi-tenant para clínicas de estética: um agente de IA atende o paciente no WhatsApp, tira dúvidas e agenda na agenda real; a equipe acompanha conversas, agenda, CRM e resultados num console. Esta página reúne todos os componentes planejados. Estado dos docs: 10/11/2026, nenhum código escrito ainda. Fonte de verdade: os <a href="README.md">documentos em Markdown</a>.</p>
+  <ul class="stats">
+    <li><b>4</b>serviços Cloud Run</li><li><b>12</b>módulos de backend</li><li><b>6</b>filas Cloud Tasks</li>
+    <li><b>10</b>crons</li><li><b>9</b>integrações externas</li><li><b>9</b>milestones (M0d a M6)</li><li><b>21</b>ADRs</li>
+  </ul>
+</header>
+
+<h2 id="contexto">1. Contexto: quem usa e com o que conversa</h2>
+<p class="sub">Visão de fora. Pessoas à esquerda, sistemas externos à direita. <a href="03-arquitetura/visao-geral.md">visao-geral.md</a></p>
+<div class="ctx">
+  <div class="col">
+    <div class="box"><b>Paciente / contato</b><span class="small">Fala pelo WhatsApp. Nunca acessa o console.</span></div>
+    <div class="box"><b>Dono da clínica (owner)</b><span class="small">Configura o agente, publica, vê resultados, controla equipe e plano.</span></div>
+    <div class="box"><b>Equipe (staff, read_only)</b><span class="small">Atende handoffs, agenda, move o funil, registra comparecimento.</span></div>
+    <div class="box"><b>Operação da plataforma</b><span class="small">Área admin: onboarding, saúde das clínicas, suporte com concessão.</span></div>
+  </div>
+  <div class="arr">⇄</div>
+  <div class="core"><b>autosales</b><br><span class="small">console · API · agente · agenda · CRM · automações</span></div>
+  <div class="arr">⇄</div>
+  <div class="col" id="ctx-ext"></div>
+</div>
+
+<h2 id="arquitetura">2. Arquitetura em execução</h2>
+<p class="sub">O que roda no GCP (<code>southamerica-east1</code>) e como as partes se ligam. Clique em um componente para ver o papel dele. Regra central: <b>api</b> e <b>webhooks</b> só gravam e enfileiram; quem fala com WhatsApp, Google e LLM é o <b>worker</b>.</p>
+<div class="arch">
+  <div class="card" style="padding:0">
+    <div class="svgwrap"><svg id="arch" viewBox="0 0 1180 590" role="img" aria-label="Diagrama de containers do autosales">
+      <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z"/></marker></defs>
+    </svg></div>
+    <div class="legend">
+      <span><i style="background:var(--run-f);border-color:var(--run-s)"></i>Cloud Run (nosso código)</span>
+      <span><i style="background:var(--async-f);border-color:var(--async-s)"></i>Assíncrono</span>
+      <span><i style="background:var(--data-f);border-color:var(--data-s)"></i>Dados e serviços gerenciados</span>
+      <span><i style="background:var(--edge-f);border-color:var(--edge-s)"></i>Borda</span>
+      <span><i style="background:var(--ext-f);border-color:var(--ext-s)"></i>Externo</span>
+    </div>
+  </div>
+  <aside class="card panel" id="panel" aria-live="polite"></aside>
+</div>
+
+<h2 id="modulos">3. Módulos do backend</h2>
+<p class="sub">Um pacote Python (<code>autosales</code>), monolito modular. <code>api</code>, <code>webhooks</code> e <code>worker</code> são a mesma imagem com entrypoints diferentes. Clique em um módulo: em <span style="color:var(--run-s)">verde</span> o que ele pode chamar, em <span style="color:var(--async-s)">âmbar</span> quem pode chamá-lo. <a href="03-arquitetura/backend-e-modulos.md">backend-e-modulos.md</a></p>
+<div class="mods" id="mods"></div>
+<div class="card" id="modpanel" style="margin-top:10px"></div>
+<div class="grid g2" style="margin-top:12px">
+  <div class="card"><h3>Camadas dentro de um módulo</h3>
+    <ul class="tight small">
+      <li><code>public.py</code>: única porta para outros módulos e entrypoints</li>
+      <li><code>domain/</code>: entidades, máquinas de estado, regras puras, sem I/O</li>
+      <li><code>application/</code>: casos de uso; abrem transação e gravam outbox</li>
+      <li><code>infra/</code>: repositórios SQLAlchemy e adapters de provider</li>
+      <li><code>http/</code>: routers da api e handlers de task do worker</li>
+      <li><code>events.py</code>: schemas versionados dos eventos publicados</li>
+    </ul></div>
+  <div class="card"><h3>Regras de dependência (import-linter no CI)</h3>
+    <ul class="tight small">
+      <li>Módulo só importa de outro pelo <code>public.py</code></li>
+      <li>Nenhum módulo grava em tabela de outro</li>
+      <li>Efeito assíncrono entre módulos vai por evento na outbox</li>
+      <li>Grafo síncrono acíclico; quem compõe dois módulos é o entrypoint</li>
+      <li><code>core</code> não importa nenhum módulo</li>
+    </ul></div>
+</div>
+
+<h2 id="fluxo">4. Fluxo de uma mensagem do WhatsApp até a resposta</h2>
+<p class="sub">O caminho mais importante do sistema. Cada etapa é uma transação curta; chamadas externas ficam fora de transação.</p>
+<div class="card"><ol class="steps" id="steps"></ol></div>
+<div class="card" style="margin-top:12px"><h3>Outbox: como nada se perde</h3>
+  <div class="flow"><span>Transação de negócio + INSERT em <code>outbox</code></span><i>→</i><span>COMMIT</span><i>→</i><span>cria task antes de responder</span><i>→</i><span>Cloud Tasks</span><i>→</i><span>handler idempotente (<code>consumer_dedup</code>)</span><i>→</i><span><code>done</code></span></div>
+  <p class="small" style="margin:8px 0 0">Rede de segurança: o cron <code>outbox-sweep</code> (1/min) reenfileira o que ficou <code>pending</code> e o que sumiu sem resposta. Esgotou as tentativas: <code>dead</code> + alerta + replay manual pelo admin. Entrega é "pelo menos uma vez"; a dedup permanente fica no Postgres, nunca no nome da task.</p>
+</div>
+
+<h2 id="agente">5. Agente de IA</h2>
+<p class="sub">Um runtime único para todas as clínicas, dentro do módulo <code>conversations</code>. O modelo propõe; código decide e executa. <a href="03-arquitetura/agent-runtime.md">agent-runtime.md</a></p>
+<h3>Pipeline do turno</h3>
+<div class="pipe" id="pipe"></div>
+<div class="grid g2" style="margin-top:12px">
+  <div class="card"><h3>Tools tipadas (única forma de o LLM mudar estado)</h3><div class="tw"><table id="tools"></table></div>
+    <p class="small" style="margin:8px 0 0">Não existem como tool: diagnosticar, prescrever, recomendar tratamento, alterar preço, oferecer desconto. O <code>slot_id</code> é opaco: data escrita pelo modelo nunca vale.</p></div>
+  <div class="grid">
+    <div class="card"><h3>Camadas do prompt</h3><ul class="tight small">
+      <li><b>Plataforma</b>: template de sistema, regras globais, ações proibidas (Git + eval)</li>
+      <li><b>Policy pack</b> do conselho: CFM, CFO ou CFBM</li>
+      <li><b>Clínica</b>: <code>agent.policy</code>, <code>handoff</code>, <code>scheduling</code> do release</li>
+      <li><b>Clínica</b>: <code>agent.persona</code> (nome, tom, saudação, estilo)</li>
+      <li>Serviços, unidades e conhecimento entram como dado estruturado, não como texto de prompt</li></ul></div>
+    <div class="card"><h3>Freios</h3><ul class="tight small">
+      <li><b>Kill switch</b> por alvo (agente, todo outbound, automações, marketing) e escopo (global, tenant, canal); vence qualquer configuração</li>
+      <li><b>ai_mode</b> da conversa: <code>auto</code>, <code>paused</code>, <code>handoff</code>. Única fonte de quem responde</li>
+      <li><b>Allowlist de teste</b>: números que passam pelo agente mesmo com kill switch ligado</li>
+      <li><b>Anti-loop</b>: robô falando com robô vira handoff</li>
+      <li><b>Budgets</b>: até 8 tool calls por turno, turnos por hora, teto diário de custo de LLM por clínica</li>
+      <li><b>Validador de saída</b>: bloqueia reserva não confirmada, horário não verificado, preço divergente</li></ul></div>
+    <div class="card"><h3>Mesmo runtime, outros usos</h3><ul class="tight small">
+      <li><b>Simulador (sandbox)</b>: adapters falsos, sem envio nem reserva real</li>
+      <li><b>Evals</b>: dataset versionado; gate antes de ligar o agente e ao publicar persona/policy</li>
+      <li data-phase="p0l"><b>Copilot</b> <span class="tag p0l">P0 lançamento</span>: sugere resposta para a equipe, só tools de leitura</li></ul></div>
+  </div>
+</div>
+
+<h2 id="config">6. Configuração da clínica</h2>
+<p class="sub">Código único, diferenças entre clínicas são configuração. O agente, a agenda e as automações só leem o que foi <b>publicado</b>. <a href="03-arquitetura/configuracoes.md">configuracoes.md</a></p>
+<div class="grid g2">
+  <div class="card"><h3>Ciclo de vida de um release</h3>
+    <div class="flow"><span>Rascunho</span><i>→</i><span>Candidato (seções escolhidas)</span><i>→</i><span>Validação + sandbox + eval</span><i>→</i><span>Aprovado</span><i>→</i><span><b>Publicado</b></span></div>
+    <ul class="tight small">
+      <li>Release é um snapshot imutável (JSONB). Seu ID vai em toda decisão do agente (<code>policy_version</code>)</li>
+      <li>Canary: fração das conversas novas usa o candidato</li>
+      <li>Rollback: aponta o ativo para um release anterior</li>
+      <li>Quem publica: <code>owner</code> (com MFA step-up nas seções sensíveis)</li>
+      <li>O console sempre mostra o release ativo e avisa se há rascunho não publicado</li></ul></div>
+  <div class="card"><h3>Escopos, do mais geral ao mais específico</h3>
+    <div class="flow"><span>Plataforma</span><i>→</i><span>Plano</span><i>→</i><span>Clínica</span><i>→</i><span>Unidade</span><i>→</i><span>Serviço / Profissional</span><i>→</i><span>Canal</span><i>→</i><span>Conversa</span></div>
+    <ul class="tight small">
+      <li><code>override</code>: o mais específico vence (ex.: saudação por canal)</li>
+      <li><code>clamp</code>: o nível de cima impõe teto ou piso (ex.: custo diário de LLM)</li>
+      <li><code>restrict</code>: restrições se somam (ex.: ações proibidas)</li>
+      <li><code>gate</code>: sem entitlement do plano, a seção fica inerte</li>
+      <li>Resultado: um <code>EffectiveConfig</code> imutável, resolvido uma vez por turno</li></ul></div>
+  <div class="card"><h3>Três classes de dado</h3><div class="tw"><table>
+    <tr><th>Classe</th><th>Exemplos</th><th>Quando vale</th></tr>
+    <tr><td><b>Registro</b></td><td>Unidades, profissionais, serviços, funis, etiquetas, templates, conexões</td><td>Na hora</td></tr>
+    <tr><td><b>Configuração versionada</b></td><td>Persona, policy, conhecimento, handoff, automações, agenda do agente</td><td>Só após publicar</td></tr>
+    <tr><td><b>Controle operacional</b></td><td>Kill switch, pausa, exceção de agenda, plantão, feature flags</td><td>Na hora, auditado</td></tr></table></div></div>
+  <div class="card"><h3>Seções do release</h3>
+    <p class="small" style="margin:0"><code>clinic</code> · <code>locations[]</code> · <code>professionals[]</code> · <code>services[]</code> · <code>scheduling</code> · <code>agent.persona</code> · <code>agent.policy</code> · <code>knowledge</code> · <code>handoff</code> · <code>channels</code> · <code>automations</code> · <code>crm</code> · <code>privacy</code> · <code>notifications</code> · <code>marketing</code></p>
+    <p class="small" style="margin:8px 0 0">Segredo nunca entra em configuração: ela aponta para uma conexão, que aponta para <code>credential_ref</code> (cifrado com KMS).</p></div>
+</div>
+
+<h2 id="console">7. Console e telas</h2>
+<p class="sub">App <code>web</code> (Next.js). Organizado pelo trabalho: operar o dia, gerir, configurar. A cor de cada tela é a fase em que ela entra. <a href="03-arquitetura/ux-e-interface.md">ux-e-interface.md</a></p>
+<div class="flow" style="margin-bottom:12px"><span>Entrar / convite</span><i>→</i><span>Ativação (checklist até o go-live)</span><i>→</i><span>Console da clínica</span><i>·</i><span>Operação entra direto no Admin</span></div>
+<div class="grid g2" id="areas"></div>
+<div class="card" style="margin-top:12px"><h3>Quem vê o quê</h3><div class="tw"><table>
+  <tr><th>Área</th><th>owner</th><th>staff</th><th>read_only</th></tr>
+  <tr><td>Hoje, Conversas, Agenda, Funil, Contatos</td><td>Usa</td><td>Usa</td><td>Vê</td></tr>
+  <tr><td>Resultados</td><td>Todas as abas</td><td>—</td><td>Resumo, Funil, Agendamentos, Origem</td></tr>
+  <tr><td>Marketing (P1)</td><td>Usa</td><td>—</td><td>—</td></tr>
+  <tr><td>Agente</td><td>Edita e publica</td><td>Edita rascunho, usa o Simulador</td><td>—</td></tr>
+  <tr><td>Configurações</td><td>Tudo</td><td>Rascunho de serviços, profissionais, disponibilidade; exceções de agenda</td><td>—</td></tr>
+  <tr><td>Admin da plataforma</td><td colspan="3">Só papéis de plataforma (<code>platform_support_scoped</code>, <code>platform_billing</code>, <code>platform_admin</code>). Conteúdo de clínica só em modo suporte, com concessão aprovada</td></tr>
+</table></div></div>
+
+<h2 id="integracoes">8. Integrações externas</h2>
+<p class="sub">Cada provider fica atrás de um adapter no módulo <code>integrations</code>. Credencial por clínica cifrada com KMS. <a href="03-arquitetura/integracoes.md">integracoes.md</a></p>
+<div class="grid g3" id="integ"></div>
+
+<h2 id="infra">9. Infra no GCP</h2>
+<p class="sub">Tudo por Terraform, deploy por GitHub Actions (Workload Identity Federation, sem chave JSON). <a href="04-infra/gcp-topologia.md">gcp-topologia.md</a></p>
+<div class="grid g3">
+  <div class="card"><h3><code>autosales-ops</code></h3><p class="small" style="margin:0">State do Terraform, Artifact Registry (imagens <code>backend</code> e <code>web</code>), identidade do CI.</p></div>
+  <div class="card"><h3><code>autosales-staging</code></h3><p class="small" style="margin:0">Mesma forma de prod, tamanhos menores, sem HA nem Cloud Armor. Tem load balancer próprio.</p></div>
+  <div class="card"><h3><code>autosales-prod</code></h3><p class="small" style="margin:0">Produção. Cloud SQL com HA regional a partir do go-live do piloto. RPO 5 min, RTO 1 h.</p></div>
+</div>
+<div class="grid g2" style="margin-top:12px">
+  <div class="card"><h3>Filas (Cloud Tasks → worker)</h3><div class="tw"><table id="queues"></table></div></div>
+  <div class="card"><h3>Crons (Cloud Scheduler → worker <code>/cron/*</code>)</h3><div class="tw"><table id="crons"></table></div></div>
+  <div class="card"><h3>Serviços Cloud Run (prod inicial)</h3><div class="tw"><table>
+    <tr><th>Serviço</th><th>Instâncias</th><th>Entrada</th></tr>
+    <tr><td><code>web</code></td><td>1 a 5</td><td>Pública via LB; auth na aplicação</td></tr>
+    <tr><td><code>api</code></td><td>1 a 4</td><td>Pública via LB, só <code>/api/*</code>; cookie de sessão</td></tr>
+    <tr><td><code>webhooks</code></td><td>1 a 4</td><td>Pública via LB, host <code>hooks.</code>; assinatura do provider</td></tr>
+    <tr><td><code>worker</code></td><td>0 a 8</td><td>Privada; só Cloud Tasks e Scheduler (OIDC)</td></tr>
+    <tr><td>Job <code>migrate</code></td><td>—</td><td>Antes de cada deploy (Alembic)</td></tr></table></div></div>
+  <div class="card"><h3>Dados e segredos</h3><ul class="tight small">
+    <li><b>Cloud SQL</b> PostgreSQL 16, só IP privado, login por IAM. Papéis de banco: <code>autosales_app</code>, <code>autosales_ingress</code> (webhooks, restrito), <code>autosales_migrator</code>, <code>autosales_readonly</code></li>
+    <li><b>Buckets</b> privados, URL assinada de 15 min, caminho <code>tenants/{tenant_id}/…</code>: <code>media</code>, <code>exports</code>, <code>assets</code> (M5)</li>
+    <li><b>KMS</b>: chave <code>tenant-credentials</code> (tokens por clínica) e <code>pii-fields</code> (telefone, e-mail)</li>
+    <li><b>Secret Manager</b>: só segredos da plataforma (LLM, OAuth Google, Meta, Stripe, e-mail)</li>
+    <li><b>Não criar agora</b>: Pub/Sub, Redis, Cloud NAT, GKE, CMEK, Temporal</li></ul></div>
+</div>
+
+<h2 id="roadmap">10. Fases e roadmap</h2>
+<p class="sub">Equipe: 1 dev com agentes de IA em paralelo. Esforço em semanas de dev é hipótese, sem datas de calendário. <a href="06-planejamento/roadmap.md">roadmap.md</a> · <a href="00-visao/escopo-e-fases.md">escopo-e-fases.md</a></p>
+<div class="road" id="road"></div>
+<div class="card" style="margin-top:12px"><h3>Fora de escopo</h3>
+  <p class="small" style="margin:0">Diagnóstico, prescrição ou orientação clínica · prontuário e anamnese · convênios · retargeting ou públicos com dados de pacientes · automação publicitária irrestrita · pré-pagamento de avaliação · base de conhecimento por upload · antes e depois por IA · estoque e conciliação financeira · app nativo · trial · WhatsApp não oficial · migração de dados da v0.</p></div>
+
+<h2 id="garantias">11. Garantias do sistema</h2>
+<p class="sub">Os 8 invariantes do PRD e o mecanismo que garante cada um.</p>
+<div class="card"><div class="tw"><table id="inv"></table></div></div>
+<div class="card" style="margin-top:12px"><h3>Princípios de construção</h3><ul class="tight small">
+  <li>Do zero, com a v0 (Glow Hub) só como referência; sem migração de dados</li>
+  <li>Monolito modular primeiro; extrair serviço só com necessidade medida</li>
+  <li>Postgres é a fonte de verdade; fila e provider nunca são o único registro</li>
+  <li>Pelo menos uma entrega + idempotência em todo ponto</li>
+  <li>Regra crítica no servidor, não no prompt</li>
+  <li>Sem PII em logs e traces</li></ul></div>
+
+<footer>Decisões e verificações em aberto: <a href="pendencias.md">pendencias.md</a>. Por que cada decisão: <a href="adr/README.md">ADRs</a>. Tabelas e colunas: <a href="03-arquitetura/modelo-de-dados.md">modelo-de-dados.md</a>. Esta página é um resumo visual; em caso de divergência, vale o Markdown.</footer>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const PH = {p0t:'P0 técnico', p0l:'P0 lançamento', p1:'P1', p2:'P2', base:'Fundação'};
+const tag = p => `<span class="tag ${p}">${PH[p]}</span>`;
+
+/* filtro de fase */
+[['', 'Todas'], ['p0t','P0 técnico'], ['p0l','P0 lançamento'], ['p1','P1'], ['p2','P2']].forEach(([k, label]) => {
+  const b = document.createElement('button');
+  b.textContent = label; b.setAttribute('aria-pressed', k === '');
+  b.onclick = () => { document.body.dataset.f = k; document.querySelectorAll('#filter button').forEach(x => x.setAttribute('aria-pressed', x === b)); };
+  $('#filter').append(b);
+});
+
+/* contexto */
+$('#ctx-ext').innerHTML = [
+  ['WhatsApp Cloud API', 'Mensagens, mídia, templates, status', 'p0t'],
+  ['Google Calendar', 'Ocupado, eventos, link do Meet', 'p0t'],
+  ['Provider de LLM', 'Geração, transcrição, visão', 'p0t'],
+  ['Identity Platform', 'Login, MFA', 'p0t'],
+  ['E-mail transacional', 'Convites, avisos à equipe', 'p0t'],
+  ['Stripe', 'Assinatura e cobrança', 'p0l'],
+  ['Meta Conversions e Marketing API', 'Conversões (M4), campanhas (P1)', 'p0l p1'],
+].map(([t, s, p]) => `<div class="box" data-phase="${p}"><b>${t}</b><span class="small">${s}</span></div>`).join('');
+
+/* diagrama de arquitetura */
+const N = {
+  browser:{x:20,y:60,w:150,h:60,k:'ext',t:'Navegador',s:['equipe e operação'],
+    d:'Equipe da clínica e operação da plataforma acessam o console pelo load balancer.',i:['Mesma origem para web e api: cookie HttpOnly, sem CORS','Paciente não usa navegador: fala pelo WhatsApp']},
+  meta_in:{x:20,y:150,w:150,h:60,k:'ext',t:'Meta / WhatsApp',s:['webhooks de mensagem','e de status']},
+  google_in:{x:20,y:240,w:150,h:60,k:'ext',t:'Google',s:['push de mudança','na agenda']},
+  stripe_in:{x:20,y:330,w:150,h:60,k:'ext',t:'Stripe',s:['webhooks de assinatura','(M4)']},
+  lb:{x:215,y:60,w:120,h:330,k:'edge',t:'Load Balancer',s:['HTTPS global','+ Cloud Armor','','app.dominio/*','app.dominio/api/*','hooks.dominio'],
+    d:'Única entrada pública. Termina TLS e roteia por host e caminho.',i:['app.<domínio>/api/* → api; resto de app.<domínio> → web','hooks.<domínio> → webhooks','Cloud Armor só em prod: regras OWASP e rate limit por IP no app','Sem rate limit por IP no hooks: Meta e Google entregam de poucos IPs'],l:'04-infra/gcp-topologia.md'},
+  web:{x:395,y:60,w:150,h:70,k:'run',t:'web',s:['Next.js','console + admin'],
+    d:'Console da clínica e área admin da plataforma. Não guarda segredo de negócio.',i:['Next.js standalone','Chama a api pela URL pública do LB, repassando o cookie','Cliente TypeScript gerado do OpenAPI'],l:'03-arquitetura/frontend.md'},
+  api:{x:395,y:165,w:150,h:70,k:'run',t:'api',s:['FastAPI /api/v1','RBAC · SSE do inbox'],
+    d:'API autenticada do console. Grava e enfileira; não chama provider externo.',i:['Sessão do Identity Platform por cookie; RBAC por rota','Tenant vem da membership da sessão, nunca do corpo','SSE /api/v1/stream alimentado por LISTEN/NOTIFY do Postgres','Ações de agenda do console viram task (202) e o resultado chega por SSE','Única exceção externa: troca do código no callback OAuth'],l:'03-arquitetura/backend-e-modulos.md'},
+  webhooks:{x:395,y:270,w:150,h:70,k:'run',t:'webhooks',s:['verifica, grava,','enfileira, responde'],
+    d:'Ingress de WhatsApp, Google, Meta e Stripe. Faz o mínimo para responder em menos de 2 s.',i:['Valida a assinatura antes de qualquer leitura de negócio','Resolve o tenant pela conta de canal (função estreita no banco)','Deduplica, grava o evento bruto e a outbox, cria a task','Não lê conversa, não chama LLM','Papel de banco restrito: autosales_ingress'],l:'03-arquitetura/seguranca-e-lgpd.md'},
+  tasks:{x:610,y:165,w:150,h:90,k:'async',t:'Cloud Tasks',s:['6 filas por tipo','retry com backoff','entrega ≥ 1 vez'],
+    d:'Filas que levam trabalho ao worker por HTTP com token OIDC.',i:['agent-turns, messages, scheduling, automation, default, marketing (P1)','Taxa máxima por fila protege cada provider','Atraso curto por schedule_time (debounce do agente)','Sem DLQ nativa: na última tentativa o handler marca dead na outbox'],l:'adr/0008-filas-outbox-cloud-tasks.md'},
+  sched:{x:610,y:290,w:150,h:70,k:'async',t:'Cloud Scheduler',s:['10 crons','chama /cron/*'],
+    d:'Relógio do sistema. Chama handlers /cron/{name} do worker.',i:['outbox-sweep e scheduled-jobs-sweep a cada minuto','Lembretes e follow-ups ficam em scheduled_jobs no Postgres e só viram task quando vencem','Lista completa na seção Infra']},
+  job:{x:610,y:385,w:150,h:55,k:'run',t:'Job migrate',s:['Alembic, antes do deploy'],
+    d:'Cloud Run Job que roda alembic upgrade head com o papel dono do schema.',i:['Mesma imagem do backend','Migração nunca roda no boot do serviço','Em staging existe também o job seed (dados sintéticos)']},
+  worker:{x:815,y:165,w:150,h:120,k:'run',t:'worker',s:['turnos do agente','envio de mensagens','agenda · automações','privado (só OIDC)'],
+    d:'Onde o trabalho acontece. Único que fala com WhatsApp, Google e LLM e que decifra credencial de integração.',i:['Recebe /tasks/{kind} do Cloud Tasks e /cron/{name} do Scheduler','Sem acesso público','Handlers idempotentes: checam o estado no banco antes de agir','Nenhuma transação aberta durante chamada externa','Também cria novas tasks (ex.: agent-turn, message-send)','Pode ser dividido por fila quando a escala pedir, sem mudar código'],l:'03-arquitetura/agent-runtime.md'},
+  wa:{x:1010,y:60,w:150,h:56,k:'ext',t:'WhatsApp Cloud API',s:['envio, mídia, templates']},
+  gcal:{x:1010,y:132,w:150,h:56,k:'ext',t:'Google Calendar',s:['ocupado, eventos, Meet']},
+  llm:{x:1010,y:204,w:150,h:56,k:'ext',t:'Provider de LLM',s:['plano, transcrição, visão']},
+  email:{x:1010,y:276,w:150,h:56,k:'ext',t:'E-mail transacional',s:['convites, avisos']},
+  ads:{x:1010,y:348,w:150,h:56,k:'ext',t:'Meta CAPI / Ads',s:['M4 / P1']},
+  idp:{x:212,y:492,w:150,h:68,k:'data',t:'Identity Platform',s:['login e-mail e senha','MFA TOTP'],
+    d:'Provedor de identidade. Só autentica; tenant e papel ficam no Postgres (memberships).',i:['TOTP obrigatório para owner','Uma instância por ambiente','E-mails de verificação e redefinição de senha saem daqui'],l:'adr/0009-identity-platform.md'},
+  sql:{x:375,y:492,w:162,h:68,k:'data',t:'Cloud SQL',s:['PostgreSQL 16 · RLS','outbox · scheduled_jobs'],
+    d:'Fonte de verdade de tudo. Fila, cache e provider nunca são o único registro de estado crítico.',i:['RLS por tenant: set_config(app.tenant_id) em cada transação','Repositórios também filtram por tenant; RLS é a segunda barreira','outbox, dedup, idempotency_keys e scheduled_jobs moram aqui','LISTEN/NOTIFY alimenta o SSE da api','IP privado, login por IAM, PITR'],l:'03-arquitetura/dados-e-tenancy.md'},
+  gcs:{x:550,y:492,w:125,h:68,k:'data',t:'Cloud Storage',s:['mídia, exports','privado'],
+    d:'Mídia do WhatsApp, exportações LGPD e assets de campanha.',i:['Acesso só por URL assinada de 15 min','Caminho sempre prefixado por tenant','Retenção por lifecycle']},
+  kms:{x:688,y:492,w:122,h:68,k:'data',t:'Cloud KMS',s:['credenciais por clínica','campos de PII'],
+    d:'Envelope de cifra. Tokens por clínica e PII ficam no banco, cifrados.',i:['tenant-credentials: WhatsApp, Google OAuth, Meta','pii-fields: telefone e e-mail','api só cifra credencial; quem decifra é o worker'],l:'adr/0011-segredos-kms-e-secret-manager.md'},
+  sm:{x:823,y:492,w:142,h:68,k:'data',t:'Secret Manager',s:['segredos da plataforma'],
+    d:'Segredos da plataforma, um por integração, montados como variável no Cloud Run.',i:['Chave do LLM, client secret do Google, app secret da Meta, Stripe, e-mail','Nenhum token de clínica aqui']},
+  obs:{x:1010,y:492,w:150,h:68,k:'ext',t:'Observabilidade',s:['Logging · Trace','Monitoring · alertas'],
+    d:'Logs JSON sem PII, traces OpenTelemetry, métricas e alertas.',i:['Alerta de agente silencioso','Alerta de backlog e de itens dead na outbox','Alerta de conexão de agenda quebrada','Logs em southamerica-east1'],l:'04-infra/observabilidade.md'},
+};
+const EXT_NOTE = {
+  meta_in:['Webhooks chegam em hooks.<domínio>.','Mensagem recebida, status de entrega, status de template','Assinatura X-Hub-Signature-256 validada com o App Secret da conta'],
+  google_in:['Notificação de mudança na agenda (watch).','Só acelera o sync; a reconciliação periódica continua'],
+  stripe_in:['Eventos de assinatura a partir do M4.','Validados por Stripe-Signature e deduplicados por event.id'],
+  wa:['Chamado só pelo worker, na task message-send.','Elegibilidade checada no instante do envio: janela de 24h, template, opt-out, consentimento','Envio não é idempotente no provider: na dúvida, não reenvia sozinho'],
+  gcal:['Chamado só pelo worker.','OAuth por clínica','Reserva sempre revalida no provider','Sem leitura bem-sucedida, o agente não oferece horário'],
+  llm:['Chamado só pelo worker, atrás da interface LLMProvider.','Provider escolhido por eval no M1: OpenAI, Claude ou Gemini','Roteamento por capacidade: geração, transcrição, visão','Circuit breaker e modelo secundário'],
+  email:['Convites e avisos à equipe, enviados pelo worker.','Provider a escolher (Resend é candidato)'],
+  ads:['Conversions API no M4: opt-in por clínica, sem dado de saúde.','Marketing API no P1: campanha só com aprovação e BudgetGuard'],
+};
+const E = [
+  [170,90,215,90],[170,180,215,180],[170,270,215,270],[170,360,215,360],
+  [335,95,395,95],[335,200,395,200],[335,305,395,305],
+  [545,200,610,200],[545,305,610,240],[760,210,815,210],[760,325,815,268],
+  [965,205,1010,88],[965,215,1010,160],[965,225,1010,232],[965,235,1010,304],[965,245,1010,376],
+  [470,340,470,474],[685,440,685,474],[890,285,890,474],
+];
+const svg = $('#arch'), NS = 'http://www.w3.org/2000/svg';
+const el = (n, a, txt) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (txt != null) e.textContent = txt; return e; };
+svg.append(el('rect', {class:'frame', x:200, y:474, width:777, height:98, rx:10}));
+svg.append(el('text', {class:'lbl', x:578, y:187, 'text-anchor':'middle'}, 'após commit'));
+svg.append(el('text', {class:'lbl', x:788, y:202, 'text-anchor':'middle'}, 'OIDC'));
+svg.append(el('text', {class:'lbl', x:476, y:410}, 'api · webhooks'));
+svg.append(el('text', {class:'lbl', x:476, y:423}, 'leem e gravam'));
+svg.append(el('text', {class:'lbl', x:896, y:410}, 'worker'));
+E.forEach(([x1, y1, x2, y2]) => svg.append(el('line', {class:'e', x1, y1, x2, y2, 'marker-end':'url(#arrow)'})));
+const KIND = {run:'Cloud Run', async:'Assíncrono', data:'Serviço gerenciado', edge:'Borda', ext:'Externo'};
+function showNode(id) {
+  const n = N[id], extra = EXT_NOTE[id];
+  svg.querySelectorAll('.node').forEach(g => g.classList.toggle('sel', g.dataset.id === id));
+  const d = n.d || extra[0], items = n.i || extra.slice(1);
+  $('#panel').innerHTML = `<div class="kind">${KIND[n.k]}</div><h3 style="font-size:18px;margin:2px 0 6px">${n.t}</h3><p style="margin:0">${d}</p>
+    <ul class="tight small">${items.map(i => `<li>${i}</li>`).join('')}</ul>${n.l ? `<p class="small" style="margin:10px 0 0"><a href="${n.l}">Abrir o doc</a></p>` : ''}`;
+}
+for (const id in N) {
+  const n = N[id], g = el('g', {class:`node k-${n.k}`, 'data-id':id, tabindex:0, role:'button', 'aria-label':n.t});
+  g.append(el('rect', {x:n.x, y:n.y, width:n.w, height:n.h, rx:8}));
+  const cx = n.x + n.w / 2, lines = n.s.length, top = n.y + n.h / 2 - (lines * 13) / 2 + 2;
+  g.append(el('text', {class:'t', x:cx, y:top, 'text-anchor':'middle'}, n.t));
+  n.s.forEach((s, i) => g.append(el('text', {class:'s', x:cx, y:top + 15 + i * 13, 'text-anchor':'middle'}, s)));
+  g.onclick = () => showNode(id);
+  g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showNode(id); } };
+  svg.append(g);
+}
+showNode('worker');
+
+/* módulos */
+const M = {
+  identity:['Identidade e tenancy','Tenants, usuários, memberships, convites, RBAC, quotas, sessão','tenants, users, memberships, invitations, platform_roles, support_grants',['integrations']],
+  clinic_config:['Configuração da clínica','Registro de unidades, profissionais e serviços; rascunho, releases versionados e o resolvedor EffectiveConfig','locations, professionals, services, config_drafts, config_releases, config_deployments',['billing']],
+  channels:['Gateway de canal','Contas de canal, verificação de webhook, normalização, envio, templates, mídia, status de entrega, janela de 24h, elegibilidade de envio','channel_accounts, channel_sessions, message_templates, provider_event_dedup, inbound_events, media_objects',['integrations','policy']],
+  conversations:['Conversa e agente','Conversas, mensagens, handoff, memória curta, agent runtime, copilot, sandbox, evals','conversations, messages, handoffs, agent_memory, agent_turns, tool_calls, sandbox_sessions, eval_runs',['clinic_config','scheduling','crm','policy','channels','integrations']],
+  scheduling:['Agenda','Disponibilidade, intents, reserva, remarcação, cancelamento, reconciliação, comparecimento','appointments, appointment_intents, verified_slots, calendar_mappings, calendar_busy_blocks',['clinic_config','policy','integrations']],
+  crm:['CRM','Contatos, identidades por canal, oportunidades, funis, etiquetas, notas, timeline, fila de trabalho, pesquisa de satisfação','contacts, contact_channel_identities, funnels, funnel_stages, opportunities, tags, notes, work_items',[]],
+  messaging_automation:['Automações','Jobs agendados: reengajamento, lembrete, confirmação de presença, inatividade, aniversário, pesquisa, reativação, devolução de handoff, alerta de indicador; avisos à equipe','scheduled_jobs, notification_deliveries',['channels','policy','clinic_config','integrations','conversations','crm','scheduling','analytics']],
+  marketing:['Marketing','Eventos de conversão (M4); objetivos, briefs, aprovações, campanhas, verba, sync de métricas (P1)','conversion_events, campaign_briefs, campaign_approvals, campaigns, campaign_budget_changes',['clinic_config','policy','integrations','analytics']],
+  analytics:['Atribuição e analytics','Origem do lead, atribuição, projeções diárias, funil, relatórios','attribution_touches, projection_checkpoints, projeções *_daily',[]],
+  billing:['Cobrança e uso','Planos, entitlements, assinatura Stripe, franquias, medição de uso, indicações','plans, plan_entitlements, subscriptions, payments, usage_records',[]],
+  policy:['Policy e compliance','PolicyDecisionService, kill switches, allowlist de teste, consentimento, pedidos do titular, auditoria','kill_switches, test_allowlist_entries, consent_records, data_subject_requests, audit_logs',['clinic_config']],
+  integrations:['Integrações','OAuth, credenciais cifradas (credential_ref), adapters de provider (WhatsApp, Calendar, LLM, e-mail, Meta), mapeamento de erros','integration_credentials, calendar_connections, ad_account_connections, oauth_states',[]],
+  core:['Infra compartilhada','Config, sessão de banco e tenancy, IDs, erros, outbox, idempotência, enfileiramento, auth, telemetria, relógio. Não é contexto de negócio','outbox, consumer_dedup, idempotency_keys, domain_events, feature_flags',[]],
+};
+function showMod(id) {
+  const [t, resp, tabs, calls] = M[id];
+  const by = Object.keys(M).filter(k => M[k][3].includes(id));
+  document.querySelectorAll('.mod').forEach(b => { const k = b.dataset.id; b.className = 'mod' + (k === id ? ' sel' : calls.includes(k) ? ' calls' : by.includes(k) ? ' calledby' : ''); });
+  const list = a => a.length ? a.map(x => `<code>${x}</code>`).join(', ') : 'só <code>core</code>';
+  $('#modpanel').innerHTML = `<h3><code>${id}</code> · ${t}</h3><p style="margin:0 0 6px">${resp}.</p>
+    <p class="small" style="margin:0"><b>Tabelas (resumo):</b> ${tabs}</p>
+    <p class="small" style="margin:4px 0 0"><b>Pode chamar:</b> ${id === 'core' ? 'nenhum módulo' : list(calls)}${id === 'core' ? '' : ` · <b>É chamado por:</b> ${by.length ? list(by) : 'entrypoints e eventos'}`}</p>`;
+}
+for (const id in M) {
+  const b = document.createElement('button'); b.className = 'mod'; b.dataset.id = id;
+  b.innerHTML = `<b>${id}</b><span>${M[id][0]}</span>`; b.onclick = () => showMod(id); $('#mods').append(b);
+}
+showMod('conversations');
+
+/* fluxo */
+$('#steps').innerHTML = [
+  ['Paciente → WhatsApp', 'O paciente envia uma mensagem.'],
+  ['WhatsApp → webhooks', 'A Meta chama <code>POST /webhooks/whatsapp/{channel_account_id}</code>. O serviço valida a assinatura com o App Secret daquela conta. O tenant sai dessa resolução, nunca de valor copiado.'],
+  ['webhooks → Cloud SQL', 'Uma transação: dedup do evento, evento bruto e linha na outbox.'],
+  ['webhooks → Cloud Tasks', 'Cria a task <code>inbound-process</code> e responde 200 à Meta (alvo p95 abaixo de 2 s).'],
+  ['worker · inbound-process', 'Uma transação: contato, conversa, janela de 24h, origem do lead, mensagem. O NOTIFY do Postgres vira SSE e o inbox do console atualiza na hora.'],
+  ['Cloud Tasks · debounce', 'Agenda <code>agent-turn</code> com atraso curto. Mensagem nova no intervalo gera task nova e a anterior vira no-op: um turno responde ao lote inteiro. Áudio, imagem e PDF são preparados em paralelo (<code>media-prepare</code>).'],
+  ['worker · agent-turn', 'Toma a lease da conversa e roda as pré-checagens em código: kill switch, <code>ai_mode</code>, handoff aberto, anti-loop. Se alguma barrar, nenhuma chamada de LLM acontece.'],
+  ['worker → LLM', 'Com contexto mínimo e a configuração publicada, o modelo devolve um plano estruturado com propostas de tools. Fora de transação.'],
+  ['PolicyDecisionService', 'Autoriza ou nega cada tool. Negado: auditoria e resposta segura ou handoff.'],
+  ['worker → Cloud SQL → Google Calendar', 'Para agendar: grava a intenção e a reserva provisória (o banco segura o horário), chama o Google, grava o resultado. Timeout vira <code>needs_reconciliation</code>, não efeito perdido.'],
+  ['worker · composição', 'Monta a resposta a partir dos resultados verificados e passa pelo validador de saída.'],
+  ['worker → Cloud SQL', 'Transação final: estado, mensagens de saída em blocos, outbox, libera a lease.'],
+  ['worker · message-send → WhatsApp', 'Checa elegibilidade no instante do envio (<code>ai_mode</code>, janela, template, consentimento, opt-out) e envia os blocos em ordem.'],
+  ['WhatsApp → webhooks → worker', 'Status <code>sent</code>, <code>delivered</code> e <code>read</code> voltam pelo mesmo caminho e atualizam a entrega, sem rebaixar.'],
+].map(([w, t]) => `<li><span class="who">${w}</span>${t}</li>`).join('');
+
+/* pipeline do agente */
+$('#pipe').innerHTML = [
+  ['Inbound verificado', 'webhooks'], ['Persistir e deduplicar', 'worker'], ['Debounce por conversa', 'Cloud Tasks'],
+  ['Pré-checagens', 'código', 1], ['Preparar mídia', 'transcrição, descrição'], ['Router e classificação', 'código + LLM barato'],
+  ['Contexto mínimo', 'memória, mensagens, EffectiveConfig'], ['LLM: plano estruturado', 'propostas de tools'],
+  ['PolicyDecisionService', 'autoriza ou nega', 1], ['Tool executor', 'casos de uso dos módulos'],
+  ['Compor resposta', 'só resultados verificados'], ['Validador de saída', 'código', 1],
+  ['Estado + saída + outbox', 'transação final'], ['Elegibilidade + envio', 'message-send', 1],
+].map(([t, s, g]) => `<div class="${g ? 'gate' : ''}">${t}<small>${s}</small></div>`).join('');
+
+$('#tools').innerHTML = '<tr><th>Tool</th><th>Módulo</th><th>Efeito</th></tr>' + [
+  ['get_clinic_info, get_services', 'clinic_config', 'Leitura de perfil, serviços e conhecimento'],
+  ['get_availability', 'scheduling', 'Horários verificados no provider, com ID opaco'],
+  ['book_appointment', 'scheduling', 'Reserva idempotente, com link de vídeo se online'],
+  ['reschedule_appointment, cancel_appointment', 'scheduling', 'Exigem verificação do contato; em cima da hora viram handoff'],
+  ['request_handoff', 'conversations', 'Passa para a equipe; não pode ser desligada'],
+  ['save_contact_name', 'crm', 'Grava o nome informado'],
+  ['update_opportunity', 'crm', 'Avança a oportunidade, interesse, objeção, origem declarada'],
+  ['classify_outcome', 'crm', 'Não-paciente ou perda, com motivo'],
+].map(r => `<tr><td><code>${r[0]}</code></td><td><code>${r[1]}</code></td><td>${r[2]}</td></tr>`).join('');
+
+/* console */
+const T = 'p0t', L = 'p0l';
+const AREAS = [
+  ['Operar o dia', 'Barra principal. Recepção e dono usam o dia todo.', [
+    ['Hoje', '/today', T], ['Conversas', '/inbox', T], ['Conversa', '/inbox/[id]', T], ['Iniciar por template', '/inbox/new', T],
+    ['Agenda', '/calendar', T], ['Agendar', '/calendar/new', T], ['Agendamento', '/calendar/[id]', T],
+    ['Funil', '/pipeline', T], ['Oportunidade', '/pipeline/[id]', T],
+    ['Contatos', '/contacts', T], ['Novo contato', '/contacts/new', T], ['Contato', '/contacts/[id]', T]]],
+  ['Agente', 'Tudo que muda o que sai em nome da clínica. Publicação acontece aqui.', [
+    ['Estado e pausas', '/agent', T], ['Persona', '/agent/persona', T], ['Conhecimento', '/agent/knowledge', T], ['Regras e handoff', '/agent/rules', T],
+    ['Conteúdo com vigência', '/agent/temporary-content', T], ['Conselho profissional', '/agent/compliance', T], ['Automações', '/agent/automations', T],
+    ['Simulador', '/agent/simulator', T], ['Revisar e publicar', '/agent/review', T], ['Versões e rollback', '/agent/versions', T], ['Rastro de decisões', '/agent/activity', T]]],
+  ['Resultados', 'Indicadores da clínica.', [
+    ['Resumo', '/insights', T], ['Funil de conversão', '/insights/funnel', T], ['Origem e marcos', '/insights/sources', T],
+    ['Agendamentos', '/insights/appointments', L], ['Equipe', '/insights/team', L], ['Custo de mensagens', '/insights/messaging', L],
+    ['Satisfação', '/insights/satisfaction', L], ['Metas e alertas', '/insights/alerts', L]]],
+  ['Configurações e conta', 'Registro, conexões, equipe, plano, privacidade.', [
+    ['Clínica', '/settings/clinic', T], ['Serviços', '/settings/services', T], ['Profissionais', '/settings/professionals', T], ['Disponibilidade', '/settings/availability', T],
+    ['Conexões', '/settings/connections', T], ['Templates', '/settings/templates', T], ['Funis', '/settings/pipelines', T], ['Etiquetas', '/settings/tags', T],
+    ['Equipe', '/settings/team', T], ['Notificações', '/settings/notifications', T], ['Auditoria', '/settings/audit', T], ['Conta', '/settings/billing', T], ['Meu perfil', '/account', T],
+    ['Unidades', '/settings/locations', L], ['Uso e franquia', '/settings/usage', L], ['Indicações', '/settings/referrals', L], ['Privacidade', '/settings/privacy', L], ['Sugestões', '/feedback', L]]],
+  ['Entrada e ativação', 'Público e checklist até o go-live. A ativação reutiliza os formulários de Configurações e Agente.', [
+    ['Entrar', '/login', T], ['Convite', '/invite/[token]', T], ['MFA', '/mfa', T], ['Redefinir senha', '/forgot-password', T],
+    ['Checklist', '/setup', T], ['Clínica', '/setup/clinic', T], ['Serviços', '/setup/services', T], ['Profissionais', '/setup/professionals', T],
+    ['Agente', '/setup/agent', T], ['Testar no Simulador', '/setup/try', T], ['WhatsApp', '/setup/whatsapp', T], ['Templates', '/setup/templates', T], ['Go-live', '/setup/go-live', T],
+    ['Criar conta', '/signup', L], ['Plano e pagamento', '/setup/plan', L]]],
+  ['Admin da plataforma', 'Só operação. Mesma aplicação web.', [
+    ['Clínicas', '/admin/tenants', T], ['Criar clínica', '/admin/tenants/new', T], ['Clínica', '/admin/tenants/[id]', T], ['Saúde operacional', '/admin/health', T],
+    ['Acesso de suporte', '/admin/access', T], ['Evals', '/admin/evals', T],
+    ['Painel', '/admin', L], ['Recebimentos', '/admin/billing', L], ['Triagem de sugestões', '/admin/feedback', L]]],
+  ['Marketing', 'Campanhas Meta supervisionadas.', [
+    ['Visão de mídia', '/marketing', 'p1'], ['Campanhas', '/marketing/campaigns', 'p1'], ['Briefing', '/marketing/campaigns/new', 'p1'],
+    ['Campanha', '/marketing/campaigns/[id]', 'p1'], ['Sugestões', '/marketing/suggestions', 'p1'], ['Limites de verba', '/marketing/guardrails', 'p1'],
+    ['Google Ads', '', 'p2']]],
+  ['Widget no site da clínica', 'Chat web para o site da clínica, sob demanda.', [['Widget', '', 'p2']]],
+];
+$('#areas').innerHTML = AREAS.map(([t, s, rs]) => `<div class="card"><h3>${t}</h3><span class="small">${s}</span><div class="routes">${
+  rs.map(([l, r, p]) => `<span class="route ${p}" data-phase="${p}"><span style="color:var(--ink)">${l}</span>${r ? `<code>${r}</code>` : ''}</span>`).join('')}</div></div>`).join('');
+
+/* integrações */
+$('#integ').innerHTML = [
+  ['WhatsApp Cloud API', 'p0t', 'Canal principal. Piloto usa app Meta próprio da clínica; clínicas novas usam Tech Provider + Embedded Signup (M4). Janela de 24h: fora dela, só template aprovado.'],
+  ['Google Calendar', 'p0t', 'Agenda real. OAuth por clínica. Reserva idempotente, sync incremental, watch e reconciliação a cada 15 min. Férias e bloqueios são eventos na agenda Google.'],
+  ['Provider de LLM', 'p0t', 'Geração, transcrição de áudio e descrição de imagem. Escolha por eval no M1 entre OpenAI, Claude e Gemini; residência de dados é critério eliminatório.'],
+  ['Identity Platform', 'p0t', 'Login por e-mail e senha, MFA TOTP para o dono. Papel e clínica ficam no Postgres.'],
+  ['E-mail transacional', 'p0t', 'Convites e avisos à equipe. Provider a escolher.'],
+  ['Stripe', 'p0l', 'Checkout e portal do cliente. Sem trial. Excedente cobrado por conversa.'],
+  ['Meta Conversions API', 'p0l', 'Opt-in por clínica, desligada por padrão. Payload por allowlist: nunca procedimento nem dado de saúde.'],
+  ['Meta Marketing API', 'p1', 'Publicar, pausar e medir campanhas na conta da clínica. Só com aprovação de revisão imutável e teto de verba.'],
+  ['Google Ads', 'p2', 'Segundo canal de mídia, mais ajustes automáticos dentro de envelope aprovado.'],
+].map(([t, p, d]) => `<div class="card" data-phase="${p}"><h3>${t} ${tag(p)}</h3><span class="small">${d}</span></div>`).join('');
+
+/* infra */
+$('#queues').innerHTML = '<tr><th>Fila</th><th>Conteúdo</th><th>Disp/s</th><th>Tentativas</th></tr>' + [
+  ['agent-turns', 'Turno do agente após o debounce', 20, 5], ['messages', 'inbound-process, media-prepare, message-send', 20, 8],
+  ['scheduling', 'Mutações e sync de agenda, reconciliação', 5, 10], ['automation', 'Lembretes, follow-ups, reações de CRM', 10, 5],
+  ['default', 'Projeções, Meta CAPI, demais consumidores', 10, 10], ['marketing', 'Publicação e sync de Meta Ads', 2, 10, 'p1'],
+].map(r => `<tr ${r[4] ? `data-phase="${r[4]}"` : ''}><td><code>${r[0]}</code> ${r[4] ? tag(r[4]) : ''}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('');
+$('#crons').innerHTML = '<tr><th>Cron</th><th>Quando</th><th>O que faz</th></tr>' + [
+  ['outbox-sweep', '1/min', 'Reenfileira outbox pendente ou perdida'], ['scheduled-jobs-sweep', '1/min', 'Move jobs vencidos para a outbox'],
+  ['calendar-reconcile', '15 min', 'Resolve reservas pendentes, sync incremental'], ['templates-sync', '1 h', 'Status dos templates na Meta'],
+  ['automation-planner', 'diário', 'Cria jobs por data: aniversário, reativação, alerta de indicador'], ['calendar-watch-renew', 'diário', 'Renova canais de watch do Google'],
+  ['projections-rebuild', 'diário', 'Reprocessa projeções de funil e relatórios'], ['retention-purge', 'diário', 'Retenção de mensagens e mídia'],
+  ['dedup-cleanup', 'diário', 'Limpa outbox e tabelas de dedup'], ['ads-sync', '6 h', 'Gasto e métricas de Meta Ads', 'p1'],
+].map(r => `<tr ${r[3] ? `data-phase="${r[3]}"` : ''}><td><code>${r[0]}</code> ${r[3] ? tag(r[3]) : ''}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+
+/* roadmap */
+$('#road').innerHTML = [
+  ['M0d', 'Design do produto', 'base', '2 a 3 sem. + design', 'Discovery, UX, design system, modelo de dados e de configuração'],
+  ['M0', 'Foundation', 'base', '4 a 6 sem.', 'Staging em GCP, deploy com rollback, auth, tenancy com RLS, outbox'],
+  ['M1', 'Core + agente', 'p0t', '5 a 7 sem.', 'Agente responde no WhatsApp de teste; evals como gate; escolha do LLM'],
+  ['M2', 'Agenda + CRM', 'p0t', '5 a 7 sem.', 'Agendar, remarcar, cancelar no Google; automações; funis; comparecimento'],
+  ['M3a', 'Console novo', 'p0t', '6 a 9 sem.', 'Console e admin com o design system novo; inbox em tempo real'],
+  ['M3b', 'Piloto', 'p0t', 'a reestimar', 'Clínica piloto no ar por onboarding assistido, sem migração'],
+  ['M4', 'Lançamento público', 'p0l', '4 a 6 sem.', 'Clínica nova se cadastra, paga e conecta o número sozinha'],
+  ['M5', 'Marketing P1', 'p1', '6 a 8 sem.', 'Campanha Meta aprovada, publicada e pausável pela clínica'],
+  ['M6', 'P2', 'p2', 'em aberto', 'Google Ads, otimização limitada, várias unidades, widget web'],
+].map(([m, t, p, e, r]) => `<div class="card ${p}" data-phase="${p}"><b style="font-size:18px">${m}</b> ${tag(p)}<h3 style="margin-top:4px">${t}</h3><span class="small">${r}</span><div class="small" style="margin-top:6px">Esforço: ${e}</div></div>`).join('');
+
+/* invariantes */
+$('#inv').innerHTML = '<tr><th>#</th><th>Invariante</th><th>Como é garantido</th></tr>' + [
+  ['Agente não afirma agendamento sem confirmação verificada', 'Resposta composta do resultado da tool; validador de saída bloqueia o resto'],
+  ['LLM só muda estado por tools tipadas e política determinística', 'Schemas Pydantic + PolicyDecisionService; o LLM não acessa o banco'],
+  ['Nenhum dado de saúde vinculado a pessoa vai para anúncios', 'Adapter de conversões só aceita payload de allowlist'],
+  ['Tudo pertence a exatamente um tenant', 'RLS por transação + filtro no repositório + testes cross-tenant no CI'],
+  ['Dedup e idempotência em evento externo e mutação crítica', 'provider_event_dedup, Idempotency-Key, consumer_dedup, trigger_key do turno'],
+  ['Marketing propõe, mas não publica nem gasta fora da política', 'Aprovação de revisão imutável com hash; BudgetGuard no executor'],
+  ['Agendamento confirmado não prova comparecimento', 'attended e no_show exigem fonte de comparecimento confiável'],
+  ['Consentimento e elegibilidade validados antes do envio', 'Checagem no message-send, no instante do envio'],
+].map((r, i) => `<tr><td>${i + 1}</td><td>${r[0]}</td><td class="small">${r[1]}</td></tr>`).join('');
+</script>
+</body>
+</html>

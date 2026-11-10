@@ -10,6 +10,7 @@ Plataforma SaaS para clínicas de estética. Um agente de IA atende o paciente n
 
 | Quero entender... | Leia |
 |---|---|
+| Todos os componentes numa página só (visual) | [Mapa do sistema](mapa-do-sistema.html). Resumo dos docs abaixo; ao mudar o plano, atualize o mapa junto |
 | O que preciso decidir ou verificar | [Pendências](pendencias.md) |
 | O que é a plataforma e para onde vai | [Visão da plataforma](00-visao/visao-da-plataforma.md) e [Escopo e fases](00-visao/escopo-e-fases.md) |
 | Por que a plataforma é feita do zero e qual o papel do Glow Hub | [ADR 0020](adr/0020-plataforma-do-zero-com-piso-de-features.md) |
