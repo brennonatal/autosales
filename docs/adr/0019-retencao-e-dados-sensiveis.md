@@ -1,6 +1,6 @@
 # 0019. Retenção e dados sensíveis
 
-- **Status:** Em aberto
+- **Status:** Em aberto (CPF, RG e endereço: decidido em 10/11/2026, JUR-05)
 - **Data:** 08/11/2026
 - **Relacionadas:** [0002](0002-regiao-e-residencia-de-dados.md), [0007](0007-cloud-sql-postgres-e-rls.md), [0011](0011-segredos-kms-e-secret-manager.md), [0012](0012-provider-de-llm.md), PRD seções 1.3, 5.1, 10.2, ADR-009 e ADR-014
 
@@ -37,7 +37,7 @@ As classes técnicas `JOURNAL`, `PROJEÇÃO`, `OPERACIONAL`, `HORAS` e `CREDENCI
 
 2. **Job de expurgo** por classe e tenant (Cloud Scheduler + worker), auditado.
 3. **Pedido do titular** (acesso, correção, exclusão): fluxo no console da clínica e no admin, com registro em auditoria. Exclusão apaga conteúdo e mídia e anonimiza agregados.
-4. **CPF e RG não entram no schema novo no P0.** Se uma clínica documentar finalidade, o campo entra por ADR própria ou mudança no [modelo de dados](../03-arquitetura/modelo-de-dados.md#contacts).
+4. **CPF, RG e endereço ficam fora do schema** (JUR-05, 10/11/2026). Entram só por ADR própria, com finalidade documentada e campo cifrado ([modelo de dados](../03-arquitetura/modelo-de-dados.md#contacts)).
 5. **Identificadores de contato** (telefone) com hash para busca e dedup ([`contact_channel_identities.external_id_hash`](../03-arquitetura/modelo-de-dados.md#contact_channel_identities), HMAC; `external_user_id_hash` no PRD 5.2); valor em claro só onde o envio exige.
 6. **Logs sem PII:** sem conteúdo de mensagem, telefone, e-mail ou token. `tenant_hash` e IDs para correlação.
 7. **Provider de LLM:** preferir opções sem retenção e sem uso para treino; isso entra nos critérios de [0012](0012-provider-de-llm.md).
@@ -71,7 +71,7 @@ Implementar o mecanismo (itens 1 a 7) no P0, com prazos configuráveis e as prop
 - Menos dados sensíveis armazenados.
 
 **Negativas**
-- Clínicas que usam CPF no cadastro perdem o campo sem decisão explícita.
+- Clínicas que usam CPF no cadastro perdem o campo até haver ADR própria (JUR-05).
 - Expurgo de mídia e conteúdo reduz histórico disponível para o agente e para eval.
 
 ## Pontos a validar
@@ -81,5 +81,6 @@ Status consolidado em [Pendências](../pendencias.md).
 - [ ] Papéis controlador/operador entre plataforma e clínica, e cláusulas no contrato.
 - [ ] Bases legais por finalidade (atendimento, agendamento, marketing) (PRD ADR-009).
 - [ ] Prazos de retenção por classe.
-- [ ] Se alguma clínica usa CPF/RG hoje e para quê.
+- [x] CPF, RG e endereço: fora do schema; só por ADR própria com finalidade e campo cifrado (JUR-05, 10/11/2026).
+- [ ] Se alguma clínica usa CPF/RG hoje e para quê (VER-12; insumo de uma eventual ADR própria).
 - [ ] Registro de operações de tratamento e lista de subprocessadores (Google Cloud, provider de LLM, Meta).

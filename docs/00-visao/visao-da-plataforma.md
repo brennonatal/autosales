@@ -63,7 +63,7 @@ Vêm das invariantes do PRD (seção 0) e das decisões de produto já tomadas n
 | Comparecimento só com fonte confiável | PRD, invariante 7 |
 | Só WhatsApp Cloud API oficial, sem QR code | Glow Hub |
 | Publicidade em saúde: sem promessa de resultado, sem "promoção", "desconto" ou "oferta", sem antes e depois por IA | Glow Hub, regras dos conselhos profissionais |
-| Declarar-se assistente virtual quando perguntado é configuração da persona por clínica. Proposta: padrão é declarar. Piso global em aberto | Glow Hub (decisão vale para uma das clínicas; a outra tem configuração diferente). D4 da [Revisão do PRD](../02-requisitos/revisao-do-prd.md#decisões-pendentes-do-dono-do-produto) |
+| Declarar-se assistente virtual quando perguntado: piso global `when_asked`, em modo restrict (a clínica só aperta). Decisão do dono sujeita a aval jurídico (DEC-15, 10/11/2026) | Glow Hub (decisão vale para uma das clínicas; a outra tem configuração diferente). D4 da [Revisão do PRD](../02-requisitos/revisao-do-prd.md#decisões-pendentes-do-dono-do-produto) |
 | Marketing com autonomia progressiva: começa em L0, só sugestões (`marketing.autonomy_level`), e sobe até L3 por política. L4 proibido | Glow Hub e PRD, seção 9.2 |
 | Instruções do agente sob controle direto, sem base de conhecimento por upload | Glow Hub |
 | Web responsiva, sem app nativo. Assinatura pela web | Glow Hub |
@@ -103,8 +103,8 @@ Telas do produto novo: [UX e interface](../03-arquitetura/ux-e-interface.md#inve
 
 | Nome | Onde aparece | Observação |
 |---|---|---|
-| Marca do produto novo | UI, site, contratos | Em aberto. Decisão do dono do produto. O design system recebe a marca por um arquivo de tema ([UX e interface](../03-arquitetura/ux-e-interface.md#identidade-visual)) |
-| Glow Hub | UI, site e contratos da v0 | Marca da v0. Nasceu como white-label da Clara Atende; por isso a v0 usa `patients` e `doctors`. Paleta e fontes da v0 são uma opção para a marca nova, não o padrão |
+| Marca do produto novo | UI, site, contratos | Em aberto (DEC-03). Prazo: início do piloto em staging (M3b); até lá, tema neutro provisório. Domínio provisório neutro, congelado até depois do M3 (DEC-04, 10/11/2026; nome em VER-54). O design system recebe a marca por um arquivo de tema ([UX e interface](../03-arquitetura/ux-e-interface.md#identidade-visual)) |
+| Glow Hub | UI, site e contratos da v0 | Marca da v0. Nasceu como white-label da Clara Atende; por isso a v0 usa `patients` e `doctors`. Não é reusado na marca nova (DEC-03, 10/11/2026) |
 | `autosales` | Código, pacotes, serviços, recursos GCP | Codinome neutro, independente da marca. Ver [ADR 0005](../adr/0005-codinome-neutro.md) |
 | Clinic Autopilot | Título do rascunho do PRD | Nome antigo do documento. Não usar |
 
@@ -114,4 +114,4 @@ O nome e a personalidade do agente são escolhidos por cada clínica.
 
 Em 08/11/2026 a v0 (Glow Hub) tem 2 clínicas em produção (desde 07/07/2026 e 27/10/2026), com o agente rodando em um workflow n8n por clínica, dados e lógica no Supabase e painel no Lovable ([Arquitetura atual](../01-estado-atual/arquitetura-atual.md)). Funciona, mas cada correção precisa ser replicada por workflow, tokens ficam em texto puro no banco e uma queda do agente de 24 a 26/10/2026 passou sem alerta ([Dívidas e riscos](../01-estado-atual/dividas-e-riscos.md)).
 
-O alvo é uma plataforma nova, construída do zero neste monorepo sobre GCP: modelo de dados próprio ([Modelo de dados](../03-arquitetura/modelo-de-dados.md)), configuração versionada em releases ([Configurações](../03-arquitetura/configuracoes.md)), interface nova ([UX e interface](../03-arquitetura/ux-e-interface.md)), backend Python/FastAPI em monólito modular e console em Next.js ([Visão geral da arquitetura](../03-arquitetura/visao-geral.md), [ADR 0001](../adr/0001-migracao-total-para-gcp.md)). Não há migração de dados da v0: a clínica piloto (estética) entra por onboarding normal, e as clínicas da v0 entram depois pelo mesmo caminho ([ADR 0021](../adr/0021-sem-migracao-da-v0.md)). Antes de qualquer funcionalidade nova, a plataforma cobre as features P0 técnico do catálogo ([Catálogo de features](../02-requisitos/catalogo-de-features.md), [Roadmap](../06-planejamento/roadmap.md)).
+O alvo é uma plataforma nova, construída do zero neste monorepo sobre GCP: modelo de dados próprio ([Modelo de dados](../03-arquitetura/modelo-de-dados.md)), configuração versionada em releases ([Configurações](../03-arquitetura/configuracoes.md)), interface nova ([UX e interface](../03-arquitetura/ux-e-interface.md)), backend Python/FastAPI em monólito modular e console em Next.js ([Visão geral da arquitetura](../03-arquitetura/visao-geral.md), [ADR 0001](../adr/0001-migracao-total-para-gcp.md)). Não há migração de dados da v0: a clínica piloto (estética) entra por onboarding normal, e as clínicas da v0 entram depois pelo mesmo caminho ([ADR 0021](../adr/0021-sem-migracao-da-v0.md)). O P0 técnico é o mínimo para a clínica piloto operar; o resto vem no lançamento público ou depois (DEC-46, 10/11/2026; [Catálogo de features](../02-requisitos/catalogo-de-features.md), [Roadmap](../06-planejamento/roadmap.md)).

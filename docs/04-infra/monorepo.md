@@ -1,6 +1,6 @@
 # Monorepo
 
-Layout de pastas, ferramentas, convenções e como rodar a plataforma localmente. **Proposta** para o M0. Decisão de ferramentas em [ADR-0016](../adr/0016-monorepo-uv-pnpm.md).
+Layout de pastas, ferramentas, convenções e como rodar a plataforma localmente. **Aceito** (ACE-02, 10/11/2026); itens VAL-* abertos podem reabrir um ponto. Decisão de ferramentas em [ADR-0016](../adr/0016-monorepo-uv-pnpm.md).
 
 ## Layout
 

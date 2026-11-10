@@ -1,6 +1,6 @@
 # 0007. Cloud SQL for PostgreSQL e RLS por tenant
 
-- **Status:** Proposta
+- **Status:** Aceita (10/11/2026, ACE-02)
 - **Data:** 08/11/2026
 - **Relacionadas:** [0002](0002-regiao-e-residencia-de-dados.md), [0003](0003-modular-monolith-fastapi.md), [0010](0010-realtime-sse-listen-notify.md), PRD seções 5 e 10.1, NFR-06, NFR-09
 
@@ -19,7 +19,7 @@ O PRD pede `tenant_id` em toda entidade de negócio, RLS quando aplicável, vali
 ## Decisão
 
 - **Cloud SQL for PostgreSQL 16**, `southamerica-east1`, IP privado, sem IP público.
-- **Prod:** HA regional, backups automáticos com local `southamerica-east1`, PITR habilitado. **RPO 5 min (PITR) e RTO 1 h**, proposta até o PRD ADR-010 ser fechado. **Staging:** instância zonal menor, sem HA.
+- **Prod:** sem HA e na menor instância até perto do go-live da clínica piloto; HA regional a partir do go-live (DEC-05, 10/11/2026). Backups automáticos com local `southamerica-east1`, PITR habilitado. **RPO 5 min (PITR) e RTO 1 h** (DEC-28, 10/11/2026; fecha RPO e RTO do PRD ADR-010; faixa de SLA não decidida). **Staging:** instância zonal menor, sem HA.
 - **Migrações:** Alembic, executadas por Cloud Run Job antes do deploy, no padrão expand/contract para permitir rollback de código.
 - **Papéis do banco:**
 
@@ -72,4 +72,5 @@ Status consolidado em [Pendências](../pendencias.md).
 - [ ] Necessidade de pooler (pooling gerenciado do Cloud SQL ou PgBouncer) quando o número de instâncias crescer. A conexão de `LISTEN` do realtime ([0010](0010-realtime-sse-listen-notify.md)) fica fora do pooler em modo transação.
 - [ ] Papéis `autosales_app` e `autosales_ingress` e funções `SECURITY DEFINER` testados numa instância Cloud SQL real, com usuário IAM por serviço.
 - [ ] Particionamento de `messages` e `domain_events` (PRD 5.3) só com volume real.
-- [ ] Aceite do RPO/RTO propostos (PRD ADR-010) e teste de restore antes do go-live da clínica piloto (EP-38, NFR-09).
+- [x] RPO/RTO (PRD ADR-010): RPO 5 min, RTO 1 h (DEC-28, 10/11/2026).
+- [ ] Teste de restore dentro do RPO/RTO antes do go-live da clínica piloto (EP-38, NFR-09).

@@ -1,6 +1,6 @@
 # 0016. Monorepo com uv e pnpm workspaces
 
-- **Status:** Proposta (uv como gerenciador Python e ruff como lint: Aceita)
+- **Status:** Aceita (uv e ruff: decisão do dono; resto: 10/11/2026, ACE-02)
 - **Data:** 08/11/2026
 - **Relacionadas:** [0003](0003-modular-monolith-fastapi.md), [0004](0004-frontend-nextjs.md), [0015](0015-terraform-e-github-actions.md)
 

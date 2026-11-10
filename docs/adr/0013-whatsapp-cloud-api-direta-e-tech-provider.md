@@ -1,6 +1,6 @@
 # 0013. WhatsApp Cloud API direta e Tech Provider
 
-- **Status:** Em aberto (Cloud API direta com app por clínica: Proposta)
+- **Status:** Aceita (10/11/2026; parte 1 por ACE-19, parte 2 por DEC-31)
 - **Data:** 08/11/2026
 - **Relacionadas:** [0006](0006-cloud-run-como-compute.md), [0011](0011-segredos-kms-e-secret-manager.md), PRD seções 3.2, 10.1 e ADR-006
 
@@ -21,6 +21,8 @@ O PRD deixa em aberto Cloud API direta vs BSP (ADR-006) e pede webhook isolado, 
 
 ### Parte 1: app por clínica (Proposta)
 
+Aceita em 10/11/2026 (ACE-19). Modelo da clínica piloto (DEC-31).
+
 - Manter Cloud API direta com o app de cada clínica.
 - O serviço `webhooks` recebe em `/webhooks/whatsapp/{channel_account_id}`, com ID opaco por conta de canal. O ID no caminho seleciona o app secret da clínica para validar `X-Hub-Signature-256` **antes** de interpretar o corpo, e o verify token do desafio `GET`.
 - Depois de validar: dedup por `(provider, channel_account_id, provider_event_id)` em [`provider_event_dedup`](../03-arquitetura/modelo-de-dados.md#provider_event_dedup) (`{wamid}` para mensagem, `{wamid}:{status}` para status), persistência, enqueue e resposta 200.
@@ -28,7 +30,7 @@ O PRD deixa em aberto Cloud API direta vs BSP (ADR-006) e pede webhook isolado, 
 
 ### Parte 2: modelo para novas clínicas (Em aberto)
 
-Status consolidado em [Pendências](../pendencias.md) (DEC-31).
+Decidida em 10/11/2026 (DEC-31). Status consolidado em [Pendências](../pendencias.md).
 
 | Opção | Como funciona | Prós | Contras |
 |---|---|---|---|
@@ -39,7 +41,7 @@ Status consolidado em [Pendências](../pendencias.md) (DEC-31).
 
 Critérios: tempo de onboarding, viabilidade de self-service e trial (PRD 17, item 1), custo por mensagem, subprocessadores com acesso a conteúdo, prazo e requisitos da Meta, passagem de clínicas do modelo A para o B.
 
-**Recomendação:** B para clínicas novas. Iniciar já o processo de Tech Provider, porque depende de prazo externo da Meta (a validar). O as-is registra 6 semanas de WABA pendente quando criada antes da verificação da empresa. Clínicas em A continuam em A até haver motivo para passar ao B. Descartar C e D nesta fase.
+**Decisão (DEC-31, 10/11/2026):** B para clínicas novas, com o pedido de Tech Provider já no M1, porque depende de prazo externo da Meta (a validar). O as-is registra 6 semanas de WABA pendente quando criada antes da verificação da empresa. A clínica piloto entra no modelo A. Sem aprovação a tempo, conexão assistida. Clínicas em A continuam em A até haver motivo para passar ao B. C e D descartados nesta fase.
 
 ## Alternativas consideradas
 

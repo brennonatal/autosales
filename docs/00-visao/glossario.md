@@ -16,7 +16,7 @@ Convenções:
 |---|---|---|---|
 | Clínica | `tenants` (organização) + `locations`; perfil na seção `clinic` do release | `clinics` | Não há tabela `clinics` no novo ([Modelo de dados](../03-arquitetura/modelo-de-dados.md#tenants)) |
 | (interno) | `tenant_id` | `clinic_id` | Chave de isolamento. RLS com `SELECT set_config('app.tenant_id', :tenant_id, true)` no início de cada transação (escopo da transação, com bind) + filtro no backend ([Dados e tenancy](../03-arquitetura/dados-e-tenancy.md#rls), [ADR 0007](../adr/0007-cloud-sql-postgres-e-rls.md)) |
-| Unidade | `locations`; horário em `locations[].opening_hours` | `clinics.city`, `agent_configs.business_hours` | Uma unidade por padrão. A v0 não tem cadastro de unidades: o atendimento presencial por unidade fica só no prompt e na agenda |
+| Unidade | `locations`; horário em `locations[].opening_hours` | `clinics.city`, `agent_configs.business_hours` | Uma unidade por padrão. A v0 não tem cadastro de unidades: o atendimento presencial por unidade fica só no prompt e na agenda. Fase: P0 lançamento, salvo VER-55 (DEC-46) |
 | Equipe | `users` + `memberships` | `profiles` | Papéis: `owner`, `staff`, `read_only` |
 | Convite | `invitations` | `clinic_invites` | |
 | Acesso de suporte | `platform_roles` + `support_grants` | `admin_users`, `is_admin()` | Papel `platform_support_scoped` do PRD 10.1. Concessão temporária por tenant, com motivo, expiração e auditoria. Sem acesso irrestrito a conteúdo de saúde ([Dados e tenancy](../03-arquitetura/dados-e-tenancy.md#acesso-de-plataforma)) |
@@ -78,9 +78,9 @@ Convenções:
 | Origem | `attribution_touches` (enum `touch_source`); `opportunities.origin_touch_id` | `conversations.lead_source`, `ctwa_clid` | Sem origem observada: `unknown`, exibido como "Desconhecido" |
 | Reengajamento na janela | `automations.reengagement_in_window`; `scheduled_jobs` | `send-nudges` (pg_cron) | F-AUT-01. O painel da v0 chama de "lembrete" |
 | Reengajamento fora da janela | `automations.reengagement_after_window`; `scheduled_jobs` | `send-followups` (pg_cron) | F-AUT-02, por template |
-| Lembrete de consulta | `scheduled_jobs` (SYS-AUT-01/02) | — (confirmação manual no D-1) | Novo. Fase depende da D6 da [Revisão do PRD](../02-requisitos/revisao-do-prd.md#decisões-pendentes-do-dono-do-produto) |
+| Lembrete de consulta | `scheduled_jobs` (SYS-AUT-01/02) | — (confirmação manual no D-1) | Novo. P0 lançamento (M4), desligado por padrão (DEC-17, 10/11/2026) |
 | Aniversários, reativação | Segmentos de Contatos + `automations` | `patients`, `appointments` | F-AUT-07 (D1), F-AUT-08 |
-| Pesquisa de satisfação | `survey_responses` | `nps_responses` | F-AUT-09, D5 |
+| Pesquisa de satisfação | `survey_responses` | `nps_responses` | F-AUT-09. P0 lançamento, desligada por padrão (DEC-23, 10/11/2026) |
 
 ## Marketing
 
@@ -93,7 +93,7 @@ Convenções:
 | Sugestões | `optimization_proposals` | `ads_suggestions` | |
 | Aprovação | `campaign_approvals`, `audit_logs` | `ads_decisions_log` | |
 | Briefing, Campanha | `campaign_briefs`, `campaign_brief_revisions`, `campaigns` | — | P1 |
-| Envio de conversões | `conversion_api_connections`, `conversion_events` | `send-meta-conversion`, `agent_configs.meta_capi_token` | Existe só se a D2 mantiver |
+| Envio de conversões | `conversion_api_connections`, `conversion_events` | `send-meta-conversion`, `agent_configs.meta_capi_token` | P0 lançamento, opt-in por clínica, desligado por padrão (DEC-13, 10/11/2026). Depende de JUR-11 |
 
 ## Conceitos técnicos
 
@@ -133,7 +133,7 @@ Convenções:
 | Nome | Uso |
 |---|---|
 | Marca do produto novo | Em aberto (decisão do dono do produto). Até lá, docs usam "plataforma nova" ou `autosales` |
-| Glow Hub | Marca da v0. Não é, por padrão, a marca do produto novo |
+| Glow Hub | Marca da v0. Não é reusada no produto novo (DEC-03, 10/11/2026) |
 | `autosales` | Codinome no código e na infra ([ADR 0005](../adr/0005-codinome-neutro.md)) |
 | Clinic Autopilot | Título antigo do PRD. Não usar |
 | Clara Atende | Produto de origem da v0 (white-label). Explica `patients` e `doctors` na v0; esses nomes não passam para o modelo novo |

@@ -1,6 +1,6 @@
 # Observabilidade
 
-Telemetria, dashboards, alertas, SLOs e runbooks da plataforma no GCP. **Proposta**; limiares iniciais a recalibrar após 30 dias de produção. Base: PRD seções 11, 12.2 e 12.3 ([system-prd.md](../02-requisitos/system-prd.md)).
+Telemetria, dashboards, alertas, SLOs e runbooks da plataforma no GCP. **Aceito** (ACE-02, 10/11/2026); limiares iniciais a recalibrar após 30 dias de produção. Base: PRD seções 11, 12.2 e 12.3 ([system-prd.md](../02-requisitos/system-prd.md)).
 
 Hoje não há alerta automático de falha do agente. Houve silêncio do agente de 24 a 26/10/2026, com causa não identificada na fonte e sem alerta automático ([operacao-e-licoes.md](../01-estado-atual/operacao-e-licoes.md)). O alerta de agente silencioso é o primeiro a existir.
 
@@ -68,7 +68,7 @@ Métricas customizadas, com rótulos de baixa cardinalidade. `tenant_hash` só n
 | Tenancy | `cross_tenant_denied_total`, `rbac_denied_total`, `invite_suspicious_total` | route |
 | Billing | `usage_recorded_total`, `usage_limit_reached_total`, `conversation_unbilled_total`, `usage_duplicate_detected_total` | meter |
 
-Critério de "convite suspeito" e de "conversa não faturada" ainda não está definido no PRD; as métricas nascem com os épicos de tenancy e billing.
+Critério de "convite suspeito" e de "conversa não faturada" ainda não está definido (DEC-36, aberto; "conversa não faturada" bloqueia o M4 por causa do excedente do DEC-33); as métricas nascem com os épicos de tenancy e billing.
 
 Métricas de estado (idade, contagens pendentes, `last_inbound_age_s`, `sweeper_heartbeat`) são calculadas pelo cron `outbox-sweep` a cada minuto com uma consulta ao banco. Assim funcionam mesmo se nenhum request chegar, que é exatamente o caso de uma queda.
 
@@ -97,7 +97,7 @@ Metas de engenharia do NFR, não SLA contratual.
 | Disponibilidade api/console (NFR-01) | Requests no LB para `web` e `api` sem 5xx, excluindo SSE | 99,5% (≈3,6 h de budget/mês) | 30 dias |
 | Ack de webhook (NFR-02) | `webhook_ack_latency_ms` p95 | < 2 s | 30 dias |
 | Primeira resposta (NFR-03) | Tempo entre a última mensagem do buffer e o envio da resposta, p95 | < 15 s | 30 dias |
-| Consistência agenda × provider (proposta, relacionada a NFR-05 e AT-04) | Agendamentos confirmados sem evento correspondente no provider | 0 | Contínuo |
+| Consistência agenda × provider (aceito em ACE-24, 10/11/2026; relacionado a NFR-05 e AT-04) | Agendamentos confirmados sem evento correspondente no provider | 0 | Contínuo |
 | Entrega de lembretes | `scheduled_jobs` executados até 5 min após `due_at` | 99% | 30 dias |
 
 O tempo de buffer (espera por mensagens seguidas, hoje 5 a 15 s por clínica) fica fora do SLI de primeira resposta e é medido à parte.

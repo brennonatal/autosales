@@ -104,7 +104,7 @@ Este repositório pode ser compartilhado. Nunca entra aqui:
 Outras convenções:
 
 - Português do Brasil; identificadores de código em inglês.
-- Tudo que descreve o sistema atual cita a fonte (glow-hub-docs ou glow-hub-frontend). Tudo que é alvo está marcado como proposta.
+- Tudo que descreve o sistema atual cita a fonte (glow-hub-docs ou glow-hub-frontend). Tudo que é alvo está marcado como proposta ou como aceito, com o ID em [Pendências](pendencias.md).
 - O alvo não herda nomes, schema, rotas ou telas da v0 ([ADR 0020](adr/0020-plataforma-do-zero-com-piso-de-features.md)). Nome igual ao da v0 só quando vem do PRD ou do provider.
 - Um assunto, um dono: em vez de repetir conteúdo de outro doc, link para ele.
 

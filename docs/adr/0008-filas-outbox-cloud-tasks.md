@@ -1,6 +1,6 @@
 # 0008. Outbox no Postgres e Cloud Tasks
 
-- **Status:** Proposta
+- **Status:** Aceita (10/11/2026, ACE-02)
 - **Data:** 08/11/2026
 - **Relacionadas:** [0006](0006-cloud-run-como-compute.md), [0007](0007-cloud-sql-postgres-e-rls.md), [0018](0018-substituicao-do-n8n.md), PRD seções 0, 5.1, 5.2, ADR-002 e ADR-007, NFR-04, NFR-08, AT-02, AT-16
 

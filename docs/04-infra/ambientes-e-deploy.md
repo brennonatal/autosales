@@ -1,6 +1,6 @@
 # Ambientes e deploy
 
-Ambientes, pipeline de CI/CD, migrações, rollback, Terraform e regras para mudanças manuais. **Proposta** para o M0. Decisão em [ADR-0015](../adr/0015-terraform-e-github-actions.md). Recursos citados estão em [gcp-topologia.md](gcp-topologia.md).
+Ambientes, pipeline de CI/CD, migrações, rollback, Terraform e regras para mudanças manuais. **Aceito** (ACE-02, 10/11/2026); itens VAL-* abertos podem reabrir um ponto. Decisão em [ADR-0015](../adr/0015-terraform-e-github-actions.md). Recursos citados estão em [gcp-topologia.md](gcp-topologia.md).
 
 ## Ambientes
 

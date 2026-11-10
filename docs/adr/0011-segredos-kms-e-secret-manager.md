@@ -1,6 +1,6 @@
 # 0011. Segredos: Secret Manager e envelope com Cloud KMS
 
-- **Status:** Proposta
+- **Status:** Aceita (10/11/2026, ACE-02)
 - **Data:** 08/11/2026
 - **Relacionadas:** [0002](0002-regiao-e-residencia-de-dados.md), [0013](0013-whatsapp-cloud-api-direta-e-tech-provider.md), [0014](0014-calendar-provider-google.md), PRD seções 5.2 (`credential_ref`) e 10.1
 

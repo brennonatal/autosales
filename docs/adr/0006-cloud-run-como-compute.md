@@ -1,6 +1,6 @@
 # 0006. Cloud Run como compute
 
-- **Status:** Proposta
+- **Status:** Aceita (10/11/2026, ACE-02)
 - **Data:** 08/11/2026
 - **Relacionadas:** [0003](0003-modular-monolith-fastapi.md), [0004](0004-frontend-nextjs.md), [0008](0008-filas-outbox-cloud-tasks.md), [0010](0010-realtime-sse-listen-notify.md), PRD seção 12.1, NFR-02, NFR-03, NFR-10
 

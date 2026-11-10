@@ -15,7 +15,7 @@ Como a v0 integra hoje está em [arquitetura atual](../01-estado-atual/arquitetu
 
 ## WhatsApp Cloud API
 
-Decisão sobre API direta e Tech Provider em [ADR-0013](../adr/0013-whatsapp-cloud-api-direta-e-tech-provider.md).
+Decisão sobre API direta e Tech Provider em [ADR-0013](../adr/0013-whatsapp-cloud-api-direta-e-tech-provider.md). Clínicas novas usam o modelo B (Tech Provider + Embedded Signup, `tech_provider`), com pedido à Meta já no M1; a clínica piloto usa o modelo A (`own_app`). Sem aprovação a tempo, conexão assistida (DEC-31, 10/11/2026).
 
 ### Contrato
 
@@ -105,7 +105,7 @@ class CalendarProvider(Protocol):
 ### Comportamento
 
 - **OAuth por tenant** direto com o Google, pelo client OAuth da plataforma em produção (lição L7). Escopos mínimos para eventos e free/busy das agendas mapeadas. Refresh token cifrado.
-- **Ocupado:** a fonte (`events.list` ou `freeBusy`) é decidida no [ADR-0014](../adr/0014-calendar-provider-google.md), junto com a regra de evento de dia inteiro. Evento cancelado ou `transparent` não ocupa. `freeBusy` não distingue dia inteiro, o que pesa na decisão.
+- **Ocupado:** a fonte é `events.list` filtrado, porque `freeBusy` não distingue dia inteiro (VAL-21, 10/11/2026; [ADR-0014](../adr/0014-calendar-provider-google.md)). Evento de dia inteiro e bloqueio contam como ocupado: férias e bloqueios são eventos na agenda Google, sem tela de bloqueios no console (DEC-18, 10/11/2026). Evento cancelado ou `transparent` não ocupa.
 - **Projeção de ocupado:** o sync incremental e a reconciliação mantêm `calendar_busy_blocks`. O console lê disponibilidade dali, com `data_freshness_at`. O agente consulta o provider no `worker` e a reserva sempre revalida no provider.
 - **Reserva:** fluxo do PRD 8.2. Idempotência no provider: `events.insert` com `id` de evento definido pelo cliente (base32hex derivado do intent); duplicata retorna 409, tratada como "já criado" e resolvida com `get_event`. `correlation_id` também vai em `extendedProperties.private`, como apoio para `find_by_correlation`.
 - **Link de vídeo:** quando `appointments.mode = online` e `scheduling.create_video_link_online`, `conferenceData.createRequest` com `requestId = correlation_id` e o parâmetro `conferenceDataVersion=1` na chamada. A conferência pode voltar com status `pending` e sem link; nesse caso o worker relê o evento antes de enviar o link ao paciente. Link em `appointments.meeting_url`.
@@ -117,8 +117,8 @@ class CalendarProvider(Protocol):
 
 ## Meta Conversions API
 
-- Opt-in por tenant (F-MKT-11, `marketing.conversions_api`). Consumidor, no módulo `marketing`, do evento escolhido em D2 (`appointment.booked`, `appointment.confirmed` ou `appointment.attended`); adapter em `integrations`. Cada envio grava `conversion_events` com `event_id` determinístico e só os nomes dos campos enviados. Pixel e token em `conversion_api_connections`, com `credential_ref`.
-- Entrada para D2 ([revisão do PRD](../02-requisitos/revisao-do-prd.md#decisões-pendentes-do-dono-do-produto)): na v0, o evento sai quando a equipe confirma o agendamento na véspera, o que não prova comparecimento (invariante 7). D2 decide se a CAPI continua, com quais campos e em que momento.
+- P0 lançamento (M4), opt-in por tenant, desligada por padrão (F-MKT-11, `marketing.conversions_api`; DEC-13, 10/11/2026). Depende do parecer JUR-11. Consumidor, no módulo `marketing`, do evento `appointment.booked`; adapter em `integrations`. Cada envio grava `conversion_events` com `event_id` determinístico e só os nomes dos campos enviados. Pixel e token em `conversion_api_connections`, com `credential_ref`.
+- Na v0, o evento sai quando a equipe confirma o agendamento na véspera, o que não prova comparecimento (invariante 7). Por isso o nome do evento é genérico e não afirma comparecimento.
 - Hash dos identificadores enviados: SHA-256 sem chave, formato exigido pela Meta. É o único lugar onde esse hash é usado ([dados](dados-e-tenancy.md#convenções-prd-51)).
 - Payload por allowlist: nome de evento genérico, `event_id` para dedup, identificadores em hash permitidos pela política, origem. **Nunca** nome de serviço, procedimento ou qualquer dado de saúde (invariante 3, PRD 9.3).
 - Envio só se o tenant tiver habilitado e a base legal/consentimento do contato permitir ([ADR-0019](../adr/0019-retencao-e-dados-sensiveis.md)).
@@ -137,9 +137,9 @@ class CalendarProvider(Protocol):
 - Alvo: módulo `billing` ([Modelo de dados, billing](modelo-de-dados.md#billing)).
   - Checkout para assinar e Customer Portal para trocar plano e forma de pagamento. Cliente Stripe em `billing_customers`.
   - Webhook em `POST /webhooks/stripe`, validado por `Stripe-Signature` (inclui timestamp, com tolerância contra replay) e deduplicado pelo `event.id` em `provider_event_dedup`.
-  - `subscriptions.status` vem dos eventos de assinatura. `tenants.status` sai de `onboarding` para `active` quando os requisitos de ativação (D10 da [revisão](../02-requisitos/revisao-do-prd.md#decisões-pendentes-do-dono-do-produto)) são cumpridos; `past_due` leva a `restricted` ([estados](modelo-de-dados.md#identity-billing-e-plataforma)).
+  - `subscriptions.status` vem dos eventos de assinatura. `tenants.status` sai de `onboarding` para `active` com WhatsApp conectado e pagamento; não há trial (DEC-07, 10/11/2026); `past_due` leva a `restricted` ([estados](modelo-de-dados.md#identity-billing-e-plataforma)).
   - Cortesia é `subscriptions.billing_mode = courtesy`, fora do Stripe e das métricas de receita.
-- Uso medido (`usage_records`) fica pronto para franquias; cobrança por uso só quando houver plano que use.
+- Uso medido (`usage_records`) fica pronto para franquias. Acima de `quota.conversations_month`, cobrança de excedente por conversa (DEC-33, 10/11/2026); a definição de conversa não faturada segue em DEC-36.
 
 ## E-mail transacional
 
@@ -152,6 +152,6 @@ class CalendarProvider(Protocol):
 Interface, roteamento por capacidade, budgets e evals em [agent runtime](agent-runtime.md#interface-de-llm-provider). Seleção em [ADR-0012](../adr/0012-provider-de-llm.md).
 
 - Chave da plataforma no Secret Manager; nenhuma chave de LLM por tenant.
-- `agent.policy.model_profile` no release, escolhido por eval.
+- `agent.policy.model_profile` no release, escolhido por eval. Provider do go-live escolhido por eval comparativo no M1 entre OpenAI, Claude e Gemini via Vertex (DEC-29, 10/11/2026); JUR-13 é eliminatório.
 - Transcrição e descrição de imagem pela mesma interface (`transcribe`, `describe_image`).
 - Tokens e custo por turno em `agent_turns`, base de NFR-12 e `usage_records`.

@@ -5,7 +5,7 @@ Estimativa mensal aproximada da infra GCP em dois portes: atual (2 clínicas) e 
 ## Premissas
 
 - Valores em USD, sem impostos e sem descontos de uso comprometido.
-- Configuração de [gcp-topologia.md](gcp-topologia.md): Cloud SQL HA em prod, zonal em staging; load balancer nos dois ambientes, Cloud Armor só em prod; `web`, `api` e `webhooks` com 1 instância mínima em prod.
+- Configuração de [gcp-topologia.md](gcp-topologia.md): Cloud SQL de prod zonal e na menor instância até perto do go-live da clínica piloto, HA regional a partir do go-live (DEC-05, 10/11/2026); zonal em staging; load balancer nos dois ambientes, Cloud Armor só em prod; `web`, `api` e `webhooks` com 1 instância mínima em prod.
 - Volume de conversas: **hipótese de 300 a 1.000 conversas por clínica por mês**. O número real deve ser medido no banco atual antes de fechar a estimativa ([dados-atuais.md](../01-estado-atual/dados-atuais.md)).
 - Free tiers aplicados onde existem (Cloud Run, Cloud Tasks, Identity Platform, Logging, Trace).
 
@@ -13,7 +13,7 @@ Estimativa mensal aproximada da infra GCP em dois portes: atual (2 clínicas) e 
 
 | Serviço | Staging | Prod, 2 clínicas | Prod, ~50 clínicas | Observação |
 |---|---|---|---|---|
-| Cloud SQL | 30–50 | 150–220 | 330–700 | Staging `db-g1-small` zonal. Prod `db-custom-1-3840` HA, depois 2 a 4 vCPU. HA dobra o custo de instância e disco |
+| Cloud SQL | 30–50 | 150–220 | 330–700 | Staging `db-g1-small` zonal. Prod `db-custom-1-3840` zonal até perto do go-live da clínica piloto, HA a partir dele (DEC-05), depois 2 a 4 vCPU. HA dobra o custo de instância e disco |
 | Cloud Run | 0–10 | 40–100 | 150–400 | Instâncias mínimas são a maior parte no porte atual |
 | Load balancer | 20–30 | 20–30 | 30–50 | Regra de encaminhamento cobrada por hora, mais tráfego processado. Staging precisa do LB para ter a mesma origem `web`/`api` de prod ([gcp-topologia.md](gcp-topologia.md#cloud-run-serviços)) |
 | Cloud Armor (Standard) | 0 | 15–25 | 20–40 | Por política, por regra e por milhão de requests |
@@ -30,11 +30,13 @@ Estimativa mensal aproximada da infra GCP em dois portes: atual (2 clínicas) e 
 
 No porte de ~50 clínicas a infra fica na faixa de US$ 12 a 27 por clínica por mês, pequena perto do plano Start (R$ 449). Em 2 clínicas o custo fixo de prod domina.
 
+Ao passar de `quota.conversations_month`, a clínica paga excedente por conversa (DEC-33, 10/11/2026). O critério de "conversa não faturada" segue em aberto em DEC-36 e precisa fechar antes do M4 ([pendencias.md](../pendencias.md)).
+
 ## Maiores direcionadores
 
 ### 1. Cloud SQL HA
 
-Maior item fixo. HA regional mantém uma instância standby do mesmo tamanho, então custa cerca do dobro da zonal. É a escolha certa para prod (NFR-01, NFR-09), mas o tamanho deve começar no mínimo e crescer com métricas. Shared core não tem SLA e não serve para prod.
+Maior item fixo. HA regional mantém uma instância standby do mesmo tamanho, então custa cerca do dobro da zonal. É a escolha certa para prod (NFR-01, NFR-09) a partir do go-live da clínica piloto; até perto dele, prod roda zonal e na menor instância (DEC-05, 10/11/2026). O tamanho começa no mínimo e cresce com métricas. Shared core não tem SLA e não serve para prod.
 
 ### 2. Load balancer e Cloud Armor
 
@@ -42,7 +44,7 @@ Custo fixo de cerca de US$ 35 a 55 por mês em prod só para existir. Em troca: 
 
 ### 3. LLM
 
-Tende a ser o maior custo variável em escala. Estimativa por conversa:
+Tende a ser o maior custo variável em escala. O provider do go-live sai de eval no M1 entre OpenAI, Claude e Gemini (via Vertex), por qualidade, custo e residência (DEC-29, 10/11/2026); a tabela abaixo é só ordem de grandeza por classe de modelo. Estimativa por conversa:
 
 `custo ≈ turnos × chamadas por turno × (tokens de entrada × preço de entrada + tokens de saída × preço de saída)`
 
@@ -95,7 +97,7 @@ Para o número do atual, levantar as faturas de Supabase, Railway e OpenAI dos �
 
 | Alavanca | Economia esperada | Quando |
 |---|---|---|
-| Prod sem HA e na menor instância até perto do go-live da clínica piloto ([R-05](../06-planejamento/riscos.md)) | Metade do Cloud SQL de prod durante M0 a M3a | Até o go-live da clínica piloto (M3b) |
+| Prod sem HA e na menor instância até perto do go-live da clínica piloto (DEC-05, decidido em 10/11/2026; [R-05](../06-planejamento/riscos.md)) | Metade do Cloud SQL de prod durante M0 a M3a | Até o go-live da clínica piloto (M3b) |
 | Desconto de uso comprometido de 1 ano no Cloud SQL | ~25% no item | Após 3 meses estáveis em prod |
 | Parar o Cloud SQL de staging fora do horário (política de ativação via Scheduler) | ~50% do banco de staging | Desde o início |
 | `web` com 0 instâncias mínimas em prod | ~US$ 10–20 | Se o cold start do Next.js for aceitável |
@@ -103,4 +105,4 @@ Para o número do atual, levantar as faturas de Supabase, Railway e OpenAI dos �
 | Cache de prompt e modelo menor para roteamento | Maior parte do custo de LLM | Na escolha do provider |
 | Retenção de mídia ([ADR-0019](../adr/0019-retencao-e-dados-sensiveis.md)) | Storage | Desde o início |
 
-Orçamentos com alerta em 50%, 90% e 100% por projeto ([observabilidade.md](observabilidade.md#alertas)). Valores iniciais sugeridos: staging US$ 100, prod US$ 500 sem LLM.
+Orçamentos com alerta em 50%, 90% e 100% por projeto ([observabilidade.md](observabilidade.md#alertas)). Valores aceitos (ACE-24, 10/11/2026): staging US$ 100 por mês, prod US$ 500 por mês sem LLM.

@@ -1,6 +1,6 @@
 # 0002. Região e residência de dados
 
-- **Status:** Proposta (cópia de backup fora da região: Em aberto)
+- **Status:** Aceita (10/11/2026, ACE-02; cópia de backup fora da região: opção A até o M4, DEC-35)
 - **Data:** 08/11/2026
 - **Relacionadas:** [0001](0001-migracao-total-para-gcp.md), [0007](0007-cloud-sql-postgres-e-rls.md), [0011](0011-segredos-kms-e-secret-manager.md), [0012](0012-provider-de-llm.md), [0019](0019-retencao-e-dados-sensiveis.md), PRD ADR-001 e ADR-010
 
@@ -26,8 +26,8 @@
    - Política de organização `constraints/gcp.resourceLocations` restringindo a `southamerica-east1`, com exceções nomeadas para serviços globais.
    - **Ordem (passo 0 do Terraform em `ops`):** Organization ativa (Cloud Identity ou Workspace), local padrão do Logging na org, org policy de localização e só então criação dos projetos `autosales-*`. O local padrão da org vale só para projetos criados depois.
    - **Sem Organization:** org policy e local padrão não existem. Local explícito em todo recurso do Terraform e check no CI que rejeita recurso sem local ou fora de `southamerica-east1`.
-3. **Alta disponibilidade:** dentro da região, via HA regional do Cloud SQL (duas zonas) e Cloud Run regional.
-4. **Cópia fora da região:** em aberto. Ver abaixo.
+3. **Alta disponibilidade:** dentro da região, via HA regional do Cloud SQL (duas zonas, a partir do go-live da clínica piloto, DEC-05) e Cloud Run regional.
+4. **Cópia fora da região:** opção A, só `southamerica-east1`, até o M4 (DEC-35, 10/11/2026). Ver abaixo.
 
 ### Cópia de backup fora da região (em aberto)
 
@@ -41,9 +41,9 @@ Status consolidado em [Pendências](../pendencias.md) (DEC-35).
 
 **Destino do export lógico (opção A):** bucket `autosales-prod-db-backup` no projeto de prod, regional, com retention policy travada (Bucket Lock). Escrita só pela identidade do export; leitura só por grupo de break-glass. Nenhuma identidade de CI (WIF, deployer do Terraform) recebe leitura de objetos. Fica fora do `autosales-ops`, que concentra o acesso do CI ([0015](0015-terraform-e-github-actions.md)). O bucket ainda precisa entrar em [gcp-topologia](../04-infra/gcp-topologia.md#cloud-storage).
 
-Critérios: RPO/RTO acordados (PRD ADR-010, ainda em aberto), parecer jurídico sobre art. 33 e cláusulas-padrão com o Google, custo, histórico de indisponibilidade regional.
+Critérios: RPO/RTO acordados (RPO 5 min, RTO 1 h, DEC-28, em [0007](0007-cloud-sql-postgres-e-rls.md)), parecer jurídico sobre art. 33 e cláusulas-padrão com o Google, custo, histórico de indisponibilidade regional.
 
-**Recomendação:** opção A no P0 e até o lançamento público (M4 do [roadmap](../06-planejamento/roadmap.md); no PRD, M4 é Marketing P1). Reavaliar B quando RPO/RTO forem fixados e o jurídico se manifestar. Perda total de uma região é improvável perto dos riscos já observados no as-is (erro de configuração, credencial expirada).
+**Decisão (DEC-35, 10/11/2026):** opção A no P0 e até o lançamento público (M4 do [roadmap](../06-planejamento/roadmap.md) e do PRD v1.1). Reavaliar B no M4, com o parecer jurídico (JUR-13). Perda total de uma região é improvável perto dos riscos já observados no as-is (erro de configuração, credencial expirada).
 
 ## Alternativas consideradas
 
@@ -74,4 +74,5 @@ Status consolidado em [Pendências](../pendencias.md).
 - [ ] Existe Organization GCP (Cloud Identity ou Workspace) para aplicar org policies e local padrão de logs. Sem ela, vale o fallback da Decisão.
 - [ ] Bucket Lock no bucket de backup impede apagar o projeto de prod enquanto houver objeto retido (lien).
 - [ ] Parecer jurídico sobre transferência internacional para backup e para LLM.
-- [ ] RPO/RTO alvo (PRD ADR-010).
+- [x] RPO/RTO alvo (PRD ADR-010): RPO 5 min, RTO 1 h (DEC-28, 10/11/2026, em [0007](0007-cloud-sql-postgres-e-rls.md)).
+- [ ] Reavaliar a cópia fora da região (opção B) no M4 (DEC-35).
