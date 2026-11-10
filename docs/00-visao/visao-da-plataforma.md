@@ -2,7 +2,7 @@
 
 O que a plataforma faz, para quem, com quais princípios e em que ponto estamos. Ponto de entrada para quem chega ao projeto.
 
-A plataforma nova (`autosales`) é feita do zero: domínio, modelo de dados, interface, configuração e agente. O Glow Hub é a v0. Ele define o piso de features, ensina pelos incidentes e fornece os dados das clínicas existentes ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md)).
+A plataforma nova (`autosales`) é feita do zero: domínio, modelo de dados, interface, configuração e agente. O Glow Hub é a v0. Ele serve de referência de capacidades e ensina pelos incidentes. Não há migração de dados da v0 ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md), [ADR 0021](../adr/0021-sem-migracao-da-v0.md)).
 
 ## Problema
 
@@ -29,9 +29,8 @@ O que cada ator consegue fazer, por fase, está no [Catálogo de features](../02
 
 | Papel | O que significa | Onde está |
 |---|---|---|
-| Piso de features | Toda capacidade que as clínicas usam hoje existe no novo. Paridade de capacidade, não de tela, rota, nome, schema ou comportamento | [Catálogo de features](../02-requisitos/catalogo-de-features.md#checagem-de-piso), [Matriz de paridade](../02-requisitos/matriz-de-paridade.md) |
+| Referência de features | As capacidades que as clínicas usam hoje são insumo do catálogo, não gate. Vale a capacidade, não tela, rota, nome, schema ou comportamento | [Catálogo de features](../02-requisitos/catalogo-de-features.md), [Funcionalidades atuais](../01-estado-atual/funcionalidades-atuais.md) |
 | Lições | Incidentes e armadilhas viram requisito ou regra de desenho | [Operação e lições](../01-estado-atual/operacao-e-licoes.md), [Dívidas e riscos](../01-estado-atual/dividas-e-riscos.md) |
-| Fonte de dados | Os dados das clínicas existentes são importados para o modelo novo. O ETL se adapta ao modelo e registra as perdas | [Mapeamento de dados](../05-migracao/mapeamento-de-dados.md), [Estratégia](../05-migracao/estrategia.md) |
 
 Não entram no desenho por "ser como hoje": nomes de tabela, coluna ou status da v0, tokens, cores, fontes, componentes, rotas, slugs e o menu atual. A pasta [01-estado-atual](../01-estado-atual/arquitetura-atual.md) descreve a v0 como referência, não como base do desenho.
 
@@ -95,7 +94,7 @@ flowchart LR
 | Agente no WhatsApp | Atendimento, qualificação, agendamento, handoff, reengajamento de lead e follow-ups. Texto, áudio, imagem e PDF | v0 em produção: conversa e ferramentas no n8n; reengajamento, follow-ups e aviso de handoff em edge functions + pg_cron. Novo: desenhado do zero no backend. Ver [Agent runtime](../03-arquitetura/agent-runtime.md) |
 | Chat web | Sandbox para a clínica testar o agente e, depois, widget para o site da clínica | Não existe hoje. Proposta no PRD |
 | Console da clínica | Operar: Hoje, Conversas, Agenda, Funil, Contatos. Gerir: Resultados, Marketing, Agente, Configurações | v0 em produção (Lovable), com outra organização de telas. Novo: arquitetura de informação e design system do zero em Next.js. Ver [UX e interface](../03-arquitetura/ux-e-interface.md) e [Frontend](../03-arquitetura/frontend.md) |
-| Admin da plataforma | Clínicas, saúde operacional, importações, acessos de suporte, pagamentos, evals | v0 em produção (projeto Lovable separado). Novo: área do mesmo app `web` |
+| Admin da plataforma | Clínicas, saúde operacional, acessos de suporte, pagamentos, evals | v0 em produção (projeto Lovable separado). Novo: área do mesmo app `web` |
 | Marketing supervisionado | Métricas de anúncios, sugestões, briefing, aprovação e publicação com teto de verba | Parcial: Gestão de Tráfego existe, sem sync agendado. Ver [Escopo e fases](escopo-e-fases.md) |
 
 Telas do produto novo: [UX e interface](../03-arquitetura/ux-e-interface.md#inventário-de-telas). Telas e funções da v0, só como referência: [Funcionalidades atuais](../01-estado-atual/funcionalidades-atuais.md).
@@ -115,4 +114,4 @@ O nome e a personalidade do agente são escolhidos por cada clínica.
 
 Em 08/11/2026 a v0 (Glow Hub) tem 2 clínicas em produção (desde 07/07/2026 e 27/10/2026), com o agente rodando em um workflow n8n por clínica, dados e lógica no Supabase e painel no Lovable ([Arquitetura atual](../01-estado-atual/arquitetura-atual.md)). Funciona, mas cada correção precisa ser replicada por workflow, tokens ficam em texto puro no banco e uma queda do agente de 24 a 26/10/2026 passou sem alerta ([Dívidas e riscos](../01-estado-atual/dividas-e-riscos.md)).
 
-O alvo é uma plataforma nova, construída do zero neste monorepo sobre GCP: modelo de dados próprio ([Modelo de dados](../03-arquitetura/modelo-de-dados.md)), configuração versionada em releases ([Configurações](../03-arquitetura/configuracoes.md)), interface nova ([UX e interface](../03-arquitetura/ux-e-interface.md)), backend Python/FastAPI em monólito modular e console em Next.js ([Visão geral da arquitetura](../03-arquitetura/visao-geral.md), [ADR 0001](../adr/0001-migracao-total-para-gcp.md)). As clínicas existentes entram por importação, uma de cada vez, sem dual-write, e Supabase e n8n são desligados ao fim ([Estratégia de migração](../05-migracao/estrategia.md)). Antes de qualquer funcionalidade nova, a plataforma cobre o piso de features da v0 ([Catálogo de features](../02-requisitos/catalogo-de-features.md), [Roadmap](../06-planejamento/roadmap.md)).
+O alvo é uma plataforma nova, construída do zero neste monorepo sobre GCP: modelo de dados próprio ([Modelo de dados](../03-arquitetura/modelo-de-dados.md)), configuração versionada em releases ([Configurações](../03-arquitetura/configuracoes.md)), interface nova ([UX e interface](../03-arquitetura/ux-e-interface.md)), backend Python/FastAPI em monólito modular e console em Next.js ([Visão geral da arquitetura](../03-arquitetura/visao-geral.md), [ADR 0001](../adr/0001-migracao-total-para-gcp.md)). Não há migração de dados da v0: a clínica piloto (estética) entra por onboarding normal, e as clínicas da v0 entram depois pelo mesmo caminho ([ADR 0021](../adr/0021-sem-migracao-da-v0.md)). Antes de qualquer funcionalidade nova, a plataforma cobre as features P0 técnico do catálogo ([Catálogo de features](../02-requisitos/catalogo-de-features.md), [Roadmap](../06-planejamento/roadmap.md)).

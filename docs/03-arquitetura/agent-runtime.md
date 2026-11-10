@@ -2,7 +2,7 @@
 
 Como o agente de atendimento roda na plataforma `autosales`: um runtime único para todos os tenants, que lê só configuração publicada e muta estado só por tools tipadas. Implementa o pipeline do PRD 7.1 com os requisitos SYS-AI-01 a 08 e as features F-IAG do [catálogo](../02-requisitos/catalogo-de-features.md#agente-de-ia-iag). Vive no módulo `conversations` ([backend](backend-e-modulos.md)). Tabelas em [Modelo de dados, Agente](modelo-de-dados.md#agente).
 
-Desenhado do zero ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md)). Persona, policy e conhecimento vêm do [modelo de configuração](configuracoes.md). Os workflows n8n e prompts da v0 não são portados: servem como piso de capacidade, como fonte de lições ([Operação e lições](../01-estado-atual/operacao-e-licoes.md)) e como insumo de conteúdo na [importação](#conteúdo-da-v0-na-importação). Prompts e regras comerciais das clínicas ficam no repositório privado glow-hub-docs e não são copiados para cá.
+Desenhado do zero ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md), [ADR 0021](../adr/0021-sem-migracao-da-v0.md)). Persona, policy e conhecimento vêm do [modelo de configuração](configuracoes.md). Os workflows n8n e prompts da v0 não são portados: servem como referência de capacidade e como fonte de lições ([Operação e lições](../01-estado-atual/operacao-e-licoes.md)). Prompts e regras comerciais das clínicas ficam no repositório privado glow-hub-docs e não são copiados para cá.
 
 ## Pipeline
 
@@ -58,7 +58,7 @@ Requisito (F-IAG-03, lição L3): o paciente que manda várias mensagens seguida
 4. O turno consome **todas** as mensagens pendentes da conversa, em ordem, e grava `messages.turn_id` nelas.
 5. A lease dura mais que o tempo máximo do turno e é renovada entre fases. A transação final libera a lease (`turn_lease_until = NULL`). Se o worker cair, a lease expira sozinha.
 6. Mensagem que chega durante um turno gera a própria task, que encontra a lease ocupada e se reagenda. Nada é perdido; no pior caso há duas respostas em sequência.
-7. `agent.policy.inbound_debounce_s` e `agent.policy.debounce_max_wait_s` são chaves do release ([Configurações](configuracoes.md#policy-do-agente-agentpolicy)), não constantes de código. Tenant novo usa o default do schema. Clínica importada recebe o valor observado na v0 como ponto de partida do rascunho, e o eval decide o valor final.
+7. `agent.policy.inbound_debounce_s` e `agent.policy.debounce_max_wait_s` são chaves do release ([Configurações](configuracoes.md#policy-do-agente-agentpolicy)), não constantes de código. Tenant novo usa o default do schema.
 
 A dedup permanente do turno é `agent_turns.trigger_key` (único por tenant), nunca o nome da task, que o Cloud Tasks só recusa por um período curto.
 
@@ -155,24 +155,6 @@ Perfil da clínica, unidades, serviços e `knowledge` (inclusive avisos com `val
 
 Cada turno grava em `agent_turns` a tupla `(config_release_id, platform_bundle_version)` e o `effective_hash`, que cobrem template, policy pack, policy, persona, dados e modelo (SYS-CFG-04, SYS-AI-07, [`policy_version`](configuracoes.md#policy_version-em-cada-decisão)). Rollback aponta o release ativo para um anterior.
 
-### Conteúdo da v0 na importação
-
-Os prompts dos workflows da v0 servem só como insumo de conteúdo para o rascunho da clínica importada. Não são convertidos por máquina e não definem estrutura: a operação reescreve o conteúdo nas seções do modelo novo, com rascunho assistido por LLM aceitável e sempre revisado. O rascunho passa por validação, Simulador, eval e publicação como qualquer outro ([Configurações, importação](configuracoes.md#importação-da-v0), [cutover](../05-migracao/cutover-por-clinica.md)).
-
-Guia de triagem do texto:
-
-| Trecho do prompt da v0 | Seção de destino |
-|---|---|
-| Identidade, objetivo, tom | `agent.persona` |
-| Regras invioláveis, prioridades | Regra que o bundle já cobre: descartada. Regra da clínica: chave tipada de `agent.policy`, `handoff` ou `scheduling`. Sem destino tipado: relatório de perdas |
-| Quando passar para humano | `handoff` (`on_complaint`, `on_price_negotiation`, `custom_topics`) |
-| Campanhas com data de término | `knowledge.entries[]` com `kind = notice` e `valid_until` |
-| Valores, avaliação, dúvidas comuns | `services[]` (`price_info`, `description`) e `knowledge` |
-| Horários e agenda | `locations[].opening_hours`, `scheduling`, grade em `professionals[]` |
-| Compliance do conselho | `clinic.policy_pack` |
-| Filtro de não-paciente | `agent.policy.non_patient_handling` |
-| Exemplos certo e errado | `agent.persona.examples`, com placeholders e sem dado pessoal |
-
 ## Composição da resposta
 
 - O composer recebe os resultados das tools e o plano. Status de agendamento vem de `AppointmentActionResult.status`.
@@ -204,7 +186,7 @@ Ao detectar: handoff com `reason_code = automated_sender_loop`. `conversations.s
 
 ## Controles de ativação
 
-Proposta. Usados no piloto e no [cutover por clínica](../05-migracao/cutover-por-clinica.md#controles-usados). Checados na pré-checagem do turno (passo 4 do pipeline), no handler de `scheduled_jobs` e no `message-send`. Tabelas em [Modelo de dados](modelo-de-dados.md#kill_switches).
+Proposta. Usados no go-live da clínica piloto e de cada clínica nova. Checados na pré-checagem do turno (passo 4 do pipeline), no handler de `scheduled_jobs` e no `message-send`. Tabelas em [Modelo de dados](modelo-de-dados.md#kill_switches).
 
 | Controle | Escopo | Efeito |
 |---|---|---|
@@ -244,7 +226,7 @@ class LLMProvider(Protocol):
 - Roteamento **por capacidade**: geração, transcrição e visão podem usar providers diferentes. Nem todo provider cobre áudio.
 - `agent.policy.model_profile` (provider + modelo + parâmetros, perfis do bundle) é parte do release e só a operação edita.
 - Candidatos: OpenAI, Claude via Vertex AI ou API Anthropic (`claude-haiku-5-5`, `claude-sonnet-5-5`, `claude-opus-5-5`), Gemini no Vertex AI. Residência de dados, retenção e DPA de cada um são critério eliminatório antes do custo.
-- No cutover, cada clínica importada usa o perfil equivalente ao modelo que já usava, para não misturar troca de runtime e troca de modelo na mesma regressão ([ADR-0012](../adr/0012-provider-de-llm.md)). Os demais providers entram quando o eval comparativo rodar.
+- No go-live da clínica piloto vale o provider decidido em DEC-29. Os demais providers entram quando o eval comparativo rodar ([ADR-0012](../adr/0012-provider-de-llm.md)).
 - Implementações em `integrations` (adapters).
 
 ## Sandbox

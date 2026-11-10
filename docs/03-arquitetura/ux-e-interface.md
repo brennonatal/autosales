@@ -2,7 +2,7 @@
 
 Interface do produto novo desenhada do zero: princípios, personas, arquitetura de informação, rotas, telas, fluxos críticos, padrões de estado, design system, acessibilidade e i18n.
 
-Estado: **proposta**, 08/11/2026. Base: [ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md). O que cada tela precisa entregar vem do [Catálogo de features](../02-requisitos/catalogo-de-features.md) (IDs `F-*`). A v0 (Glow Hub) entra como piso de capacidade e fonte de lições, nunca como referência de tela, rota, menu, token ou componente.
+Estado: **proposta**, 08/11/2026. Base: [ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md) e [ADR 0021](../adr/0021-sem-migracao-da-v0.md). O que cada tela precisa entregar vem do [Catálogo de features](../02-requisitos/catalogo-de-features.md) (IDs `F-*`). A v0 (Glow Hub) entra como referência de capacidade e fonte de lições, nunca como referência de tela, rota, menu, token ou componente.
 
 Fronteiras com outros docs:
 
@@ -39,7 +39,7 @@ O papel técnico de cada persona está em [Visão, Para quem](../00-visao/visao-
 | Recepção / atendente | `staff` | Celular e desktop, o dia todo, com interrupções | Responder quem o agente passou para a equipe. Confirmar a agenda de amanhã. Resolver agendamento que não verificou. Agendar ou remarcar a pedido de alguém no balcão ou telefone. Registrar comparecimento | Hoje, Conversas, Agenda, Contatos, Funil |
 | Dono da clínica | `owner` | Desktop para configurar, celular para acompanhar | Ligar o agente e mantê-lo dizendo o certo. Saber quantos leads viraram consulta e de onde vieram. Controlar equipe, plano e conexões. Aprovar campanha e verba (P1) | Tudo; foco em Agente, Resultados, Configurações, Marketing |
 | Profissional | `staff` ou `read_only` (proposta, em aberto) | Celular, entre atendimentos | Ver quem vem hoje, a que horas e por qual serviço. Ler o resumo da conversa antes da avaliação. Marcar compareceu ou faltou, se tiver `staff` | Agenda (filtro "Minha agenda"), Contatos |
-| Operador da plataforma | `platform_support_scoped` e papéis de plataforma | Desktop | Colocar uma clínica no ar (onboarding assistido, conexões). Achar clínica com agente silencioso, conexão quebrada ou fila presa. Importar clínica da v0. Atender suporte com acesso escopado | Admin |
+| Operador da plataforma | `platform_support_scoped` e papéis de plataforma | Desktop | Colocar uma clínica no ar (onboarding assistido, conexões). Achar clínica com agente silencioso, conexão quebrada ou fila presa. Atender suporte com acesso escopado | Admin |
 
 "Minha agenda" depende de ligar usuário a profissional no [Modelo de dados](modelo-de-dados.md). Sem essa ligação, o profissional filtra a agenda por nome.
 
@@ -226,10 +226,8 @@ Depois do go-live, `/setup` redireciona para `/today`. Itens que ficarem pendent
 | `/admin` | Painel da plataforma | F-OPS-06 | P0 lançamento |
 | `/admin/tenants` | Clínicas | F-OPS-01 | P0 técnico |
 | `/admin/tenants/new` | Criar clínica | F-OPS-01 | P0 técnico |
-| `/admin/tenants/[tenantId]` | Clínica. `?tab=overview\|setup\|connections\|agent\|members\|health\|import\|privacy\|audit` | F-OPS-01 a F-OPS-03, F-OPS-07, F-OPS-08, F-PRV-05 | P0 técnico (`import`: Cutover) |
+| `/admin/tenants/[tenantId]` | Clínica. `?tab=overview\|setup\|connections\|agent\|members\|health\|privacy\|audit` | F-OPS-01 a F-OPS-03, F-OPS-07, F-PRV-05 | P0 técnico |
 | `/admin/health` | Saúde operacional entre clínicas | F-OPS-07, F-AGN-09 | P0 técnico |
-| `/admin/imports` | Importações da v0 | F-OPS-08 | Cutover |
-| `/admin/imports/[runId]` | Importação: validação e relatório de perdas | F-OPS-08 | Cutover |
 | `/admin/access` | Concessões de acesso de suporte | F-OPS-04 | P0 técnico |
 | `/admin/billing` | Recebimentos, inadimplência, simulador de preço | F-OPS-05 | P0 lançamento |
 | `/admin/evals` | Datasets, execuções e gate de publicação | F-IAG-10, F-IAG-11 | P0 técnico |
@@ -239,7 +237,7 @@ Quem vê cada rota. O [RBAC](seguranca-e-lgpd.md#rbac) só define `platform_supp
 
 | Rotas | Quem | Observação |
 |---|---|---|
-| `/admin/tenants*`, `/admin/health`, `/admin/imports*`, `/admin/evals`, `/admin/feedback` | `platform_support_scoped` | Só metadados. Conteúdo só em modo suporte, com concessão |
+| `/admin/tenants*`, `/admin/health`, `/admin/evals`, `/admin/feedback` | `platform_support_scoped` | Só metadados. Conteúdo só em modo suporte, com concessão |
 | `/admin/access` | Pedir: `platform_support_scoped`. Aprovar: `platform_admin`, nunca o próprio solicitante | Proposta |
 | `/admin`, `/admin/billing` | `platform_billing` ou `platform_admin` | Proposta. Receita e inadimplência não aparecem para suporte |
 
@@ -260,7 +258,7 @@ Dados e ações principais. A coluna Features liga ao [catálogo](../02-requisit
 | Hoje | Saber o que fazer agora | Fila de trabalho por tipo (handoff aberto, agendamento em conferência, confirmação de amanhã, conversa sem resposta, conexão quebrada); agenda de hoje por estado da reserva e por confirmação de presença; estado do agente e das conexões; checklist se a ativação não terminou. Ordem da fila: urgência do tipo (conexão quebrada, handoff aberto e conferência de agenda primeiro), depois idade, mais antigo no alto. Item vencido leva selo "Atrasado há N h" ou "há N d": tom warning, danger acima de 24h (proposta) | Abrir item, abrir a conversa, ligar (`tel:` do contato, no celular), marcar feito com resultado, abrir o link de vídeo | F-ANL-01, F-ATD-16, F-ONB-02, F-AGN-09 |
 | Conversas: lista | Achar a conversa certa | Nome, prévia, hora, não lida por usuário, estado (agente, aguardando equipe, com Fulana, pausada, opt-out, possível robô), etapa e estado da oportunidade, etiquetas, prioridade | Buscar, filtrar por atenção (precisa de humano, não lidas, minhas), por desfecho (estado da oportunidade ou etapa) e por etiqueta ou responsável; ordenar por prioridade, marcar como lida (uma ou todas), iniciar conversa | F-ATD-01, F-ATD-02, F-ATD-03, F-ATD-10, F-ATD-15 |
 | Conversa | Atender | Mensagens com separador de dia e autor (paciente, agente com marca de IA, pessoa da equipe); status de entrega com motivo da falha; mídia com transcrição ou descrição; cartão de handoff com motivo e resumo; tempo restante da janela de 24h | Assumir, devolver ao agente com nota, pausar o agente nesta conversa, responder, gravar áudio, anexar, enviar template, pedir sugestão de resposta, etiquetar | F-ATD-04 a F-ATD-08, F-ATD-10 a F-ATD-12, F-IAG-07, F-IAG-12 |
-| Painel do contato (na conversa) | Agir sem sair da conversa | Gate de paridade: contato, próximos agendamentos e seus estados. Pós-paridade: oportunidade e etapa, origem, consentimento e opt-out | Gate de paridade: atalho Agendar (abre Agendar com o contato preenchido). Pós-paridade: remarcar, mudar etapa, etiquetar e registrar opt-out no painel (catálogo, nota de INB-17 em [Checagem de piso](../02-requisitos/catalogo-de-features.md#checagem-de-piso)) | F-ATD-13, F-CRM-07, F-PRV-02 |
+| Painel do contato (na conversa) | Agir sem sair da conversa | P0 técnico: contato, próximos agendamentos e seus estados. P0 lançamento: oportunidade e etapa, origem, consentimento e opt-out | P0 técnico: atalho Agendar (abre Agendar com o contato preenchido). P0 lançamento: remarcar, mudar etapa, etiquetar e registrar opt-out no painel (F-ATD-13 no [catálogo](../02-requisitos/catalogo-de-features.md)) | F-ATD-13, F-CRM-07, F-PRV-02 |
 | Iniciar conversa | Contato ativo | Número ou contato, templates aprovados, variáveis, prévia, base legal | Escolher template, preencher, registrar base legal, enviar; se a conversa existe, abre a existente | F-ATD-09, F-ATD-08, F-PRV-03 |
 | Agenda | Ver e organizar o tempo | Grade dia/semana/mês ou lista; estado de cada agendamento (U3); confirmação de presença; filtro por profissional e unidade; bloqueios externos do Google como "Ocupado" sem detalhe | Ir para hoje, trocar visão, agendar, abrir agendamento | F-AGN-01, F-AGN-10 |
 | Agendar | Reservar com verificação | Serviço, profissional, unidade, horários verificados com hora da consulta, contato (busca ou cadastro rápido) | Escolher horário, reservar; acompanhar "Verificando na agenda" até confirmar | F-AGN-02, F-AGN-08 |
@@ -321,9 +319,8 @@ Dados e ações principais. A coluna Features liga ao [catálogo](../02-requisit
 |---|---|---|---|---|
 | Painel | Saúde do negócio | Clínicas ativas, receita, uso e custo agregados | Filtrar período | F-OPS-06 |
 | Clínicas | Carteira | Estado da conta, plano, cortesia, canal, agenda, alerta aberto | Criar clínica, marcar cortesia, abrir | F-OPS-01 |
-| Clínica | Uma clínica, só metadados | Abas: visão, ativação, conexões, agente (release ativo, rascunho pendente e idade, pausas e kill switches, canary; sem conteúdo da configuração), membros, saúde, importação, privacidade, auditoria | Conexão assistida (credencial em campo só de escrita), reenviar convite, reset de MFA, kill switch, canary (iniciar, promover com step-up, abortar), pedir concessão, entrar em modo suporte | F-OPS-01 a F-OPS-04, F-OPS-07, F-PRV-05 |
+| Clínica | Uma clínica, só metadados | Abas: visão, ativação, conexões, agente (release ativo, rascunho pendente e idade, pausas e kill switches, canary; sem conteúdo da configuração), membros, saúde, privacidade, auditoria | Conexão assistida (credencial em campo só de escrita), reenviar convite, reset de MFA, kill switch, canary (iniciar, promover com step-up, abortar), pedir concessão, entrar em modo suporte | F-OPS-01 a F-OPS-04, F-OPS-07, F-PRV-05 |
 | Saúde operacional | Achar problema antes da clínica | Por clínica: agente silencioso, filas e DLQ, conexões quebradas, conferências de agenda abertas, templates presos | Replay de DLQ, abrir clínica | F-OPS-07, F-AGN-09 |
-| Importações | Trazer clínica da v0 | Execuções, validação, relatório de perdas, estado do cutover (automações pausadas, agente restrito a números de teste) | Rodar ensaio, rodar importação, liberar | F-OPS-08 |
 | Acessos de suporte | Concessões | Clínica, escopo, motivo, aprovador, expiração | Pedir, aprovar, revogar | F-OPS-04 |
 | Pagamentos | Receita | Recebimentos, inadimplência | Simular preço | F-OPS-05 |
 | Evals | Gate do agente | Datasets por clínica, execuções, falhas por suíte, detalhe de trace com acesso escopado | Rodar suíte, bloquear ou liberar publicação | F-IAG-10, F-IAG-11 |
@@ -547,7 +544,7 @@ flowchart LR
 | Tempo real desconectado | `EventSource` caiu | Aviso discreto na barra superior "Reconectando… a tela pode estar desatualizada". Ao voltar, recarrega o que está visível |
 | Sem permissão | 403 por papel | "Você não tem acesso a esta área. Fale com {dono}". Sem dados parciais |
 | Fora do plano | `PLAN_FEATURE_LOCKED` | O que a função faz, em qual plano está e, para o dono, botão de assinar |
-| Conta em ativação | Conta ainda não ativada (`tenants.status = 'onboarding'`, [Modelo de dados](modelo-de-dados.md#identity-billing-e-plataforma)) | Proposta. Liberado: `/setup/*`, `/agent/*` (rascunho e Simulador), telas de catálogo em `/settings/*`, `/settings/billing`, `/account`. Hoje, Conversas e Agenda redirecionam para `/setup`. O agente não atende e nada é enviado nem reservado. A `api` não responde `PLAN_INACTIVE` nessas rotas. Exceção: tenant importado da v0 (`status_reason = 'v0_import'`) não passa por `/setup` (redireciona para `/today`) e vê Hoje, Conversas, Agenda e Contatos em somente leitura, sem go-live nem publicação pela clínica, até o passo 13 do [cutover](../05-migracao/cutover-por-clinica.md#t0-janela) |
+| Conta em ativação | Conta ainda não ativada (`tenants.status = 'onboarding'`, [Modelo de dados](modelo-de-dados.md#identity-billing-e-plataforma)) | Proposta. Liberado: `/setup/*`, `/agent/*` (rascunho e Simulador), telas de catálogo em `/settings/*`, `/settings/billing`, `/account`. Hoje, Conversas e Agenda redirecionam para `/setup`. O agente não atende e nada é enviado nem reservado. A `api` não responde `PLAN_INACTIVE` nessas rotas |
 | Conta inativa | `PLAN_INACTIVE`: pagamento falhou, conta cancelada ou expirada | Proposta (F-COB-01). Tela cheia com o motivo e o próximo passo. Liberado só `/settings/billing`, `/account` e sair. Acesso a dados de conta inativa fica para o doc de billing |
 | Envio bloqueado | Regra de elegibilidade (F-PRV-01) | No composer ou na automação: motivo legível (janela fechada, opt-out, sem consentimento, agendamento cancelado) e alternativa quando existir (usar template) |
 | Modo suporte | Operador com concessão | Faixa fixa no topo com escopo e expiração |

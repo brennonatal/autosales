@@ -116,7 +116,6 @@ apps/api/
       worker.py      # FastAPI de tasks /tasks/* e crons /cron/*
       jobs/
         migrate.py   # alembic upgrade head
-        etl_clinic.py  # importação de uma clínica da v0 para o modelo novo (ver 05-migracao); removido na F5
   tests/
     unit/  integration/  contract/   # contract = fixtures de webhook e de provider
 ```
@@ -257,7 +256,7 @@ Formato de resposta do PRD 6.1:
 
 ## Cobertura das capacidades da v0
 
-Nenhuma edge function, trigger ou workflow da v0 é portado. Cada capacidade da v0 tem uma feature no [catálogo](../02-requisitos/catalogo-de-features.md) e um caso de uso no módulo dono; a correspondência completa está na [matriz de paridade](../02-requisitos/matriz-de-paridade.md). Tabela de conferência para o inventário da F0 (inventário da v0 em [arquitetura atual](../01-estado-atual/arquitetura-atual.md)):
+Nenhuma edge function, trigger ou workflow da v0 é portado. As capacidades da v0 ([funcionalidades atuais](../01-estado-atual/funcionalidades-atuais.md)) são referência para o [catálogo](../02-requisitos/catalogo-de-features.md). Tabela de referência entre a capacidade da v0, a feature e o módulo dono (inventário da v0 em [arquitetura atual](../01-estado-atual/arquitetura-atual.md)):
 
 | Capacidade da v0 (função, rotina ou workflow) | Feature que cobre | Módulo dono |
 |---|---|---|

@@ -30,7 +30,7 @@ O PRD define contrato `CalendarProvider`, Google no P0, best effort + reconcilia
 - **Exclusividade (PRD ADR-005):** garantida só entre reservas feitas pelo SaaS. Conflitos criados direto no Google são detectados na reconciliação. O agendamento fica `confirmed` (o PRD 4.3 não tem `confirmed → needs_reconciliation`, e o [modelo de dados](../03-arquitetura/modelo-de-dados.md#appointments) segue o PRD sem desvio) e a reconciliação abre um `work_items` de kind `appointment_reconciliation` para a equipe decidir. `needs_reconciliation` fica para resposta ambígua do provider numa mutação nossa.
 - **Sync:** watch channel do Google apontando para o serviço `webhooks` + sync incremental por `syncToken`; `410` dispara full sync sem apagar estado de negócio (AT-15). Reconciliação periódica por Cloud Scheduler, porque o watch não é garantia.
 - **Saúde da conexão:** refresh falhando ou token revogado marca a conexão como `broken` (`calendar_connections.status`, enum `connection_status`), alerta a equipe da clínica e a operação, e bloqueia oferta de horários.
-- **Verificação do app OAuth** (tela de consentimento em produção, domínio verificado, política de privacidade, justificativa de scopes) é pré-requisito bloqueante do primeiro cutover com dados reais (M3b). O processo abre em M0/M1, como o Tech Provider em [0013](0013-whatsapp-cloud-api-direta-e-tech-provider.md).
+- **Verificação do app OAuth** (tela de consentimento em produção, domínio verificado, política de privacidade, justificativa de scopes) é pré-requisito bloqueante do go-live da clínica piloto (M3b). O processo abre em M0/M1, como o Tech Provider em [0013](0013-whatsapp-cloud-api-direta-e-tech-provider.md).
 - Títulos de evento neutros por padrão (PRD 8.3).
 - Staging usa contas e agendas Google de teste, nunca a agenda real de profissional.
 
@@ -38,7 +38,7 @@ O PRD define contrato `CalendarProvider`, Google no P0, best effort + reconcilia
 
 | Alternativa | Por que não |
 |---|---|
-| Manter a integração no n8n | n8n será desligado ([0018](0018-substituicao-do-n8n.md)) |
+| Manter a integração no n8n | A plataforma nova não usa n8n ([0018](0018-substituicao-do-n8n.md)) |
 | Agenda própria como fonte de verdade, Google só espelho | As clínicas usam o Google como agenda real, com compromissos pessoais |
 | CalDAV genérico | Sem demanda; Google cobre as clínicas atuais |
 | Service account com delegação de domínio | Só funciona para Google Workspace administrado pela clínica; contas pessoais exigem OAuth |
@@ -52,8 +52,8 @@ O PRD define contrato `CalendarProvider`, Google no P0, best effort + reconcilia
 - Um código de agenda para todas as clínicas.
 
 **Negativas**
-- Cada clínica reconecta o Google no cutover ([0017](0017-migracao-por-clinica-sem-dual-write.md)).
-- Scopes de Calendar são sensíveis e a verificação do Google pode levar semanas. Com o app em status Testing, refresh tokens expiram em 7 dias e o limite é de 100 usuários de teste: a agenda pararia uma semana após o cutover, o mesmo sintoma do incidente de OAuth expirado do as-is (R-04 em [riscos](../06-planejamento/riscos.md)).
+- Cada clínica conecta o Google por OAuth no onboarding.
+- Scopes de Calendar são sensíveis e a verificação do Google pode levar semanas. Com o app em status Testing, refresh tokens expiram em 7 dias e o limite é de 100 usuários de teste: a agenda pararia uma semana após o go-live, o mesmo sintoma do incidente de OAuth expirado do as-is (R-04 em [riscos](../06-planejamento/riscos.md)).
 - Watch channels expiram e precisam de renovação agendada.
 
 ## Pontos a validar

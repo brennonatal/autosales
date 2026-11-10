@@ -2,7 +2,7 @@
 
 - **Status:** Em aberto
 - **Data:** 08/11/2026
-- **Relacionadas:** [0002](0002-regiao-e-residencia-de-dados.md), [0007](0007-cloud-sql-postgres-e-rls.md), [0011](0011-segredos-kms-e-secret-manager.md), [0012](0012-provider-de-llm.md), [0017](0017-migracao-por-clinica-sem-dual-write.md), PRD seções 1.3, 5.1, 10.2, ADR-009 e ADR-014
+- **Relacionadas:** [0002](0002-regiao-e-residencia-de-dados.md), [0007](0007-cloud-sql-postgres-e-rls.md), [0011](0011-segredos-kms-e-secret-manager.md), [0012](0012-provider-de-llm.md), PRD seções 1.3, 5.1, 10.2, ADR-009 e ADR-014
 
 ## Contexto
 
@@ -37,11 +37,10 @@ As classes técnicas `JOURNAL`, `PROJEÇÃO`, `OPERACIONAL`, `HORAS` e `CREDENCI
 
 2. **Job de expurgo** por classe e tenant (Cloud Scheduler + worker), auditado.
 3. **Pedido do titular** (acesso, correção, exclusão): fluxo no console da clínica e no admin, com registro em auditoria. Exclusão apaga conteúdo e mídia e anonimiza agregados.
-4. **CPF e RG não entram no schema novo e não migram no P0.** Se uma clínica documentar finalidade, o campo entra por ADR própria ou mudança no [modelo de dados](../03-arquitetura/modelo-de-dados.md#contacts); o ETL nunca ganha coluna ad hoc ([0020](0020-plataforma-do-zero-com-piso-de-features.md), item 4). A tabela legada de leads não é migrada ([mapeamento de dados](../05-migracao/mapeamento-de-dados.md#legado)).
+4. **CPF e RG não entram no schema novo no P0.** Se uma clínica documentar finalidade, o campo entra por ADR própria ou mudança no [modelo de dados](../03-arquitetura/modelo-de-dados.md#contacts).
 5. **Identificadores de contato** (telefone) com hash para busca e dedup ([`contact_channel_identities.external_id_hash`](../03-arquitetura/modelo-de-dados.md#contact_channel_identities), HMAC; `external_user_id_hash` no PRD 5.2); valor em claro só onde o envio exige.
 6. **Logs sem PII:** sem conteúdo de mensagem, telefone, e-mail ou token. `tenant_hash` e IDs para correlação.
 7. **Provider de LLM:** preferir opções sem retenção e sem uso para treino; isso entra nos critérios de [0012](0012-provider-de-llm.md).
-8. **Export final do as-is** (Supabase, n8n) antes do desligamento: arquivado cifrado, com prazo de exclusão definido.
 
 ### Critérios
 
@@ -54,7 +53,7 @@ As classes técnicas `JOURNAL`, `PROJEÇÃO`, `OPERACIONAL`, `HORAS` e `CREDENCI
 
 ### Recomendação
 
-Implementar o mecanismo (itens 1 a 8) no P0, com prazos configuráveis e as propostas da tabela como default provisório. Fixar os prazos com o parecer jurídico antes do primeiro cutover com dados reais (M3b). Até lá, o job de expurgo roda sem apagar nada (só relatório).
+Implementar o mecanismo (itens 1 a 7) no P0, com prazos configuráveis e as propostas da tabela como default provisório. Fixar os prazos com o parecer jurídico antes do go-live da clínica piloto (M3b). Até lá, o job de expurgo roda sem apagar nada (só relatório).
 
 ## Alternativas consideradas
 
@@ -63,13 +62,13 @@ Implementar o mecanismo (itens 1 a 8) no P0, com prazos configuráveis e as prop
 | Guardar tudo indefinidamente (como hoje) | Contraria minimização da LGPD e aumenta o impacto de um vazamento |
 | Fixar prazos agora, sem jurídico | Prazos dependem de base legal e de obrigações das clínicas que ainda não foram analisadas |
 | Criptografia por coluna de todo conteúdo de mensagem | Busca e inbox ficam caras. Isolamento por RLS, acesso por papel e criptografia at-rest cobrem o P0; reavaliar com o jurídico |
-| Migrar CPF/RG por compatibilidade | Sem finalidade documentada; o PRD pede evitar CPF no MVP |
+| Manter CPF/RG como na v0 | Sem finalidade documentada; o PRD pede evitar CPF no MVP |
 
 ## Consequências
 
 **Positivas**
 - Mecanismo pronto quando os prazos forem definidos; só configuração muda.
-- Menos dados sensíveis migrados e armazenados.
+- Menos dados sensíveis armazenados.
 
 **Negativas**
 - Clínicas que usam CPF no cadastro perdem o campo sem decisão explícita.

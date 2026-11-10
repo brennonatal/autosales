@@ -86,7 +86,7 @@ Métricas nativas usadas: Cloud Run (requests, latência, 5xx, instâncias), Clo
 | Mensageria | Envios por status, bloqueios por política, opt-outs, templates |
 | Filas | Profundidade e idade por fila, outbox (`pending`, `dead`), `scheduled_jobs` vencidos, heartbeat do sweeper |
 | Banco | CPU, conexões, disco, queries lentas |
-| Por clínica | Mesmos indicadores filtrados por `tenant_hash`. Usado no cutover ([cutover-por-clinica.md](../05-migracao/cutover-por-clinica.md)) |
+| Por clínica | Mesmos indicadores filtrados por `tenant_hash`. Usado no go-live de cada clínica |
 
 ## SLOs
 

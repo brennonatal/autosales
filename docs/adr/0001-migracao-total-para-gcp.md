@@ -1,8 +1,8 @@
 # 0001. Migração total para GCP
 
-- **Status:** Aceita
+- **Status:** Aceita (revista em parte por [0021](0021-sem-migracao-da-v0.md))
 - **Data:** 08/11/2026
-- **Relacionadas:** [0002](0002-regiao-e-residencia-de-dados.md), [0006](0006-cloud-run-como-compute.md), [0017](0017-migracao-por-clinica-sem-dual-write.md), [0018](0018-substituicao-do-n8n.md), PRD ADR-001
+- **Relacionadas:** [0002](0002-regiao-e-residencia-de-dados.md), [0006](0006-cloud-run-como-compute.md), [0021](0021-sem-migracao-da-v0.md), [0018](0018-substituicao-do-n8n.md), PRD ADR-001
 
 ## Contexto
 
@@ -27,7 +27,7 @@ O PRD deixou a nuvem em aberto (ADR-001, seção 15) e pede IaC, ambientes separ
 
 ## Decisão
 
-Toda a plataforma passa a rodar no Google Cloud. Supabase, n8n e Lovable são desligados ao fim da migração, por fases ([0017](0017-migracao-por-clinica-sem-dual-write.md)).
+Toda a plataforma nova roda no Google Cloud. O desligamento da v0 (Supabase, n8n e Lovable) fica fora do plano da plataforma nova ([0021](0021-sem-migracao-da-v0.md)).
 
 Fica fora do GCP só o que é provedor externo por natureza: WhatsApp Cloud API e Meta Marketing/Conversions API, Google Calendar API, provider de LLM quando não for Vertex AI ([0012](0012-provider-de-llm.md)), Stripe e Resend (previstos no as-is, estado a confirmar).
 
@@ -64,8 +64,6 @@ Mapa de substituição:
 **Negativas**
 - Reescrita de backend e frontend. Funcionalidades que hoje vêm prontas do Supabase (Auth, Realtime, Storage com RLS) precisam ser construídas ou configuradas.
 - Custo fixo maior que o plano atual do Supabase no início (Cloud SQL HA, Load Balancer, instâncias mínimas). Ver [custos](../04-infra/custos.md).
-- Período de operação em duas plataformas durante a migração.
-
 ## Pontos a validar
 
 Status consolidado em [Pendências](../pendencias.md).

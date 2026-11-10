@@ -2,7 +2,7 @@
 
 - **Status:** Proposta
 - **Data:** 08/11/2026
-- **Relacionadas:** [0002](0002-regiao-e-residencia-de-dados.md), [0003](0003-modular-monolith-fastapi.md), [0010](0010-realtime-sse-listen-notify.md), [0017](0017-migracao-por-clinica-sem-dual-write.md), PRD seções 5 e 10.1, NFR-06, NFR-09
+- **Relacionadas:** [0002](0002-regiao-e-residencia-de-dados.md), [0003](0003-modular-monolith-fastapi.md), [0010](0010-realtime-sse-listen-notify.md), PRD seções 5 e 10.1, NFR-06, NFR-09
 
 ## Contexto
 
@@ -25,10 +25,9 @@ O PRD pede `tenant_id` em toda entidade de negócio, RLS quando aplicável, vali
 
 | Papel | Uso | RLS |
 |---|---|---|
-| `autosales_migrator` | Dono do schema e das funções cross-tenant, só migrações | Não usado em runtime nem pelo ETL |
+| `autosales_migrator` | Dono do schema e das funções cross-tenant, só migrações | Não usado em runtime |
 | `autosales_app` | `api`, `worker` | Sujeito a RLS, sem `BYPASSRLS`. `EXECUTE` nas funções de sweeper e de plataforma |
 | `autosales_ingress` | `webhooks` | Sujeito a RLS. Só `INSERT` em `provider_event_dedup`, `inbound_events` e `outbox`, e `EXECUTE` nas funções de resolução de tenant (que devolvem o material de verificação) e em `mark_outbox_enqueued` |
-| `autosales_etl` | Importação por clínica (`sa-etl`), só durante a migração | Sujeito a RLS, tenant fixado por transação. Removido na F5 |
 | `autosales_readonly` | Suporte e análise | Sujeito a RLS, somente leitura |
 
 - **Operações cross-tenant** (resolução de tenant no webhook, claim de `outbox` e `scheduled_jobs`, enumeração de tenants pelos crons, login, memberships do usuário e aceite de convite antes de haver tenant, metadados de plataforma): funções `SECURITY DEFINER` pertencentes ao `autosales_migrator`, com `search_path` fixo, assinatura estreita e `EXECUTE` só para o papel que usa. Nenhum papel tem `BYPASSRLS` (Cloud SQL não dá superuser). Cada serviço tem uma service account, ou seja, um único usuário IAM no banco, então não há `SET ROLE` em runtime. Lista de funções em [dados e tenancy](../03-arquitetura/dados-e-tenancy.md#operações-cross-tenant).
@@ -73,4 +72,4 @@ Status consolidado em [Pendências](../pendencias.md).
 - [ ] Necessidade de pooler (pooling gerenciado do Cloud SQL ou PgBouncer) quando o número de instâncias crescer. A conexão de `LISTEN` do realtime ([0010](0010-realtime-sse-listen-notify.md)) fica fora do pooler em modo transação.
 - [ ] Papéis `autosales_app` e `autosales_ingress` e funções `SECURITY DEFINER` testados numa instância Cloud SQL real, com usuário IAM por serviço.
 - [ ] Particionamento de `messages` e `domain_events` (PRD 5.3) só com volume real.
-- [ ] Aceite do RPO/RTO propostos (PRD ADR-010) e teste de restore antes do primeiro cutover com dados reais (EP-38, NFR-09).
+- [ ] Aceite do RPO/RTO propostos (PRD ADR-010) e teste de restore antes do go-live da clínica piloto (EP-38, NFR-09).

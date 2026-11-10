@@ -1,10 +1,10 @@
 # Dados atuais
 
-**Referência da v0, não base do desenho.** Descreve o Glow Hub (v0) como está em produção. Serve de piso de features, fonte de lições e fonte de dados da importação. Modelo de dados, interface e configuração da plataforma nova são feitos do zero ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md)). Alvo: [Modelo de dados](../03-arquitetura/modelo-de-dados.md). Nenhuma tabela, coluna ou status daqui passa para o modelo novo por existir na v0.
+**Referência da v0, não base do desenho.** Descreve o Glow Hub (v0) como está em produção. Serve de referência de capacidades e comportamento e de fonte de lições. Não há migração de dados da v0 ([ADR 0021](../adr/0021-sem-migracao-da-v0.md)). Modelo de dados, interface e configuração da plataforma nova são feitos do zero ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md)). Alvo: [Modelo de dados](../03-arquitetura/modelo-de-dados.md). Nenhuma tabela, coluna ou status daqui passa para o modelo novo por existir na v0.
 
-Modelo de dados do Supabase em produção: tabelas, campos que controlam comportamento, funções, triggers e storage. Sem dados reais. Entrada para o [mapeamento de dados](../05-migracao/mapeamento-de-dados.md).
+Modelo de dados do Supabase em produção: tabelas, campos que controlam comportamento, funções, triggers e storage. Sem dados reais.
 
-Fontes: `glow-hub-docs/docs/02-arquitetura/banco-de-dados.md` (lista oficial de tabelas e funções) e colunas observadas nas consultas do frontend (`glow-hub-frontend/src`). A lista de colunas abaixo não é o schema completo: é o que o código lê ou grava. Antes do ETL, extrair o schema real com `pg_dump --schema-only`.
+Fontes: `glow-hub-docs/docs/02-arquitetura/banco-de-dados.md` (lista oficial de tabelas e funções) e colunas observadas nas consultas do frontend (`glow-hub-frontend/src`). A lista de colunas abaixo não é o schema completo: é o que o código lê ou grava.
 
 ## Visão geral
 
@@ -163,7 +163,7 @@ Fonte: `glow-hub-docs/SECURITY.md`. Sem valores. Inventário único: [dívidas e
 | Segredo | Onde |
 |---|---|
 | Token Meta por clínica | `whatsapp_instances.access_token` (texto puro) |
-| App Secret (e App ID) do app Meta por clínica | Credencial do WhatsApp Trigger no n8n. Fora do banco. Um app por clínica, então não há App Secret único da plataforma. Entrada a coletar por clínica no ETL ([mapeamento](../05-migracao/mapeamento-de-dados.md)) |
+| App Secret (e App ID) do app Meta por clínica | Credencial do WhatsApp Trigger no n8n. Fora do banco. Um app por clínica, então não há App Secret único da plataforma. |
 | Token CAPI | `agent_configs.meta_capi_token` (texto puro) |
 | Segredo do webhook de agenda | `agent_configs.calendar_sync_secret` (texto puro) e nó do n8n |
 | Chave das rotinas | `app_config.cron_key` |
