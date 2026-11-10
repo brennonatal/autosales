@@ -1,6 +1,6 @@
 # 0002. Região e residência de dados
 
-- **Status:** Proposta (cópia de backup fora da região: Em aberto)
+- **Status:** Proposta (cópia de backup fora da região: não, default DEC-35)
 - **Data:** 08/11/2026
 - **Relacionadas:** [0001](0001-migracao-total-para-gcp.md), [0007](0007-cloud-sql-postgres-e-rls.md), [0011](0011-segredos-kms-e-secret-manager.md), [0012](0012-provider-de-llm.md), [0019](0019-retencao-e-dados-sensiveis.md), PRD ADR-001 e ADR-010
 
@@ -27,9 +27,9 @@
    - **Ordem (passo 0 do Terraform em `ops`):** Organization ativa (Cloud Identity ou Workspace), local padrão do Logging na org, org policy de localização e só então criação dos projetos `autosales-*`. O local padrão da org vale só para projetos criados depois.
    - **Sem Organization:** org policy e local padrão não existem. Local explícito em todo recurso do Terraform e check no CI que rejeita recurso sem local ou fora de `southamerica-east1`.
 3. **Alta disponibilidade:** dentro da região, via HA regional do Cloud SQL (duas zonas) e Cloud Run regional.
-4. **Cópia fora da região:** em aberto. Ver abaixo.
+4. **Cópia fora da região:** não, só `southamerica-east1` (default DEC-35). Ver abaixo.
 
-### Cópia de backup fora da região (em aberto)
+### Cópia de backup fora da região (default: só southamerica-east1)
 
 Status consolidado em [Pendências](../pendencias.md) (DEC-35).
 
@@ -43,7 +43,9 @@ Status consolidado em [Pendências](../pendencias.md) (DEC-35).
 
 Critérios: RPO/RTO acordados (PRD ADR-010, ainda em aberto), parecer jurídico sobre art. 33 e cláusulas-padrão com o Google, custo, histórico de indisponibilidade regional.
 
-**Recomendação:** opção A no P0 e até o lançamento público (M4 do [roadmap](../06-planejamento/roadmap.md); no PRD, M4 é Marketing P1). Reavaliar B quando RPO/RTO forem fixados e o jurídico se manifestar. Perda total de uma região é improvável perto dos riscos já observados no as-is (erro de configuração, credencial expirada).
+**Recomendação:** opção A no P0 e até o lançamento público (M4b do [roadmap](../06-planejamento/roadmap.md); no PRD, M4 é Marketing P1). Reavaliar B quando RPO/RTO forem fixados e o jurídico se manifestar. Perda total de uma região é improvável perto dos riscos já observados no as-is (erro de configuração, credencial expirada).
+
+Default adotado em 10/11/2026: opção A; reavaliar depois do lançamento (DEC-35).
 
 ## Alternativas consideradas
 

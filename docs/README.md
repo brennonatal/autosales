@@ -2,7 +2,7 @@
 
 Plataforma SaaS para clínicas de estética. Um agente de IA atende o paciente no WhatsApp, qualifica, tira dúvidas e agenda com confirmação na agenda real. A equipe acompanha conversas, agenda, CRM e marketing em um console. `autosales` é o codinome técnico ([ADR-0005](adr/0005-codinome-neutro.md)). **Glow Hub** é a marca da v0; a marca do produto novo está em aberto.
 
-**Estado atual vs. alvo.** O Glow Hub é a v0: roda com 2 clínicas em produção sobre painel Lovable (TanStack Start), Supabase (Postgres, Auth, edge functions, Realtime) e um workflow n8n por clínica ([arquitetura atual](01-estado-atual/arquitetura-atual.md)). O alvo é uma plataforma nova feita do zero neste monorepo: domínio, modelo de dados, interface, configuração e agente desenhados sem herdar nomes, schema ou telas da v0 ([ADR 0020](adr/0020-plataforma-do-zero-com-piso-de-features.md)). A v0 serve como piso de features (paridade de capacidade, não de tela), fonte de lições e fonte de dados. Stack: backend Python/FastAPI em monolito modular com workers, frontend Next.js e infra 100% GCP (Cloud Run, Cloud SQL, Cloud Tasks, Identity Platform) em `southamerica-east1`. As clínicas existentes entram por importação, uma de cada vez, sem dual-write, e Supabase e n8n são desligados ao fim ([estratégia](05-migracao/estrategia.md)). Estado desta documentação: **08/11/2026**. Nenhum código foi escrito ainda.
+**Estado atual vs. alvo.** O Glow Hub é a v0: roda com 2 clínicas sobre Lovable, Supabase e n8n ([arquitetura atual](01-estado-atual/arquitetura-atual.md)). O alvo é uma plataforma nova feita do zero neste monorepo ([ADR 0020](adr/0020-plataforma-do-zero-com-piso-de-features.md)). Não há migração da v0: nem dados, nem usuários, nem configuração, nem UX ([ADR 0021](adr/0021-sem-migracao-da-v0.md)). As 2 clínicas atuais entram como primeiros clientes, no piloto, com onboarding do zero. A v0 fica só como referência de lições. Stack: backend Python/FastAPI em monolito modular com workers, frontend Next.js e infra 100% GCP (Cloud Run, Cloud SQL, Cloud Tasks, Identity Platform) em `southamerica-east1`. Estado desta documentação: **10/11/2026**. Nenhum código foi escrito ainda.
 
 > **Decisões, aceites e verificações em aberto estão num lugar só: [Pendências](pendencias.md).** Comece pelo resumo "o que bloqueia o quê". Item novo entra lá primeiro.
 
@@ -10,13 +10,13 @@ Plataforma SaaS para clínicas de estética. Um agente de IA atende o paciente n
 
 | Quero entender... | Leia |
 |---|---|
+| Ver o sistema inteiro e a ordem de entrega | [Visão](00-visao/visao-da-plataforma.md) e [Roadmap](06-planejamento/roadmap.md) |
 | O que preciso decidir ou verificar | [Pendências](pendencias.md) |
 | O que é a plataforma e para onde vai | [Visão da plataforma](00-visao/visao-da-plataforma.md) e [Escopo e fases](00-visao/escopo-e-fases.md) |
-| Por que a plataforma é feita do zero e qual o papel do Glow Hub | [ADR 0020](adr/0020-plataforma-do-zero-com-piso-de-features.md) |
+| Por que a plataforma é feita do zero, qual o papel do Glow Hub e por que não há migração | [ADR 0020](adr/0020-plataforma-do-zero-com-piso-de-features.md) e [ADR 0021](adr/0021-sem-migracao-da-v0.md) |
 | O que o produto novo faz, por ator e fase | [Catálogo de features](02-requisitos/catalogo-de-features.md) |
 | Como o Glow Hub (v0) funciona hoje, como referência | [Arquitetura atual](01-estado-atual/arquitetura-atual.md) e [Funcionalidades atuais](01-estado-atual/funcionalidades-atuais.md) |
 | O comportamento esperado do sistema | [System PRD](02-requisitos/system-prd.md) e a [revisão do PRD](02-requisitos/revisao-do-prd.md) |
-| O que precisa existir antes de migrar uma clínica | [Matriz de paridade](02-requisitos/matriz-de-paridade.md) e [checagem de piso](02-requisitos/catalogo-de-features.md#checagem-de-piso) |
 | Como o sistema novo se organiza | [Arquitetura alvo](03-arquitetura/visao-geral.md) e [Backend e módulos](03-arquitetura/backend-e-modulos.md) |
 | Tabelas, colunas e estados do sistema novo | [Modelo de dados](03-arquitetura/modelo-de-dados.md) |
 | O que a clínica configura e como versiona | [Configurações](03-arquitetura/configuracoes.md) |
@@ -25,8 +25,6 @@ Plataforma SaaS para clínicas de estética. Um agente de IA atende o paciente n
 | O que sobe no GCP e quanto custa | [Topologia no GCP](04-infra/gcp-topologia.md) e [Custos](04-infra/custos.md) |
 | Como o repositório e o deploy funcionam | [Monorepo](04-infra/monorepo.md) e [Ambientes e deploy](04-infra/ambientes-e-deploy.md) |
 | O que a v0 ensinou e como o desenho evita | [Operação e lições](01-estado-atual/operacao-e-licoes.md) e [Dívidas e riscos](01-estado-atual/dividas-e-riscos.md) |
-| Como os dados das clínicas atuais entram no modelo novo e o que se perde | [Mapeamento de dados](05-migracao/mapeamento-de-dados.md) e [Estratégia de migração](05-migracao/estrategia.md) |
-| Como uma clínica muda de sistema | [Cutover por clínica](05-migracao/cutover-por-clinica.md) |
 | O que vem primeiro | [Roadmap](06-planejamento/roadmap.md) e [Épicos](06-planejamento/epicos.md) |
 | Por que algo foi decidido | [ADRs](adr/README.md) |
 
@@ -37,7 +35,7 @@ Plataforma SaaS para clínicas de estética. Um agente de IA atende o paciente n
 - [Glossário](00-visao/glossario.md)
 - [Escopo e fases](00-visao/escopo-e-fases.md)
 
-**01 Estado atual (Glow Hub, v0: referência, não base do desenho)**
+**01 Estado atual (Glow Hub, v0: só referência, lições)**
 - [Arquitetura atual](01-estado-atual/arquitetura-atual.md)
 - [Funcionalidades atuais](01-estado-atual/funcionalidades-atuais.md)
 - [Dados atuais](01-estado-atual/dados-atuais.md)
@@ -45,9 +43,8 @@ Plataforma SaaS para clínicas de estética. Um agente de IA atende o paciente n
 - [Dívidas e riscos](01-estado-atual/dividas-e-riscos.md)
 
 **02 Requisitos**
-- [System PRD](02-requisitos/system-prd.md) (documento vivo: é corrigido conforme o escopo é acertado; v1.0 tinha o título de trabalho "Clinic Autopilot")
+- [System PRD](02-requisitos/system-prd.md) (documento vivo)
 - [Revisão do PRD](02-requisitos/revisao-do-prd.md)
-- [Matriz de paridade](02-requisitos/matriz-de-paridade.md)
 - [Catálogo de features](02-requisitos/catalogo-de-features.md)
 
 **03 Arquitetura alvo**
@@ -68,11 +65,6 @@ Plataforma SaaS para clínicas de estética. Um agente de IA atende o paciente n
 - [Ambientes e deploy](04-infra/ambientes-e-deploy.md)
 - [Observabilidade](04-infra/observabilidade.md)
 - [Custos](04-infra/custos.md)
-
-**05 Migração**
-- [Estratégia](05-migracao/estrategia.md)
-- [Mapeamento de dados](05-migracao/mapeamento-de-dados.md)
-- [Cutover por clínica](05-migracao/cutover-por-clinica.md)
 
 **06 Planejamento**
 - [Roadmap](06-planejamento/roadmap.md)
@@ -96,10 +88,11 @@ Plataforma SaaS para clínicas de estética. Um agente de IA atende o paciente n
 - [0014. CalendarProvider com Google Calendar](adr/0014-calendar-provider-google.md)
 - [0015. Terraform e GitHub Actions](adr/0015-terraform-e-github-actions.md)
 - [0016. Monorepo com uv e pnpm workspaces](adr/0016-monorepo-uv-pnpm.md)
-- [0017. Migração por clínica, sem dual-write](adr/0017-migracao-por-clinica-sem-dual-write.md)
+- [0017. Migração por clínica, sem dual-write](adr/0017-migracao-por-clinica-sem-dual-write.md) (substituída por 0021)
 - [0018. Substituição do n8n pelo agent runtime](adr/0018-substituicao-do-n8n.md)
 - [0019. Retenção e dados sensíveis](adr/0019-retencao-e-dados-sensiveis.md)
 - [0020. Plataforma do zero com piso de features](adr/0020-plataforma-do-zero-com-piso-de-features.md)
+- [0021. Sem migração da v0](adr/0021-sem-migracao-da-v0.md)
 
 ## Regras deste repositório de docs
 
@@ -121,6 +114,6 @@ Outras convenções:
 | Mudança | Onde |
 |---|---|
 | Decisão de arquitetura, infra ou processo | Novo ADR em [adr/](adr/README.md), com o template. Para mudar uma decisão aceita, crie um ADR que a substitui |
-| Comportamento do sistema (requisito, regra, fluxo) | O [System PRD](02-requisitos/system-prd.md) é a especificação de comportamento. Pendências e edições sugeridas estão na [revisão do PRD](02-requisitos/revisao-do-prd.md); aplique no PRD e marque o item como resolvido na revisão |
+| Comportamento do sistema (requisito, regra, fluxo) | O [System PRD](02-requisitos/system-prd.md) é documento vivo: edite direto. A [revisão do PRD](02-requisitos/revisao-do-prd.md) guarda o histórico das edições |
 | Escopo, ordem ou prazo | [Roadmap](06-planejamento/roadmap.md) e [Épicos](06-planejamento/epicos.md) |
 | Novo risco | [Riscos](06-planejamento/riscos.md) |

@@ -2,7 +2,7 @@
 
 O que a plataforma faz, para quem, com quais princípios e em que ponto estamos. Ponto de entrada para quem chega ao projeto.
 
-A plataforma nova (`autosales`) é feita do zero: domínio, modelo de dados, interface, configuração e agente. O Glow Hub é a v0. Ele define o piso de features, ensina pelos incidentes e fornece os dados das clínicas existentes ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md)).
+A plataforma nova (`autosales`) é feita do zero: domínio, modelo de dados, interface, configuração e agente. O Glow Hub é a v0. Ele fica só como referência de lições e de capacidades úteis ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md), [ADR 0021](../adr/0021-sem-migracao-da-v0.md)).
 
 ## Problema
 
@@ -29,9 +29,8 @@ O que cada ator consegue fazer, por fase, está no [Catálogo de features](../02
 
 | Papel | O que significa | Onde está |
 |---|---|---|
-| Piso de features | Toda capacidade que as clínicas usam hoje existe no novo. Paridade de capacidade, não de tela, rota, nome, schema ou comportamento | [Catálogo de features](../02-requisitos/catalogo-de-features.md#checagem-de-piso), [Matriz de paridade](../02-requisitos/matriz-de-paridade.md) |
 | Lições | Incidentes e armadilhas viram requisito ou regra de desenho | [Operação e lições](../01-estado-atual/operacao-e-licoes.md), [Dívidas e riscos](../01-estado-atual/dividas-e-riscos.md) |
-| Fonte de dados | Os dados das clínicas existentes são importados para o modelo novo. O ETL se adapta ao modelo e registra as perdas | [Mapeamento de dados](../05-migracao/mapeamento-de-dados.md), [Estratégia](../05-migracao/estrategia.md) |
+| Referência de features | Capacidades úteis da v0 entram no catálogo quando fazem sentido. Não é gate | [Funcionalidades atuais](../01-estado-atual/funcionalidades-atuais.md), [Catálogo de features](../02-requisitos/catalogo-de-features.md) |
 
 Não entram no desenho por "ser como hoje": nomes de tabela, coluna ou status da v0, tokens, cores, fontes, componentes, rotas, slugs e o menu atual. A pasta [01-estado-atual](../01-estado-atual/arquitetura-atual.md) descreve a v0 como referência, não como base do desenho.
 
@@ -64,7 +63,7 @@ Vêm das invariantes do PRD (seção 0) e das decisões de produto já tomadas n
 | Comparecimento só com fonte confiável | PRD, invariante 7 |
 | Só WhatsApp Cloud API oficial, sem QR code | Glow Hub |
 | Publicidade em saúde: sem promessa de resultado, sem "promoção", "desconto" ou "oferta", sem antes e depois por IA | Glow Hub, regras dos conselhos profissionais |
-| Declarar-se assistente virtual quando perguntado é configuração da persona por clínica. Proposta: padrão é declarar. Piso global em aberto | Glow Hub (decisão vale para uma das clínicas; a outra tem configuração diferente). D4 da [Revisão do PRD](../02-requisitos/revisao-do-prd.md#decisões-pendentes-do-dono-do-produto) |
+| Declarar-se assistente virtual quando perguntado é configuração da persona por clínica. Piso global: declarar quando perguntado (`when_asked`, DEC-15) | Glow Hub (decisão vale para uma das clínicas; a outra tem configuração diferente). Ver [Pendências](../pendencias.md) |
 | Marketing com autonomia progressiva: começa em L0, só sugestões (`marketing.autonomy_level`), e sobe até L3 por política. L4 proibido | Glow Hub e PRD, seção 9.2 |
 | Instruções do agente sob controle direto, sem base de conhecimento por upload | Glow Hub |
 | Web responsiva, sem app nativo. Assinatura pela web | Glow Hub |
@@ -95,7 +94,7 @@ flowchart LR
 | Agente no WhatsApp | Atendimento, qualificação, agendamento, handoff, reengajamento de lead e follow-ups. Texto, áudio, imagem e PDF | v0 em produção: conversa e ferramentas no n8n; reengajamento, follow-ups e aviso de handoff em edge functions + pg_cron. Novo: desenhado do zero no backend. Ver [Agent runtime](../03-arquitetura/agent-runtime.md) |
 | Chat web | Sandbox para a clínica testar o agente e, depois, widget para o site da clínica | Não existe hoje. Proposta no PRD |
 | Console da clínica | Operar: Hoje, Conversas, Agenda, Funil, Contatos. Gerir: Resultados, Marketing, Agente, Configurações | v0 em produção (Lovable), com outra organização de telas. Novo: arquitetura de informação e design system do zero em Next.js. Ver [UX e interface](../03-arquitetura/ux-e-interface.md) e [Frontend](../03-arquitetura/frontend.md) |
-| Admin da plataforma | Clínicas, saúde operacional, importações, acessos de suporte, pagamentos, evals | v0 em produção (projeto Lovable separado). Novo: área do mesmo app `web` |
+| Admin da plataforma | Clínicas, saúde operacional, acessos de suporte, pagamentos, evals | v0 em produção (projeto Lovable separado). Novo: área do mesmo app `web` |
 | Marketing supervisionado | Métricas de anúncios, sugestões, briefing, aprovação e publicação com teto de verba | Parcial: Gestão de Tráfego existe, sem sync agendado. Ver [Escopo e fases](escopo-e-fases.md) |
 
 Telas do produto novo: [UX e interface](../03-arquitetura/ux-e-interface.md#inventário-de-telas). Telas e funções da v0, só como referência: [Funcionalidades atuais](../01-estado-atual/funcionalidades-atuais.md).
@@ -115,4 +114,6 @@ O nome e a personalidade do agente são escolhidos por cada clínica.
 
 Em 08/11/2026 a v0 (Glow Hub) tem 2 clínicas em produção (desde 07/07/2026 e 27/10/2026), com o agente rodando em um workflow n8n por clínica, dados e lógica no Supabase e painel no Lovable ([Arquitetura atual](../01-estado-atual/arquitetura-atual.md)). Funciona, mas cada correção precisa ser replicada por workflow, tokens ficam em texto puro no banco e uma queda do agente de 24 a 26/10/2026 passou sem alerta ([Dívidas e riscos](../01-estado-atual/dividas-e-riscos.md)).
 
-O alvo é uma plataforma nova, construída do zero neste monorepo sobre GCP: modelo de dados próprio ([Modelo de dados](../03-arquitetura/modelo-de-dados.md)), configuração versionada em releases ([Configurações](../03-arquitetura/configuracoes.md)), interface nova ([UX e interface](../03-arquitetura/ux-e-interface.md)), backend Python/FastAPI em monólito modular e console em Next.js ([Visão geral da arquitetura](../03-arquitetura/visao-geral.md), [ADR 0001](../adr/0001-migracao-total-para-gcp.md)). As clínicas existentes entram por importação, uma de cada vez, sem dual-write, e Supabase e n8n são desligados ao fim ([Estratégia de migração](../05-migracao/estrategia.md)). Antes de qualquer funcionalidade nova, a plataforma cobre o piso de features da v0 ([Catálogo de features](../02-requisitos/catalogo-de-features.md), [Roadmap](../06-planejamento/roadmap.md)).
+O alvo é uma plataforma nova, construída do zero neste monorepo sobre GCP: modelo de dados próprio ([Modelo de dados](../03-arquitetura/modelo-de-dados.md)), configuração versionada em releases ([Configurações](../03-arquitetura/configuracoes.md)), interface nova ([UX e interface](../03-arquitetura/ux-e-interface.md)), backend Python/FastAPI em monólito modular e console em Next.js ([Visão geral da arquitetura](../03-arquitetura/visao-geral.md), [ADR 0001](../adr/0001-migracao-total-para-gcp.md)).
+
+Não há migração da v0. As 2 clínicas atuais entram como primeiros clientes no piloto (M4a), com onboarding do zero e histórico vazio ([ADR 0021](../adr/0021-sem-migracao-da-v0.md)). O escopo de cada fase vem do [catálogo](../02-requisitos/catalogo-de-features.md) e a ordem do [roadmap](../06-planejamento/roadmap.md): M0d design do produto, M0 fundação, M1 agente no WhatsApp, M2 agenda e CRM, M3 console e prontidão, M4a piloto, M4b lançamento público, M5 P1, M6 P2.

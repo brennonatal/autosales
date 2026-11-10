@@ -81,7 +81,7 @@ Em Click-to-WhatsApp, `messages[0].referral` (`ctwa_clid`, `source_id`, `headlin
 |---|---|
 | L4: mensagem caiu em outra clínica | Tenant resolvido pela conta de canal, antes do parse de negócio |
 | S3: token em texto puro no banco | `credential_ref` para `integration_credentials`, cifrado com KMS ([segurança](seguranca-e-lgpd.md#segredos-e-credenciais)) |
-| L20: conexão manual com pré-requisitos fora de ordem | Checklist de ativação com pré-requisitos bloqueantes (F-ONB-02); Embedded Signup como objetivo (F-ONB-04) |
+| L20: conexão manual com pré-requisitos fora de ordem | Checklist de ativação com pré-requisitos bloqueantes (F-ONB-02); Embedded Signup como objetivo (F-ONB-04). Na conexão assistida: reset do App Secret (VER-20) e conferência da moeda da WABA (VER-43, R-27) |
 | L22: assinatura de webhook gerida por efeito colateral | Assinatura do app gerida explicitamente pela plataforma (Graph API ou runbook) |
 
 ## Google Calendar
@@ -105,7 +105,7 @@ class CalendarProvider(Protocol):
 ### Comportamento
 
 - **OAuth por tenant** direto com o Google, pelo client OAuth da plataforma em produção (lição L7). Escopos mínimos para eventos e free/busy das agendas mapeadas. Refresh token cifrado.
-- **Ocupado:** a fonte (`events.list` ou `freeBusy`) é decidida no [ADR-0014](../adr/0014-calendar-provider-google.md), junto com a regra de evento de dia inteiro. Evento cancelado ou `transparent` não ocupa. `freeBusy` não distingue dia inteiro, o que pesa na decisão.
+- **Ocupado:** fonte `freeBusy`. Evento opaco, inclusive de dia inteiro, ocupa; férias e bloqueios vêm de `availability_exceptions` (DEC-18, VAL-21). Agendamento feito fora do produto aparece só como ocupado (R-28).
 - **Projeção de ocupado:** o sync incremental e a reconciliação mantêm `calendar_busy_blocks`. O console lê disponibilidade dali, com `data_freshness_at`. O agente consulta o provider no `worker` e a reserva sempre revalida no provider.
 - **Reserva:** fluxo do PRD 8.2. Idempotência no provider: `events.insert` com `id` de evento definido pelo cliente (base32hex derivado do intent); duplicata retorna 409, tratada como "já criado" e resolvida com `get_event`. `correlation_id` também vai em `extendedProperties.private`, como apoio para `find_by_correlation`.
 - **Link de vídeo:** quando `appointments.mode = online` e `scheduling.create_video_link_online`, `conferenceData.createRequest` com `requestId = correlation_id` e o parâmetro `conferenceDataVersion=1` na chamada. A conferência pode voltar com status `pending` e sem link; nesse caso o worker relê o evento antes de enviar o link ao paciente. Link em `appointments.meeting_url`.
@@ -117,8 +117,8 @@ class CalendarProvider(Protocol):
 
 ## Meta Conversions API
 
-- Opt-in por tenant (F-MKT-11, `marketing.conversions_api`). Consumidor, no módulo `marketing`, do evento escolhido em D2 (`appointment.booked`, `appointment.confirmed` ou `appointment.attended`); adapter em `integrations`. Cada envio grava `conversion_events` com `event_id` determinístico e só os nomes dos campos enviados. Pixel e token em `conversion_api_connections`, com `credential_ref`.
-- Entrada para D2 ([revisão do PRD](../02-requisitos/revisao-do-prd.md#decisões-pendentes-do-dono-do-produto)): na v0, o evento sai quando a equipe confirma o agendamento na véspera, o que não prova comparecimento (invariante 7). D2 decide se a CAPI continua, com quais campos e em que momento.
+- P1 (M5), opt-in por tenant (F-MKT-11, DEC-13), depois de revisão jurídica (JUR-11). Flag `marketing.conversions_api`. Consumidor, no módulo `marketing`, do evento a fixar no M5 (`appointment.booked`, `appointment.confirmed` ou `appointment.attended`); adapter em `integrations`. Cada envio grava `conversion_events` com `event_id` determinístico e só os nomes dos campos enviados. Pixel e token em `conversion_api_connections`, com `credential_ref`.
+- Referência da v0: o evento sai quando a equipe confirma o agendamento na véspera, o que não prova comparecimento (invariante 7).
 - Hash dos identificadores enviados: SHA-256 sem chave, formato exigido pela Meta. É o único lugar onde esse hash é usado ([dados](dados-e-tenancy.md#convenções-prd-51)).
 - Payload por allowlist: nome de evento genérico, `event_id` para dedup, identificadores em hash permitidos pela política, origem. **Nunca** nome de serviço, procedimento ou qualquer dado de saúde (invariante 3, PRD 9.3).
 - Envio só se o tenant tiver habilitado e a base legal/consentimento do contato permitir ([ADR-0019](../adr/0019-retencao-e-dados-sensiveis.md)).
@@ -133,11 +133,11 @@ class CalendarProvider(Protocol):
 
 ## Stripe
 
-- Planos e preços do produto novo estão em aberto (F-COB-02). Referência da v0: Start R$ 449, Pro R$ 647, Clínica R$ 997, Enterprise sob consulta, sem trial.
+- Planos e preços do produto novo estão em aberto (F-COB-02, DEC-19). Referência da v0: Start R$ 449, Pro R$ 647, Clínica R$ 997, Enterprise sob consulta, sem trial.
 - Alvo: módulo `billing` ([Modelo de dados, billing](modelo-de-dados.md#billing)).
   - Checkout para assinar e Customer Portal para trocar plano e forma de pagamento. Cliente Stripe em `billing_customers`.
   - Webhook em `POST /webhooks/stripe`, validado por `Stripe-Signature` (inclui timestamp, com tolerância contra replay) e deduplicado pelo `event.id` em `provider_event_dedup`.
-  - `subscriptions.status` vem dos eventos de assinatura. `tenants.status` sai de `onboarding` para `active` quando os requisitos de ativação (D10 da [revisão](../02-requisitos/revisao-do-prd.md#decisões-pendentes-do-dono-do-produto)) são cumpridos; `past_due` leva a `restricted` ([estados](modelo-de-dados.md#identity-billing-e-plataforma)).
+  - `subscriptions.status` vem dos eventos de assinatura. `tenants.status` sai de `onboarding` para `active` quando os requisitos de ativação (sem trial, DEC-07; [Pendências](../pendencias.md)) são cumpridos; `past_due` leva a `restricted` ([estados](modelo-de-dados.md#identity-billing-e-plataforma)).
   - Cortesia é `subscriptions.billing_mode = courtesy`, fora do Stripe e das métricas de receita.
 - Uso medido (`usage_records`) fica pronto para franquias; cobrança por uso só quando houver plano que use.
 

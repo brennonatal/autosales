@@ -1,12 +1,12 @@
 # Custos
 
-Estimativa mensal aproximada da infra GCP em dois portes: atual (2 clínicas) e ~50 clínicas. **Estimativas de ordem de grandeza, a validar na [calculadora do GCP](https://cloud.google.com/products/calculator) antes do M0.** Preços de `southamerica-east1` são mais altos que os de `us-central1` (Cloud Run em São Paulo é região tier 2). Recursos em [gcp-topologia.md](gcp-topologia.md).
+Estimativa mensal aproximada da infra GCP em dois portes: piloto (2 clínicas) e ~50 clínicas. **Estimativas de ordem de grandeza, a validar na [calculadora do GCP](https://cloud.google.com/products/calculator) até o fim do M0 e revistas a cada milestone (VAL-02).** Preços de `southamerica-east1` são mais altos que os de `us-central1` (Cloud Run em São Paulo é região tier 2). Recursos em [gcp-topologia.md](gcp-topologia.md).
 
 ## Premissas
 
 - Valores em USD, sem impostos e sem descontos de uso comprometido.
 - Configuração de [gcp-topologia.md](gcp-topologia.md): Cloud SQL HA em prod, zonal em staging; load balancer nos dois ambientes, Cloud Armor só em prod; `web`, `api` e `webhooks` com 1 instância mínima em prod.
-- Volume de conversas: **hipótese de 300 a 1.000 conversas por clínica por mês**. O número real deve ser medido no banco atual antes de fechar a estimativa ([dados-atuais.md](../01-estado-atual/dados-atuais.md)).
+- Volume de conversas: **estimativa de 300 a 1.000 conversas por clínica por mês**, pelo porte das clínicas do piloto.
 - Free tiers aplicados onde existem (Cloud Run, Cloud Tasks, Identity Platform, Logging, Trace).
 
 ## Estimativa por serviço
@@ -14,7 +14,7 @@ Estimativa mensal aproximada da infra GCP em dois portes: atual (2 clínicas) e 
 | Serviço | Staging | Prod, 2 clínicas | Prod, ~50 clínicas | Observação |
 |---|---|---|---|---|
 | Cloud SQL | 30–50 | 150–220 | 330–700 | Staging `db-g1-small` zonal. Prod `db-custom-1-3840` HA, depois 2 a 4 vCPU. HA dobra o custo de instância e disco |
-| Cloud Run | 0–10 | 40–100 | 150–400 | Instâncias mínimas são a maior parte no porte atual |
+| Cloud Run | 0–10 | 40–100 | 150–400 | Instâncias mínimas são a maior parte no porte do piloto |
 | Load balancer | 20–30 | 20–30 | 30–50 | Regra de encaminhamento cobrada por hora, mais tráfego processado. Staging precisa do LB para ter a mesma origem `web`/`api` de prod ([gcp-topologia.md](gcp-topologia.md#cloud-run-serviços)) |
 | Cloud Armor (Standard) | 0 | 15–25 | 20–40 | Por política, por regra e por milhão de requests |
 | Cloud Tasks, Cloud Scheduler | 0–2 | 0–2 | 2–10 | Primeiro milhão de operações do Tasks gratuito; Scheduler por job |
@@ -72,31 +72,15 @@ Desde 01/07/2025 a Meta cobra por mensagem de template entregue, não por conver
 | Template de utilidade ou autenticação fora da janela | Cobrado, valor baixo por mensagem |
 | Template de marketing | Cobrado, o mais caro. No Brasil, ordem de alguns centavos de dólar por mensagem |
 
-Contas de WhatsApp brasileiras podem ser faturadas em BRL desde 07/2026. WABAs existentes precisam migrar para BRL até 30/06/2027, e pela documentação da Meta a moeda de uma WABA existente não muda; pode ser preciso criar WABA nova. Isso afeta as WABAs atuais das clínicas e o cutover por clínica; registrar como risco em [riscos.md](../06-planejamento/riscos.md). Tabela oficial: [preços da WhatsApp Business Platform](https://developers.facebook.com/docs/whatsapp/pricing).
+Contas de WhatsApp brasileiras podem ser faturadas em BRL desde 07/2026. WABAs existentes precisam migrar para BRL até 30/06/2027, e pela documentação da Meta a moeda de uma WABA existente não muda; pode ser preciso criar WABA nova. No onboarding do piloto, conferir a moeda da WABA de cada clínica; se precisar, criar WABA nova antes de conectar (VER-43, [R-27](../06-planejamento/riscos.md)). Tabela oficial: [preços da WhatsApp Business Platform](https://developers.facebook.com/docs/whatsapp/pricing).
 
 Hoje o onboarding cadastra forma de pagamento na WABA de cada clínica, e envio iniciado pela empresa exige essa forma de pagamento (repositório privado glow-hub-docs: `docs/03-operacao/onboarding-clinica.md`, item 4, e `docs/02-arquitetura/whatsapp-cloud-api.md`). **Premissa a confirmar com o dono do produto ou nas faturas das WABAs:** o custo da Meta é pago pela clínica e não passa pela plataforma, e os templates de follow-up e de reativação são os que mais pesam. Se o modelo de Tech Provider mudar quem paga, revisar aqui ([ADR-0013](../adr/0013-whatsapp-cloud-api-direta-e-tech-provider.md)).
-
-## Comparação com o custo atual
-
-Sem números do atual neste repositório. Comparação qualitativa:
-
-| Aspecto | Atual (Supabase + n8n no Railway + OpenAI) | Alvo (GCP) |
-|---|---|---|
-| Custo fixo em prod | Baixo: plano do Supabase e uso no Railway | Maior: Cloud SQL HA, instâncias mínimas, load balancer |
-| Staging | Não existe | Custo novo, pequeno |
-| n8n | Instância compartilhada com outros clientes; desligar os workflows do Glow Hub pode não reduzir a fatura do Railway | Não existe |
-| Redis | Usado pelo buffer do n8n | Não existe |
-| LLM | OpenAI direto | Mesmo tipo de custo, agora medido por tenant e conversa |
-| Período de migração | | Os dois stacks rodam juntos até o último cutover e o período de observação ([estrategia.md](../05-migracao/estrategia.md)) |
-| Custo de operar | Edição manual de workflow por clínica, sem staging, sem alertas | IaC, deploy com rollback, alertas. Menos horas de suporte por clínica |
-
-Para o número do atual, levantar as faturas de Supabase, Railway e OpenAI dos últimos 3 meses e registrar em [riscos.md](../06-planejamento/riscos.md) ou no plano de migração.
 
 ## Alavancas de redução
 
 | Alavanca | Economia esperada | Quando |
 |---|---|---|
-| Prod sem HA e na menor instância até perto do primeiro cutover; o ensaio de ETL usa instância descartável ([R-05](../06-planejamento/riscos.md)) | Metade do Cloud SQL de prod durante M0 a M3a | Até a F2 |
+| Prod sem HA e na menor instância até o início do piloto (DEC-05) | Metade do Cloud SQL de prod de M0 a M3 | Até o M4a |
 | Desconto de uso comprometido de 1 ano no Cloud SQL | ~25% no item | Após 3 meses estáveis em prod |
 | Parar o Cloud SQL de staging fora do horário (política de ativação via Scheduler) | ~50% do banco de staging | Desde o início |
 | `web` com 0 instâncias mínimas em prod | ~US$ 10–20 | Se o cold start do Next.js for aceitável |

@@ -22,7 +22,7 @@ Cloud Run (região `southamerica-east1`) para todo o compute:
 | `webhooks` | backend | Load Balancer, rotas só de webhook | Valida assinatura, persiste, enfileira e responde. `min-instances=1` em prod para o ack (NFR-02) |
 | `worker` | backend | Interno; só Cloud Tasks e Cloud Scheduler (OIDC) | Processa agente, agenda, mensagens. Timeout alinhado ao `dispatchDeadline` do Cloud Tasks |
 
-- **Cloud Run Jobs:** migrações Alembic antes de cada deploy, ETL da migração ([0017](0017-migracao-por-clinica-sem-dual-write.md)), tarefas pontuais.
+- **Cloud Run Jobs:** migrações Alembic antes de cada deploy, seed e tarefas pontuais.
 - **Cloud Scheduler:** crons (sweeper da outbox e de `scheduled_jobs`, reconciliação de agenda, sync de anúncios), chamando o `worker` com token OIDC.
 - Acesso ao Cloud SQL por IP privado com Direct VPC egress.
 - Cada serviço com service account própria e permissões mínimas.

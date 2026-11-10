@@ -1,6 +1,6 @@
 # Arquitetura atual (as-is)
 
-**Referência da v0, não base do desenho.** Descreve o Glow Hub (v0) como está em produção. Serve de piso de features, fonte de lições e fonte de dados da importação. Modelo de dados, interface e configuração da plataforma nova são feitos do zero ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md)). Alvo: [Visão geral da arquitetura](../03-arquitetura/visao-geral.md).
+**Referência da v0, não base do desenho.** Descreve o Glow Hub (v0) como está em produção. Serve só como referência: lições e capacidades úteis. Não gera pendência nem gate ([ADR 0021](../adr/0021-sem-migracao-da-v0.md)). Modelo de dados, interface e configuração da plataforma nova são feitos do zero ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md)). Alvo: [Visão geral da arquitetura](../03-arquitetura/visao-geral.md).
 
 Como o Glow Hub roda em produção em 08/11/2026.
 
@@ -54,7 +54,7 @@ flowchart LR
 
 Fonte: `docs/02-arquitetura/visao-geral.md` e `n8n.md`.
 
-1. A Meta entrega o webhook no **WhatsApp Trigger do workflow da clínica** no n8n. Cada clínica tem o próprio app Meta apontando para o próprio workflow. A assinatura de webhook do app é criada pelo próprio nó WhatsApp Trigger ao ativar o workflow e removida ao desativar; a remoção é por tipo de objeto (`whatsapp_business_account`), não por URL, e o app aceita uma assinatura só. Comportamento do nó do n8n, a confirmar na versão em uso. Impacto no cutover e no rollback em [operacao-e-licoes.md](operacao-e-licoes.md#operação) (L22).
+1. A Meta entrega o webhook no **WhatsApp Trigger do workflow da clínica** no n8n. Cada clínica tem o próprio app Meta apontando para o próprio workflow. A assinatura de webhook do app é criada pelo próprio nó WhatsApp Trigger ao ativar o workflow e removida ao desativar; a remoção é por tipo de objeto (`whatsapp_business_account`), não por URL, e o app aceita uma assinatura só. Comportamento do nó do n8n, a confirmar na versão em uso.
 2. Evento de status (entregue, lido, falhou) vai para a edge function `wa-status` e termina.
 3. Mensagem vai para `inbox-ingest`: grava em `messages`, baixa mídia para `wa-media`, deduplica, grava a origem do lead (`lead_source`, campos de anúncio CTWA) na primeira mensagem, aplica o freio anti-loop e devolve se a IA está pausada (`conversations.ai_paused`).
 4. Se a IA está pausada, o fluxo termina. Na clínica A, reações de emoji também terminam aqui.
@@ -64,7 +64,7 @@ Fonte: `docs/02-arquitetura/visao-geral.md` e `n8n.md`.
 8. A resposta é quebrada em partes, enviada pela Graph API direto do n8n e espelhada no banco (`inbox-ingest` como "espelha a enviada"). O "digitando" usa `wa-typing`.
 9. Triggers no banco atualizam último contato, janela de 24h, oportunidade no CRM e etiquetas. O painel recebe a mudança por Realtime.
 
-Pontos do desenho que importam para a migração:
+Lições do desenho:
 
 - O envio do agente sai do n8n; o envio humano sai das edge functions (`whatsapp-send*`). Dois caminhos de envio para o mesmo canal.
 - O estado do agente fica dividido: conversa e status no Supabase, memória do LLM no Postgres do n8n, buffer no Redis.
@@ -88,7 +88,7 @@ Não há API própria entre o painel e o banco. A regra de negócio está espalh
 - Isolamento por `clinic_id` com RLS. As políticas usam `get_my_clinic_id()`; o admin de plataforma é identificado por `is_admin()`.
 - O painel muitas vezes consulta sem filtrar `clinic_id` e confia só na RLS (ex.: lista de conversas, agenda, especialistas, assinaturas Realtime sem filtro).
 - O agente roda em **um workflow n8n por clínica**, clonado de outro. Um desenho com Dispatcher, Wrapper e Core existe no n8n, mas não é usado em produção.
-- Cada clínica tem app Meta, WABA, token e webhook próprios. Isso permite cutover por clínica (ver [05-migracao/estrategia.md](../05-migracao/estrategia.md)).
+- Cada clínica tem app Meta, WABA, token e webhook próprios.
 - `profiles.role` existe, mas o painel não restringe telas por papel. Todo usuário da clínica vê tudo da clínica.
 
 ## Ambientes

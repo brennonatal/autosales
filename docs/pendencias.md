@@ -1,239 +1,167 @@
 # Pendências
 
-Registro único das decisões, aceites, verificações e validações em aberto. É a fonte de verdade do status: os outros docs explicam o contexto e apontam para cá.
-Regra: ao decidir, registre a decisão no ADR ou doc de origem e mude o status aqui para `Decidido (dd/mm/aaaa)` com link para o registro. Item novo entra aqui primeiro, com ID novo na seção certa; o doc de origem cita o ID.
-As seções de pendências dos docs de origem apontam para cá; a coluna Ref. liga os IDs antigos aos novos. Em caso de divergência, vale o status daqui.
+Registro único do que está em aberto e bloqueia construir ou lançar. Os outros docs explicam o contexto e apontam para cá.
 
-Estado: 09/11/2026. IDs são estáveis: item resolvido não é apagado nem renumerado. A coluna Ref. traz os IDs antigos usados nos docs (D*, E*, C*, R-*, EP-*, ADR-*, S*, A*, F*, L*).
+Regra: item novo entra aqui com ID novo; ao decidir, registrar no doc de origem e mover a linha para Resolvidos. IDs são estáveis: nunca renumerar nem reutilizar.
+
+Estado: 10/11/2026. Sem migração da v0 ([ADR 0021](adr/0021-sem-migracao-da-v0.md)): itens de ETL, cutover e legado saíram; itens com proposta reversível viraram default.
 
 Donos: **Dono** (dono do produto), **Jurídico**, **Clínicas**, **Operação**, **Eng** (engenharia).
 
 ## Resumo: o que bloqueia o quê
 
-Em ordem de quando trava o plano. Comece pela primeira linha.
-
-| Bloqueia | IDs |
+| Milestone | IDs abertos |
 |---|---|
-| Agora, no legado (não espera o plano) | VER-15, VER-16, VER-20, VER-48, VER-53 |
-| Início do M0d/M0 (equipe, design, contas) | DEC-01, DEC-02, VER-01, VER-04, VER-05 |
-| Base de vários itens jurídicos (decidir cedo) | JUR-01 |
-| M0d: discovery, modelo de dados, UX e design system | DEC-06, DEC-07, DEC-08, DEC-09, DEC-11, DEC-12, DEC-13, ACE-04, ACE-06, ACE-08, ACE-21 (rascunho), JUR-11, VER-06 a VER-14, VER-27 (só a contagem de oportunidades abertas em mais de um funil), VAL-40 |
-| M0: infra, bootstrap e fundação | DEC-04, DEC-05, DEC-10, ACE-02, ACE-03, ACE-10, ACE-17, ACE-18, ACE-24, JUR-02, VER-02, VER-03, VAL-01 a VAL-13 |
-| M1: agente, configuração e pedidos externos (Google, Meta) | DEC-14, DEC-15, DEC-31, ACE-05, JUR-06, JUR-07, JUR-08, JUR-09, VER-17, VER-18, VER-19, VAL-14 a VAL-18 |
-| M2: agenda e CRM | DEC-17, DEC-18, ACE-19, VAL-19 a VAL-22 |
-| ETL e importação (saída da F0/F1) | DEC-19 a DEC-25, ACE-20, JUR-03, JUR-04, JUR-05, JUR-21, VER-23 a VER-36, VAL-23 a VAL-26 |
-| M3a: console | DEC-32, ACE-07, JUR-10, VER-22 |
-| Primeiro cutover (T-7, M3b) | DEC-16, DEC-26 a DEC-29, ACE-21 (aceite), ACE-22, ACE-23, JUR-12, JUR-13, JUR-14, JUR-16, JUR-20, VER-21, VER-37 a VER-43, VAL-27 a VAL-33 |
-| Desligamento do legado (F5) | DEC-30, JUR-12, VER-21, VAL-27 |
-| Revisão do PRD / PRD v1.1 (fim do M0) | ACE-01, ACE-09 a ACE-16, DEC-03 (só o nome, para E1; o tema tem prazo até o início da F2) |
-| Lançamento público (M4) | DEC-31, DEC-33 a DEC-36, JUR-15, JUR-17, JUR-18, VER-18, VER-44, VER-45, VER-46, VER-52, VAL-34 |
-| P1 (M5) e depois | DEC-41, DEC-42, DEC-44, JUR-19, VER-47, VAL-36 |
-| Sem bloqueio direto | DEC-37 a DEC-40, DEC-43, DEC-45, VER-49 a VER-51, VAL-35, VAL-37 a VAL-39 |
+| M0d design do produto | nenhum |
+| M0 fundação | DEC-04, DEC-46, VER-01 |
+| M1 core e agente | VER-17 (submissão), VER-19 |
+| M2 e M3 | nenhum |
+| M4a piloto | JUR-01, JUR-13, JUR-14, VER-17 (concluída) |
+| M4b lançamento público | DEC-03, DEC-19, JUR-18, VER-45 |
+| M5 e depois | nenhum aberto (adiados em Resolvidos) |
 
-## 1. Decisões do dono do produto
+## Abertas
 
-| ID | Ref. | Item | Opções / recomendação | Bloqueia | Dono | Status | Onde |
-|---|---|---|---|---|---|---|---|
-| DEC-01 | — | Equipe com 1 ou 2 devs? | 1 dev: primeira clínica migrada em 35–49 sem.; 2 devs: 27–37 sem. Com 2: Dev A backend, Dev B infra e web | Sequência do M0d/M0, paralelismo M3a com M1/M2 | Dono | Aberto | [roadmap](06-planejamento/roadmap.md#premissas-do-plano) |
-| DEC-02 | R-25 | Quem faz discovery, UX, design system e marca no M0d? | Hipótese: PO com apoio de design. Fallback: um dev, com esforço no caminho crítico | Início do M0, telas do M3a | Dono | Aberto | [riscos](06-planejamento/riscos.md#registro), [roadmap](06-planejamento/roadmap.md#premissas-do-plano) |
-| DEC-03 | D8, EP-91 | Marca do produto novo: nome, logotipo, cor primária, tipografia, tom de voz | Glow Hub é a marca da v0; paleta e fontes da v0 são opção, não padrão. Sem decisão: tema neutro provisório; os componentes do M0d são feitos sobre ele (R-24) | Tema final até o início da F2; nome para E1 do PRD v1.1; dark mode (DEC-39). Não bloqueia o design system do M0d | Dono | Aberto | [visão](00-visao/visao-da-plataforma.md#marca-e-codinome), [UX](03-arquitetura/ux-e-interface.md#identidade-visual), [ADR 0005](adr/0005-codinome-neutro.md#pontos-a-validar), [revisão PRD](02-requisitos/revisao-do-prd.md#decisões-pendentes-do-dono-do-produto) |
-| DEC-04 | R-24 | Nome do app e domínio (hosts `app.`/`hooks.`, e-mails, app OAuth do Google e apps Meta) | Proposta R-24: se a marca não fechar a tempo, domínio provisório neutro congelado até depois do M3c | M0 (load balancer e certificados, EP-02), submissão da verificação do Google no M1 (VER-17) | Dono | Aberto | [riscos](06-planejamento/riscos.md#registro), [topologia](04-infra/gcp-topologia.md#load-balancer-e-cloud-armor), [estratégia](05-migracao/estrategia.md#f1-construção-em-paralelo-com-paridade) |
-| DEC-05 | R-05 | Prod começa sem HA e na menor instância do Cloud SQL até a F2? | Recomendado: sim (metade do custo do banco); HA regional a partir do primeiro cutover | M0 (infra de prod) | Dono | Aberto | [custos](04-infra/custos.md#alavancas-de-redução) |
-| DEC-06 | D9, C5, E15 | Aceitar as restrições do funil novo: etapas obrigatórias (`new`, `engaged`, `booked`, `attended`, `lost`), uma oportunidade aberta por contato, `won` só após comparecimento, sem arraste para etapas de agenda | Proposta: estado canônico fixo + etapas de exibição configuráveis; unique por contato, ou por (contato, funil) se a contagem (VER-27) mostrar uso real. Depende de VER-08 | Modelo de dados (M0d), unique de `opportunities`, fusão no ETL, gate (FUN-01, FUN-02) | Dono | Aberto | [revisão PRD](02-requisitos/revisao-do-prd.md#decisões-pendentes-do-dono-do-produto), [modelo](03-arquitetura/modelo-de-dados.md#em-aberto), [mapeamento](05-migracao/mapeamento-de-dados.md#pipelines-pipeline_stages-opportunities) |
-| DEC-07 | D10, C2 | Trial e requisitos de ativação: o que leva o tenant de `onboarding` a `active`? Pode operar antes do 1º pagamento? Simulador liberado antes de pagar conta como trial? | v0 e Glow Hub: sem trial, ativa após WhatsApp + pagamento. Proposta: Simulador liberado em onboarding sem ser trial; `trialing` só se aprovado | Modelo de dados (estados de assinatura e acesso), F-COB-01, BIL-02, E4, E7 | Dono | Aberto | [revisão PRD](02-requisitos/revisao-do-prd.md#conta-planos-e-plataforma), [modelo](03-arquitetura/modelo-de-dados.md#identity-billing-e-plataforma), [UX](03-arquitetura/ux-e-interface.md#1-cadastro-self-service-até-a-primeira-conversa-no-simulador), [escopo](00-visao/escopo-e-fases.md#fora-de-escopo) |
-| DEC-08 | — | O profissional de saúde ganha papel próprio ou usa `staff`/`read_only` com vínculo a profissional? | Proposta em aberto: `staff` ou `read_only` + vínculo (habilita "Minha agenda") | RBAC, vínculo usuário-profissional no modelo | Dono | Aberto | [UX](03-arquitetura/ux-e-interface.md#personas-e-jobs) |
-| DEC-09 | — | Uma clínica por usuário no P0 (tenant vem da sessão)? | Proposta: sim; seletor pronto, rever se redes ou agências pedirem | Rotas e auth do console | Dono | Aberto | [UX](03-arquitetura/ux-e-interface.md#em-aberto), [frontend](03-arquitetura/frontend.md#auth-com-identity-platform) |
-| DEC-10 | D1, C7 | Quais campos opcionais do contato existem e migram (data de nascimento, cidade, e-mail, profissão, Instagram, observações)? | Proposta: coleta mínima (PRD 10.2); campo extra só por tenant em `privacy.contact_optional_fields` com base legal; observações viram `notes` (classe SAÚDE). CPF/RG em JUR-05 | EP-00 (M0), ETL, F-AUT-07 aniversários, F-CRM-02, E22 | Dono + Jurídico | Aberto | [catálogo](02-requisitos/catalogo-de-features.md#contatos-e-crm-crm), [modelo](03-arquitetura/modelo-de-dados.md#contacts), [mapeamento](05-migracao/mapeamento-de-dados.md#patients), [segurança](03-arquitetura/seguranca-e-lgpd.md#cpf-rg-e-dados-de-cadastro) |
-| DEC-11 | D7 | Confirmar a descontinuação de AGT-23 (desenho n8n), AGD-16 (`pending_appointments`), AGC-07 (geração de prompt, coberta por F-CFG-10) e AGC-13 (WhatsApp por QR code) | Proposta: descontinuar os quatro | Checagem de piso (M0d) | Dono | Aberto | [catálogo](02-requisitos/catalogo-de-features.md#checagem-de-piso), [matriz](02-requisitos/matriz-de-paridade.md#legenda) |
-| DEC-12 | R-23 | Fechar a checagem de piso: cada capacidade da v0 em uso sem feature ganha feature, contorno aceito ou descontinuação registrada com motivo | Pedido novo da discovery só vira P0 técnico por decisão do PO. Insumo: VER-07 | Critério (a) do M0d, T-7 de cada clínica, pronto do M3 | Dono | Aberto | [roadmap](06-planejamento/roadmap.md#m0d-design-do-produto), [ADR 0020](adr/0020-plataforma-do-zero-com-piso-de-features.md#pontos-a-validar) |
-| DEC-13 | D2, F7 | Meta CAPI continua? Com qual lista fechada de campos e qual gatilho (`appointment.booked`, `confirmed` ou `attended`)? | Proposta: opt-in por clínica, sem procedimento nem dado de saúde, exceção citada na invariante 3, outbox com `event_id` determinístico. Default: desligada; token da v0 não é copiado. Depende de JUR-11 e VER-06 | Schema (`conversion_events`, `conversion_api_connections`), EP-25 (M2), gate (AGC-11, MAR-05), E20 | Dono | Aberto | [revisão PRD](02-requisitos/revisao-do-prd.md#marketing-e-atribuição), [integrações](03-arquitetura/integracoes.md#meta-conversions-api), [config](03-arquitetura/configuracoes.md#marketing-e-verba-marketing) |
-| DEC-14 | PRD ADR-011, C11, E26 | Primeiro segmento e policy pack por conselho (CFO, CFBM, não só CFM), aplicado ao agente e ao marketing; quem aprova material publicitário | As 2 clínicas seguem conselhos diferentes. Revisão jurídica em JUR-07 | F-CFG-09 (P0 técnico), AGT-21 no gate | Dono | Aberto | [PRD](02-requisitos/system-prd.md#15-decisões-em-aberto--adr-backlog), [catálogo](02-requisitos/catalogo-de-features.md#configuração-da-clínica-cfg), [ADRs](adr/README.md#mapeamento-do-backlog-de-adrs-do-prd) |
-| DEC-15 | D4 | Piso global para o agente declarar que é IA, acima da persona da clínica? | Proposta: `when_asked` como piso, modo restrict (clínica só aperta); alternativa `first_message` | F-CFG-05 Persona, `platform_bundle`, tela Persona, `/setup/agent`, widget | Dono + Jurídico | Aberto | [visão](00-visao/visao-da-plataforma.md#princípios-de-produto), [config](03-arquitetura/configuracoes.md#persona-do-agente-agentpersona), [UX](03-arquitetura/ux-e-interface.md#em-aberto) |
-| DEC-16 | SYS-AI-01 | Metas numéricas das métricas de eval (task_completion_rate, handoff_precision, hallucinated_fact_rate...) | Fixar após baseline do piloto (F2); tolerância zero já definida para ação não autorizada, vazamento cross-tenant e falsa reserva. O critério do cutover está em VAL-15 | Metas numéricas do gate de promoção (F-IAG-10), depois da F2 | Eng propõe, Dono aceita | Aberto | [PRD](02-requisitos/system-prd.md#74-eval-framework-e-promotion-gates) |
-| DEC-17 | D6 | Lembrete automático de consulta (F-AUT-03, SYS-AUT-01) entra antes ou depois do cutover? | Não existe na v0 (confirmação manual no D-1). Default: desligado, 1 lembrete 24 h antes | Escopo do M2 (EP-26), item 7 do DoD (E32), jobs no T0 | Dono | Aberto | [revisão PRD](02-requisitos/revisao-do-prd.md#agenda), [épicos](06-planejamento/epicos.md#m2-agenda--crm), [config](03-arquitetura/configuracoes.md#automações-automations) |
-| DEC-18 | ADR-0014 | Férias e bloqueios: por configuração ou por evento de dia inteiro na agenda (a v0 ignora dia inteiro)? | Escolha técnica da fonte de ocupado em VAL-21 | M2 (EP-20, EP-21) | Dono | Aberto | [roadmap](06-planejamento/roadmap.md#m2-agenda--crm), [integrações](03-arquitetura/integracoes.md#comportamento) |
-| DEC-19 | F-COB-02, F-COB-03 | Planos novos: nomes, preços, valor de cada entitlement e de-para dos tiers da v0 (inclui `plan='active'` sem `selected_plan`) | Chaves em configurações. Capacidade perdida vira `entitlement_overrides` com motivo até renegociação | ETL (saída da F0), seed de `plans`, PlanGate, M4 (EP-42) | Dono | Aberto | [config](03-arquitetura/configuracoes.md#entitlements-por-plano), [mapeamento](05-migracao/mapeamento-de-dados.md#clinics), [catálogo](02-requisitos/catalogo-de-features.md#conta-e-cobrança-cob) |
-| DEC-20 | E40, PRD 5.4, REL-03, F-AUT-08 | `concluido` e `confirmado` passado da v0 contam como comparecimento? | (a) proposta: `concluido` → `attended` `manual_verified`; `confirmed` passado importado conta para reativação sem mudar o estado; (b) `confirmado` passado → `attended` | Conversão de `appointments.status` no ETL, segmento de reativação | Dono | Aberto | [mapeamento](05-migracao/mapeamento-de-dados.md#appointmentsstatus), [glossário](00-visao/glossario.md#contatos-agenda-e-crm) |
-| DEC-21 | — | Qual serviço preenche `appointments.service_id` dos agendamentos importados (a v0 não tem)? | (a) serviço indicado pela clínica; (b) proposta: serviço "Avaliação" arquivado, criado pelo modo config | ETL (saída da F0) | Dono + Clínicas | Aberto | [mapeamento](05-migracao/mapeamento-de-dados.md#appointments) |
-| DEC-22 | — | Conversão de `profiles.role` para `memberships.role` | Proposta: quem criou a clínica vira `owner`, demais `staff`. Insumo: VER-24 | ETL (modo config) | Dono | Aberto | [mapeamento](05-migracao/mapeamento-de-dados.md#profiles) |
-| DEC-23 | D5, MAR-07, REL-02, F-AUT-09 | Gestão Financeira (simulador sem dado real) e NPS/pesquisa de satisfação: manter, adiar ou descontinuar? Importar `nps_responses`? | Proposta: simulador descontinuado; pesquisa no P0 lançamento, desligada por padrão; import ligado ao último agendamento passado, senão descarta | EP-39, EP-44, `survey_responses`, lista de perdas | Dono | Aberto | [revisão PRD](02-requisitos/revisao-do-prd.md#crm-relacionamento-e-relatórios), [mapeamento](05-migracao/mapeamento-de-dados.md#relacionamento-e-tráfego), [ADR 0020](adr/0020-plataforma-do-zero-com-piso-de-features.md#pontos-a-validar) |
-| DEC-24 | F-COB-06 | Importar indicações (`referrals`, `referral_code`)? | Se importar: só entre clínicas que existem na plataforma nova; `converted` → `qualified`. Regra de recompensa em VER-36 | Lista de perdas | Dono | Aberto | [mapeamento](05-migracao/mapeamento-de-dados.md#relacionamento-e-tráfego) |
-| DEC-25 | F-BAS-03 | Destino das sugestões das clínicas e anexos | Proposta: exportar para o backlog do produto, não importar | Lista de perdas | Dono | Aberto | [mapeamento](05-migracao/mapeamento-de-dados.md#relacionamento-e-tráfego) |
-| DEC-26 | — | O que fazer com clínica cuja assinatura importada sai `incomplete` ou `cancelled`? | Sem regra, o T0 passo 13 fica bloqueado | T0 da clínica afetada | Dono | Aberto | [mapeamento](05-migracao/mapeamento-de-dados.md#clinics), [cutover](05-migracao/cutover-por-clinica.md#t0-janela) |
-| DEC-27 | — | Qual clínica migra primeiro? | Proposta: a de menor volume e impacto; a segunda só após T+7 sem rollback | F3 | Dono | Aberto | [estratégia](05-migracao/estrategia.md#f3-cutover-clínica-a-clínica) |
-| DEC-28 | PRD ADR-010, NFR-09, EP-38 | SLA, RPO e RTO de produção | Proposta: RPO 5 min (PITR), RTO 1 h, registrar no ADR-0007 | Primeiro cutover com dados reais, DEC-35 | Dono | Aberto | [ADR 0007](adr/0007-cloud-sql-postgres-e-rls.md#pontos-a-validar), [topologia](04-infra/gcp-topologia.md#orçamento-de-conexões), [PRD](02-requisitos/system-prd.md#15-decisões-em-aberto--adr-backlog) |
-| DEC-29 | ADR-0012, PRD ADR-008 | Provider e modelos de LLM no cutover | Recomendado: OpenAI com o modelo atual de cada clínica (VER-38), para não misturar troca de runtime e de modelo. Pré-requisito: JUR-13. Troca depois via VAL-16 | M3b | Dono | Aberto | [ADR 0012](adr/0012-provider-de-llm.md#recomendação), [custos](04-infra/custos.md#3-llm) |
-| DEC-30 | D4 (dívidas) | Confirmar a exclusão prevista na F5: execuções, workflows e credenciais no n8n compartilhado (passo 2), Redis do buffer e tabelas de memória do agente (passo 3) | A estratégia já manda apagar; dívidas ainda diz "avaliar". Tema de LGPD: a instância compartilhada processa dados de pacientes | Desligamento do n8n (F5) | Dono + Jurídico | Aberto | [estratégia](05-migracao/estrategia.md#f5-desligamento), [dívidas](01-estado-atual/dividas-e-riscos.md#lgpd-e-dados-sensíveis) |
-| DEC-31 | ADR-0013 parte 2, PRD ADR-006, R-03 | Modelo de conexão WhatsApp para clínicas novas e quando pedir Tech Provider | A app por clínica, B Tech Provider + Embedded Signup, C BSP, D Solution Partner. Recomendado: B, pedido já no M1 (prazo externo); atuais seguem em A. Sem aprovação: conexão assistida (C6) | Pedido no M1; F-ONB-04 e self-service no M4 | Dono | Aberto | [ADR 0013](adr/0013-whatsapp-cloud-api-direta-e-tech-provider.md#parte-2-modelo-para-novas-clínicas-em-aberto), [roadmap](06-planejamento/roadmap.md#m1-core--agente) |
-| DEC-32 | F-COB-01 | O que a clínica com conta inativa (pagamento falhou, cancelada) pode ver ou exportar? | Proposta atual: só `/settings/billing`, `/account` e sair | Estado "Conta inativa" no console | Dono | Aberto | [UX](03-arquitetura/ux-e-interface.md#padrões-de-estado) |
-| DEC-33 | F-COB-04 | O que acontece ao passar de `quota.conversations_month`? | Cobrança de excedente, bloqueio ou aviso | Billing (`usage_records`), M4 | Dono | Aberto | [config](03-arquitetura/configuracoes.md#entitlements-por-plano) |
-| DEC-34 | SYS-CFG-03, F-ONB-03 | Importar dados públicos do site como rascunho de configuração, apesar de "sem base de conhecimento por upload"? | — | P0 lançamento (`/setup/services`) | Dono | Aberto | [escopo](00-visao/escopo-e-fases.md#em-aberto), [catálogo](02-requisitos/catalogo-de-features.md#onboarding-onb) |
-| DEC-35 | ADR-0002, PRD ADR-001 | Cópia de backup fora da região? | A só `southamerica-east1` (recomendado até o M4); B + Santiago; C + multirregião US. Reavaliar B com DEC-28 e JUR-13 | Lançamento público (M4) | Dono + Jurídico | Aberto | [ADR 0002](adr/0002-regiao-e-residencia-de-dados.md#cópia-de-backup-fora-da-região-em-aberto) |
-| DEC-36 | — | Critérios de "convite suspeito" e "conversa não faturada" (ausentes no PRD) | — | Métricas de tenancy e billing | Dono | Aberto | [observabilidade](04-infra/observabilidade.md#métricas) |
-| DEC-37 | — | Termo de consentimento do procedimento entra no produto? | PRD: fora (implícito); backlog do Glow Hub: alta prioridade | — | Dono | Aberto | [escopo](00-visao/escopo-e-fases.md#em-aberto) |
-| DEC-38 | — | Confirmar a exclusão de prontuário, anamnese estruturada e vertical cirúrgico | PRD exclui | — | Dono | Aberto | [escopo](00-visao/escopo-e-fases.md#fora-de-escopo) |
-| DEC-39 | — | Quando entra o tema escuro? | Proposta: só tema claro no lançamento; escuro após marca e contraste. Depende de DEC-03 | — | Dono | Aberto | [UX](03-arquitetura/ux-e-interface.md#fundações) |
-| DEC-40 | — | Busca por texto de mensagem fica fora do P0? | Proposta: fora (índice sobre conteúdo sensível) | — | Dono | Aberto | [modelo](03-arquitetura/modelo-de-dados.md#message_contents) |
-| DEC-41 | PRD ADR-012 | Tracking de campanhas Click-to-WhatsApp (`referral`/`ctwa_clid` já gravados) e janela de atribuição | Default PRD: só sinais oficiais | Épico de atribuição (P1) | Dono + Eng | Aberto | [PRD](02-requisitos/system-prd.md#93-dados-de-marketing-e-privacidade) |
-| DEC-42 | PRD ADR-013 | Critérios de promoção L1 → L2 → L3 da autonomia de anúncios | Default PRD: revisão inicial e orçamento delimitado | M5/M6 | Dono | Aberto | [PRD](02-requisitos/system-prd.md#92-política-de-autonomia) |
-| DEC-43 | — | Priorizar itens do backlog do Glow Hub fora do PRD (tempo de resposta humana, alerta de lead quente...) | Só entram no catálogo quando priorizados | — | Dono | Aberto | [catálogo](02-requisitos/catalogo-de-features.md#cobertura-do-prd) |
-| DEC-44 | — | Escopo e esforço de cada épico do M6 (Google Ads, otimização, ERP, multiunidade, widget) | Só com cliente pedindo | M6 | Dono | Aberto | [roadmap](06-planejamento/roadmap.md#m6-p2) |
-| DEC-45 | PRD ADR-015 | Depósito ou pré-pagamento de avaliações? | Fora do P0, sem épico | — | Dono | Aberto | [PRD](02-requisitos/system-prd.md#15-decisões-em-aberto--adr-backlog) |
+| ID | Item | Default ou plano B | Bloqueia | Dono | Onde |
+|---|---|---|---|---|---|
+| DEC-03 | Marca: nome, logotipo, cor, tipografia, tom | Tema neutro trocável por arquivo de tema | M4b (ideal antes do M4a) | Dono | [visão](00-visao/visao-da-plataforma.md#marca-e-codinome), [UX](03-arquitetura/ux-e-interface.md#identidade-visual) |
+| DEC-04 | Domínio para `app.`/`hooks.`, e-mails, OAuth Google e apps Meta | Domínio provisório neutro, congelado até depois do M4b (R-24) | M0 (bootstrap) | Dono | [topologia](04-infra/gcp-topologia.md#load-balancer-e-cloud-armor), [riscos](06-planejamento/riscos.md#registro) |
+| DEC-19 | Nomes, preços e entitlements dos planos | — | M4b (checkout) | Dono | [config](03-arquitetura/configuracoes.md#entitlements-por-plano), [modelo](03-arquitetura/modelo-de-dados.md#identity-billing-e-plataforma) |
+| DEC-46 | Empresa (CNPJ) titular das contas GCP, GitHub, Meta Business, app OAuth Google e Stripe | — | M0 (bootstrap) | Dono | [roadmap](06-planejamento/roadmap.md#m0-foundation) |
+| JUR-01 | Parecer de bases legais por finalidade | Defaults de JUR-09, JUR-10, JUR-12 valem até lá | M4a | Jurídico | [segurança](03-arquitetura/seguranca-e-lgpd.md#lgpd-prd-102), [ADR 0019](adr/0019-retencao-e-dados-sensiveis.md#pontos-a-validar) |
+| JUR-13 | Transferência internacional e DPA do provider de LLM | OpenAI atrás da interface (DEC-29) | M4a | Jurídico | [ADR 0012](adr/0012-provider-de-llm.md#pontos-a-validar), [ADR 0002](adr/0002-regiao-e-residencia-de-dados.md#pontos-a-validar) |
+| JUR-14 | Contrato e DPA com as clínicas piloto: uso anonimizado em eval, cortesia, revisão do texto do agente (JUR-07) | — | M4a | Jurídico + Dono | [segurança](03-arquitetura/seguranca-e-lgpd.md#lgpd-prd-102) |
+| JUR-18 | Termos de uso, política de privacidade revista, DPA padrão e revisão do registro de operações (JUR-15) | Política inicial do M1 escrita pelo PO a partir de modelo | M4b | Jurídico | [roadmap](06-planejamento/roadmap.md#m4b-lançamento-público-self-service) |
+| VER-01 | Contas GCP com billing e admin do GitHub | — | M0 | Dono | [roadmap](06-planejamento/roadmap.md#m0-foundation) |
+| VER-17 | Verificação do app OAuth Google: submeter no M1, concluir antes do M4a; app In production, nunca Testing | App In production não verificado em staging | M1 (submissão), M4a (concluída) | Operação + Eng | [ADR 0014](adr/0014-calendar-provider-google.md#pontos-a-validar), [riscos](06-planejamento/riscos.md#registro) (R-20) |
+| VER-19 | Conta Meta Business e app Meta de desenvolvimento com número de teste | — | M1 | Eng | [ambientes](04-infra/ambientes-e-deploy.md#contas-de-teste-dos-providers) |
+| VER-45 | Conta Stripe do produto | — | M4b | Dono | [roadmap](06-planejamento/roadmap.md#m4b-lançamento-público-self-service) |
 
-## 2. Aceites de propostas
+## Resolvidos em 10/11/2026
 
-| ID | Ref. | Item | Opções / recomendação | Bloqueia | Dono | Status | Onde |
-|---|---|---|---|---|---|---|---|
-| ACE-01 | R-13, E1–E40 | Fechar a revisão do PRD e publicar o PRD v1.1 (aplicar as edições aceitas nas linhas ACE-02 a ACE-16) | Fechar até o fim do M0; depois, mudança só por ADR ou ajuste de épico | Fim do M0 | Dono | Aberto | [revisão PRD](02-requisitos/revisao-do-prd.md#edições-recomendadas-ao-prd) |
-| ACE-02 | ADR-0002, 0006 a 0011, 0015, 0016, E3, E28 | ADRs da fundação e arquitetura alvo ainda em Proposta: região, Cloud Run (worker único até a escala pedir), Cloud SQL + RLS, outbox + Cloud Tasks, Identity Platform, SSE, KMS, Terraform/GitHub Actions, monorepo (resto da 0016) | Já aceitos: 0001, 0003, 0004, 0005 e uv/ruff da 0016. Inclui ambientes, deploy e observabilidade do grupo 04 | M0 | Dono | Aberto | [ADRs](adr/README.md#índice), [visão geral](03-arquitetura/visao-geral.md#princípios-de-construção), [roadmap](06-planejamento/roadmap.md#m0-foundation) |
-| ACE-03 | EP-94, E22, E34, E36, E37, ADR-0020 | Modelo de dados como fonte do schema e seus desvios do PRD 5.2: tenants sem `plan_id`, tabelas que saem para o release, renomeações (`funnels`, `work_items`, `consumer_dedup`...), `channel_accounts` e `message_templates`, EXCLUDE gist no lugar de advisory lock (PRD 8.2), UUIDv7 determinístico no ETL, funil padrão | Identidade e tenancy primeiro | M0 (EP-04, EP-05), M1 (EP-34), ETL | Dono | Aberto | [modelo](03-arquitetura/modelo-de-dados.md#diferenças-para-a-versão-anterior-de-dados-e-tenancy), [glossário](00-visao/glossario.md#conceitos-técnicos) |
-| ACE-04 | E10, E35, E40, C3, E14, ADR-0020 | Estados: `qualified` e `won` novos, `needs_human` sai, `booked` = reserva verificada, `attendance_confirmed` = presença; status de entrega sem regressão; exceção à state machine para agendamentos importados | — | Critério (a) do M0d | Dono | Aberto | [modelo](03-arquitetura/modelo-de-dados.md#oportunidade), [mapeamento](05-migracao/mapeamento-de-dados.md#appointmentsstatus) |
-| ACE-05 | EP-95, E38 | Modelo de configurações: três classes de dado, release imutável com `policy_version`, gates, quem edita, defaults do catálogo (quiet hours, limites por contato, base de conhecimento 300 entradas/60 mil caracteres) | Armazenamento híbrido proposto (ADR próprio em VAL-40) | M1 (EP-10, EP-13) | Dono | Aberto | [config](03-arquitetura/configuracoes.md#ciclo-de-vida), [catálogo de config](03-arquitetura/configuracoes.md#catálogo-de-configurações) |
-| ACE-06 | EP-92, E39 | UX e interface: arquitetura de informação, navegação, rotas, visibilidade por papel, rótulos (Contato, Profissional, Funil, Simulador, Hoje...) | Telas e estados aprovados área por área antes do M3a | Critério (a) do M0d, cada área do M3a | Dono | Aberto | [UX](03-arquitetura/ux-e-interface.md#arquitetura-de-informação), [glossário](00-visao/glossario.md#glossário), [UX i18n](03-arquitetura/ux-e-interface.md#i18n-e-textos) |
-| ACE-07 | F-COB-01 | Detalhes de UX: rotas liberadas em "Conta em ativação" e "Conta inativa", selo de atraso (danger acima de 24 h), salvar conversa do Simulador como caso de teste, alvo de toque de 44 px, `stale_after_s` vindo da api | — | M3a | Dono | Aberto | [UX estados](03-arquitetura/ux-e-interface.md#padrões-de-estado), [UX operar](03-arquitetura/ux-e-interface.md#operar) |
-| ACE-08 | CLI-06, AGC-06, C12 | Catálogo de features como oficial: F-ATD-16 no lugar do painel D-1, F-CFG-10 no lugar da geração de prompt, CLI-06 e AGC-06 antecipados ao P0 técnico, unidades (F-AGN-10) desde a paridade | Até o aceite, vale a fase da matriz | Critério (a) do M0d, gate de paridade | Dono | Aberto | [catálogo](02-requisitos/catalogo-de-features.md#catálogo-de-features), [escopo](00-visao/escopo-e-fases.md#p0-lançamento-novas-clínicas-roadmap-m4--prd-m3-ajustado) |
-| ACE-09 | E2, E4, E5, E30, E32, E33, C1, C6, EP-64 | Fases e marcos vs PRD: piso de features antes de item novo; WhatsApp oficial no P0 técnico e chat web só sandbox; avaliação online no escopo; M0d e trilha M3a/b/c; SYS-MKT-01/02 para o M5; widget no M6 (alinhar M6 vs P2); DoD sem campanha e com conexão assistida; NFR-02/03 como critério transversal; persona como configuração versionada com prompts reescritos | — | PRD v1.1, roadmap | Dono | Aberto | [escopo](00-visao/escopo-e-fases.md#o-ajuste-principal), [roadmap](06-planejamento/roadmap.md#mudanças-em-relação-ao-prd), [épicos](06-planejamento/epicos.md#cobertura-do-prd) |
-| ACE-10 | E6, E7, E19 | Conta, admin e billing: o que o admin vê e faz (escopado e auditado), estado de acesso separado da assinatura, cortesia, cupom, indicação; papéis `platform_admin`, `platform_billing`, `platform_support_scoped`; `admin_users` da v0 viram `platform_support_scoped` e perdem o acesso amplo de `is_admin()` | E7 depende de DEC-07 | PRD v1.1, RBAC (M0) | Dono | Aberto | [revisão PRD](02-requisitos/revisao-do-prd.md#edições-recomendadas-ao-prd), [UX admin](03-arquitetura/ux-e-interface.md#admin-da-plataforma), [modelo](03-arquitetura/modelo-de-dados.md#platform_roles-global) |
-| ACE-11 | E8, E9, E11, E12, E13, E25, E27, C13 | Canal, inbox e agente: inbox humano, persona e janela do agente, mídia, templates, buffer, copilot sem envio, handoff append-only, cenários de eval, teto do buffer (30–45 s) e NFR-03 medido do fechamento do buffer | E11 depende de JUR-10 | PRD v1.1 | Dono | Aberto | [revisão PRD](02-requisitos/revisao-do-prd.md#edições-recomendadas-ao-prd), [agent runtime](03-arquitetura/agent-runtime.md#handoff) |
-| ACE-12 | E14, E15, E16, E17, E18, C10 | Agenda, CRM, automações e relatórios: excluir vira cancelamento auditado, fila `work_items`, funis configuráveis, transacional separado de comercial, alerta de KPI, relacionamento, relatórios com `data_freshness_at` | E15 ligado a DEC-06; E17 a DEC-23 | PRD v1.1 | Dono | Aberto | [revisão PRD](02-requisitos/revisao-do-prd.md#edições-recomendadas-ao-prd) |
-| ACE-13 | E20, E26 | Marketing e compliance: requisito de CAPI opt-in e CFO/CFBM nas referências | Depende de DEC-13 e DEC-14 | PRD v1.1 | Dono | Aberto | [revisão PRD](02-requisitos/revisao-do-prd.md#edições-recomendadas-ao-prd) |
-| ACE-14 | E1, E21, E23, E24, E31 | Cabeçalho (nome do produto, codinome, v1.1), estados da v0 fora do PRD, CPF/RG remetidos ao ADR 0019, endpoints faltantes, backlog de ADRs por link | E1 depende de DEC-03 | PRD v1.1 | Dono | Aberto | [revisão PRD](02-requisitos/revisao-do-prd.md#edições-recomendadas-ao-prd) |
-| ACE-15 | E29 | Alertas e runbooks: agente silencioso, OAuth expirado, template sem sync, WABA sem pagamento, troca e rollback de webhook | — | PRD v1.1 | Dono | Aberto | [revisão PRD](02-requisitos/revisao-do-prd.md#edições-recomendadas-ao-prd) |
-| ACE-16 | — | Comportamentos do agente e do envio: envio ambíguo não é reenviado sozinho (risco aceito), agendamento duplicado devolve o existente, kill switches e allowlist de teste, novo AT "remarcar ou cancelar sem verificar o contato é negado" | — | PRD v1.1, piloto | Dono | Aberto | [backend](03-arquitetura/backend-e-modulos.md#idempotência), [agent runtime](03-arquitetura/agent-runtime.md#controles-de-ativação), [segurança](03-arquitetura/seguranca-e-lgpd.md#modelo-de-ameaças-prd-103) |
-| ACE-17 | ADR-0009 | Auth e sessão: step-up com `auth_time` ≤ 5 min, cookie de 5 dias (8 h para plataforma), cache de revogação 60 s; contas da v0 com senha inicial entram sem hash e recebem link de redefinição | — | M0 auth, import de usuários | Dono | Aberto | [segurança](03-arquitetura/seguranca-e-lgpd.md#mfa) |
-| ACE-18 | — | Contratos técnicos: rotas em `/api/v1` (PRD 6.1 diz `/v1`), grafo de dependências entre módulos, URL assinada de mídia com 1 h | — | M0 | Eng | Aberto | [backend](03-arquitetura/backend-e-modulos.md#regras-de-dependência), [frontend](03-arquitetura/frontend.md#mídia-no-console) |
-| ACE-19 | ADR-0013 parte 1, ADR-0014, ADR-0017, C4, C6 | ADRs de integração e migração: Cloud API direta com app por clínica, CalendarProvider Google (reconexão OAuth no cutover), migração por clínica sem dual-write | Todos em Proposta | M2, cutover | Dono | Aberto | [ADR 0013](adr/0013-whatsapp-cloud-api-direta-e-tech-provider.md#parte-1-durante-a-migração-proposta), [ADR 0014](adr/0014-calendar-provider-google.md#decisão), [ADR 0017](adr/0017-migracao-por-clinica-sem-dual-write.md#decisão) |
-| ACE-20 | — | Regras de carga do ETL: `billing_mode` (cortesia, stripe, manual_invoice), toda conversa gera oportunidade, sobreposição passada vira `cancelled` e futura bloqueia, fusão de oportunidades abertas do mesmo contato, contatos e conversas unidos pelo nono dígito, precedência de `opportunities.state`, `capture_method`/`confidence` da origem do lead | Fusão vale enquanto DEC-06 mantiver unique por contato | ETL | Dono | Aberto | [modelo](03-arquitetura/modelo-de-dados.md#importação-da-v0), [mapeamento](05-migracao/mapeamento-de-dados.md#conversations), [telefones](05-migracao/mapeamento-de-dados.md#telefones), [CRM](05-migracao/mapeamento-de-dados.md#crm), [origem do lead](05-migracao/mapeamento-de-dados.md#origem-do-lead) |
-| ACE-21 | EP-36, EP-94 | Lista de perdas da importação: conteúdo (CPF/RG, endereço, tarefas D-1 abertas, histórico de handoff, campos de config descartados, objetos de mídia órfãos contados e não copiados, agendamentos sem evento no Google em resolução manual...) e aceite registrado de cada clínica com as contagens reais | Rascunho no M0d; aceite antes do T-7 de cada clínica | Critério (a) do M0d, T-7 | Dono + Clínicas | Aberto | [mapeamento](05-migracao/mapeamento-de-dados.md#perdas-da-importação), [modelo](03-arquitetura/modelo-de-dados.md#importação-da-v0) |
-| ACE-22 | ADR-0017 | Estratégia de migração: fases F0–F5, F4 de 30 dias após o último cutover antes de desligar, adaptação T0+30, janelas de rollback, congelamento do n8n, guarda "clínica migrada", treinamento | — | Saída da F0, F3/F4, F5 | Dono | Aberto | [estratégia](05-migracao/estrategia.md#estratégia-de-migração), [cutover](05-migracao/cutover-por-clinica.md#rollback) |
-| ACE-23 | — | Rascunho de configuração de cada clínica aprovado: regras dos prompts mapeadas para seções do release, durações, `service_ids` por profissional, IDs de agenda, endereço, unidades da clínica B, etapas mapeadas, eval rodado | Trabalho da operação, aprovação da clínica | T-7, T0 passo 9 | Clínicas + Operação | Aberto | [config](03-arquitetura/configuracoes.md#importação-da-v0), [cutover](05-migracao/cutover-por-clinica.md#pré-requisitos), [ADR 0018](adr/0018-substituicao-do-n8n.md#pontos-a-validar) |
-| ACE-24 | — | Orçamentos GCP (staging US$ 100/mês, prod US$ 500/mês sem LLM, alertas 50/90/100%) e SLO de consistência agenda × provider | — | M0 | Dono | Aberto | [custos](04-infra/custos.md#alavancas-de-redução), [observabilidade](04-infra/observabilidade.md#slos) |
+Defaults são revisáveis: para mudar, abrir item novo ou ADR.
 
-## 3. Decisões jurídicas e LGPD
+### Removidos: sem migração (ADR 0021)
 
-| ID | Ref. | Item | Opções / recomendação | Bloqueia | Dono | Status | Onde |
-|---|---|---|---|---|---|---|---|
-| JUR-01 | PRD ADR-009, EP-43, C10 | Bases legais por finalidade (atendimento, agendamento, relacionamento, marketing), incluindo follow-up como automação comercial com opt-out próprio | Texto livre tratado como dado de saúde potencial | JUR-04, JUR-09, JUR-10, retenção, M3b, M4 | Jurídico | Aberto | [PRD](02-requisitos/system-prd.md#102-lgpd-e-proteção-de-dados), [segurança](03-arquitetura/seguranca-e-lgpd.md#lgpd-prd-102), [ADR 0019](adr/0019-retencao-e-dados-sensiveis.md#pontos-a-validar) |
-| JUR-02 | ADR-0002 | Aceitar o bucket `_Required` do Cloud Logging em `global` (sem conteúdo de conversa) como exceção de residência | — | M0 | Jurídico | Aberto | [topologia](04-infra/gcp-topologia.md#região) |
-| JUR-03 | ADR-0001, EP-38 | Aceite do Cloud Data Processing Addendum na conta de faturamento do GCP | — | Dados reais no GCP (ensaio do ETL) | Jurídico | Aberto | [ADR 0001](adr/0001-migracao-total-para-gcp.md#pontos-a-validar) |
-| JUR-04 | D3 (uso no mapeamento) | Base legal dos consentimentos gravados pelo ETL para contatos importados (finalidade `service`; `relationship` permitido?) | Proposta: grant com `source='import'`, sem linha de marketing. O mapeamento chama isso de "D3", mas a D3 da revisão é o envio ativo (JUR-10). Sem isso o reengajamento do T0 sai `skipped` | ETL (saída da F0), T-7 | Jurídico | Aberto | [mapeamento](05-migracao/mapeamento-de-dados.md#perdas-da-importação), [estratégia](05-migracao/estrategia.md#f0-preparação) |
-| JUR-05 | ADR-0019, PLT-04, C7, D1/D2 (dívidas) | CPF, RG, endereço e tabela legada `leads_<clínica>` não migram; ficam só no backup final | Proposta: voltam só por ADR próprio com finalidade e campo cifrado. Insumo: VER-12 | ETL | Jurídico + Dono | Aberto | [segurança](03-arquitetura/seguranca-e-lgpd.md#cpf-rg-e-dados-de-cadastro), [dívidas](01-estado-atual/dividas-e-riscos.md#lgpd-e-dados-sensíveis), [estratégia](05-migracao/estrategia.md#o-que-acontece-com-cada-tipo-de-dado) |
-| JUR-06 | ADR-0019 | Autorização das clínicas (com aval jurídico) para usar conversas reais anonimizadas nos evals | — | M1 (EP-16), saída da F1 | Jurídico + Clínicas | Aberto | [agent runtime](03-arquitetura/agent-runtime.md#evals-e-promotion-gates), [roadmap](06-planejamento/roadmap.md#m1-core--agente) |
-| JUR-07 | C11 | Regras de publicidade por profissão e revisão dos policy packs e criativos por profissional responsável | Ligado a DEC-14 | F-CFG-09, M5 | Jurídico | Aberto | [segurança](03-arquitetura/seguranca-e-lgpd.md#lgpd-prd-102) |
-| JUR-08 | — | Conformidade com a restrição a IA de propósito geral da WhatsApp Business Solution (desde 15/01/2026) | Descrever o uso como atendimento da própria clínica | Submissão do app Tech Provider (M1) | Jurídico | Aberto | [ADR 0013](adr/0013-whatsapp-cloud-api-direta-e-tech-provider.md#pontos-a-validar) |
-| JUR-09 | SYS-CH-05 | Política de exceção ao opt-out e ao handoff: o que ainda pode ser enviado (ex.: transacional) | — | F-PRV-02 (P0 técnico) | Jurídico | Aberto | [PRD](02-requisitos/system-prd.md#32-channel-gateway-e-mensagens) |
-| JUR-10 | D3, C9 | Envio ativo de template para número novo: qual registro de base legal exigir e lista final do enum `legal_basis` / `privacy.outbound_start_bases` | Proposta: exigir registro no envio ativo (invariante 8) | EP-31 (M3a), gate (INB-11, FUN-06, F-ATD-09, F-PRV-03), E11 | Jurídico | Aberto | [revisão PRD](02-requisitos/revisao-do-prd.md#inbox-da-equipe), [modelo](03-arquitetura/modelo-de-dados.md#privacidade-1), [UX](03-arquitetura/ux-e-interface.md#operar) |
-| JUR-11 | C8 | Revisão do evento CAPI com dados por hash frente à invariante 3 e ao PRD 9.3 | Hash é pseudonimização; compatível só com opt-in explícito | DEC-13, E20 | Jurídico | Aberto | [revisão PRD](02-requisitos/revisao-do-prd.md#contradições-com-a-realidade) |
-| JUR-12 | ADR-0019, PRD ADR-014, D3 (dívidas) | Prazos de retenção por classe (mensagens, mídia, CRM, agenda, auditoria, logs, backups, eval, backup final do Supabase, promessa "30 dias" da v0) | Proposta: mensagens 24 meses, mídia 12, journal 25, sandbox 30 dias, logs ~30 dias; expurgo em `report_only` até fixar | Primeiro cutover (M3b), expurgo real, F5 | Jurídico | Aberto | [ADR 0019](adr/0019-retencao-e-dados-sensiveis.md#recomendação), [tenancy](03-arquitetura/dados-e-tenancy.md#retenção), [PRD](02-requisitos/system-prd.md#15-decisões-em-aberto--adr-backlog) |
-| JUR-13 | R-07, ADR-0012, ADR-0002, D5 (dívidas) | Transferência internacional e provider de LLM: residência, retenção, uso para treino, DPA de cada candidato; parecer (LGPD art. 33, Res. CD/ANPD 19/2024) | Mínimo: checagem do envio atual à OpenAI antes do cutover. Critério eliminatório na escolha | M3b, DEC-29, DEC-35 | Jurídico | Aberto | [ADR 0012](adr/0012-provider-de-llm.md#pontos-a-validar), [ADR 0002](adr/0002-regiao-e-residencia-de-dados.md#pontos-a-validar), [dívidas](01-estado-atual/dividas-e-riscos.md#lgpd-e-dados-sensíveis) |
-| JUR-14 | EP-38, R-07 | Contrato com cada clínica: papéis de controlador e operador, DPA e adendo de suboperadores | — | Cutover (EP-36 depende do EP-38) | Jurídico | Aberto | [segurança](03-arquitetura/seguranca-e-lgpd.md#lgpd-prd-102), [riscos](06-planejamento/riscos.md#registro) |
-| JUR-15 | — | Registro de operações de tratamento e lista de subprocessadores (GCP incluindo serviços globais, LLM, Meta) | Insumo: VER-52 | M4 | Jurídico | Aberto | [ADR 0019](adr/0019-retencao-e-dados-sensiveis.md#pontos-a-validar) |
-| JUR-16 | EP-38 | Playbook de incidentes, responsável e notificação à ANPD | Dados reais de pacientes entram no primeiro cutover; o "beta de produção" do PRD (M3) é o M3 do roadmap | EP-38, primeiro cutover (M3b) | Jurídico | Aberto | [PRD](02-requisitos/system-prd.md#123-manual-runbooks-indispensáveis), [épicos](06-planejamento/epicos.md#m3-console-novo--cutover--desligamento) |
-| JUR-17 | EP-43, F-PRV-05 | Canal de atendimento ao titular no console (acesso, correção, exportação, eliminação, oposição) | O mínimo pela operação, antes do cutover, está em JUR-20 | M4 | Jurídico | Aberto | [segurança](03-arquitetura/seguranca-e-lgpd.md#lgpd-prd-102) |
-| JUR-18 | EP-43, PRD 13.1 | Termos de uso, política de privacidade (incluir: dado eliminado sobrevive no backup até vencer) e DPA para clientes novos | — | M4 | Jurídico | Aberto | [roadmap](06-planejamento/roadmap.md#m4-lançamento-público-self-service), [tenancy](03-arquitetura/dados-e-tenancy.md#retenção) |
-| JUR-19 | ADR-0019 | Estender o ADR-0019 aos dados enviados a plataformas de anúncio | — | M5 | Jurídico | Aberto | [roadmap](06-planejamento/roadmap.md#m5-marketing-p1) |
-| JUR-20 | EP-38, F-PRV-05 | Atendimento mínimo de pedido do titular pela operação (canal, prazo, registro) antes de entrarem dados reais | Fluxo no console fica em JUR-17 (M4) | EP-38, primeiro cutover (M3b) | Jurídico + Operação | Aberto | [épicos](06-planejamento/epicos.md#m3-console-novo--cutover--desligamento), [catálogo](02-requisitos/catalogo-de-features.md#privacidade-e-compliance-prv) |
-| JUR-21 | — | Base legal para guardar e usar o telefone de destinatário de aviso que não é usuário (plantão ou terceiro), vindo de `handoff_notify_name`/`handoff_notify_phone` da v0 | O modo `config` do ETL grava o destinatário "com base legal registrada" | ETL (modo `config`), ACE-23 | Jurídico | Aberto | [config](03-arquitetura/configuracoes.md#importação-da-v0), [notificações](03-arquitetura/configuracoes.md#notificações-da-equipe-notifications) |
+DEC-20, DEC-21, DEC-22, DEC-24, DEC-25, DEC-26, ACE-20, ACE-21, ACE-22, ACE-23, JUR-04, JUR-05, VER-09, VER-21, VER-23 a VER-34, VER-37, VER-39, VAL-09, VAL-23, VAL-25, VAL-26, VAL-27, VAL-29, VAL-30, VAL-31.
 
-## 4. Verificações e levantamentos
+JUR-05: a regra de produto fica (CPF/RG fora do modelo, [ADR 0019](adr/0019-retencao-e-dados-sensiveis.md)). DEC-24: programa de indicação vai para o P1.
 
-| ID | Ref. | Item | Opções / recomendação | Bloqueia | Dono | Status | Onde |
-|---|---|---|---|---|---|---|---|
-| VER-01 | — | Contas GCP com billing e acesso admin ao GitHub disponíveis? | — | M0 | Dono | Aberto | [roadmap](06-planejamento/roadmap.md#m0-foundation) |
-| VER-02 | ADR-0002 | Existe Organization GCP (Cloud Identity ou Workspace)? | Sem ela: local explícito em todo recurso e check no CI | M0 (passo 0 do Terraform) | Operação | Aberto | [ADR 0002](adr/0002-regiao-e-residencia-de-dados.md#pontos-a-validar) |
-| VER-03 | ADR-0005 | IDs `autosales-ops`, `autosales-staging`, `autosales-prod` estão livres? | Se ocupados: sufixo curto, registrar no ADR 0005 | M0 | Eng | Aberto | [topologia](04-infra/gcp-topologia.md#projetos) |
-| VER-04 | — | Acesso de leitura às fontes da v0, incluindo os prompts no repositório privado | — | M0d, M1 | Eng | Aberto | [roadmap](06-planejamento/roadmap.md#m0d-design-do-produto) |
-| VER-05 | — | Agenda das clínicas para entrevistas e protótipos (M0d), teste do tenant de demonstração (F2) e treino (T-7 a T-1) | — | M0d, F2, T-7 | Operação | Aberto | [roadmap](06-planejamento/roadmap.md#m0d-design-do-produto) |
-| VER-06 | BIL-01, BIL-03, MAR-05, AGC-11, AGC-12, ROT-04, INB-15, REL-03, F7, EP-90 | Uso real dos itens Paridade*: copilot, alertas de KPI, reativação, gating por plano/checkout, Meta CAPI (inclui quais clínicas têm Pixel e token configurados) | Confirmado vira bloqueante do gate; sem confirmação até o início da F2 cai para pós-cutover | Gate de paridade, escopo do EP-39 | Clínicas | Aberto | [matriz](02-requisitos/matriz-de-paridade.md#legenda), [escopo](00-visao/escopo-e-fases.md#p0-técnico-núcleo--paridade) |
-| VER-07 | EP-90, R-23 | Discovery: perfil de uso real de cada clínica, dores, o que não usam e capacidades fora do catálogo e da matriz | Insumo de DEC-12 | Critério (a) do M0d | Dono | Aberto | [épicos](06-planejamento/epicos.md#m0d-design-do-produto), [estratégia](05-migracao/estrategia.md#checagem-de-paridade) |
-| VER-08 | D9 | As clínicas aceitam as restrições do funil (DEC-06)? | — | DEC-06 | Clínicas | Aberto | [revisão PRD](02-requisitos/revisao-do-prd.md#decisões-pendentes-do-dono-do-produto) |
-| VER-09 | EP-90 | O que cada clínica aceita perder e precisa manter na importação | Insumo de ACE-21 | Rascunho da lista de perdas | Dono | Aberto | [épicos](06-planejamento/epicos.md#m0d-design-do-produto) |
-| VER-10 | EP-90 | Validar personas e jobs de UX com as clínicas | — | EP-92 | Dono | Aberto | [UX](03-arquitetura/ux-e-interface.md#personas-e-jobs) |
-| VER-11 | EP-92 | Testar protótipos dos fluxos críticos 2, 3 e 4 com as equipes (fluxo 1 no M4) | — | Critério (a) do M0d | Dono | Aberto | [roadmap](06-planejamento/roadmap.md#m0d-design-do-produto) |
-| VER-12 | D1 (dívidas) | Alguma clínica usa CPF ou RG? Para quê? | Sem finalidade documentada, não migra | JUR-05 | Clínicas | Aberto | [dívidas](01-estado-atual/dividas-e-riscos.md#o-que-fazer-antes-da-migração), [ADR 0019](adr/0019-retencao-e-dados-sensiveis.md#pontos-a-validar) |
-| VER-13 | — | As clínicas marcam encaixe (dois atendimentos sobrepostos no mesmo profissional) de propósito? | Se sim, encaixe vira flag do serviço por ADR | EXCLUDE de `appointments` | Clínicas | Aberto | [modelo](03-arquitetura/modelo-de-dados.md#appointments) |
-| VER-14 | ADM-01 a ADM-05 | Levantar o painel admin da v0 (projeto Lovable separado, não lido) | — | Matriz de paridade, checagem de piso | Eng | Aberto | [funcionalidades](01-estado-atual/funcionalidades-atuais.md#painel-admin), [matriz](02-requisitos/matriz-de-paridade.md#admin-da-plataforma) |
-| VER-15 | S6, S7, S14, S12 | Higiene de segurança da v0: proteger os 5 webhooks públicos do n8n, confirmar se `kpi-alert-check` aceita chamada sem `x-cron-key`, confirmar se o bucket `suggestion-attachments` é público; remover do painel atual o card "Conectar WhatsApp" (Evolution) com chave placeholder (S7) | Ação na v0, agora; não espera o sistema novo | EP-00 (M0) | Eng | Aberto | [dívidas](01-estado-atual/dividas-e-riscos.md#segurança) |
-| VER-16 | A2, L16, A3 | Alerta mínimo de agente silencioso na v0 e checagem de lock/idempotência em `book-evaluation` | A v0 segue rodando por meses | EP-00 (M0) | Eng | Aberto | [dívidas](01-estado-atual/dividas-e-riscos.md#arquitetura-e-operação) |
-| VER-17 | ADR-0014, A6, L7, E29, R-04, R-20, R-24 | Verificação do app OAuth do Google (scopes de Calendar): submeter no M1 (nome, domínio, privacidade, vídeo, inclui staging); nunca em Testing (token expira em 7 dias); testar na F2 com conta externa que o token segue válido após 7 dias | Piloto: app In production não verificado ou app interno de Workspace | Submissão no M1 (depende de DEC-04), M2 In production, concluída antes do T-7/M3 | Operação + Eng | Aberto | [riscos](06-planejamento/riscos.md#registro), [estratégia](05-migracao/estrategia.md#riscos-e-rollback), [ambientes](04-infra/ambientes-e-deploy.md#contas-de-teste-dos-providers) |
-| VER-18 | R-03, ADR-0013, C6 | Tech Provider na Meta: pedido no M1; requisitos, prazo, revisão de app, cobrança de templates no modelo B, passagem de clínica A → B sem trocar número nem templates | Plano B: onboarding assistido | M4 (EP-41) | Operação | Aberto | [ADR 0013](adr/0013-whatsapp-cloud-api-direta-e-tech-provider.md#pontos-a-validar), [roadmap](06-planejamento/roadmap.md#m4-lançamento-público-self-service) |
-| VER-19 | — | Número de WhatsApp e app Meta de teste | — | M1, piloto F2 | Eng | Aberto | [roadmap](06-planejamento/roadmap.md#m1-core--agente) |
-| VER-20 | S1 | Rotacionar os segredos que passaram por chat (chave OpenAI, token Marketing API, App Secret de uma clínica) e atualizar o n8n no mesmo passo | Rotacionar antes da migração, na F0 | F0 | Operação | Aberto | [dívidas](01-estado-atual/dividas-e-riscos.md#segurança), [estratégia](05-migracao/estrategia.md#rotação-de-credenciais) |
-| VER-21 | — | Inventário de segredos do as-is (Edge Secrets, n8n, colunas em texto puro, `cron_key`), App ID e App Secret de cada clínica, edge functions que usam token de System User e `WHATSAPP_TOKEN` | Sem copiar valores para docs | Cadastro no T-7, revogação na F5 | Operação + Eng | Aberto | [ADR 0011](adr/0011-segredos-kms-e-secret-manager.md#pontos-a-validar), [dados atuais](01-estado-atual/dados-atuais.md#onde-ficam-segredos-ligados-a-dados), [mapeamento](05-migracao/mapeamento-de-dados.md#credenciais) |
-| VER-22 | F6, BIL-01, EP-33, EP-37, ADR-0001 | Estado real de Stripe (preços, webhooks, clínicas pagam pelo checkout `stripe-checkout`?) e Resend | Em uso: checkout no backend no M3; sem uso: plano só leitura | Escopo do M3, F5 passo 2, desenho de billing e e-mail | Operação + Eng | Aberto | [ADR 0001](adr/0001-migracao-total-para-gcp.md#pontos-a-validar), [dívidas](01-estado-atual/dividas-e-riscos.md#funcionalidade-incompleta), [matriz](02-requisitos/matriz-de-paridade.md#planos-e-cobrança), [estratégia](05-migracao/estrategia.md#f5-desligamento) |
-| VER-23 | — | Schema real do Supabase (`pg_dump --schema-only`) e colunas a confirmar (Stripe em `clinics`, WABA em `whatsapp_instances`, evento Google em `appointments`, horários) | — | ETL, saída da F0 | Eng | Aberto | [dados atuais](01-estado-atual/dados-atuais.md#dados-atuais), [estratégia](05-migracao/estrategia.md#f0-preparação) |
-| VER-24 | F10 | Valores distintos de `messages.role`, `clinics.plan`, semântica de `selected_plan`, `conversations.status`, tags, `appointments.status`, `profiles.role`, `opportunities.status`, estágios | Valor fora da lista bloqueia o ETL | ETL, DEC-19, DEC-22 | Eng | Aberto | [dados atuais](01-estado-atual/dados-atuais.md#tabelas), [mapeamento](05-migracao/mapeamento-de-dados.md#clinics) |
-| VER-25 | — | `messages` guarda o wamid? | Se não: dedup por (conversa, horário, hash do conteúdo) | Saída da F0, T-7 | Eng | Aberto | [mapeamento](05-migracao/mapeamento-de-dados.md#messages) |
-| VER-26 | — | Onde a v0 marca lembrete e follow-up já enviados | — | Saída da F0, jobs do T0 | Eng | Aberto | [mapeamento](05-migracao/mapeamento-de-dados.md#jobs-agendados) |
-| VER-27 | D9 | Contagens por clínica: linhas, tamanho de `wa-media`, conversas por mês (custos), contatos com oportunidade aberta em mais de um funil, clínicas vazias, conteúdo de `ads_*` | A contagem de oportunidades abertas em mais de um funil é a primeira: alimenta DEC-06 no M0d | Contagem de funis: DEC-06 (M0d). Resto: janela de cutover, DEC-27, custos | Eng | Aberto | [estratégia](05-migracao/estrategia.md#f0-preparação), [custos](04-infra/custos.md#premissas) |
-| VER-28 | — | Autoria e conteúdo de `messages`: separar rotina de agente, descartar `role='tool'`, autor humano da equipe, transcrições de mídia gravadas? | Sem critério confiável, tudo vira `agent` e entra nas perdas | Saída da F0 | Eng | Aberto | [mapeamento](05-migracao/mapeamento-de-dados.md#messages) |
-| VER-29 | — | Onde e como `mark-lost-inactive` é implementada | Altera status no Supabase e afeta rollback | Saída da F0, guarda "clínica migrada" | Eng | Aberto | [funcionalidades](01-estado-atual/funcionalidades-atuais.md#automações-e-rotinas), [estratégia](05-migracao/estrategia.md#f0-preparação) |
-| VER-30 | INB-14 | O trigger da janela de 24 h da v0 também roda em outbound? | ETL contorna recalculando pela última inbound | ETL (`channel_sessions`) | Eng | Aberto | [matriz](02-requisitos/matriz-de-paridade.md#conversas-inbox) |
-| VER-31 | — | Existem agendamentos presenciais na v0? | Proposta: online com link; presencial com unidade | ETL | Eng | Aberto | [mapeamento](05-migracao/mapeamento-de-dados.md#appointments) |
-| VER-32 | — | Regra atual de detecção de `site_google` e mapeamento de `capture_method` | — | ETL | Eng | Aberto | [mapeamento](05-migracao/mapeamento-de-dados.md#origem-do-lead) |
-| VER-33 | — | Mapear com cada clínica os estágios customizados para `canonical_state` e o nome das etapas obrigatórias acrescentadas | Estágio sem mapeamento bloqueia o ETL | ETL, T-7 | Clínicas + Operação | Aberto | [mapeamento](05-migracao/mapeamento-de-dados.md#pipelines-pipeline_stages-opportunities) |
-| VER-34 | — | Horários reais do pg_cron e tabela de cobertura de capacidades (edge functions, crons, workflows) contra o inventário real | — | F0, matriz de paridade | Eng | Aberto | [topologia](04-infra/gcp-topologia.md#cloud-scheduler), [backend](03-arquitetura/backend-e-modulos.md#cobertura-das-capacidades-da-v0) |
-| VER-35 | F5 (dívidas), REL-02 | Como a v0 coleta respostas NPS (envio não aparece nas fontes)? | — | DEC-23 | Eng | Aberto | [matriz](02-requisitos/matriz-de-paridade.md#relacionamento) |
-| VER-36 | — | Regra de recompensa das indicações entre clínicas | — | DEC-24 | Dono | Aberto | [funcionalidades](01-estado-atual/funcionalidades-atuais.md#mais-e-conta) |
-| VER-37 | S2 | Lista das contas que ainda tiverem senha inicial no import (o que sobrar depois de VER-53) | Importadas sem hash, link de redefinição antes do T0 (ACE-17) | T-7, import de usuários | Operação | Aberto | [segurança](03-arquitetura/seguranca-e-lgpd.md#mfa), [cutover](05-migracao/cutover-por-clinica.md#t-7) |
-| VER-38 | — | Modelo de LLM e debounce observados na v0 de cada clínica | Viram ponto de partida do rascunho importado | DEC-29, ACE-23 | Eng | Aberto | [agent runtime](03-arquitetura/agent-runtime.md#interface-de-llm-provider) |
-| VER-39 | — | O que a memória do agente no n8n guarda além de `messages`; precisa migrar? | Proposta: não migra | ETL, F5 | Eng | Aberto | [estratégia](05-migracao/estrategia.md#o-que-acontece-com-cada-tipo-de-dado), [ADR 0017](adr/0017-migracao-por-clinica-sem-dual-write.md#pontos-a-validar) |
-| VER-40 | R-18 | Por clínica: conta Google é Workspace e o admin libera o app; janela de cutover (duração, horário de menor volume) e quem autoriza o OAuth | Sem reconexão, o cutover é adiado | T-7, T0 | Clínicas | Aberto | [cutover](05-migracao/cutover-por-clinica.md#t-7), [ADR 0017](adr/0017-migracao-por-clinica-sem-dual-write.md#pontos-a-validar) |
-| VER-41 | — | Acesso admin ao app Meta e à WABA de cada clínica | — | M3b | Operação | Aberto | [roadmap](06-planejamento/roadmap.md#m3-console-novo--cutover--desligamento) |
-| VER-42 | — | Permissões das agendas Google e título neutro dos eventos | — | Cutover | Clínicas | Aberto | [PRD](02-requisitos/system-prd.md#83-segurança-das-mensagens-de-agenda) |
-| VER-43 | — | WABAs atuais precisam ser recriadas para faturar em BRL (migração até 30/06/2027)? | Risco ainda não registrado em riscos.md (não há R-26); registrar lá, como custos.md pede | Cutover por clínica | Operação | Aberto | [custos](04-infra/custos.md#4-whatsapp) |
-| VER-44 | — | Validar pelo histórico importado os defaults herdados: `confirmation_lead_h` 24 h, reengajamento (60/300 min, 2 dias), perda por inatividade 5 dias | Para as clínicas atuais, o valor da v0 vale até ser validado; não trava o cutover | Defaults para tenants novos (M4) | Eng | Aberto | [config](03-arquitetura/configuracoes.md#em-aberto) |
-| VER-45 | — | Conta Stripe do produto novo | — | M4 (EP-42) | Dono | Aberto | [roadmap](06-planejamento/roadmap.md#m4-lançamento-público-self-service) |
-| VER-46 | — | Quem paga a Meta (WABA da clínica) e quais templates pesam | Se Tech Provider mudar quem paga, revisar custos | Custos M4 | Dono | Aberto | [custos](04-infra/custos.md#4-whatsapp) |
-| VER-47 | — | Aprovação das permissões de Marketing API no app Meta | — | M5 | Dono | Aberto | [roadmap](06-planejamento/roadmap.md#m5-marketing-p1) |
-| VER-48 | — | Causa do silêncio do agente de 24 a 26/10/2026 e se os alertas novos a detectariam | — | VER-16, alertas do EP-38 | Eng | Aberto | [observabilidade](04-infra/observabilidade.md#alertas) |
-| VER-49 | — | Custo atual do legado (Supabase, Railway, OpenAI, 3 meses) e se desligar os workflows reduz o Railway | — | — | Dono | Aberto | [custos](04-infra/custos.md#comparação-com-o-custo-atual) |
-| VER-50 | ADR-0012 | Preços de LLM vigentes e hipóteses do custo por conversa | — | — | Eng | Aberto | [custos](04-infra/custos.md#3-llm) |
-| VER-51 | — | Elegibilidade a créditos do Google for Startups Cloud Program | — | — | Dono | Aberto | [ADR 0001](adr/0001-migracao-total-para-gcp.md#pontos-a-validar) |
-| VER-52 | ADR-0009 | Onde o Identity Platform armazena e-mail, hash e fatores de MFA | Registrar no ADR-0009 | JUR-15 | Eng | Aberto | [topologia](04-infra/gcp-topologia.md#região), [ADR 0009](adr/0009-identity-platform.md#pontos-a-validar) |
-| VER-53 | S2 | Trocar agora, no legado, as senhas iniciais das contas criadas à mão para clientes e equipe | Não espera o sistema novo. Conta trocada entra com hash bcrypt (VAL-09) e sai da exceção de ACE-17 | VER-37 | Operação | Aberto | [dívidas](01-estado-atual/dividas-e-riscos.md#o-que-fazer-antes-da-migração) |
+### Removidos: operação da v0 fora do plano
 
-## 5. Validações técnicas (engenharia, M0+)
+DEC-30, VER-15, VER-16, VER-48, VER-53.
 
-| ID | Ref. | Item | Opções / recomendação | Bloqueia | Dono | Status | Onde |
-|---|---|---|---|---|---|---|---|
-| VAL-01 | ADR-0001, 0002, 0006, R-17 | Validar a topologia GCP (projetos, rede, filas, SAs); Cloud NAT só se algum provider exigir IP fixo | — | M0 | Eng | Aberto | [topologia](04-infra/gcp-topologia.md#topologia-no-gcp), [riscos](06-planejamento/riscos.md#registro) |
-| VAL-02 | R-05, R-17 | Fechar a estimativa de custos na calculadora do GCP e revisar a cada milestone | Desconto de uso comprometido após 3 meses estáveis. Prazo adotado: fim do M0 (R-17); custos.md ainda diz "antes do M0" e precisa ser alinhado | Fim do M0 | Eng | Aberto | [custos](04-infra/custos.md#estimativa-por-serviço) |
-| VAL-03 | ADR-0002 | Residência no bootstrap: região dos logs `_Default` (sink para `autosales-logs` ou local padrão da Organization), exceções da org policy de localização, local de backup do Cloud SQL, Bucket Lock no bucket de backup | Proposta: Terraform redireciona o sink | M0 (bootstrap) | Eng | Aberto | [topologia](04-infra/gcp-topologia.md#região), [ADR 0002](adr/0002-regiao-e-residencia-de-dados.md#pontos-a-validar) |
-| VAL-04 | ADR-0007 | Papéis de banco e funções SECURITY DEFINER numa instância Cloud SQL real com usuário IAM; reconciliar `autosales_etl` e `autosales_importer` | Alternativa: outbox e `scheduled_jobs` sem RLS com GRANT restrito | Fechamento do ADR-0007, M0 | Eng | Aberto | [tenancy](03-arquitetura/dados-e-tenancy.md#rls), [ADR 0007](adr/0007-cloud-sql-postgres-e-rls.md#pontos-a-validar) |
-| VAL-05 | ADR-0010, R-12 | Sessão por cookie HttpOnly, SSE e rewrite de `/api` no LB: timeout do backend serverless NEG, buffering/compressão, estabilidade no Cloud Run | Alternativa no ADR-0010 | M0 (staging), M3a (inbox) | Eng | Aberto | [ADR 0010](adr/0010-realtime-sse-listen-notify.md#pontos-a-validar), [topologia](04-infra/gcp-topologia.md#cloud-run-serviços) |
-| VAL-06 | — | Smoke test na URL da tag com ingress interno (Cloud Run Job `smoke` com Direct VPC egress) | Alternativa: rota no LB por cabeçalho | M0 (pipeline de deploy) | Eng | Aberto | [ambientes](04-infra/ambientes-e-deploy.md#deploy-por-revisão-e-traffic-split) |
-| VAL-07 | — | `max_connections` por tier, tamanho e edição da instância, pooler (LISTEN fora do pooler em modo transação) | — | M0 | Eng | Aberto | [topologia](04-infra/gcp-topologia.md#orçamento-de-conexões), [ADR 0007](adr/0007-cloud-sql-postgres-e-rls.md#pontos-a-validar) |
-| VAL-08 | ADR-0009 | Identity Platform: papel IAM mínimo da `sa-api` (`createSessionCookie`, `revokeRefreshTokens`), suporte e preço de TOTP e SMS | Candidato: `roles/firebaseauth.admin` | M0 | Eng | Aberto | [topologia](04-infra/gcp-topologia.md#service-accounts) |
-| VAL-09 | R-11, ADR-0009 | Import de usuários com bcrypt do Supabase (`$2a$`/`$2b$`) no Identity Platform: teste no M0, ensaio real em staging (sem modo de teste), contas sem senha, MFA dos owners no 1º login | Fallback: link de definição de senha | EP-35, saída da F2, T0 passo 6 | Eng | Aberto | [ADR 0009](adr/0009-identity-platform.md#pontos-a-validar), [mapeamento](05-migracao/mapeamento-de-dados.md#authusers--identity-platform) |
-| VAL-10 | ADR-0003, 0004, 0015, 0016 | Ferramentas de backend e infra: import-linter, SQLAlchemy async ou sync, gerador do cliente OpenAPI, versões de Terraform e provider, `evals/` no workspace uv | — | M0 | Eng | Aberto | [ADR 0003](adr/0003-modular-monolith-fastapi.md#pontos-a-validar), [ADR 0016](adr/0016-monorepo-uv-pnpm.md#pontos-a-validar) |
-| VAL-11 | EP-30 | Ferramentas de frontend: next-intl, Storybook ou `/_ui`, biblioteca de gravação ogg/opus, admin no mesmo host em `/admin` | — | Primeiro commit do web, EP-30 | Eng | Aberto | [frontend](03-arquitetura/frontend.md#stack), [UX](03-arquitetura/ux-e-interface.md#base-técnica) |
-| VAL-12 | ADR-0015 | Feature flags em tabela ou serviço externo; canary automático ou manual | Proposta: tabela; canary manual no início | M0 | Eng | Aberto | [ADR 0015](adr/0015-terraform-e-github-actions.md#pontos-a-validar) |
-| VAL-13 | ADR-0011 | Cotas do Cloud KMS no volume de envios e biblioteca (Tink ou cryptography + cliente KMS) | — | M0 | Eng | Aberto | [ADR 0011](adr/0011-segredos-kms-e-secret-manager.md#pontos-a-validar) |
-| VAL-14 | ADR-0012, PRD ADR-008 | Interface de LLM provider com roteamento por capacidade (geração, transcrição, visão); mínimo no M1 é a OpenAI atual atrás da interface | — | M1 | Eng | Aberto | [agent runtime](03-arquitetura/agent-runtime.md#interface-de-llm-provider), [roadmap](06-planejamento/roadmap.md#m1-core--agente) |
-| VAL-15 | ADR-0012 | Eval das personas igual ou melhor que o agente atual, zero falsa reserva e zero vazamento entre tenants | — | Saída da F1 | Eng | Aberto | [estratégia](05-migracao/estrategia.md#f1-construção-em-paralelo-com-paridade) |
-| VAL-16 | ADR-0012 | Eval comparativo com Claude e Gemini via Vertex, disponibilidade regional em `southamerica-east1`, provider separado de transcrição pt-BR e visão | Base para troca de provider após F4 | Troca de provider | Eng | Aberto | [ADR 0012](adr/0012-provider-de-llm.md#pontos-a-validar) |
-| VAL-17 | ADR-0008, ADR-0014 | Defaults do agente pelo eval: `inbound_debounce_s` (proposta 10 s, configurável por clínica), 3 horários por oferta e janela do agente como policy | — | M1 | Eng | Aberto | [config](03-arquitetura/configuracoes.md#policy-do-agente-agentpolicy), [ADR 0008](adr/0008-filas-outbox-cloud-tasks.md#pontos-a-validar), [ADR 0014](adr/0014-calendar-provider-google.md#pontos-a-validar) |
-| VAL-18 | ADR-0018 | Detector de loop com outros robôs e quebra da resposta em várias mensagens como opção de persona | — | M1 | Eng | Aberto | [ADR 0018](adr/0018-substituicao-do-n8n.md#pontos-a-validar) |
-| VAL-19 | SYS-SCH-01 | TTL dos slots oferecidos frente ao buffer e à latência do Google | Exemplo PRD: 30 a 60 s | M2 | Eng | Aberto | [PRD](02-requisitos/system-prd.md#81-calculadora-de-disponibilidade) |
-| VAL-20 | ADR-0014 | Scope mínimo de Calendar (`calendar.events` + `freebusy` ou `readonly`, Meet) e verificação de domínio do endpoint de watch | — | VER-17, M2 | Eng | Aberto | [ADR 0014](adr/0014-calendar-provider-google.md#pontos-a-validar), [operação](01-estado-atual/operacao-e-licoes.md#agenda) |
-| VAL-21 | ADR-0014 | Fonte de ocupado: `freeBusy` (não distingue dia inteiro) ou `events.list` filtrado | Depende de DEC-18 | M2 | Eng | Aberto | [integrações](03-arquitetura/integracoes.md#comportamento) |
-| VAL-22 | — | Formato das `dedup_key` de `scheduled_jobs` por kind e descarte após remarcação | — | M2 | Eng | Aberto | [modelo](03-arquitetura/modelo-de-dados.md#scheduled_jobs) |
-| VAL-23 | — | Conexão do ETL ao Supabase: pooler em modo sessão (IPv4, 5432), restrição por IP, leitura sem expor service role fora do Secret Manager | Com restrição por IP: Cloud NAT com IP estático só na migração | ETL, cutover piloto | Eng | Aberto | [topologia](04-infra/gcp-topologia.md#cloud-run-jobs), [ADR 0017](adr/0017-migracao-por-clinica-sem-dual-write.md#pontos-a-validar) |
-| VAL-24 | — | Retenção e particionamento de `messages` e `domain_events` com volume real | — | ETL | Eng | Aberto | [ADR 0007](adr/0007-cloud-sql-postgres-e-rls.md#pontos-a-validar) |
-| VAL-25 | — | Guarda "clínica migrada" no Supabase (rotinas pulam, testada com `?dry=1`) e bloqueio do painel antigo por ban no Supabase Auth | — | Saída da F0, T-7 | Eng | Aberto | [estratégia](05-migracao/estrategia.md#f0-preparação), [cutover](05-migracao/cutover-por-clinica.md#controles-usados) |
-| VAL-26 | — | Ensaio do ETL completo em banco descartável no `autosales-prod` com cópia real; repetir por clínica no T-7 | Nunca em staging | Saída da F1, T-7 | Eng | Aberto | [estratégia](05-migracao/estrategia.md#f1-construção-em-paralelo-com-paridade) |
-| VAL-27 | L22 | WhatsApp Trigger do n8n numa cópia ligada ao app de teste: validação de assinatura, uso do App Secret, o que ativar/desativar faz com a assinatura de webhook; ensaiar o rollback (voltar URL + republicar) | Ordem do runbook: trocar URL, verificar entrega, só então mexer no workflow | Saída da F2, rollback, data do reset do App Secret (F5) | Eng | Aberto | [operação](01-estado-atual/operacao-e-licoes.md#operação), [estratégia](05-migracao/estrategia.md#f2-piloto-em-staging-com-número-de-teste), [ADR 0013](adr/0013-whatsapp-cloud-api-direta-e-tech-provider.md#pontos-a-validar), [ADR 0011](adr/0011-segredos-kms-e-secret-manager.md#pontos-a-validar) |
-| VAL-28 | L22 | Gestão da assinatura de webhook do app Meta na plataforma nova (Graph API ou runbook) e `override_callback_uri` na WABA para troca e rollback | — | F2, T0 passo 12 | Eng | Aberto | [integrações](03-arquitetura/integracoes.md#lições-da-v0-aplicadas), [cutover](05-migracao/cutover-por-clinica.md#passo-a-passo) |
-| VAL-29 | — | O que o sync de agenda do n8n faz com eventos criados por outro sistema | — | F2 | Eng | Aberto | [estratégia](05-migracao/estrategia.md#f2-piloto-em-staging-com-número-de-teste) |
-| VAL-30 | — | Rollback: como registrar no Supabase os agendamentos criados no sistema novo, sem criar evento novo no Google | Script mínimo ou cadastro manual | Runbook de rollback (F2) | Eng | Aberto | [cutover](05-migracao/cutover-por-clinica.md#passo-a-passo) |
-| VAL-31 | — | Ensaio do cutover inteiro em staging com rollback, tempos por passo (60–90 min), injeção de falhas, 2 semanas de piloto sem incidente alto | — | Saída da F2, T-7 | Eng | Aberto | [estratégia](05-migracao/estrategia.md#f2-piloto-em-staging-com-número-de-teste) |
-| VAL-32 | EP-38, NFR-09 | Restore testado (PITR) do Cloud SQL, documentado | — | Primeiro cutover com dados reais | Eng | Aberto | [ADR 0007](adr/0007-cloud-sql-postgres-e-rls.md#pontos-a-validar) |
-| VAL-33 | ADR-0013 | Resolução do tenant no webhook por modo (`own_app` por `channel_account_id`; `tech_provider` por `phone_number_id`) | — | Cutover, M4 | Eng | Aberto | [modelo](03-arquitetura/modelo-de-dados.md#channel_accounts) |
-| VAL-34 | — | Provider de e-mail transacional (Resend candidato), domínio com SPF/DKIM/DMARC, e-mails de autenticação por template do Identity Platform ou envio próprio | Depende de DEC-04 | Convites e notificações, M4 | Eng | Aberto | [integrações](03-arquitetura/integracoes.md#e-mail-transacional), [ADR 0009](adr/0009-identity-platform.md#pontos-a-validar) |
-| VAL-35 | — | Requisitos vigentes das APIs externas (Calendar, WhatsApp Cloud API, Marketing API) antes de implementar cada integração | — | Integrações | Eng | Aberto | [PRD](02-requisitos/system-prd.md#16-referências-técnicas-para-implementação) |
-| VAL-36 | SYS-MKT-08 | Intervalo de reconciliação do gasto de anúncios conforme quotas da Meta | — | M5 | Eng | Aberto | [PRD](02-requisitos/system-prd.md#94-budgets-e-telemetria) |
-| VAL-37 | — | Limites do Cloud Tasks (`scheduleTime` 30 dias, `dispatchDeadline`, cotas por fila) | — | — | Eng | Aberto | [ADR 0008](adr/0008-filas-outbox-cloud-tasks.md#pontos-a-validar) |
-| VAL-38 | — | Custos de execução: min-instances e concorrência por serviço, SSE por request vs CPU sempre alocada, cold start do `web` com 0 instâncias, latência web → api pelo LB | — | — | Eng | Aberto | [ADR 0006](adr/0006-cloud-run-como-compute.md#pontos-a-validar), [custos](04-infra/custos.md#alavancas-de-redução), [topologia](04-infra/gcp-topologia.md#cloud-run-serviços) |
-| VAL-39 | R-21 | Recalibrar estimativas e caminho crítico ao fim do M0d, do M0 e de cada milestone; limiares de alerta, SLO e amostra do canary após 30 dias de produção | — | — | Eng | Aberto | [roadmap](06-planejamento/roadmap.md#premissas-do-plano), [observabilidade](04-infra/observabilidade.md#alertas) |
-| VAL-40 | — | Armazenamento híbrido da configuração (tabelas tipadas + release JSONB) ganha ADR próprio? | A tabelas, B JSONB, C híbrido (proposta). ACE-05 depende dele | Fechamento do modelo de configuração (EP-95, M0d), EP-10, ACE-05 | Eng | Aberto | [config](03-arquitetura/configuracoes.md#armazenamento) |
+### Sem objeto
+
+DEC-11, DEC-12 (sem checagem de piso), VER-04, VER-06, VER-07, VER-08, VER-10, VER-11 (viram escopo do EP-90 ou critério do M0d), VER-12, VER-14, VER-22, VER-35, VER-38, VER-40 e VER-41 (viram itens do checklist do EP-45), VER-49.
+
+### Adiados para depois do lançamento
+
+DEC-34 (importar do site, P1), DEC-36, DEC-41, DEC-42, DEC-43, DEC-44, DEC-45, JUR-11 e JUR-19 (M5), JUR-17 (fluxo do titular no console, P1; até lá JUR-20), VER-36 (indicações, P1), VER-47 (M5), VAL-16, VAL-36 (M5).
+
+### Decididos: default adotado, revisável
+
+| ID | Default |
+|---|---|
+| DEC-01 | 1 dev; com 2, M3 em paralelo a M1/M2 |
+| DEC-02 | PO com apoio de design; fallback dev (R-25) |
+| DEC-05 | Prod sem HA até o M4a; HA no piloto |
+| DEC-06 | Estado canônico fixo (etapas obrigatórias `new`, `engaged`, `booked`, `attended`, `lost`) + etapas configuráveis; 1 oportunidade aberta por contato; `won` só após comparecimento |
+| DEC-07 | Sem trial; Simulador em onboarding; `active` com WhatsApp + pagamento ou cortesia; piloto em cortesia até o M4b |
+| DEC-08 | `staff`/`read_only` + vínculo a profissional |
+| DEC-09 | Uma clínica por usuário |
+| DEC-10 | Coleta mínima; extras por tenant com base legal; sem CPF/RG |
+| DEC-13 | CAPI fora do P0; M5 opt-in após JUR-11 |
+| DEC-14 | Packs CFO (A) e CFBM (B) no P0; clínica aprova o material |
+| DEC-15 | `when_asked` em modo restrict |
+| DEC-16 | Tolerância zero desde o M1; metas com baseline do piloto |
+| DEC-17 | Lembrete no P0 lançamento (M4b), desligado por padrão, 24 h antes |
+| DEC-18 | Bloqueios por `availability_exceptions`; evento opaco, inclusive dia inteiro, ocupa |
+| DEC-23 | Simulador financeiro descontinuado; pesquisa no P1, desligada |
+| DEC-27 | Menor volume primeiro; a outra após 2 semanas sem incidente alto |
+| DEC-28 | RPO 5 min, RTO 1 h |
+| DEC-29 | OpenAI atrás da interface, sujeito a JUR-13 |
+| DEC-31 | Tech Provider para novas; conexão assistida até aprovar |
+| DEC-32 | Conta inativa vê só billing, conta e sair |
+| DEC-33 | Aviso em 80/100% da quota, sem bloquear o agente |
+| DEC-35 | Backups só em `southamerica-east1` |
+| DEC-37 | Termo de consentimento fora |
+| DEC-38 | Prontuário e anamnese fora |
+| DEC-39 | Só tema claro no lançamento |
+| DEC-40 | Busca por texto fora do P0 |
+| ACE-01 | PRD vivo; E1, E2, E4, E7, E30 a E33 aplicadas; E34 e E40 removidas |
+| ACE-02 | ADRs em Proposta valem como default |
+| ACE-03 | Modelo de dados é a fonte do schema, sem ETL |
+| ACE-04 | Estados propostos, sem exceção de import |
+| ACE-05 | Modelo de configurações, sem import |
+| ACE-06 | IA, navegação e rótulos de UX; aprovação por área é critério de saída |
+| ACE-07 | Detalhes de UX propostos |
+| ACE-08 | Catálogo é a fonte de escopo |
+| ACE-09 | Fases do roadmap novo |
+| ACE-10 | Admin escopado; papéis `platform_admin` e `platform_support_scoped`; `platform_billing` depois |
+| ACE-11 | Edições de canal, inbox e agente; copilot no P1 |
+| ACE-12 | Edições de agenda, CRM e relatórios |
+| ACE-13 | CFO/CFBM; CAPI no M5 |
+| ACE-14 | Cabeçalho do PRD com codinome; nome em DEC-03 |
+| ACE-15 | Alertas e runbooks sem cutover |
+| ACE-16 | Comportamentos de envio e agente |
+| ACE-17 | Step-up 5 min, cookie 5 dias/8 h, cache 60 s |
+| ACE-18 | `/api/v1`, grafo de módulos, URL de mídia 1 h |
+| ACE-19 | 0013 parte 1 = conexão assistida; 0014 proposto; 0017 substituído |
+| ACE-24 | Orçamentos US$ 100/500 com alertas |
+| JUR-02 | `_Required` em `global` aceito |
+| JUR-03 | CDPA aceito no bootstrap do M0 |
+| JUR-06 | Eval com dataset sintético; piloto só com cláusula |
+| JUR-07 | Packs valem; texto do agente revisado com JUR-14 antes do M4a; publicidade antes do M5 |
+| JUR-08 | Uso descrito como atendimento da própria clínica |
+| JUR-09 | Após opt-out, só transacional de agendamento |
+| JUR-10 | Envio ativo exige registro de base legal de lista curta |
+| JUR-12 | Prazos propostos; expurgo em `report_only` até JUR-01 |
+| JUR-15 | Eng rascunha no EP-43; revisão com JUR-18 |
+| JUR-16 | Playbook do Eng no EP-38; revisão com JUR-14 |
+| JUR-20 | E-mail de privacidade, 15 dias, operação |
+| JUR-21 | Destinatário não usuário só com base legal registrada |
+| JUR-22 | (novo) Encarregado = dono do produto; canal = e-mail de privacidade |
+| VER-02 | Sem Organization: local explícito + check no CI |
+| VER-03 | Sufixo curto se ocupado |
+| VER-05 | PO agenda; se uma clínica não puder, segue com a outra |
+| VER-13 | Sem encaixe; EXCLUDE ativo |
+| VER-18 | Pedido no M1; sem aprovação, conexão assistida |
+| VER-20 | Reset do App Secret do app Meta da clínica na conexão do piloto |
+| VER-42 | Títulos neutros; permissões na conexão |
+| VER-43 | Conferir moeda da WABA no onboarding; WABA nova se precisar (R-27) |
+| VER-44 | Defaults do catálogo; rever com o piloto |
+| VER-46 | A clínica paga a Meta |
+| VER-50 | Recalcular custo no fim do M1 |
+| VER-51 | Candidatar no bootstrap |
+| VER-52 | Registrar no ADR 0009 |
+| VAL-01 | Topologia proposta, NAT só se exigido |
+| VAL-02 | Custos fechados no fim do M0 |
+| VAL-03 | Sink `_Default` redirecionado |
+| VAL-04 | Papéis validados em staging, sem papéis de ETL |
+| VAL-05 | Cookie + SSE no LB validados no M0 |
+| VAL-06 | Smoke por Cloud Run Job |
+| VAL-07 | Menor tier, LISTEN fora do pooler |
+| VAL-08 | `firebaseauth.admin`, TOTP |
+| VAL-10 | Eng escolhe no primeiro commit |
+| VAL-11 | next-intl, admin em `/admin` |
+| VAL-12 | Flags em tabela, canary manual |
+| VAL-13 | cryptography + KMS, DEK em cache |
+| VAL-14 | OpenAI atrás da interface |
+| VAL-15 | Gate: zero falsa reserva, vazamento e ação não autorizada |
+| VAL-17 | Debounce 10 s, teto 30 a 45 s, 3 horários |
+| VAL-18 | Detector de loop; quebra como opção de persona |
+| VAL-19 | TTL 60 s com recheck |
+| VAL-20 | `calendar.events` + `freebusy` |
+| VAL-21 | `freeBusy` + `availability_exceptions` |
+| VAL-22 | `dedup_key` `{kind}:{subject_id}:{due_at}` |
+| VAL-24 | Sem partição no início |
+| VAL-28 | Assinatura de webhook via Graph API |
+| VAL-32 | Restore testado é critério do M3 |
+| VAL-33 | `own_app` por `channel_account_id`, `tech_provider` por `phone_number_id` |
+| VAL-34 | Resend + templates do Identity Platform |
+| VAL-35 | Conferir API no início de cada épico |
+| VAL-37 | `scheduled_jobs` cobrem > 30 dias |
+| VAL-38 | min-instances 0 em staging, 1 em api/webhooks prod |
+| VAL-39 | Recalibrar por milestone |
+| VAL-40 | Armazenamento híbrido |

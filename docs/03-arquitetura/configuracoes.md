@@ -1,8 +1,8 @@
 # Configurações
 
-Modelo de configuração da plataforma `autosales`: o que é configurável, em que escopo, quem edita, como valida, versiona, publica e volta atrás, e como cada decisão registra a versão usada. Desenhado do zero ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md)). A configuração da v0 entra só pela [importação](#importação-da-v0), como mapeamento.
+Modelo de configuração da plataforma `autosales`: o que é configurável, em que escopo, quem edita, como valida, versiona, publica e volta atrás, e como cada decisão registra a versão usada. Desenhado do zero ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md)).
 
-Estado: **proposta**, 08/11/2026. Requisitos: PRD 3.1 (SYS-CFG-01 a 05, SYS-ID-03), 7.2, 7.4, 8.1, 9.2 e 9.4. Features: domínio CFG do [catálogo](../02-requisitos/catalogo-de-features.md#configuração-da-clínica-cfg), mais F-AUT-01 a F-AUT-09, F-BAS-02, F-COB-03, F-IAG-09, F-IAG-11 e F-IAG-12.
+Estado: **default adotado (ACE-05)**, 08/11/2026. Requisitos: PRD 3.1 (SYS-CFG-01 a 05, SYS-ID-03), 7.2, 7.4, 8.1, 9.2 e 9.4. Features: domínio CFG do [catálogo](../02-requisitos/catalogo-de-features.md#configuração-da-clínica-cfg), mais F-AUT-01 a F-AUT-09, F-BAS-02, F-COB-03, F-IAG-09, F-IAG-11 e F-IAG-12.
 
 Documentos vizinhos: entidades e tabelas em [Modelo de dados](modelo-de-dados.md), telas de edição em [UX e interface](ux-e-interface.md), uso pelo agente em [Agent runtime](agent-runtime.md), credenciais em [ADR 0011](../adr/0011-segredos-kms-e-secret-manager.md), papéis em [Segurança e LGPD](seguranca-e-lgpd.md#rbac).
 
@@ -289,7 +289,7 @@ A clínica vê o histórico de releases e o diff entre quaisquer dois (F-PRV-04)
 
 ## Catálogo de configurações
 
-Legenda de escopo: G global, P plano, T tenant, U unidade (em `locations[]` e `locations[].overrides`), PR profissional (campos do próprio profissional, sem override), S serviço, C canal (em `channels.overrides.<id>`). "Versionada" sim = vive no release. Defaults são proposta. Onde aparece "v0", o valor da v0 é só o ponto de partida: vale até ser validado por dado ou eval, com o critério indicado na linha.
+Legenda de escopo: G global, P plano, T tenant, U unidade (em `locations[]` e `locations[].overrides`), PR profissional (campos do próprio profissional, sem override), S serviço, C canal (em `channels.overrides.<id>`). "Versionada" sim = vive no release. Defaults são os adotados; os que têm critério na linha são revistos com dados do piloto ou eval.
 
 Tipos compartilhados:
 
@@ -356,7 +356,7 @@ Nome e especialidade exibível (`display_name`, `headline`) ficam no registro `p
 | `scheduling.min_lead_time_min` | int 0..10080 | 120 (PRD 7.2) | T, U, S (`override`) | Sim | Antecedência mínima |
 | `scheduling.max_days_ahead` | int 1..365 | 60 (PRD 7.2) | T, S (`override`) | Sim | Horizonte de oferta |
 | `scheduling.slot_step_min` | enum 5, 10, 15, 30, 60 | 30 | T | Sim | Grade de início dos slots |
-| `scheduling.slots_per_offer` | int 1..5 | 3 (v0) | T | Sim | Quantos horários o agente oferece por vez. A validar no eval: taxa de escolha na primeira oferta |
+| `scheduling.slots_per_offer` | int 1..5 | 3 | T | Sim | Quantos horários o agente oferece por vez. Revisar no eval: taxa de escolha na primeira oferta |
 | `scheduling.slot_ttl_s` | int 30..60 | 60 (PRD 8.1) | G | Bundle | Validade de um `VerifiedSlot` |
 | `scheduling.agent_booking_hours` | `WeeklySchedule` | igual a `opening_hours` da unidade | T, U (`override`) | Sim | Janela em que o agente pode oferecer serviço presencial. Contida em `opening_hours` |
 | `scheduling.online_hours` | `WeeklySchedule` | igual a `agent_booking_hours` | T, U (`override`) | Sim | Janela para serviços online. Contida em `opening_hours`, independente de `agent_booking_hours` |
@@ -365,7 +365,7 @@ Nome e especialidade exibível (`display_name`, `headline`) ficam no registro `p
 | `scheduling.require_contact_verification_for_changes` | bool | true (piso G, `restrict`) | G, T | Sim | Verificação do contato antes de mudar agendamento (PRD 4.5) |
 | `scheduling.calendar_event_title` | string ≤ 60, sem variável de pessoa | `Atendimento reservado` (PRD 8.3) | T | Sim | Título do evento externo |
 | `scheduling.create_video_link_online` | bool | true | T | Sim | Link de vídeo para modalidade online |
-| `scheduling.confirmation_lead_h` | int 1..72 | 24 (v0 usa 25 h) | T | Sim | Quando a confirmação de presença entra na fila de trabalho (F-ATD-16). A validar pela taxa de confirmação por antecedência no histórico importado |
+| `scheduling.confirmation_lead_h` | int 1..72 | 24 | T | Sim | Quando a confirmação de presença entra na fila de trabalho (F-ATD-16). Revisar com dados do piloto |
 
 ### Persona do agente (`agent.persona`)
 
@@ -378,7 +378,7 @@ Nome e especialidade exibível (`display_name`, `headline`) ficam no registro `p
 | `agent.persona.time_of_day_salutation` | bool | true | T | Sim | Abre a primeira mensagem com "Bom dia", "Boa tarde" ou "Boa noite" no fuso da unidade. Também disponível como placeholder `{salutation_by_time}` |
 | `agent.persona.reply_language` | `{mode: fixed\|match_contact, default: pt-BR\|en\|es, allowed[]: pt-BR\|en\|es}` | `{fixed, pt-BR, [pt-BR]}` | T | Sim | Idioma das respostas do agente. `match_contact` responde no idioma do contato se estiver em `allowed`, senão em `default`. Independe de `clinic.locale` |
 | `agent.persona.message_style` | `{max_chars_per_message: 80..1000, split_into_blocks: bool, emoji: none\|light\|moderate}` | `{300, true, light}` | T | Sim | Divisão em blocos (F-IAG-04) |
-| `agent.persona.ai_disclosure` | enum `when_asked`, `first_message` | `when_asked`; piso G a definir em D4 | G, T (`restrict`) | Sim | Como o agente responde se perguntarem se é IA |
+| `agent.persona.ai_disclosure` | enum `when_asked`, `first_message` | `when_asked`; piso G `when_asked` (DEC-15) | G, T (`restrict`) | Sim | Como o agente responde se perguntarem se é IA |
 | `agent.persona.examples[]` | até 10 de `{situation, good, avoid}`, com placeholders | [] | T | Sim | Exemplos de tom; lint de dado pessoal |
 | `agent.persona.fallback_replies` | `{video, unsupported_media, safe_failure}` | textos do template de sistema | T | Sim | Respostas padrão (F-IAG-02, F-IAG-08) |
 
@@ -390,7 +390,7 @@ Nome e especialidade exibível (`display_name`, `headline`) ficam no registro `p
 | (fixo) ações proibidas | `diagnose`, `prescribe`, `recommend_treatment`, `modify_price`, `offer_discount` | — | G | Bundle | Negadas pelo `PolicyDecisionService` em qualquer tenant (PRD 7.2) |
 | `agent.policy.collect_fields` | subconjunto de `name`, `service_interest`, `preferred_period`, `how_found_us`, mais os campos ligados em `privacy.contact_optional_fields` (`birth_date`, `city`) | [`name`, `service_interest`] | T | Sim | Coleta mínima. Campo opcional só é coletável se estiver ligado em `privacy`, que exige base legal |
 | `agent.policy.non_patient_handling` | enum `classify_and_stop`, `classify_and_reply` | `classify_and_stop` | T | Sim | Fornecedor, vaga e similares: classifica e encerra ou responde uma vez |
-| `agent.policy.inbound_debounce_s` | int 2..30 | 10 (proposta; v0: 15 e 5 por clínica; final pelo eval) | T | Sim | Espera por mensagens em sequência |
+| `agent.policy.inbound_debounce_s` | int 2..30 | 10 (revisar pelo eval) | T | Sim | Espera por mensagens em sequência |
 | `agent.policy.debounce_max_wait_s` | int 5..60 | 30 | G, T (`clamp`) | Sim | Teto desde a primeira mensagem do lote (F-IAG-03) |
 | `agent.policy.context_messages` | int 10..60 | 30 | G, T (`clamp`) | Sim | Histórico no contexto |
 | `agent.policy.max_tool_calls_per_turn` | int 1..8 | 8 (teto G, PRD 7.2) | G, T (`clamp`) | Sim | Limite do loop |
@@ -408,7 +408,7 @@ Nome e especialidade exibível (`display_name`, `headline`) ficam no registro `p
 | `knowledge.entries[].answer` | texto ≤ 1500 | obrigatório | T | Sim | Fato que o agente pode afirmar |
 | `knowledge.entries[].service_ids` | `Ref<services>[]` | [] | T, S | Sim | Escopo do fato |
 | `knowledge.entries[].valid_from`, `valid_until` | timestamp | null | T | Sim | Fora da vigência, sai do contexto sozinho (F-CFG-08) |
-| `knowledge.entries[].origin` | enum `manual`, `site_import`, `v0_import` | `manual` | T | Sim | Item importado entra no rascunho e só vale depois de publicado (SYS-CFG-03) |
+| `knowledge.entries[].origin` | enum `manual`, `site_import` | `manual` | T | Sim | Item importado entra no rascunho e só vale depois de publicado (SYS-CFG-03). `site_import` só quando F-ONB-03 entrar, no P1 |
 
 Limites propostos: 300 entradas e 60 mil caracteres no total por release.
 
@@ -450,12 +450,12 @@ O release não liga nem desliga o agente num número. Isso é só o kill switch 
 | `automations.exclusions.tag_ids` | `Ref<tags>[]` | [] | T (`restrict`) | Sim | Etiquetas que nunca recebem automação (F-AUT-05) |
 | `automations.exclusions.non_patients` | bool | true | T (`restrict`) | Sim | Contato classificado como não-paciente fica de fora |
 | (fixo) exclusões | conversa em handoff ou pausada, opt-out, kill switch, consentimento ausente | — | G | Bundle | Checadas no envio |
-| `automations.reengagement_in_window` | `{enabled, steps[≤3]: {id, after_min, text ≤ 500}}` | ligado; passos 60 e 300 min (v0) | T | Sim | Retoma lead calado com janela aberta. `after_min` é cumulativo: conta da última mensagem do agente antes do primeiro passo, não do passo anterior. Último passo ≤ 1380 min. Para em resposta, agendamento, handoff ou opt-out (F-AUT-01). Prazos a validar pela taxa de resposta por atraso no histórico importado |
-| `automations.reengagement_after_window` | `{enabled, steps[≤3]: {id, after_days 1..30, template_purpose}}` | desligado até haver template aprovado; 1 passo, 2 dias (v0) | T | Sim | Retoma por template depois da janela (F-AUT-02). Prazo a validar pela taxa de resposta por atraso |
-| `automations.inactivity_close` | `{enabled, after_days 1..60}` | ligado, 5 dias (v0) | T | Sim | Oportunidade sem resposta vira perdida (F-AUT-04). Prazo a validar pela distribuição de tempo até resposta tardia no histórico importado |
-| `automations.appointment_reminder` | `{enabled, offsets_min[≤3]}` | desligado, [1440] (D6) | T | Sim | Lembrete no fuso do agendamento (F-AUT-03) |
-| `automations.birthday` | `{enabled, send_at_local}` | desligado, 09:00 (D1) | T, gate `module.relationship` | Sim | Parabéns por template (F-AUT-07) |
-| `automations.satisfaction_survey` | `{enabled, after_attended_h}` | desligado, 24 (D5) | T, gate `module.relationship` | Sim | Pesquisa após consulta (F-AUT-09) |
+| `automations.reengagement_in_window` | `{enabled, steps[≤3]: {id, after_min, text ≤ 500}}` | ligado; passos 60 e 300 min | T | Sim | Retoma lead calado com janela aberta. `after_min` é cumulativo: conta da última mensagem do agente antes do primeiro passo, não do passo anterior. Último passo ≤ 1380 min. Para em resposta, agendamento, handoff ou opt-out (F-AUT-01). Prazos: revisar com dados do piloto |
+| `automations.reengagement_after_window` | `{enabled, steps[≤3]: {id, after_days 1..30, template_purpose}}` | desligado até haver template aprovado; 1 passo, 2 dias | T | Sim | Retoma por template depois da janela (F-AUT-02). Prazo: revisar com dados do piloto |
+| `automations.inactivity_close` | `{enabled, after_days 1..60}` | ligado, 5 dias | T | Sim | Oportunidade sem resposta vira perdida (F-AUT-04). Prazo: revisar com dados do piloto |
+| `automations.appointment_reminder` | `{enabled, offsets_min[≤3]}` | lembrete desligado por padrão, 24 h antes ([1440]) (DEC-17) | T | Sim | Lembrete no fuso do agendamento (F-AUT-03) |
+| `automations.birthday` | `{enabled, send_at_local}` | desligado, 09:00; campo opcional por tenant com base legal (DEC-10) | T, gate `module.relationship` | Sim | Parabéns por template (F-AUT-07) |
+| `automations.satisfaction_survey` | `{enabled, after_attended_h}` | desligado, 24; pesquisa de satisfação no P1 (DEC-23) | T, gate `module.relationship` | Sim | Pesquisa após consulta (F-AUT-09) |
 | `automations.reactivation` | `{enabled, after_days_since_last_visit 30..730, require_no_future_appointment: true, template_purpose: reactivation}` | desligado | T, gate `module.relationship`, finalidade `relationship` | Sim | Reativação automática (F-AUT-08). A ação manual pela lista de reativação existe sem esta chave |
 
 ### CRM (`crm`)
@@ -471,12 +471,12 @@ Funis, etapas e o mapeamento etapa → estado canônico são registro ([Modelo d
 | Chave | Tipo | Default | Escopo | Versionada | Efeito |
 |---|---|---|---|---|---|
 | `privacy.purposes_enabled` | subconjunto de `service`, `relationship`, `marketing` | [`service`] | T | Sim | Finalidades que a clínica usa; automação de outra finalidade não sai (F-PRV-03) |
-| `privacy.outbound_start_bases` | subconjunto de bases aceitas para iniciar conversa | definido em D3 | G, T (`restrict`) | Sim | O que a equipe precisa registrar para contato ativo (F-ATD-09) |
+| `privacy.outbound_start_bases` | subconjunto de bases aceitas para iniciar conversa | lista curta em `privacy.outbound_start_bases` (JUR-10) | G, T (`restrict`) | Sim | O que a equipe precisa registrar para contato ativo (F-ATD-09) |
 | `privacy.opt_out.keywords` | strings | lista G + extras do tenant (`restrict`) | G, T | Sim | Além do classificador de intenção (F-PRV-02) |
 | `privacy.opt_out.confirmation_text` | texto ≤ 300 | texto do template de sistema | T | Sim | Resposta ao opt-out |
 | `privacy.retention.message_content_days` | int | teto G ([ADR 0019](../adr/0019-retencao-e-dados-sensiveis.md)) | G, T (`clamp`) | Sim | Prazo do conteúdo de mensagem |
 | `privacy.retention.media_days` | int ≤ `message_content_days` | teto G | G, T (`clamp`) | Sim | Prazo de mídia |
-| `privacy.contact_optional_fields` | subconjunto de `birth_date`, `email`, `city` | [] | T | Sim | Campos extras do contato, só com base legal (D1, F-CRM-02) |
+| `privacy.contact_optional_fields` | subconjunto de `birth_date`, `email`, `city` | [] | T | Sim | Campos extras do contato, campo opcional por tenant com base legal (DEC-10, F-CRM-02) |
 
 ### Notificações da equipe (`notifications`)
 
@@ -486,13 +486,13 @@ Controle operacional: tabela tipada, vale na hora, auditada. Troca de plantão n
 |---|---|---|---|---|---|
 | `notifications.rules[]` | `{event, channels: [browser\|whatsapp_template\|email], recipients: {roles[], user_ids[], on_call: bool}}` | `handoff_opened` → navegador + WhatsApp ao plantão; `contact_message_unassigned` → navegador a `staff`; `work_item_created` → navegador; `connection_broken` → e-mail + navegador ao `owner` | T | Não | Quem é avisado de quê (F-BAS-02) |
 | `notifications.on_call_recipient_ids` | `Ref<notification_recipients>[]` | [destinatário ligado ao dono] | T | Não | Recebe o aviso por WhatsApp. Gravado como `notification_recipients.is_on_call` ([Modelo de dados](modelo-de-dados.md#notification_recipients)) |
-| `notifications.kpi_alerts[]` | `{metric, comparator, threshold, window_days, min_sample, schedule_local: {days[], time}, recipients, enabled}`; `metric` em enum fechado (ex.: `confirmation_rate`); `recipients` com a mesma forma de `rules[].recipients` | [] ; ao criar: `window_days` 7, `min_sample` 3 agendamentos, `days` seg a sex, `recipients.on_call` true (v0) | T | Não | Alerta de indicador com botão de teste (F-ANL-07). Abaixo de `min_sample`, não envia e o teste diz por quê |
+| `notifications.kpi_alerts[]` | `{metric, comparator, threshold, window_days, min_sample, schedule_local: {days[], time}, recipients, enabled}`; `metric` em enum fechado (ex.: `confirmation_rate`); `recipients` com a mesma forma de `rules[].recipients` | [] ; ao criar: `window_days` 7, `min_sample` 3 agendamentos, `days` seg a sex, `recipients.on_call` true | T | Não | Alerta de indicador com botão de teste (F-ANL-07). Abaixo de `min_sample`, não envia e o teste diz por quê |
 
 `notification_recipients` (registro de `clinic_config`) é quem recebe aviso por WhatsApp: `{id, display_name, phone_e164, user_id?, legal_basis, status}`. Pode ser um usuário (telefone do perfil) ou um contato só de aviso, sem acesso ao console. Contato só de aviso não conta em `seats.max`. Telefone da equipe é dado pessoal do titular: base legal registrada, fora do release, editável e removível pelo `owner`.
 
 ### Marketing e verba (`marketing`)
 
-Gate `module.marketing`. P1, salvo F-MKT-11.
+Gate `module.marketing`. P1.
 
 | Chave | Tipo | Default | Escopo | Versionada | Efeito |
 |---|---|---|---|---|---|
@@ -503,7 +503,7 @@ Gate `module.marketing`. P1, salvo F-MKT-11.
 | `marketing.budget.telemetry_stale_after_h` | int 1..48 | 6 | G, T (`clamp`) | Sim | Telemetria defasada bloqueia aumento (PRD 9.4) |
 | `marketing.service_area` | `{cities[], radius_km}` | null | T | Sim | Região de campanha |
 | `marketing.eligible_service_ids` | `Ref<services>[]` | [] | T | Sim | Serviços anunciáveis |
-| `marketing.conversions_api` | `{enabled, connection_id, events[]}`; `events` em lista fechada sem procedimento nem dado de saúde | desligado (D2) | T | Sim | Envio de conversão à Meta (F-MKT-11) |
+| `marketing.conversions_api` | `{enabled, connection_id, events[]}`; `events` em lista fechada sem procedimento nem dado de saúde | desligado; P1, opt-in (DEC-13) | T | Sim | Envio de conversão à Meta (F-MKT-11) |
 
 O kill switch de marketing (tenant e campanha) e a redução de teto de verba são controle operacional e valem na hora ([Ciclo de vida](#ciclo-de-vida)).
 
@@ -533,7 +533,7 @@ Chaves propostas. Nomes e preços dos planos novos estão em aberto (F-COB-02); 
 | `channel_accounts.max` | int | Números de WhatsApp |
 | `locations.max` | int | Unidades ativas (F-CFG-13) |
 | `professionals.max` | int | Profissionais ativos |
-| `quota.conversations_month` | int | Franquia medida (F-COB-04); regra de excedente em aberto |
+| `quota.conversations_month` | int | Franquia medida (F-COB-04); aviso em 80% e 100%, sem bloquear o agente (DEC-33); cobrança de excedente com DEC-19 |
 | `limit.llm_cost_daily_micros` | int, micros de USD | Teto de `agent.policy.daily_llm_cost_cap_micros` |
 | `marketing.max_autonomy_level` | enum | Teto de `marketing.autonomy_level` |
 | `agent.model_profiles` | lista | Perfis de modelo permitidos |
@@ -728,7 +728,7 @@ document:
 
   privacy:
     purposes_enabled: [service, relationship]
-    outbound_start_bases: [<base_definida_em_D3>]
+    outbound_start_bases: [<base_aceita_JUR-10>]
     opt_out:
       keywords: ["<palavra extra>"]
       confirmation_text: "Pronto, você não vai mais receber mensagens automáticas."
@@ -752,73 +752,13 @@ document:
     conversions_api: { enabled: false }
 ```
 
-## Importação da v0
-
-A configuração de cada clínica da v0 vira um **rascunho** no tenant novo, com `origin: v0_import` onde couber, durante a importação (F-OPS-08, [Cutover](../05-migracao/cutover-por-clinica.md)). Regras:
-
-- O modelo acima não ganha campo para acomodar a v0. O que não tem destino entra no relatório de perdas.
-- O rascunho importado passa pelo mesmo ciclo: validação, sandbox, eval e publicação pela operação com concessão. Nada é publicado direto pelo ETL.
-- Os prompts dos workflows n8n não são convertidos por máquina. A operação reescreve o conteúdo nas seções `agent.persona`, `agent.policy`, `knowledge` e `handoff`. Rascunho assistido por LLM é aceitável, sempre revisado. O texto dos prompts não sai do repositório privado.
-- Valores observados na v0 só servem de default para aquela clínica e de referência para o eval.
-- Credencial exposta na v0 (token de conversões da Meta, token do WhatsApp) não é copiada. O padrão é token novo gerado na janela de cutover e o antigo revogado na F5. Cópia cifrada só como fallback documentado, com rotação na F5 ([Mapeamento de dados](../05-migracao/mapeamento-de-dados.md), tabela de segredos).
-- Fonte única: esta tabela é o mapeamento campo a campo da **configuração** (`agent_configs`, `schedules`, `procedure_durations`, `ads_config` e parâmetros do workflow). [Mapeamento de dados](../05-migracao/mapeamento-de-dados.md) cobre dados transacionais e credenciais e linka para cá.
-
-Fontes: [Dados atuais](../01-estado-atual/dados-atuais.md) e o workflow n8n de cada clínica.
-
-| Origem na v0 | Destino | Regra e perda |
-|---|---|---|
-| `agent_configs.clinic_display_name` | `clinic.display_name` | Direto |
-| `clinics.city` | `locations[0].address.city` | Endereço completo é preenchido pela operação |
-| `agent_configs.agent_name`, `agent_tone` | `agent.persona.name`, `tone` | Tom livre vira enum (com revisão) + `style_notes` |
-| `agent_configs.language` | `agent.persona.reply_language` | `pt-BR`, `en`, `es` → `{fixed, <valor>, [<valor>]}`. `auto` → `{match_contact, pt-BR, [pt-BR, en, es]}`. `clinic.locale` fica `pt-BR`. Sem perda |
-| `agent_configs.greeting_auto` | `agent.persona.time_of_day_salutation` | Direto (bool). `agent.persona.greeting` fica null (texto do template de sistema) |
-| `agent_configs.services` + `procedure_durations` | Registro `services` (`label`, `default_duration_min`) + `services[].name`, `description`, `duration_min` | União por nome normalizado. Serviço sem duração: registro com `default_duration_min` nulo e `duration_min` pendente no rascunho (reprova a validação até a operação preencher). Duração sem serviço: serviço criado a partir de `procedure_name`. Os dois casos vão para o relatório |
-| `procedure_durations.duration_minutes` | `services[].duration_min` | Arredondado ao múltiplo de 5 mais próximo dentro de 5..480. Valor alterado vai para o relatório e é confirmado com a clínica. Buffers não existem na v0: 0 |
-| `agent_configs.info_to_collect` | `agent.policy.collect_fields` (+ `privacy.contact_optional_fields`) | `nome` → `name`, `interesse` → `service_interest`, `disponibilidade` → `preferred_period`, `origem` → `how_found_us`. `data_nascimento` → `birth_date` e `regiao` → `city` só se a base legal for registrada (D1); sem ela, ficam fora e entram no relatório. `telefone` não é campo: vem do canal |
-| `agent_configs.additional_instructions` | `knowledge`, `handoff.custom_topics` ou `agent.persona.style_notes` | Triagem manual. Regra dura vira configuração tipada ou é descartada |
-| `agent_configs.business_hours` | `locations[].opening_hours` | Uma unidade por padrão. A v0 não tem cadastro de unidades: na clínica B (presencial por unidade, AGD-15) a operação cadastra as unidades a partir do briefing e do prompt. `handoff.team_hours` fica no default (igual ao funcionamento) |
-| `agent_configs.ai_booking_hours` | `scheduling.agent_booking_hours` | Nulo: fica no default. Intervalos fora do funcionamento são cortados e listados |
-| `agent_configs.online_hours` | `scheduling.online_hours` | Intervalos fora do funcionamento são cortados e listados |
-| `doctors` | Registro `professionals` (nome, especialidade) + `professionals[]` | `is_active = false` vira `archived`. E-mail e telefone não entram (nem no registro, salvo se o profissional virar usuário) |
-| — (a v0 não liga profissional a serviço) | `professionals[].service_ids` | Preenchido pela operação com a clínica. Pendência no relatório; até lá, serviço com `agent_booking = book` reprova na validação |
-| Calendário de cada clínica no workflow n8n | Nova `calendar_connections` (OAuth novo) + `calendar_mappings` | IDs de agenda lidos do workflow, mapeados por profissional e conferidos manualmente com a clínica. Pendência no relatório até conferir |
-| `schedules` | `professionals[].weekly_availability` | `slot_duration_minutes` é descartado: duração vem do serviço e a grade de início vem de `scheduling.slot_step_min`. Diferença listada no relatório |
-| `agent_configs.nudge_enabled`, `nudge_1h_body`, `nudge_5h_body`, `nudge_first_after_hours`, `nudge_second_after_hours` | `automations.reengagement_in_window` | Horas viram `after_min` cumulativo. Segundo passo com zero na v0 vira passo ausente |
-| `agent_configs.followup_enabled`, `followup_days`, `followup_template_name` | `automations.reengagement_after_window`, `channels.template_bindings.reengagement_after_window` | Template casado por nome no registro sincronizado |
-| Exclusões fixas da rotina de lembretes (etiquetas de teste, fornecedor e similares) | Registro `tags` + `automations.exclusions.tag_ids` | Etiquetas automáticas de status não viram etiqueta: são estado da conversa no modelo novo |
-| Rotina de perdido por inatividade | `automations.inactivity_close` | Prazo da v0 |
-| `agent_configs.handoff_notify_name`, `handoff_notify_phone` | Registro `notification_recipients` + plantão (`notification_recipients.is_on_call`) | Gravado pelo modo `config` do ETL, plantão ligado no T0 passo 19. Vira destinatário só de aviso, sem assento, com base legal registrada. Se a pessoa já é usuário, liga ao `user_id` |
-| `agent_configs.kpi_alerts_enabled`, `kpi_confirm_rate_target`, `kpi_alert_template_name` | `notifications.kpi_alerts[]` (tabela `kpi_alert_rules`, gravada pelo modo `config` com `enabled = false` e ligada no T0 passo 19 se a v0 tinha alerta ligado) + `channels.template_bindings.kpi_alert` | Métrica `confirmation_rate`, `threshold` = meta, `window_days` 7, `min_sample` 3, dias úteis, `recipients.on_call` true (como a v0, que envia ao contato de handoff) |
-| `agent_configs.meta_pixel_id` | `conversion_api_connections` | Só se D2 mantiver a CAPI |
-| `agent_configs.meta_capi_token` | Não copiado | Token novo na conexão, antigo revogado na F5. Já foi exposto ao navegador na v0 |
-| `agent_configs.meta_test_event_code` | Descartado | Recriado na conexão se necessário |
-| `agent_configs.calendar_sync_webhook_url`, `calendar_sync_secret` | Descartado | Mecanismo n8n. Segredo não é copiado |
-| `agent_configs.whatsapp_connected`, `whatsapp_instance_name`, `whatsapp_number`, `onboarding_status` | Descartado | Fluxo QR fora de uso (AGC-13) |
-| `whatsapp_instances` | Registro `channel_accounts` | Token novo de System User; cópia cifrada só como fallback ([Mapeamento de dados](../05-migracao/mapeamento-de-dados.md#whatsapp_instances)) |
-| `message_templates` | Registro `message_templates` | Importados pela sincronização com a Meta, não copiados linha a linha. Vínculos por finalidade casados por nome |
-| `pipelines`, `pipeline_stages` | Registro `funnels`, `funnel_stages` + `crm.intake_funnel_id` | Cada etapa recebe um estado canônico na importação; sem correspondência clara: revisão manual. Etapas sem uso podem ser fundidas |
-| `ads_config.target_cost_per_result`, `alert_cost_per_result`, `max_daily_spend` | `marketing.budget.target_cpa_minor`, `alert_cpa_minor`, `daily_cap_minor` | Valores convertidos para centavos |
-| `ads_config.autopilot_enabled` | Descartado; `marketing.autonomy_level = L0` | Nada executava na v0 |
-| Debounce do workflow (Redis + espera) | `agent.policy.inbound_debounce_s` | Valor da clínica |
-| Modelo do workflow | `agent.policy.model_profile` | Perfil equivalente do bundle |
-| Máximo de horários oferecidos | `scheduling.slots_per_offer` | Valor da clínica |
-| `clinics.plan`, `is_courtesy` | Assinatura e `entitlement_overrides` | Não é configuração; ver [Mapeamento de dados](../05-migracao/mapeamento-de-dados.md) |
-
 ## Em aberto
 
-Status consolidado em [Pendências](../pendencias.md).
+Status consolidado em [Pendências](../pendencias.md). Defaults adotados em 10/11/2026 estão em [Pendências](../pendencias.md#resolvidos-em-10112026).
 
 | Tema | Dependência |
 |---|---|
-| Piso de `agent.persona.ai_disclosure` (DEC-15) | D4 |
-| Bases aceitas em `privacy.outbound_start_bases` (JUR-10) | D3 |
-| Campos de `marketing.conversions_api.events` e se a seção existe (DEC-13) | D2 |
-| `automations.appointment_reminder` antes ou depois do cutover (DEC-17) | D6 |
-| Tetos globais de retenção (JUR-12) | [ADR 0019](../adr/0019-retencao-e-dados-sensiveis.md) |
-| Default de `inbound_debounce_s` para tenant novo (VAL-17) | Eval |
 | Valores de entitlement por plano (DEC-19) | Decisão comercial (F-COB-02) |
-| Se esta decisão de armazenamento vira ADR próprio (VAL-40) | Revisão de arquitetura |
-| Defaults marcados "v0" (reengajamento, inatividade, `slots_per_offer`, `confirmation_lead_h`) (VER-44) | Dado do histórico importado e eval |
 
 ## Documentos afetados
 
@@ -831,6 +771,5 @@ Este modelo substitui as tabelas `agent_personas`, `agent_policies`, `faq_entrie
 | [Agent runtime](agent-runtime.md) | Camadas do prompt, `inbound_debounce_s`, ciclo de vida |
 | [Glossário](../00-visao/glossario.md) | Linhas de Meu Agente, horário do agente, especialista, procedimento, tráfego |
 | [ADR 0018](../adr/0018-substituicao-do-n8n.md) | Nota de nomes superados pelo ADR 0020 |
-| [Mapeamento de dados](../05-migracao/mapeamento-de-dados.md) | `agent_configs`, `schedules`, `ads_config` apontam para a [importação](#importação-da-v0) |
 | [UX e interface](ux-e-interface.md) | Onde se publica cada seção; `crm.intake_funnel_id` |
 | [Ambientes e deploy](../04-infra/ambientes-e-deploy.md) | Kill switch fora da tabela de flags |

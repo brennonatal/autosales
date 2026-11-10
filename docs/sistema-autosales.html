@@ -1,0 +1,373 @@
+<title>Sistema autosales</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: planta do sistema — coluna de leitura de 1080px, seções numeradas só onde há sequência (fluxo, marcos) */
+:root{
+  --bg:#F6F7F9; --surface:#FFFFFF; --sunk:#ECEFF4; --line:#D7DCE5;
+  --fg:#18202E; --muted:#5A6476; --accent:#2747C9; --accent-soft:#E3E8FB;
+  --ok:#1E7A4C; --ok-soft:#DDF1E6; --warn:#9A5B00; --warn-soft:#FBEBD0; --p1:#6B4BB8; --p1-soft:#ECE5F8;
+  --display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body:"IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#10141C; --surface:#171C26; --sunk:#1E2431; --line:#2D3546;
+  --fg:#E6EAF2; --muted:#9AA4B8; --accent:#8EA4FF; --accent-soft:#232C4D;
+  --ok:#6FD39C; --ok-soft:#173326; --warn:#F2B860; --warn-soft:#3A2A12; --p1:#BBA4F2; --p1-soft:#2B2342; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#10141C; --surface:#171C26; --sunk:#1E2431; --line:#2D3546;
+  --fg:#E6EAF2; --muted:#9AA4B8; --accent:#8EA4FF; --accent-soft:#232C4D;
+  --ok:#6FD39C; --ok-soft:#173326; --warn:#F2B860; --warn-soft:#3A2A12; --p1:#BBA4F2; --p1-soft:#2B2342; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.55 var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 64px}
+.wrap{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:72px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.15}
+h1{font-size:clamp(2.1rem,5vw,3.3rem);font-weight:700;letter-spacing:-.02em}
+h2{font-size:1.7rem;font-weight:700;letter-spacing:-.01em}
+h3{font-size:1.05rem;font-weight:500}
+p{margin:0}
+.eyebrow{font:500 .72rem/1 var(--mono);text-transform:uppercase;letter-spacing:.12em;color:var(--accent)}
+.lede{color:var(--muted);max-width:62ch;font-size:1.05rem}
+section{display:flex;flex-direction:column;gap:24px}
+.head{display:flex;flex-direction:column;gap:10px}
+.mono{font-family:var(--mono);font-size:.82rem}
+.pill{display:inline-flex;align-items:center;gap:4px;font:500 .7rem/1 var(--mono);padding:4px 7px;border-radius:999px;background:var(--sunk);color:var(--muted);white-space:nowrap}
+.pill.p0{background:var(--ok-soft);color:var(--ok)}
+.pill.p1{background:var(--p1-soft);color:var(--p1)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.acc{background:var(--accent-soft);color:var(--accent)}
+
+/* hero */
+header.hero{padding-top:56px;display:flex;flex-direction:column;gap:20px}
+.decisions{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:8px}
+.decision{border-top:2px solid var(--fg);padding-top:12px;display:flex;flex-direction:column;gap:4px}
+.decision b{font-family:var(--display);font-size:1.6rem;font-weight:700;font-variant-numeric:tabular-nums}
+.decision span{color:var(--muted);font-size:.9rem}
+
+/* fluxo */
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0;border:1px solid var(--line);border-radius:10px;background:var(--surface);overflow:hidden}
+.step{padding:18px;display:flex;flex-direction:column;gap:8px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);min-width:0}
+.step .n{font:500 .75rem var(--mono);color:var(--accent)}
+.step p{color:var(--muted);font-size:.9rem}
+.step .mods{display:flex;flex-wrap:wrap;gap:4px;margin-top:auto}
+.bubble{font-size:.88rem;background:var(--sunk);border-radius:12px 12px 12px 3px;padding:8px 10px;color:var(--fg)}
+.bubble.me{background:var(--accent-soft);border-radius:12px 12px 3px 12px}
+
+/* console */
+.console{display:grid;grid-template-columns:210px 1fr;border:1px solid var(--line);border-radius:10px;background:var(--surface);overflow:hidden;min-height:440px}
+.side{background:var(--sunk);padding:14px 10px;display:flex;flex-direction:column;gap:2px;border-right:1px solid var(--line)}
+.side .brand{font:700 1rem var(--display);padding:4px 8px 12px}
+.side .grp{font:500 .66rem var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding:12px 8px 4px}
+.side button{all:unset;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:7px 8px;border-radius:6px;font-size:.92rem;color:var(--fg)}
+.side button:hover{background:var(--surface)}
+.side button[aria-selected="true"]{background:var(--surface);color:var(--accent);font-weight:600;box-shadow:inset 2px 0 0 var(--accent)}
+.side button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.screen{padding:20px;display:flex;flex-direction:column;gap:16px;min-width:0}
+.screen .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.screen .purpose{color:var(--muted)}
+.mock{border:1px dashed var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:8px;background:var(--bg);overflow-x:auto}
+.mock .tag{align-self:flex-end;font:500 .65rem var(--mono);color:var(--muted)}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 10px;background:var(--surface);border:1px solid var(--line);border-radius:6px;font-size:.88rem;min-width:0}
+.row .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row small{color:var(--muted)}
+.cols{display:grid;grid-template-columns:repeat(4,minmax(120px,1fr));gap:8px;min-width:520px}
+.col{display:flex;flex-direction:column;gap:6px}
+.col h4{margin:0;font:500 .72rem var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:7px 8px;font-size:.82rem}
+.grid7{display:grid;grid-template-columns:44px repeat(5,minmax(80px,1fr));gap:4px;min-width:480px;font-size:.78rem}
+.grid7 .h{color:var(--muted);font-family:var(--mono);font-size:.7rem}
+.slot{background:var(--surface);border:1px solid var(--line);border-radius:4px;min-height:26px;padding:3px 5px}
+.slot.b{background:var(--accent-soft);border-color:transparent;color:var(--accent)}
+.slot.x{background:var(--sunk);color:var(--muted);border-color:transparent}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.kv div{display:flex;flex-direction:column;gap:4px}
+.kv dt{font:500 .7rem var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.kv dd{margin:0;font-size:.9rem}
+.chat{display:flex;flex-direction:column;gap:6px;max-width:440px}
+.hand{border:1px solid var(--warn);background:var(--warn-soft);color:var(--warn);border-radius:6px;padding:7px 10px;font-size:.82rem}
+
+/* módulos */
+.mods-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.mod{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.mod code{font:500 .85rem var(--mono);color:var(--accent)}
+.mod p{color:var(--muted);font-size:.88rem}
+.infra{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.infra div{background:var(--sunk);padding:12px;display:flex;flex-direction:column;gap:2px;font-size:.86rem}
+.infra b{font-weight:600}
+.infra span{color:var(--muted);font-size:.8rem}
+
+/* roadmap */
+.road{display:flex;flex-direction:column;border-left:2px solid var(--line);margin-left:6px}
+details.ms{position:relative;padding:0 0 22px 24px}
+details.ms::before{content:"";position:absolute;left:-7px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--surface);border:2px solid var(--accent)}
+details.ms.pilot::before{background:var(--accent)}
+details.ms.later::before{border-color:var(--muted)}
+details.ms summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline}
+details.ms summary::-webkit-details-marker{display:none}
+details.ms summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
+.ms .id{font:500 .82rem var(--mono);color:var(--accent);min-width:38px}
+.ms .nm{font:500 1.1rem var(--display)}
+.ms .wk{font:400 .78rem var(--mono);color:var(--muted)}
+.ms .goal{color:var(--muted);margin:6px 0 0 50px;max-width:70ch;font-size:.93rem}
+.ms .body{margin:12px 0 0 50px;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
+.ms ul{margin:6px 0 0;padding-left:18px;font-size:.88rem;display:flex;flex-direction:column;gap:4px}
+.ms .lbl{font:500 .7rem var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.ms .more{font:500 .75rem var(--mono);color:var(--accent)}
+details[open] .more{display:none}
+
+/* bloqueios */
+.blk{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:620px;font-size:.88rem}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:500 .7rem var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);background:var(--sunk)}
+tr:last-child td{border-bottom:0}
+td.id{font-family:var(--mono);white-space:nowrap;color:var(--accent)}
+.qs{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.q{border-left:3px solid var(--warn);background:var(--surface);padding:12px 14px;border-radius:0 8px 8px 0;font-size:.9rem;display:flex;flex-direction:column;gap:6px}
+.q b{font-family:var(--display);font-weight:500;font-size:1rem}
+.foot{color:var(--muted);font-size:.85rem;border-top:1px solid var(--line);padding-top:16px}
+
+@media (max-width:720px){
+  .console{grid-template-columns:1fr}
+  .side{flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--line)}
+  .side .grp,.side .brand{width:100%;padding-block:6px 2px}
+  .ms .goal,.ms .body{margin-left:0}
+}
+@media (prefers-reduced-motion:no-preference){.screen{animation:in .18s ease-out}@keyframes in{from{opacity:.6;transform:translateY(3px)}to{opacity:1;transform:none}}}
+</style>
+
+<div class="wrap">
+
+<header class="hero">
+  <span class="eyebrow">Plano em 10/11/2026 · antes do código</span>
+  <h1>O sistema autosales, de ponta a ponta</h1>
+  <p class="lede">Atendimento por IA no WhatsApp para clínicas: o agente conversa, agenda na agenda Google com verificação, passa para a equipe quando precisa, e a clínica opera tudo num console. Construído do zero, sem migrar a plataforma antiga.</p>
+  <div class="decisions">
+    <div class="decision"><b>Do zero</b><span>Sem migração de dados, telas, usuários ou prompts da v0. Ela fica só como fonte de lições.</span></div>
+    <div class="decision"><b>2 clínicas piloto</b><span>As clínicas atuais entram como clientes novos, com onboarding pelo produto, no M4a.</span></div>
+    <div class="decision"><b>185 → 12</b><span>Pendências: 12 seguem abertas. As outras viraram decisão padrão, saíram com a migração ou foram para depois do lançamento.</span></div>
+    <div class="decision"><b>9 marcos</b><span>Do design (M0d) ao P2 (M6). Piloto no M4a, lançamento público no M4b.</span></div>
+  </div>
+</header>
+
+<section id="conversa">
+  <div class="head">
+    <span class="eyebrow">Como funciona</span>
+    <h2>Uma conversa, da primeira mensagem à consulta marcada</h2>
+    <p class="lede">O caminho principal do produto. Cada passo mostra o módulo do backend que responde por ele.</p>
+  </div>
+  <div class="flow">
+    <div class="step"><span class="n">1 · Chega</span><div class="bubble">Oi! Queria marcar uma avaliação de clareamento</div><p>O WhatsApp Cloud API avisa a plataforma. O serviço de webhooks valida a assinatura, descarta duplicadas e grava antes de responder.</p><div class="mods"><span class="pill">channels</span></div></div>
+    <div class="step"><span class="n">2 · Espera</span><p>Mensagens em sequência são agrupadas num buffer com teto de espera (30 a 45 s). O trabalho vai para a fila (outbox → Cloud Tasks) e o worker processa.</p><div class="mods"><span class="pill">conversations</span><span class="pill">outbox</span></div></div>
+    <div class="step"><span class="n">3 · Pensa</span><p>O agente lê a configuração publicada da clínica (persona, conhecimento, serviços, regras). A policy, fora do modelo, decide o que ele pode fazer.</p><div class="mods"><span class="pill">conversations</span><span class="pill">clinic_config</span><span class="pill">policy</span></div></div>
+    <div class="step"><span class="n">4 · Oferece</span><div class="bubble me">Tenho quinta 14h, quinta 16h30 ou sexta 9h com a Dra. Ana. Qual prefere?</div><p>Os horários saem do free/busy do Google e da disponibilidade configurada. Só oferece horário verificado.</p><div class="mods"><span class="pill">scheduling</span><span class="pill">integrations</span></div></div>
+    <div class="step"><span class="n">5 · Reserva</span><p>O evento é criado no Google e confirmado na volta. Só então o agendamento fica <span class="mono">booked</span>. Resposta ambígua vai para conferência, nunca para "confirmado".</p><div class="mods"><span class="pill">scheduling</span></div></div>
+    <div class="step"><span class="n">6 · Acompanha</span><p>Confirmação na véspera, reengajamento e perda por inatividade rodam como jobs agendados. A oportunidade anda no funil até o comparecimento.</p><div class="mods"><span class="pill">messaging_automation</span><span class="pill">crm</span></div></div>
+    <div class="step"><span class="n">7 · Passa para a equipe</span><div class="hand">Handoff: paciente pediu desconto</div><p>Reclamação, preço ou pedido de humano: o agente para, a conversa aparece em Hoje e em Conversas, e a equipe devolve ao agente quando terminar.</p><div class="mods"><span class="pill">conversations</span><span class="pill">crm</span></div></div>
+    <div class="step"><span class="n">8 · Mede</span><p>Origem do lead, funil e agendamentos viram relatórios com hora de atualização. Uso de conversas alimenta a franquia do plano.</p><div class="mods"><span class="pill">analytics</span><span class="pill">billing</span></div></div>
+  </div>
+</section>
+
+<section id="console">
+  <div class="head">
+    <span class="eyebrow">O que a clínica vê</span>
+    <h2>O console</h2>
+    <p class="lede">Cinco áreas para operar o dia e quatro para gerir. Escolha uma área para ver a tela, o que ela mostra e quando chega. Os dados nas telas são exemplos.</p>
+  </div>
+  <div class="console">
+    <nav class="side" role="tablist" aria-label="Áreas do console" id="side"></nav>
+    <div class="screen" id="screen" role="tabpanel" aria-live="polite"></div>
+  </div>
+</section>
+
+<section id="por-dentro">
+  <div class="head">
+    <span class="eyebrow">Por dentro</span>
+    <h2>Um backend, onze módulos</h2>
+    <p class="lede">Monolito modular em FastAPI. Cada módulo é dono das suas tabelas e só conversa com os outros pela interface pública, checada no CI. Tudo em Postgres com RLS por clínica.</p>
+  </div>
+  <div class="mods-grid">
+    <div class="mod"><code>identity</code><p>Clínicas, usuários, papéis (owner, staff, read_only), convites, sessão.</p></div>
+    <div class="mod"><code>clinic_config</code><p>Unidades, profissionais, serviços. Rascunho e versões publicadas da configuração do agente.</p></div>
+    <div class="mod"><code>channels</code><p>WhatsApp: webhooks, envio, templates, mídia, status de entrega, janela de 24 h.</p></div>
+    <div class="mod"><code>conversations</code><p>Conversas, mensagens, buffer, agente, handoff, Simulador e evals.</p></div>
+    <div class="mod"><code>scheduling</code><p>Disponibilidade, reserva verificada, remarcação, cancelamento, comparecimento.</p></div>
+    <div class="mod"><code>crm</code><p>Contatos, funis, oportunidades, etiquetas, notas e a fila de trabalho do Hoje.</p></div>
+    <div class="mod"><code>messaging_automation</code><p>Jobs agendados: confirmação, lembrete, reengajamento, inatividade, avisos à equipe.</p></div>
+    <div class="mod"><code>policy</code><p>O que o agente pode fazer, kill switches, consentimento, opt-out, auditoria.</p></div>
+    <div class="mod"><code>analytics</code><p>Origem do lead, funil e relatórios por projeções diárias.</p></div>
+    <div class="mod"><code>billing</code><p>Planos, entitlements, assinatura Stripe, medição de uso.</p></div>
+    <div class="mod"><code>integrations</code><p>OAuth, credenciais cifradas, adapters de Google, Meta, LLM e e-mail.</p></div>
+    <div class="mod"><code>marketing</code> <span class="pill p1">P1</span><p>Briefing, campanhas Meta com teto de verba e aprovação. Chega no M5.</p></div>
+  </div>
+  <div class="infra" aria-label="Infraestrutura GCP">
+    <div><b>web</b><span>Next.js · console e admin</span></div>
+    <div><b>api</b><span>FastAPI · SSE do inbox</span></div>
+    <div><b>webhooks</b><span>valida, grava, enfileira</span></div>
+    <div><b>worker</b><span>agente e jobs via Cloud Tasks</span></div>
+    <div><b>Cloud SQL</b><span>Postgres 16 · RLS · outbox</span></div>
+    <div><b>Identity Platform</b><span>login e MFA</span></div>
+    <div><b>Storage · KMS</b><span>mídia privada · segredos cifrados</span></div>
+    <div><b>southamerica-east1</b><span>dados em São Paulo</span></div>
+  </div>
+</section>
+
+<section id="marcos">
+  <div class="head">
+    <span class="eyebrow">Plano</span>
+    <h2>Nove marcos até o P2</h2>
+    <p class="lede">Estimativas para 1 dev. Com 2 devs, o console (M3) corre em paralelo a M1 e M2. Abra um marco para ver escopo e critério de saída.</p>
+  </div>
+  <div class="road" id="road"></div>
+</section>
+
+<section id="bloqueios">
+  <div class="head">
+    <span class="eyebrow">O que ainda trava</span>
+    <h2>12 pendências abertas</h2>
+    <p class="lede">São as que não têm um padrão seguro para adotar: contas externas, domínio, jurídico e preços. Todo o resto já tem decisão registrada em <span class="mono">docs/pendencias.md</span> e pode ser revisto.</p>
+  </div>
+  <div class="qs">
+    <div class="q"><b>Qual empresa é a titular?</b>CNPJ das contas GCP, GitHub, Meta, Google OAuth e Stripe. Trocar depois é caro. <span class="pill warn">DEC-46 · M0</span></div>
+    <div class="q"><b>Qual domínio registrar?</b>Comercial ou provisório neutro. Trava o M0 e a verificação do Google no M1. <span class="pill warn">DEC-04 · M0</span></div>
+    <div class="q"><b>Quem faz o jurídico?</b>Bases legais, parecer do LLM e contrato do piloto travam o M4a. <span class="pill warn">JUR-01 · JUR-13 · JUR-14</span></div>
+    <div class="q"><b>Quais planos e preços?</b>Sem isso não há checkout no lançamento público. <span class="pill warn">DEC-19 · M4b</span></div>
+  </div>
+  <div class="blk">
+    <table>
+      <thead><tr><th>Marco</th><th>ID</th><th>O que falta</th></tr></thead>
+      <tbody id="blk"></tbody>
+    </table>
+  </div>
+</section>
+
+<p class="foot">Fonte: docs/06-planejamento/roadmap.md, docs/pendencias.md, docs/03-arquitetura/ux-e-interface.md e backend-e-modulos.md, após o replanejamento sem migração (ADR 0021).</p>
+</div>
+
+<script>
+const SCREENS = [
+ {g:'Operar', id:'hoje', name:'Hoje', phase:'P0', purpose:'Saber o que fazer agora.',
+  data:'Fila de trabalho por urgência: conexão quebrada, handoff aberto, agendamento em conferência, confirmação de amanhã. Agenda do dia e estado do agente.',
+  acts:'Abrir item, abrir a conversa, ligar, marcar feito com resultado.',
+  mock:`<div class="row"><span class="t"><b>Handoff aberto</b> · Marina Costa pediu desconto</span><span class="pill warn">há 25 min</span></div>
+   <div class="row"><span class="t"><b>Confirmar amanhã</b> · 6 consultas sem resposta</span><span class="pill">D-1</span></div>
+   <div class="row"><span class="t"><b>Em conferência</b> · reserva de Paulo R. sem retorno do Google</span><span class="pill warn">há 3 h</span></div>
+   <div class="row"><span class="t">Hoje: 9 consultas · 7 confirmadas</span><small>Agente ativo</small></div>`},
+ {g:'Operar', id:'conversas', name:'Conversas', phase:'P0', purpose:'Atender, assumir e devolver ao agente.',
+  data:'Lista com quem está atendendo (agente, equipe, pausada), etapa do funil, não lidas. Na conversa: mensagens com autor, mídia transcrita, cartão de handoff, janela de 24 h.',
+  acts:'Assumir, responder, gravar áudio, enviar template, devolver ao agente com nota, pausar o agente nesta conversa.',
+  mock:`<div class="chat"><div class="bubble">Vocês fazem parcelado? Achei caro</div>
+   <div class="hand">Agente passou para a equipe · negociação de preço</div>
+   <div class="bubble me">Oi Marina, aqui é a Júlia da recepção. Parcelamos em até 6x no cartão.</div></div>
+   <div class="row"><span class="t">Janela de 24 h: 21 h restantes</span><small>Devolver ao agente</small></div>`},
+ {g:'Operar', id:'agenda', name:'Agenda', phase:'P0', purpose:'Ver e organizar o tempo dos profissionais.',
+  data:'Dia, semana ou lista; estado de cada agendamento; confirmação de presença; compromissos pessoais do Google como "Ocupado" sem detalhe.',
+  acts:'Agendar com horário verificado, remarcar, cancelar com motivo, registrar comparecimento.',
+  mock:`<div class="grid7"><span></span><span class="h">SEG</span><span class="h">TER</span><span class="h">QUA</span><span class="h">QUI</span><span class="h">SEX</span>
+   <span class="h">09h</span><div class="slot b">Avaliação · Paulo</div><div class="slot"></div><div class="slot x">Ocupado</div><div class="slot"></div><div class="slot b">Retorno · Lia</div>
+   <span class="h">14h</span><div class="slot"></div><div class="slot b">Clareamento · Rita</div><div class="slot"></div><div class="slot b">Avaliação · Marina</div><div class="slot"></div>
+   <span class="h">16h</span><div class="slot x">Férias</div><div class="slot"></div><div class="slot b">Avaliação · João</div><div class="slot"></div><div class="slot"></div></div>`},
+ {g:'Operar', id:'funil', name:'Funil', phase:'P0', purpose:'Ver oportunidades por etapa.',
+  data:'Etapas fixas por trás (novo, engajado, agendado, compareceu, perdido) com nomes de exibição da clínica. Cartão com contato, serviço, origem e tempo na etapa.',
+  acts:'Mover entre etapas; etapas de agenda abrem a ação na agenda; iniciar conversa por template.',
+  mock:`<div class="cols"><div class="col"><h4>Novo · 12</h4><div class="card">Ana P. · Instagram</div><div class="card">Rafael · site</div></div>
+   <div class="col"><h4>Engajado · 8</h4><div class="card">Marina C. · clareamento</div></div>
+   <div class="col"><h4>Agendado · 9</h4><div class="card">Paulo R. · qui 9h</div><div class="card">João · qua 16h</div></div>
+   <div class="col"><h4>Compareceu · 21</h4><div class="card">Lia M. · retorno</div></div></div>`},
+ {g:'Operar', id:'contatos', name:'Contatos', phase:'P0', purpose:'A base de pessoas da clínica.',
+  data:'Dados mínimos, conversas, agendamentos, oportunidades, consentimento por finalidade e opt-out.',
+  acts:'Criar, iniciar conversa, registrar opt-out, iniciar pedido do titular.',
+  mock:`<div class="row"><span class="t"><b>Marina Costa</b> · +55 11 9···· 4410</span><small>1 oportunidade aberta</small></div>
+   <div class="row"><span class="t"><b>Paulo Ribeiro</b> · +55 11 9···· 0193</span><small>agendado qui 9h</small></div>
+   <div class="row"><span class="t"><b>Rita Alves</b> · +55 21 9···· 7752</span><span class="pill">opt-out</span></div>`},
+ {g:'Gerir', id:'resultados', name:'Resultados', phase:'P0', purpose:'Decidir com números.',
+  data:'Funil do primeiro contato ao comparecimento, agendamentos por profissional e dia, origem do lead. Cada bloco com "Atualizado às".',
+  acts:'Escolher período, filtrar, ver a tabela por trás de cada gráfico.',
+  mock:`<div class="row"><span class="t">Conversas novas</span><b>142</b></div>
+   <div class="row"><span class="t">Agendaram</span><b>48 · 34%</b></div>
+   <div class="row"><span class="t">Compareceram</span><b>37 · 77% dos agendados</b></div>
+   <small class="mono" style="color:var(--muted)">Atualizado às 14:05</small>`},
+ {g:'Gerir', id:'marketing', name:'Marketing', phase:'P1', purpose:'Campanhas Meta com teto de verba e aprovação da clínica.',
+  data:'Gasto contra resultado interno, em medidas separadas. Briefing, revisões, limites de verba.',
+  acts:'Pedir textos, aprovar revisão com confirmação, publicar, pausar.',
+  mock:`<div class="row"><span class="t">Chega no M5, depois do lançamento.</span><span class="pill p1">P1</span></div>`},
+ {g:'Gerir', id:'agente', name:'Agente', phase:'P0', purpose:'Como o agente fala, o que sabe e o que pode fazer.',
+  data:'Versão publicada e rascunho. Persona, conhecimento, regras de ação e handoff, regras do conselho, automações.',
+  acts:'Editar rascunho, testar no Simulador, revisar diferenças e publicar, voltar versão, pausar o agente.',
+  mock:`<div class="row"><span class="t"><b>Publicada v7</b> · 02/11 por Dra. Ana</span><span class="pill p0">no ar</span></div>
+   <div class="row"><span class="t">Rascunho · 3 mudanças (persona, conhecimento)</span><span class="pill warn">teste no Simulador pendente</span></div>
+   <div class="chat"><div class="bubble">[Simulador] Vocês atendem sábado?</div><div class="bubble me">Atendemos sábado das 8h às 12h. Quer que eu veja um horário?</div></div>`},
+ {g:'Gerir', id:'config', name:'Configurações', phase:'P0', purpose:'Dados da clínica, equipe, conexões e plano.',
+  data:'Unidades, profissionais, serviços, disponibilidade, WhatsApp e Google conectados, equipe e papéis, plano, privacidade, auditoria.',
+  acts:'Editar, convidar equipe, reconectar WhatsApp ou Google, mudar plano.',
+  mock:`<div class="row"><span class="t">WhatsApp · +55 11 4000-0000</span><span class="pill p0">conectado</span></div>
+   <div class="row"><span class="t">Google Agenda · 3 profissionais</span><span class="pill p0">conectado</span></div>
+   <div class="row"><span class="t">Equipe · 4 pessoas (1 owner, 3 staff)</span><small>Convidar</small></div>`},
+];
+const side = document.getElementById('side'), screen = document.getElementById('screen');
+side.innerHTML = '<div class="brand">autosales</div>' + ['Operar','Gerir'].map(g =>
+  `<div class="grp">${g}</div>` + SCREENS.filter(s=>s.g===g).map(s =>
+  `<button role="tab" id="tab-${s.id}" data-id="${s.id}" aria-selected="false">${s.name}${s.phase==='P1'?'<span class="pill p1">P1</span>':''}</button>`).join('')).join('');
+function show(id){
+  const s = SCREENS.find(x=>x.id===id) || SCREENS[0];
+  side.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected', b.dataset.id===s.id));
+  screen.innerHTML = `<div class="top"><div><h3 style="font-size:1.4rem">${s.name}</h3><p class="purpose">${s.purpose}</p></div><span class="pill ${s.phase==='P1'?'p1':'p0'}">${s.phase==='P1'?'P1 · M5':'P0 · M3'}</span></div>
+   <div class="mock">${s.mock}<span class="tag">exemplo</span></div>
+   <dl class="kv" style="margin:0"><div><dt>Mostra</dt><dd>${s.data}</dd></div><div><dt>Ações</dt><dd>${s.acts}</dd></div></dl>`;
+  try{ localStorage.setItem('tela', s.id) }catch(e){}
+}
+side.addEventListener('click', e => { const b = e.target.closest('button'); if(b) show(b.dataset.id) });
+let saved = null; try{ saved = localStorage.getItem('tela') }catch(e){}
+show(saved || 'hoje');
+
+const MS = [
+ {id:'M0d', name:'Design do produto', wk:'2–3 sem dev · 4–6 sem PO/design', goal:'Ver o sistema inteiro antes do código: o que faz, as telas, os dados e a configuração.',
+  scope:['Discovery com as clínicas A e B como parceiras de desenho (insumo, não gate)','Arquitetura de informação, rotas e protótipo navegável dos fluxos 1 a 4','Fundações do design system sobre tema neutro','Modelo de dados e modelo de configuração fechados, sem importação'],
+  exit:['Protótipo dos fluxos 1 a 4 aprovado pelo dono','Fluxos 2, 3 e 4 testados com ao menos uma clínica','Lista P0 técnico fechada no catálogo','Modelo de dados e Configurações aprovados']},
+ {id:'M0', name:'Fundação', wk:'4–6 sem', goal:'Base em GCP onde qualquer módulo é construído, testado e implantado com rollback.',
+  scope:['Bootstrap: empresa titular, contas, domínio, aceite do CDPA','Monorepo, Terraform (ops, staging, prod), CI/CD com rollback','Auth e RBAC com convites; tenancy com RLS e auditoria','Outbox, Cloud Tasks, observabilidade, segredos com KMS'],
+  exit:['Deploy por revisão em staging, promoção para prod com rollback testado','Teste cross-tenant (AT-01) passa no CI com RLS','Evento do outbox chega ao worker sem efeito duplicado','Login e SSE em staging na mesma origem']},
+ {id:'M1', name:'Core e agente', wk:'4–6 sem', goal:'O agente atende no WhatsApp de teste, em staging, com configuração versionada e eval como gate.',
+  scope:['Configuração versionada e kill switch','Gateway WhatsApp: assinatura, dedup, mídia, templates','Buffer, opt-out, pedido de humano; agent runtime com policy','Simulador e evals com dataset sintético','Submeter verificação do Google e pedido de Tech Provider'],
+  exit:['Texto, áudio, imagem e PDF tratados','Eval: zero ação não autorizada, zero vazamento, zero falsa reserva','Release de um tenant demo publicado pelo fluxo de rascunho','Simulador sem envio real']},
+ {id:'M2', name:'Agenda e CRM', wk:'4–6 sem', goal:'Agendar, remarcar e cancelar na agenda Google real, com automações e CRM.',
+  scope:['Google Calendar por clínica: OAuth, watch, sync','Motor de agendamento com reserva verificada','Funis configuráveis, origem do lead, timeline','Automações por jobs agendados; comparecimento'],
+  exit:['AT-03 a AT-06 e AT-15 passam','Reserva ambígua vai para conferência com alerta','Opt-out cancela jobs; automações rodam com simulação','Token OAuth de staging válido após 7 dias']},
+ {id:'M3', name:'Console e prontidão', wk:'6–8 sem', goal:'O console cobre todo o P0 técnico e a plataforma está pronta para dados reais.',
+  scope:['Console Next.js com o design system novo','Inbox em tempo real','Telas do P0 técnico; admin da plataforma','Runbooks, alertas, restore testado, playbook de incidentes'],
+  exit:['Toda feature P0 técnico funciona no desktop e no celular','Restore PITR testado; RPO 5 min, RTO 1 h','Cloud Armor e domínio de prod ativos']},
+ {id:'M4a', name:'Piloto com as clínicas A e B', wk:'1–2 sem dev · 4–6 sem de relógio', pilot:true, goal:'As duas clínicas operam no produto como clientes novos, com onboarding do zero.',
+  scope:['Clínica A (menor volume) primeiro; B duas semanas depois','Onboarding pelo produto: WhatsApp assistido, OAuth Google, agente escrito no Simulador','Consultas marcadas na v0 aparecem como ocupado; a equipe cuida delas à mão','Cortesia até o lançamento; prod com HA'],
+  exit:['A com 4 semanas e B com 2 semanas em produção','Zero falsa reserva, vazamento ou ação não autorizada','Equipes fazem o dia sem ajuda','Metas de eval fixadas com o baseline do piloto']},
+ {id:'M4b', name:'Lançamento público', wk:'3–5 sem, em paralelo ao M4a', goal:'Clínica nova se cadastra, configura, paga e conecta o WhatsApp sem a engenharia.',
+  scope:['Onboarding self-service','Embedded Signup se o Tech Provider for aprovado; senão conexão assistida','Stripe com checkout, cupom, quotas e gating','Termos, política e DPA; marca final'],
+  exit:['DoD do PRD, itens 1 a 10','Fluxo 1 testado com usuários de fora','Planos cobrados com gating no backend','Clínicas piloto passam para plano']},
+ {id:'M5', name:'P1: marketing e recursos', wk:'6–8 sem', later:true, goal:'Campanha Meta aprovada pela clínica, com teto e pausa, e recursos P1 por prioridade.',
+  scope:['Campanhas Meta, Meta CAPI com opt-in','Copilot, reativação, aniversários, pesquisa de satisfação, alerta de indicador'],
+  exit:['Gate de Marketing P1 do PRD','Permissões da Marketing API aprovadas']},
+ {id:'M6', name:'P2', wk:'em aberto', later:true, goal:'Google Ads, otimização dentro de envelope, integrações clínicas, widget de chat. Só com cliente pedindo.',
+  scope:['Google Ads, otimização, ERP e multiunidade, widget web'], exit:['Políticas limitam alterações financeiras']},
+];
+document.getElementById('road').innerHTML = MS.map(m => `<details class="ms ${m.pilot?'pilot':''} ${m.later?'later':''}">
+  <summary><span class="id">${m.id}</span><span class="nm">${m.name}</span><span class="wk">${m.wk}</span><span class="more">ver escopo</span></summary>
+  <p class="goal">${m.goal}</p>
+  <div class="body"><div><span class="lbl">Escopo</span><ul>${m.scope.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+  <div><span class="lbl">Sai quando</span><ul>${m.exit.map(x=>`<li>${x}</li>`).join('')}</ul></div></div></details>`).join('');
+
+const BLK = [
+ ['M0','DEC-46','Empresa (CNPJ) titular de todas as contas externas'],
+ ['M0','DEC-04','Domínio registrado para app., hooks., e-mails e apps OAuth/Meta'],
+ ['M0','VER-01','Contas GCP com billing e GitHub admin, em nome da empresa'],
+ ['M1','VER-17','Verificação do app OAuth do Google: submeter no M1, concluída antes do M4a'],
+ ['M1','VER-19','Conta Meta Business e app de desenvolvimento com número de teste'],
+ ['M4a','JUR-01','Parecer de bases legais por finalidade'],
+ ['M4a','JUR-13','Parecer de transferência internacional e DPA do provider de LLM'],
+ ['M4a','JUR-14','Contrato com as clínicas piloto (controlador, operador, DPA)'],
+ ['M4b','DEC-03','Marca: nome, logotipo, cor, tipografia, tom. Até lá, tema neutro'],
+ ['M4b','DEC-19','Planos, preços e entitlements'],
+ ['M4b','JUR-18','Termos de uso, política de privacidade revista e DPA padrão'],
+ ['M4b','VER-45','Conta Stripe do produto'],
+];
+document.getElementById('blk').innerHTML = BLK.map(([m,id,t]) => `<tr><td><span class="pill acc">${m}</span></td><td class="id">${id}</td><td>${t}</td></tr>`).join('');
+</script>

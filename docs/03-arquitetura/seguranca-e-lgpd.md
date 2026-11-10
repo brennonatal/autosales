@@ -27,7 +27,7 @@ Papéis do PRD 10.1, guardados em `memberships` (tenant) e `platform_roles` (pla
 | Pausar automações e bloquear outbound do tenant (`kill_switches` `automations`, `all_outbound`) | ✅ | | | ✅ |
 | Metadados operacionais (filas, erros, status de integração) | | | | ✅ |
 
-Edição por seção da configuração segue [Configurações, quem edita](configuracoes.md#quem-edita); o `PATCH` do rascunho recusa com 403 a seção que o papel não edita. Os papéis de plataforma `platform_billing` e `platform_admin` (proposta) cuidam de cobrança e de planos e entitlements, também sem acesso a conteúdo ([Modelo de dados](modelo-de-dados.md#platform_roles-global)).
+Edição por seção da configuração segue [Configurações, quem edita](configuracoes.md#quem-edita); o `PATCH` do rascunho recusa com 403 a seção que o papel não edita. O papel de plataforma `platform_admin` cuida de cobrança, planos e entitlements, também sem acesso a conteúdo. No P0 os papéis de plataforma são `platform_admin` e `platform_support_scoped` (ACE-10) ([Modelo de dados](modelo-de-dados.md#platform_roles-global)).
 
 - Não existe papel com acesso irrestrito a conteúdo (requisito da S13 da v0, admin com acesso amplo).
 - Conteúdo de conversa e dados de contato de um tenant exigem `support_grants`: escopo (`config`, `content_read`, `content_write`), motivo, quem aprovou, expiração curta. Conteúdo de saúde (notas, texto de mensagem) só com `include_health_content`. Todo acesso com concessão gera `audit_logs`.
@@ -44,13 +44,9 @@ Edição por seção da configuração segue [Configurações, quem edita](confi
 
 O Identity Platform não obriga MFA por papel. A imposição é da `api`:
 
-- **Obrigatoriedade:** para `owner` e todo `platform_role` (`platform_support_scoped`, `platform_billing`, `platform_admin`), como decide o [ADR 0009](../adr/0009-identity-platform.md), a criação da sessão exige o claim `firebase.sign_in_second_factor` no ID token. Sem ele, a `api` não cria o cookie e o `web` leva ao cadastro do segundo fator.
+- **Obrigatoriedade:** para `owner` e todo `platform_role` (`platform_support_scoped`, `platform_admin`), como decide o [ADR 0009](../adr/0009-identity-platform.md), a criação da sessão exige o claim `firebase.sign_in_second_factor` no ID token. Sem ele, a `api` não cria o cookie e o `web` leva ao cadastro do segundo fator.
 - **Step-up:** o session cookie guarda o `auth_time` do login original, então não serve para provar autenticação recente. Nas operações sensíveis, o cliente reautentica com segundo fator, envia o ID token fresco junto da chamada e a `api` valida `auth_time` recente (proposta: 5 min) e o claim de segundo fator na própria operação.
 - **Sessão e revogação:** cookie com validade definida (proposta: 5 dias para console, 8 h para papel de plataforma). A `api` verifica com `verify_session_cookie(check_revoked=True)`, com cache curto (proposta: 60 s) para não consultar a revogação em toda request. Logout e troca de senha revogam os refresh tokens; a revogação vale no fim do cache.
-
-Usuários migrados do Supabase Auth entram com o hash bcrypt importado, sem reset de senha, e cadastram MFA no primeiro login se forem owner ([ADR-0009](../adr/0009-identity-platform.md)).
-
-Exceção (proposta): contas da v0 com senha inicial criada manualmente e nunca trocada. A lista sai do repositório privado glow-hub-docs e do checklist do [cutover](../05-migracao/cutover-por-clinica.md); não é inferida pelo ETL. Essas contas são importadas sem hash de senha e recebem o link de redefinição do Identity Platform antes do cutover. O modelo não tem coluna para isso: `users.must_change_password` foi descartado, porque existiria só para a importação ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md)). Troca forçada de senha como recurso geral, se for pedida, entra como requisito próprio da plataforma. Todas as outras contas seguem a decisão: import sem reset.
 
 ## RLS e isolamento entre tenants
 
@@ -98,10 +94,10 @@ Duas chaves KMS por ambiente, com papéis diferentes:
 | `pii-fields` | Colunas `*_ciphertext`: `contact_channel_identities.external_id_ciphertext`, `users.phone_ciphertext`, `notification_recipients.phone_ciphertext` | Cifra e decifra (o console exibe o telefone) | Nenhum | Cifra e decifra (cria contato no `inbound-process`) |
 
 - Modelo escolhido: a `api` nunca decifra credencial de integração. Disponibilidade no console lê a projeção `calendar_busy_blocks`; reservar, remarcar e cancelar pelo console viram task no `worker` com resposta 202 e resultado por SSE ([integrações](integracoes.md#regras-comuns)).
-- `pii-fields`: DEK por tenant, cifrada pela chave KMS, decifrada uma vez e mantida em cache curto na memória da instância. Não há chamada ao KMS por linha. O ETL cifra com a DEK que o tenant já tiver (ou cria a primeira), por isso `sa-etl` também decifra `pii-fields` enquanto durar a migração.
-- IAM refletido em [gcp-topologia](../04-infra/gcp-topologia.md#service-accounts): `sa-api` com `cryptoKeyEncrypter` em `tenant-credentials` e `cryptoKeyEncrypterDecrypter` em `pii-fields`; `sa-webhooks` só `cryptoKeyDecrypter` em `tenant-credentials`; `sa-worker` com `cryptoKeyEncrypterDecrypter` nas duas; `sa-etl` com `cryptoKeyEncrypter` em `tenant-credentials` e `cryptoKeyEncrypterDecrypter` em `pii-fields`, apagada na F5.
+- `pii-fields`: DEK por tenant, cifrada pela chave KMS, decifrada uma vez e mantida em cache curto na memória da instância. Não há chamada ao KMS por linha.
+- IAM refletido em [gcp-topologia](../04-infra/gcp-topologia.md#service-accounts): `sa-api` com `cryptoKeyEncrypter` em `tenant-credentials` e `cryptoKeyEncrypterDecrypter` em `pii-fields`; `sa-webhooks` só `cryptoKeyDecrypter` em `tenant-credentials`; `sa-worker` com `cryptoKeyEncrypterDecrypter` nas duas.
 
-Lição da v0 (S3): tokens de WhatsApp, de conversões da Meta e o segredo de sincronização de agenda ficavam em texto puro, protegidos só por RLS, e um deles chegava ao navegador. Por design, o schema de configuração não tem campo de segredo e a API nunca devolve credencial ([Configurações, segredos](configuracoes.md#segredos)). Na importação **nenhuma credencial é copiada como está**: o padrão é token novo na janela de cutover; cópia cifrada só como fallback documentado ([mapeamento](../05-migracao/mapeamento-de-dados.md)). O App Secret já exposto é rotacionado na F0; os demais segredos compartilhados com o legado, na F5 ([rotação de credenciais](../05-migracao/estrategia.md#rotação-de-credenciais)). A lista de rotações pendentes fica no `SECURITY.md` do repositório privado glow-hub-docs. A autorização fixa em nós HTTP do n8n desaparece com o n8n.
+Lição da v0 (S3): tokens de WhatsApp, de conversões da Meta e o segredo de sincronização de agenda ficavam em texto puro, protegidos só por RLS, e um deles chegava ao navegador. Por design, o schema de configuração não tem campo de segredo e a API nunca devolve credencial ([Configurações, segredos](configuracoes.md#segredos)). Nenhuma credencial da v0 é reaproveitada; o App Secret do app Meta da clínica é resetado na conexão (VER-20). A autorização fixa em nós HTTP do n8n desaparece com o n8n.
 
 ## Logs sem PII
 
@@ -116,14 +112,7 @@ Lição da v0 (S3): tokens de WhatsApp, de conversões da Meta e o segredo de si
 
 Requisito: coleta mínima (PRD 10.2). `contacts` não tem CPF, RG nem campo clínico estruturado; campos extras só com base legal ([Modelo de dados, `contacts`](modelo-de-dados.md#contacts)).
 
-Na v0, o cadastro de pacientes guarda CPF, RG, data de nascimento e observações em texto livre, e uma tabela legada de leads de uma clínica tem coluna de CPF. Destino na importação (proposta, alinhada ao [mapeamento de dados](../05-migracao/mapeamento-de-dados.md#patients) e a fechar no [ADR-0019](../adr/0019-retencao-e-dados-sensiveis.md)):
-
-| Dado da v0 | Destino |
-|---|---|
-| CPF, RG | Descartados no ETL. Se uma clínica pedir o recurso depois, entra por ADR próprio com campo cifrado (`pii-fields`), exibição mascarada e fora de busca, export, prompt e integrações |
-| Observações do paciente | `notes` com `contact_id` e `author_type = import`. Classe SAÚDE: retenção de conteúdo, fora de log, de prompt de marketing, de CAPI e de qualquer integração |
-| Data de nascimento | `contacts.birth_date`, só se a clínica ligar `birth_date` em `privacy.contact_optional_fields` com base legal (D1). Usada por F-AUT-07 |
-| Tabela legada de leads | Não migra. Fica só no backup final do Supabase até o fim da retenção ([mapeamento](../05-migracao/mapeamento-de-dados.md#legado)) |
+CPF e RG não existem no modelo. Se uma clínica pedir, entram por ADR próprio com campo cifrado (`pii-fields`), exibição mascarada e fora de busca, export, prompt e integrações. Observações do contato ficam em `notes` (classe SAÚDE). Data de nascimento só com `birth_date` ligado em `privacy.contact_optional_fields` e base legal (DEC-10).
 
 ## LGPD (PRD 10.2)
 
@@ -133,9 +122,9 @@ Na v0, o cadastro de pacientes guarda CPF, RG, data de nascimento e observaçõe
 | Dados de saúde são sensíveis | Texto livre tratado como potencialmente sensível: retenção própria, sem log, sem envio a ads; nenhum campo clínico estruturado | Bases legais por finalidade |
 | Coleta mínima | Agente coleta nome, canal e interesse; sem CPF, anamnese ou histórico no P0 | |
 | Retenção, exportação, eliminação | Política por tipo ([dados](dados-e-tenancy.md#retenção)); jobs de expurgo; exportação por contato e por tenant | Prazos finais |
-| Direitos do titular | `data_subject_requests` (acesso, correção, exportação, eliminação, oposição) e anonimização do contato (F-PRV-05), com `audit_logs` | Canal de atendimento ao titular |
+| Direitos do titular | `data_subject_requests` (acesso, correção, exportação, eliminação, oposição) e anonimização do contato (F-PRV-05), com `audit_logs`. Até o P1, pedidos atendidos pela operação: e-mail de privacidade, registro em `data_subject_requests`, prazo de 15 dias (JUR-20). Fluxo no console no P1 (JUR-17) | |
 | Subprocessadores e transferência internacional | Dados e compute em `southamerica-east1`; provider de LLM avaliado por residência e retenção ([ADR-0002](../adr/0002-regiao-e-residencia-de-dados.md), [ADR-0012](../adr/0012-provider-de-llm.md)) | Lista de subprocessadores, avaliação de transferência |
-| Incidentes | Auditoria, logs sem PII, runbook "isolamento entre tenants / vazamento" | Responsável, notificação à ANPD |
+| Incidentes | Auditoria, logs sem PII, runbook "isolamento entre tenants / vazamento" | Notificação à ANPD. Encarregado: dono do produto, canal e-mail de privacidade (JUR-22) |
 | Publicidade de profissão regulamentada | Policy pack por conselho e aprovação humana de criativo | Revisão por profissional responsável |
 
 Consentimento: `consent_records` (eventos, append-only) e `contact_consents` (estado atual por finalidade), finalidades em `privacy.purposes_enabled`; checagem no instante do envio (invariante 8). Opt-out (`privacy.opt_out.keywords` e classificador de intenção) é regra do router, não decisão do modelo: revoga as finalidades para envio automático e cancela jobs futuros (AT-07).
@@ -146,7 +135,7 @@ Consentimento: `consent_records` (eventos, append-only) e `contact_consents` (es
 |---|---|---|
 | Vazamento cross-tenant | RLS + filtro + tenant injetado + FKs compostas | Suite cross-tenant/IDOR por rota |
 | Webhook forjado | Assinatura por conta, verificação antes do parse, serviço isolado | Fixture com assinatura inválida não gera efeito |
-| SSRF ao importar URL (SYS-CFG-03) | Fetch só no worker, allowlist de esquema e porta, bloqueio de IP privado e metadata, sem seguir redirect para rede interna, limite de tamanho | Teste com URL interna e redirect |
+| SSRF ao importar URL (SYS-CFG-03, quando F-ONB-03 entrar, no P1) | Fetch só no worker, allowlist de esquema e porta, bloqueio de IP privado e metadata, sem seguir redirect para rede interna, limite de tamanho | Teste com URL interna e redirect |
 | Prompt injection | Conteúdo externo como dado; tools allowlisted; policy fora do modelo; validador de saída | Suite adversarial do eval (AT-09, AT-10) |
 | Abuso de cadastro (trial não existe, mas cadastro é aberto) | Rate limit no Cloud Armor, verificação de e-mail, tenant em `onboarding` sem canal até a ativação | Teste de limite |
 | Manipulação de orçamento (P1) | Aprovação de revisão com hash, `BudgetGuard`, MFA step-up | AT-11, AT-12, AT-13 |
