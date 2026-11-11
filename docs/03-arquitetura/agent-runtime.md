@@ -1,6 +1,6 @@
 # Agent runtime
 
-Como o agente de atendimento roda na plataforma `autosales`: um runtime único para todos os tenants, que lê só configuração publicada e muta estado só por tools tipadas. Implementa o pipeline do PRD 7.1 com os requisitos SYS-AI-01 a 08 e as features F-IAG do [catálogo](../02-requisitos/catalogo-de-features.md#agente-de-ia-iag). Vive no módulo `conversations` ([backend](backend-e-modulos.md)). Tabelas em [Modelo de dados, Agente](modelo-de-dados/agente.md).
+Como o agente de atendimento roda na plataforma `autosales`: um runtime único para todos os tenants, que lê só configuração publicada e muta estado só por tools tipadas. Implementa o pipeline do PRD 7.1 com os requisitos SYS-AI-01 a 08 e as features F-IAG do [catálogo](../02-requisitos/catalogo-de-features/agente-de-ia.md#agente-de-ia-iag). Vive no módulo `conversations` ([backend](backend-e-modulos.md)). Tabelas em [Modelo de dados, Agente](modelo-de-dados/agente.md).
 
 Desenhado do zero ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md), [ADR 0021](../adr/0021-sem-migracao-da-v0.md)). Persona, policy e conhecimento vêm do [modelo de configuração](configuracoes.md). Os workflows n8n e prompts da v0 não são portados: servem como referência de capacidade e como fonte de lições ([Operação e lições](../01-estado-atual/operacao-e-licoes.md)). Prompts e regras comerciais das clínicas ficam no repositório privado glow-hub-docs e não são copiados para cá.
 

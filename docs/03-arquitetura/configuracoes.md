@@ -2,7 +2,7 @@
 
 Modelo de configuração da plataforma `autosales`: o que é configurável, em que escopo, quem edita, como valida, versiona, publica e volta atrás, e como cada decisão registra a versão usada. Desenhado do zero ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md)). Não há importação da configuração da v0 ([ADR 0021](../adr/0021-sem-migracao-da-v0.md)): a configuração de cada clínica, inclusive a clínica piloto, é feita do zero no onboarding.
 
-Estado: **aceito** em ACE-05 (10/11/2026). Requisitos: PRD 3.1 (SYS-CFG-01 a 05, SYS-ID-03), 7.2, 7.4, 8.1, 9.2 e 9.4. Features: domínio CFG do [catálogo](../02-requisitos/catalogo-de-features.md#configuração-da-clínica-cfg), mais F-AUT-01 a F-AUT-09, F-BAS-02, F-COB-03, F-IAG-09, F-IAG-11 e F-IAG-12.
+Estado: **aceito** em ACE-05 (10/11/2026). Requisitos: PRD 3.1 (SYS-CFG-01 a 05, SYS-ID-03), 7.2, 7.4, 8.1, 9.2 e 9.4. Features: domínio CFG do [catálogo](../02-requisitos/catalogo-de-features/configuracao-da-clinica.md#configuração-da-clínica-cfg), mais F-AUT-01 a F-AUT-09, F-BAS-02, F-COB-03, F-IAG-09, F-IAG-11 e F-IAG-12.
 
 Documentos vizinhos: entidades e tabelas em [Modelo de dados](modelo-de-dados.md), telas de edição em [UX e interface](ux-e-interface.md), uso pelo agente em [Agent runtime](agent-runtime.md), credenciais em [ADR 0011](../adr/0011-segredos-kms-e-secret-manager.md), papéis em [Segurança e LGPD](seguranca-e-lgpd.md#rbac).
 

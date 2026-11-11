@@ -179,7 +179,7 @@ Detalhe técnico: [gcp-topologia.md](../04-infra/gcp-topologia.md), [monorepo.md
 
 ## M1 Core + agente
 
-**Objetivo:** o agente novo, com desenho próprio, cobre no WhatsApp as capacidades do agente atual (F-IAG-01 a F-IAG-12 do [catálogo](../02-requisitos/catalogo-de-features.md#agente-de-ia-iag)), em staging, com um número de teste.
+**Objetivo:** o agente novo, com desenho próprio, cobre no WhatsApp as capacidades do agente atual (F-IAG-01 a F-IAG-12 do [catálogo](../02-requisitos/catalogo-de-features/agente-de-ia.md#agente-de-ia-iag)), em staging, com um número de teste.
 
 **Épicos:** EP-10 a EP-16: configuração e catálogo versionado, channel gateway WhatsApp, conversation store e buffer, agent runtime, CRM base para as ferramentas do agente, sandbox, evals do agente.
 
