@@ -40,7 +40,7 @@ Papéis de banco ([ADR-0007](../adr/0007-cloud-sql-postgres-e-rls.md), aceito em
 | Papel | Quem usa | Privilégios |
 |---|---|---|
 | `autosales_migrator` | Job de migração (`sa-migrator`) | Dono do schema e das funções cross-tenant abaixo. Não usado por serviço em runtime |
-| `autosales_app` | `api`, `worker` | Sujeito a RLS. `EXECUTE` nas funções cross-tenant de sweeper e de plataforma |
+| `autosales_app` | `api`, `worker`, `voice` (proposta, ADR 0027) | Sujeito a RLS. `EXECUTE` nas funções cross-tenant de sweeper e de plataforma |
 | `autosales_ingress` | `webhooks` | Sujeito a RLS. Só `INSERT` em `provider_event_dedup`, `inbound_events` e `outbox`. `EXECUTE` nas funções de resolução (que devolvem também o material de verificação) e em `mark_outbox_enqueued`. Sem `SELECT` em tabela: não lê conversa, contato, mensagem, `channel_accounts` nem `integration_credentials` |
 | `autosales_readonly` | Consultas de operação | Sujeito a RLS, só leitura |
 
@@ -64,6 +64,8 @@ O que precisa enxergar mais de um tenant vira função `SECURITY DEFINER` perten
 | `resolve_session_user(idp_uid)` | `autosales_app` (api) | `user_id`, `status`, `mfa_enrolled_at`. Login, antes de existir `app.user_id` |
 | `list_user_memberships(user_id)` | `autosales_app` (api) | `tenant_id`, nome do tenant, `role` e `status` das memberships do usuário. `GET /me` e troca de clínica; a `api` passa só o `user_id` da sessão |
 | `resolve_invitation(token_hash)` | `autosales_app` (api) | `invitation_id`, `tenant_id`, `email`, `role`, `status`, `expires_at`. Aceite de convite |
+| `resolve_voice_agent_token(token_hash)` | `autosales_app` (`voice`) | `tenant_id`, `channel_account_id`. Só contas com `calling_status = enabled` (proposta, [ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md)) |
+| `resolve_voice_agent_ref(voice_agent_ref)` | `autosales_ingress` | `tenant_id`, `channel_account_id`, para o webhook pós-chamada, chamada depois de validar a assinatura (proposta) |
 | `platform_*` (ver abaixo) | `autosales_app` (api) | Só metadados |
 
 O `webhooks` verifica assinatura e desafio só com o que a função de resolução devolve: decifra o App Secret com KMS e compara o hash do token recebido (`hub.verify_token`, `X-Goog-Channel-Token`) em tempo constante. Segredos do modo `tech_provider` e do Asaas (`asaas-webhook-token`, quando o billing existir) vêm do Secret Manager. Depois do `create_task`, marca a linha por `mark_outbox_enqueued`.
@@ -139,6 +141,7 @@ Cada tabela do [Modelo de dados](modelo-de-dados.md) declara uma classe:
 |---|---|---|---|
 | `CONTEÚDO` | Texto de mensagem, transcrição e descrição (`message_contents`), notas, `agent_memory`, argumentos e resultados de tools (têm PII, ex.: nome em `save_contact_name`), sugestões de resposta, textos livres marcados nas tabelas | Configurável por tenant (`privacy.retention.message_content_days`), com teto da plataforma | `retention-purge`: `DELETE` em `message_contents` e `notes`, `UPDATE` para nulo nas colunas de conteúdo. Metadados ficam |
 | `MÍDIA` | Arquivos no GCS (`media_objects`) | Configurável, menor ou igual ao conteúdo | Lifecycle do bucket + `media_objects.retention_until` |
+| `BIOMETRIA` | Amostras de voz para clone (`media_objects.origin = voice_sample`), gravação da frase de consentimento (`voice_consent`) e o modelo de voz no provider (proposta, [ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md)) | Amostras: apagadas quando o clone fica `ready` ou `failed`, teto de 7 dias. Gravação do consentimento e modelo: apagados na revogação, na desativação do locutor ou no fim do contrato (JUR-26, decidido em 11/11/2026) | Bucket `autosales-{env}-voice` com lifecycle de 7 dias em `samples/` e soft delete desligado; task `voice-clone-delete` apaga a gravação e a voz no provider; cron `voice-orphan-sweep` apaga voz sem clone ativo |
 | `TRANSACIONAL` | Metadados de conversa, mensagem, agenda, CRM, registro, configuração | Enquanto o tenant estiver ativo | Eliminação do tenant |
 | `LEGAL` | `audit_logs`, `consent_records`, `agent_turns`, aprovações, dados fiscais | Prazo legal ou de auditoria (ADR-0019) | Append-only. Exportação para GCS antes do expurgo |
 | `JOURNAL` | `domain_events` | 25 meses (proposta), cobrindo o rebuild de projeções | Descarte por partição quando particionada |
@@ -156,6 +159,8 @@ Outros casos:
 | Data de nascimento e cidade do contato | Só com base legal (DEC-10); retenção `TRANSACIONAL` |
 | Pedido de eliminação do titular | Anonimização do contato ([Modelo de dados, `contacts`](modelo-de-dados.md#contacts)) |
 | Tenant encerrado | Exportação + eliminação após prazo contratual (`tenants.erasure_due_at`). Job de eliminação com auditoria |
+| Transcrito de ligação | `CONTEÚDO`, em `message_contents` da mensagem `call`. Áudio da ligação não é gravado, nem no provider (JUR-28, decidido em 11/11/2026) |
+| Gravação da frase de consentimento do clone | `BIOMETRIA`, apagada junto com a voz. A prova que fica é `voice_clone_consents` (versão e hash do termo, SHA-256 da gravação) e `audit_logs`, classe `LEGAL` (prazo no JUR-12) |
 
 Até os prazos do ADR-0019 serem fixados, o expurgo roda em modo relatório (`retention_runs.mode = report_only`).
 

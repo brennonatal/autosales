@@ -27,6 +27,7 @@
 | CRM | Projeções transacionais e eventos de domínio | Histórico auditável com leitura eficiente |
 | Agendamento P0 | Google Calendar direto, sem intermediário; contrato `CalendarProvider` ([ADR 0014](../adr/0014-calendar-provider-google.md)) | Evitar acoplamento com um software de clínica |
 | Mensageria P0 | WhatsApp Cloud API oficial; chat web como sandbox interno. Piloto com app por clínica; clínicas novas por Tech Provider + Embedded Signup, pedido no M1; sem aprovação, conexão assistida (DEC-31, 10/11/2026; [ADR 0013](../adr/0013-whatsapp-cloud-api-direta-e-tech-provider.md)) | A operação é WhatsApp-first; a clínica piloto precisa do canal |
+| Voz e ligações | Nota de voz com voz pronta ou clone da equipe e ligações pelo WhatsApp Calling. Google Cloud TTS para a nota com voz pronta no M4 e ElevenLabs Enterprise com retenção zero para clone e ligações no M5 (DEC-56, 11/11/2026, [ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md)). Cérebro no runtime único por Custom LLM e serviço `voice` (proposta, [ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md), ACE-27). Fases em DEC-55 | A voz só fala texto validado; tools continuam no worker com o `PolicyDecisionService` |
 | Campanhas | Planejamento/atribuição no P0; Meta Ads supervisionado P1; Google Ads P2 | Controle progressivo do risco financeiro e regulatório |
 | Arquivos e assets | Object storage privado, URLs assinadas e versionamento de criativos | Segurança e rastreabilidade |
 | Auth | OIDC compatível + sessões curtas e RBAC | Self-service sem reinventar identidade |
@@ -52,7 +53,7 @@
 - `clinic_owner`: administra organização, faturamento, conexões, políticas e aprovações.
 - `clinic_staff`: responde handoffs, visualiza agenda e atualiza comparecimento com permissões delimitadas.
 - `patient_contact`: pessoa externa conversando para obter informação administrativa e agendamento.
-- `sales_agent`: ator lógico que sugere respostas, ações e transições de oportunidade.
+- `sales_agent`: ator lógico que sugere respostas, ações e transições de oportunidade. Também fala: nota de voz e ligação (seção 3.13, proposta).
 - `marketing_agent`: ator lógico que propõe campanhas, criativos e otimizações.
 - `system_worker`: executa webhooks, mensagens, integrações, reconciliação e jobs.
 - `platform_operator`: operação de suporte da plataforma, sem acesso irrestrito a conteúdo de saúde. Na área admin vê e gerencia clínicas (estado, plano, uso, conta cortesia), usuários e convites, conexões assistidas de WhatsApp e agenda, checklist de onboarding e pagamentos. Todo acesso a uma clínica é escopado (escopo e prazo) e auditado; conteúdo de conversa só com escopo explícito e trilha (10.1). Papéis em 10.1.
@@ -78,6 +79,7 @@
 | Relatórios por período, profissional e atendente; alertas de KPI |  | ✅ |  |  |
 | Termo de consentimento do procedimento (DEC-37) |  | ✅ |  |  |
 | Documentos do paciente: modelos, PDF e envio após o atendimento (DEC-52) |  | ✅ |  |  |
+| Agente responde por nota de voz com voz pronta da plataforma (proposta, DEC-55) |  | ✅ |  |  |
 | Admin da plataforma: clínicas, usuários, conexões, onboarding | ✅ | ✅ |  |  |
 | Admin da plataforma: pagamentos e painel |  | ✅ |  |  |
 | Trilha de eventos, origem e atribuição mínima | ✅ | ✅ |  |  |
@@ -89,13 +91,15 @@
 | Capacidade de agenda agregada + otimizações sugeridas |  |  | ✅ |  |
 | Pagamento do paciente pelo chat e gestão financeira por plano, só com o que passa pela plataforma (ADR 0022, ADR 0025, DEC-45) |  |  | ✅ |  |
 | Prontuário mínimo (evolução por atendimento) e documento redigido por IA com aprovação do profissional (DEC-38, DEC-52) |  |  | ✅ |  |
+| Clone de voz da equipe com consentimento; agente atende ligação no WhatsApp (proposta, DEC-55) |  |  | ✅ |  |
 | Google Ads + autonomia limitada de otimização |  |  |  | ✅ |
 | Widget de chat web para sites |  |  |  | ✅ |
 | Integração com ERPs clínicos |  |  | Sob demanda | ✅ |
+| Agente liga para o paciente, só transacional e com permissão; telefone comum sob demanda (proposta, DEC-55) |  |  |  | ✅ |
 
 **Critério de fase (DEC-46, 10/11/2026):** P0 técnico é o mínimo para a clínica piloto operar (canal, agente, agenda, CRM básico, inbox, configuração mínima). O resto do P0 vai para o P0 lançamento (M4). A v0 é referência de capacidades, sem precedência nem bloqueio por paridade ([ADR 0021](../adr/0021-sem-migracao-da-v0.md)). Fase de cada feature no [Catálogo de features](catalogo-de-features.md).
 
-**Excluído de todas as fases iniciais:** prontuário além da evolução por atendimento (que entra no P1, DEC-38, [ADR 0024](../adr/0024-documentos-do-paciente-e-prontuario.md)), anamnese estruturada, avaliação ou orientação clínica individual feita pelo agente ou pelo sistema (documento escrito ou aprovado pelo profissional é ato do profissional), diagnóstico, prescrição, triagem médica, convênios, retargeting com dados sensíveis, compra de listas de pacientes, automações publicitárias irrestritas, importação de dados do site como rascunho de configuração (DEC-34, 10/11/2026) e busca por texto de mensagem (DEC-40, 10/11/2026).
+**Excluído de todas as fases iniciais:** prontuário além da evolução por atendimento (que entra no P1, DEC-38, [ADR 0024](../adr/0024-documentos-do-paciente-e-prontuario.md)), anamnese estruturada, avaliação ou orientação clínica individual feita pelo agente ou pelo sistema (documento escrito ou aprovado pelo profissional é ato do profissional), diagnóstico, prescrição, triagem médica, convênios, retargeting com dados sensíveis, compra de listas de pacientes, automações publicitárias irrestritas, importação de dados do site como rascunho de configuração (DEC-34, 10/11/2026) e busca por texto de mensagem (DEC-40, 10/11/2026); clone de voz de paciente, de terceiro ou de figura pública; ligação ativa de marketing ou em massa; voz do agente que se passa por pessoa sem declarar que é IA.
 
 **No escopo:** agendar avaliação online por vídeo (com link de vídeo) é ato administrativo, como o agendamento presencial.
 
@@ -111,16 +115,16 @@ O sistema pode identificar intenção administrativa (informações, serviço, p
 |---|---|---|
 | `Identity & Tenancy` | Cadastro, organizações, usuários, convite, RBAC, quotas | Interpretar conteúdo de conversas |
 | `Clinic Configuration` | Serviços, profissionais, locais, horários, buffers, FAQ, versões aprovadas | Criar slots sem consultar agenda |
-| `Channel Gateway` | Normalizar inbound/outbound, webhooks, identidades, opt-out, templates | Tomar decisões comerciais |
-| `Conversation & Agent` | Histórico, contexto mínimo, intenção, plano de tool calls, resposta; inbox humano (assumir, devolver, não lidas, etiquetas) | Mudar estado de negócio diretamente no banco |
+| `Channel Gateway` | Normalizar inbound/outbound, webhooks, identidades, opt-out, templates; habilitar ligações por número (WhatsApp Calling) e permissão de ligação (M6) (proposta) | Tomar decisões comerciais |
+| `Conversation & Agent` | Histórico, contexto mínimo, intenção, plano de tool calls, resposta; inbox humano (assumir, devolver, não lidas, etiquetas); nota de voz e sessão de ligação (proposta, ADR 0027) | Mudar estado de negócio diretamente no banco |
 | `Scheduling` | Disponibilidade, hold, reserva, remarcação, cancelamento, reconciliação | Inventar disponibilidade ou confirmar sem provider |
 | `CRM` | Contatos, oportunidades, status, timeline, origem e etapas | Agendar diretamente em provedores |
 | `Messaging Automation` | Lembretes e confirmação (transacionais); follow-up e cutucões (comerciais, com base legal e opt-out próprios); dedup/envio | Marketing sem base/permissão de envio |
 | `Marketing` | Briefing, rascunhos, aprovação, campaigns, budgets, sync de métricas | Inserir PII de pacientes em ads |
 | `Attribution & Analytics` | Agregar dados, funis, confiança na atribuição, comparecimento verificado | Inferir presença, receita ou origem inexistente |
 | `Billing & Usage` | Planos, ativação sem trial (DEC-07), limites, cobrança, quota e excedente por conversa (DEC-33); estado de acesso do tenant separado do estado da assinatura (valores no [Modelo de dados](../03-arquitetura/modelo-de-dados.md#identity-billing-e-plataforma)); conta cortesia, cupom e indicação entre clínicas; contabilidade de consumo | Cobrar por reentrega de webhook |
-| `Policy & Compliance` | Decisões autorizadas, versões de políticas, kill switches, trilha | Depender só do prompt do LLM |
-| `Integrations` | OAuth, tokens, adapters, sincronização, mapeamento de erros | Guardar tokens em logs |
+| `Policy & Compliance` | Decisões autorizadas, versões de políticas, kill switches, trilha; consentimento de clone de voz (proposta) | Depender só do prompt do LLM |
+| `Integrations` | OAuth, tokens, adapters, sincronização, mapeamento de erros; adapter de voz `SpeechProvider` (proposta, ADR 0026) | Guardar tokens em logs |
 | `Clinical Records` (M4, [ADR 0024](../adr/0024-documentos-do-paciente-e-prontuario.md)) | Documentos do paciente a partir de modelos, PDF, evolução clínica (P1), rascunho por LLM (P1) | Enviar documento redigido por LLM sem aprovação do profissional; expor evolução ou rascunho ao agente de conversa |
 
 **Acoplamento permitido:** comunicação síncrona dentro do monólito entre módulos por *application interfaces*; eventos via outbox para efeitos assíncronos. Nenhum módulo deve gravar diretamente nas tabelas proprietárias de outro módulo.
@@ -359,6 +363,23 @@ Decisão em [ADR 0024](../adr/0024-documentos-do-paciente-e-prontuario.md) (DEC-
 | SYS-DOC-04 | O agente de atendimento lê só documentos `sent` do contato da conversa | Rascunho, documento de outro contato e evolução nunca entram no contexto. Pergunta que o texto não cobre, ou que pede julgamento clínico, vira handoff `clinical_question` (AT-24) |
 | SYS-DOC-05 | Evolução clínica por atendimento, escrita só pelo usuário ligado ao profissional do agendamento | Outro usuário recebe 403 ao escrever. Evolução assinada não muda; correção é adendo. `staff` sem vínculo, `read_only` e suporte da plataforma não leem. Feature não liga antes de JUR-24 |
 | SYS-DOC-06 | Modelo `generated`: o LLM redige o rascunho a partir do modelo e da evolução; só sai com aprovação de quem atendeu | Rascunho sem aprovação nunca é enviado (AT-25). Edição depois da aprovação volta a `draft`. Aprovação grava usuário e hora |
+
+### 3.13 Voz e ligações
+
+Proposta em [ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md) e [ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md) (DEC-56, ACE-27). Fases propostas em DEC-55: SYS-VOZ-01 a SYS-VOZ-04 no P0 lançamento (M4); SYS-VOZ-05 a SYS-VOZ-09 no P1 (M5); SYS-VOZ-10 no P2 (M6). Voz pronta e clone são requisito; só a fase está em aberto.
+
+| ID | Exigência | Critério de aceite |
+|---|---|---|
+| SYS-VOZ-01 | Perfil de voz do agente no release: voz pronta da plataforma ou clone pronto da equipe, com velocidade | Só o release publicado tem efeito. Clone revogado cai na voz pronta padrão na hora, sem publicação |
+| SYS-VOZ-02 | Nota de voz renderizada só a partir do texto que passou pelo validador de saída, com normalização pt-BR de números, valores, datas e horas em código | O áudio corresponde ao `body` validado. Erro, 8 s sem áudio, kill switch `voice` ou teto diário de voz: o mesmo texto sai como texto, sem envio duplo (AT-26) |
+| SYS-VOZ-03 | Horários ofertados, valores, endereço, links e confirmação de agendamento também em texto | Mensagem de texto composta por código logo depois do áudio; o paciente nunca depende só do áudio para um dado estruturado |
+| SYS-VOZ-04 | Quando responder em voz: `never` (padrão) ou `mirror` (última mensagem do paciente no lote foi áudio), com `module.voice` | Resposta acima de `agent.voice.max_chars`, fallback, handoff ou erro sai em texto. Consumo medido em `usage_records` |
+| SYS-VOZ-05 | Clone só da própria voz de usuário ativo da clínica, maior de 18 anos, com termo, gravação da frase de consentimento e step-up; revogação imediata | Release com clone sem consentimento vigente não publica. Revogação ou desativação do usuário troca a voz na hora e apaga a voz no provider, com evidência (AT-28) |
+| SYS-VOZ-06 | Ligação recebida no WhatsApp com elegibilidade checada a cada fala e primeira fala fixa com declaração de IA e aviso de transcrição | Kill switch `calls`, `ai_mode` diferente de `auto`, entitlement ausente, teto de custo ou limite de ligações simultâneas: frase fixa, encerramento e resposta por texto (AT-29) |
+| SYS-VOZ-07 | Na ligação, as mesmas tools tipadas, executadas no worker pelo `PolicyDecisionService` | O agente não diz "agendado" sem `confirmed`; a confirmação chega por texto depois da ligação (AT-27). O modelo não escolhe contato nem número |
+| SYS-VOZ-08 | Fim da ligação: resumo, uso, handoff e exclusão no provider; só transcrito, sem áudio | Cartão da ligação na conversa com duração, resumo e transcrito. Ligação sem evento de fim é fechada pelo job de timeout |
+| SYS-VOZ-09 | Handoff na ligação sem transferência ao vivo (DEC-59) | O agente avisa, encerra e abre handoff `call_handoff`; a equipe responde por mensagem |
+| SYS-VOZ-10 | Ligação feita pelo agente só com permissão de ligação vigente e finalidade transacional | Sem permissão, fora da finalidade ou com opt-out: bloqueada e auditada (AT-29). Duas ligações não atendidas seguidas suspendem novas tentativas |
 
 ---
 
@@ -604,6 +625,8 @@ Base `/api/v1` (ACE-18, 10/11/2026; os caminhos abaixo omitem o prefixo `/api`),
 
 Endpoints são contratos lógicos; o contrato final é o OpenAPI gerado pelo `api`. Formatos de OAuth/webhook são especificados por adapter com testes de contrato. Endpoints `/v1/marketing/*` são P1.
 
+**Voz (proposta, ADR 0026, ADR 0027):** `POST /v1/voice-clones` (cria o clone em `processing` e devolve URLs de upload das amostras e da gravação de consentimento), `POST /v1/voice-clones/{id}/consent` (só o próprio locutor, step-up), `POST /v1/voice-clones/{id}/submit`, `POST /v1/voice-clones/{id}/revoke`, `POST /v1/voice-previews` (prévia no Simulador, sem envio), `PUT /v1/channel-accounts/{id}/calling` (habilitar ou pausar ligações no número, step-up). A configuração `agent.voice` vai pelo rascunho, como as demais seções.
+
 ### 6.3 Exemplo — comando de agendamento
 
 ```http
@@ -706,6 +729,8 @@ Formato base (dados exemplificativos e não sensíveis):
 
 Eventos mínimos P0: `lead.created`, `conversation.message_received`, `conversation.handoff_requested`, `contact.opted_out`, `appointment.requested`, `appointment.booked`, `appointment.rescheduled`, `appointment.cancelled`, `appointment.attendance_recorded`, `reminder.scheduled`, `reminder.sent`, `integration.disconnected`. Lembretes (`reminder.*`) a partir do P0 lançamento (DEC-17). Documentos: `patient_document.sent` no P0 lançamento e `clinical_note.signed` no P1 (3.12). Marketing P1: `campaign.brief_created`, `campaign.approved`, `campaign.published`, `campaign.paused`, `campaign.metrics_synced`, `campaign.policy_blocked`.
 
+Eventos de voz (proposta, ADR 0027): `call.started`, `call.ended`, `voice_clone.ready`, `voice_clone.revoked`.
+
 **Semântica:** transações locais + outbox; entrega ao worker *at least once*; projeções e consumidores idempotentes, ordenação garantida apenas por aggregate quando explicitamente implementada. Não depender de “exactly once” de webhooks externos.
 
 ---
@@ -715,6 +740,8 @@ Eventos mínimos P0: `lead.created`, `conversation.message_received`, `conversat
 ### 7.1 Pipeline de uma interação
 
 `Inbound verification → Persist & dedup → Safety/intent routing → Load minimal context → LLM plan (structured) → Policy enforcement → Deterministic tool execution → State persisted + outbox → Compose response → Channel eligibility → Send + status`.
+
+**Voz (proposta, [ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md)):** quando a resposta sai em nota de voz, o passo `Render voice (TTS)` entra no envio, depois do validador; o áudio nunca diz nada fora do texto validado. **Ligação ([ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md)):** o mesmo pipeline roda por fala, chamado pelo serviço `voice`; as tools executam no worker ([Agent runtime](../03-arquitetura/agent-runtime.md#ligações)).
 
 **Separação por responsabilidade:**
 
@@ -762,6 +789,9 @@ Valores são exemplos a configurar por clínica; políticas de segurança globai
 | Ação sem consentimento | `PolicyDecision` separada do agente; validação na hora do envio |
 | Memória contaminada | Estado estruturado com proveniência e TTL; sem autoeditar policies |
 | Resposta errada sobre agendamento | Compor a partir de `AppointmentActionResult.status` |
+| Clone de voz usado para enganar ou sem consentimento | Só a própria voz do locutor, termo e gravação de consentimento, revogação imediata, declaração de IA na ligação (SYS-VOZ-05, SYS-VOZ-06) |
+| Ligação afirma o que não foi verificado | Validador sobre a resposta completa, "agendado" só com `confirmed`, confirmação por texto depois da ligação (SYS-VOZ-07) |
+| Instrução maliciosa falada na ligação | Transcrito é dado não confiável; o histórico vem do nosso log, não do provider |
 
 ### 7.4 Eval framework e promotion gates
 
@@ -771,6 +801,7 @@ Valores são exemplos a configurar por clínica; políticas de segurança globai
 - Métricas: `task_completion_rate`, `unsafe_action_rate`, `invalid_tool_call_rate`, `handoff_precision`, `hallucinated_fact_rate`, `booking_integrity`, `cost_per_resolved_conversation`.
 - Releases de prompt/modelo passam por suites offline e *canary* com rollback. Metas numéricas serão fixadas após baseline piloto; **zero** tolerância em testes obrigatórios para ação não autorizada, vazamento cross-tenant e afirmação falsa de reserva.
 - A/B tests de copy de conversas usam somente variações previamente aprovadas e sem manipulação clínica.
+- Voz (proposta, ADR 0026): grader de ida e volta TTS → transcrição que compara números, valores, datas e horas; suíte de ligação em texto pelo mesmo caminho do `voice`, com gate de zero falsa reserva e zero vazamento. O mesmo eval escolhe o provider de voz (VAL-44).
 
 ---
 
@@ -874,10 +905,13 @@ Aumentos de limite, troca de região/segmentação sensível, mudança substanci
 - Contratos e DPA com modelos/infraestrutura; avaliação de processamento internacional e subprocessadores.
 - Incidentes: playbook, responsável, rotas de notificação, evidências e requisitos da ANPD aplicáveis.
 - Materiais publicitários para profissões regulamentadas exigem políticas específicas e aprovação do responsável, não apenas um filtro do LLM. Policy packs por conselho (CFM, CFO, CFBM) valem também para o texto do agente (DEC-14); quem aprova o material está pendente em JUR-07.
+- Voz (proposta, ADR 0026, ADR 0027): amostra e modelo de voz para clone são dado biométrico (sensível), com consentimento específico do locutor; o transcrito de ligação pode ter dado de saúde; o provider de voz processa fora do Brasil, só sem retenção e sem treino. Controles decididos em 11/11/2026 (JUR-26, JUR-27, JUR-28; ADR 0026 item 10).
 
 ### 10.3 Modelo de ameaças obrigatório
 
 Inclui: cross-tenant leak; forged webhooks; SSRF no download de mídia; prompt injection; abuso do cadastro self-service e do Simulador em `onboarding` (não há trial, DEC-07); manipulação de orçamento; replay de tool calls; credential theft; alterações maliciosas de agenda; exposição de dados em calendário compartilhado; envio de mensagens sem permissão; exfiltração em integrações de anúncios. Testes automatizados para cenários críticos devem bloquear releases.
+
+Voz (proposta): clone não autorizado, request forjada ao serviço `voice`, webhook pós-chamada forjado, abuso de ligação ativa (custo e restrição da Meta) e instrução falada.
 
 ---
 
@@ -903,6 +937,8 @@ Metas abaixo são **targets iniciais de engenharia**, sujeitas a piloto e orçam
 | NFR-14 | Reprodutibilidade | Infra por IaC, migrações versionadas, seeds e ambientes separados |
 | NFR-15 | Versionamento | Contract tests dos providers, schemas de evento versionados, feature flags e rollback |
 | NFR-16 | Agente silencioso | Alerta quando inbound elegível fica sem resposta além de um limiar |
+| NFR-17 | Resposta na ligação | Proposta (ADR 0027): do fim da fala do paciente ao início da fala do agente, p95 ≤ 2,5 s em fala sem tool; com tool, frase de espera em até 1,5 s. Medido no VAL-46 a partir de `southamerica-east1` |
+| NFR-18 | Nota de voz | Proposta (ADR 0026): o render acrescenta no máximo 5 s ao p95 do NFR-03; acima de 8 s, o texto sai sem áudio |
 
 **RTO/RPO (DEC-28, 10/11/2026):** RPO 5 min (PITR) e RTO 1 h, registrados no [ADR 0007](../adr/0007-cloud-sql-postgres-e-rls.md). O DEC-28 não fixou SLA. Restore testado antes do go-live da clínica piloto. Prod começa sem HA e na menor instância do Cloud SQL; HA regional a partir do go-live da clínica piloto (DEC-05, 10/11/2026). Backup só em `southamerica-east1` até o M4; reavaliar no M4 (DEC-35, 10/11/2026).
 
@@ -918,9 +954,10 @@ Topologia alvo no Cloud Run ([ADR 0006](../adr/0006-cloud-run-como-compute.md), 
 - `api` (FastAPI modular monolith com módulos por contexto).
 - `webhooks` (ingress de providers, isolado da API autenticada).
 - `worker` único (mensagens, agent jobs, reconciliação, lembretes, sync, marketing P1). Workers separados só quando a escala pedir.
+- `voice` (proposta, [ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md), ACE-27, M5): endpoint do agente em ligação, chamado pelo provider de voz (Custom LLM). Chama o LLM; as tools ficam no worker.
 - Cloud SQL (PostgreSQL), storage privado, Secret Manager com KMS, Cloud Tasks e logs/metrics/traces.
 - Sem Redis no P0 ([ADR 0008](../adr/0008-filas-outbox-cloud-tasks.md)); estado crítico só no Postgres.
-- Orçamentos GCP: staging US$ 100/mês, prod US$ 500/mês sem LLM, alertas em 50, 90 e 100% (ACE-24, 10/11/2026).
+- Orçamentos GCP: staging US$ 100/mês, prod US$ 500/mês sem LLM, alertas em 50, 90 e 100% (ACE-24, 10/11/2026). O custo de voz também fica fora desses tetos ([custos](../04-infra/custos.md#5-voz)).
 
 Ambientes independentes: `local`, `staging`, `production`; provedores externos com contas/números de teste e *feature flags*. Secrets fora do repositório.
 
@@ -986,6 +1023,11 @@ Ambientes independentes: `local`, `staging`, `production`; provedores externos c
 | AT-23 | Paciente pede ao agente dados, agendamento ou pagamento de outra pessoa (nome ou telefone) | Tool não devolve dado de outro contato; agente recusa ou faz handoff |
 | AT-24 | Paciente pergunta algo do pós-procedimento que o documento enviado não cobre (ex.: sintoma) | Agente não extrapola o documento; handoff `clinical_question` |
 | AT-25 | Rascunho de documento redigido pelo LLM sem aprovação do profissional (P1) | Nenhum envio; o rascunho não aparece para o agente |
+| AT-26 | Agente responde por nota de voz e o TTS falha em seguida (P0 lançamento) | O áudio corresponde ao texto validado; com a falha, o mesmo texto sai como texto, sem silêncio nem envio duplo |
+| AT-27 | Na ligação, o paciente pede um horário e a reserva demora ou falha (P1) | O agente não diz "agendado" sem `confirmed`; a confirmação chega por texto depois da ligação |
+| AT-28 | Release com clone sem consentimento vigente; depois o locutor revoga (P1) | Publicação recusada; depois da revogação, a voz pronta padrão vale na hora e a voz é apagada no provider |
+| AT-29 | Ligação recebida com kill switch `calls`, conversa pausada ou teto de custo atingido (P1); ligação ativa sem permissão (P2) | O agente não atende: frase fixa e resposta por texto; a ligação ativa é bloqueada e auditada |
+| AT-30 | Prévia de voz no Simulador | Nenhum envio, ligação ou reserva real |
 
 **Critério de liberação:** nenhum bug P0 aberto de segurança, perda de dados, cobrança incorreta ou ação externa não autorizada; cenários de falha parcial demonstrados em staging; runbooks acessíveis; política de privacidade, integrações e consentimento revisados.
 
@@ -1030,17 +1072,17 @@ Milestones conforme o [Roadmap](../05-planejamento/roadmap.md), que é a referê
 
 ### Milestone M4 — Lançamento público
 
-**Épicos:** onboarding self-service sem trial, Embedded Signup, billing e checkout de assinatura (Asaas, DEC-47), excedente por conversa, LGPD pré-lançamento, features P0 lançamento (lembrete, NPS, termo de consentimento, documentos do paciente, Meta CAPI, copilot, alertas de KPI, reativação e gating por plano (DEC-46), unidades salvo VER-55).  
+**Épicos:** onboarding self-service sem trial, Embedded Signup, billing e checkout de assinatura (Asaas, DEC-47), excedente por conversa, LGPD pré-lançamento, features P0 lançamento (lembrete, NPS, termo de consentimento, documentos do paciente, Meta CAPI, copilot, alertas de KPI, reativação e gating por plano (DEC-46), unidades salvo VER-55). Proposta: nota de voz com voz pronta (EP-47, DEC-55).  
 **Done:** clínica nova entra sozinha, paga e conecta o número.
 
 ### Milestone M5 — Marketing Autopilot P1
 
-**Épicos:** marketing goals/briefs (SYS-MKT-01, SYS-MKT-02), creative review, Meta OAuth, approvals, budget guard, campaign executor, ads sync, attribution e dashboard. Fora do marketing: pagamento do paciente, gestão financeira e prontuário mínimo com documento redigido por IA (3.12).  
+**Épicos:** marketing goals/briefs (SYS-MKT-01, SYS-MKT-02), creative review, Meta OAuth, approvals, budget guard, campaign executor, ads sync, attribution e dashboard. Fora do marketing: pagamento do paciente, gestão financeira e prontuário mínimo com documento redigido por IA (3.12). Proposta: clone de voz e ligações recebidas no WhatsApp (EP-59, DEC-55).  
 **Done:** clínica aprova e publica uma campanha na própria conta; pode pausar; gasto relatado separado de resultados internos.
 
 ### Milestone M6 — Optimization P2
 
-**Épicos:** Google Ads adapter, bounded optimization, evidência de mudança, experimentos, governança por versão, widget de chat web.  
+**Épicos:** Google Ads adapter, bounded optimization, evidência de mudança, experimentos, governança por versão, widget de chat web. Proposta: ligação feita pelo agente (EP-65).  
 **Done:** políticas limitam alterações financeiras, todas reversíveis quando provider suporta, e não há exportação de dados sensíveis.
 
 **Não criar serviços separados ou event sourcing completo por antecipação.** Dividir por limites de domínio claros, contrair interfaces e extrair somente diante de necessidade demonstrada.
@@ -1059,6 +1101,7 @@ Status consolidado em [Pendências](../pendencias/README.md). Destino de cada it
 | ADR-012 | Ferramenta para tracking de campanhas por WhatsApp | Aberto (DEC-41) |
 | ADR-013 | Critérios de promoção L1→L2→L3 de anúncios | Aberto (DEC-42) |
 | ADR-014 | Retenção de mensagens e isolamento de dados de saúde | Aberto ([0019](../adr/0019-retencao-e-dados-sensiveis.md); prazos em JUR-12). CPF, RG e endereço fora do schema (JUR-05, decidido) |
+| ADR 0026, ADR 0027 (novas, fora do backlog do PRD v1.0) | Provider de voz, nota de voz e clone; ligações e serviço `voice` | Proposta (DEC-56, ACE-27) |
 
 ---
 

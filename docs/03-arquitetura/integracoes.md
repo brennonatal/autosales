@@ -32,6 +32,8 @@ class ChannelAdapter(Protocol):
 
 `ctx` carrega a conta de canal e a credencial já decifrada para aquela chamada.
 
+Ligações (proposta, ADR 0027): `update_call_settings(phone_number_id, calling, sip)`, `get_call_settings(phone_number_id)`; `request_call_permission` por template `call_permission_request` (M6).
+
 ### Webhooks
 
 - A resolução do tenant depende do `channel_accounts.onboarding_mode` ([Modelo de dados](modelo-de-dados.md#channel_accounts), [ADR-0013](../adr/0013-whatsapp-cloud-api-direta-e-tech-provider.md)):
@@ -70,6 +72,7 @@ A Cloud API não aceita chave de idempotência. Se a Meta aceitar o envio e o wo
 - Inbound: `fetch_media` na task `media-prepare` do worker, grava no Cloud Storage em `tenants/{tenant_id}/media/{uuid}.{ext}` e registra `media_objects`.
 - Outbound: upload pela Graph API a partir do objeto no GCS.
 - Áudio como mensagem de voz (F-ATD-06): ogg/opus com `voice: true`. Sem isso o WhatsApp entrega como arquivo.
+- Nota de voz do agente (proposta, [ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md)): mesmo `send_media(..., voice=True)`, com o áudio renderizado no `worker` pelo provider de voz. Formato (`opus_48000_*` em Ogg ou remux com ffmpeg) e limites em VAL-45.
 
 ### Origem de anúncio
 
@@ -83,6 +86,22 @@ Em Click-to-WhatsApp, `messages[0].referral` (`ctwa_clid`, `source_id`, `headlin
 | S3: token em texto puro no banco | `credential_ref` para `integration_credentials`, cifrado com KMS ([segurança](seguranca-e-lgpd.md#segredos-e-credenciais)) |
 | L20: conexão manual com pré-requisitos fora de ordem | Checklist de ativação com pré-requisitos bloqueantes (F-ONB-02); Embedded Signup como objetivo (F-ONB-04) |
 | L22: assinatura de webhook gerida por efeito colateral | Assinatura do app gerida explicitamente pela plataforma (Graph API ou runbook) |
+
+### Ligações (WhatsApp Calling, proposta)
+
+Proposta em [ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md). Fonte: documentação da Meta sobre calling, SIP, permissões e preço, lida em 11/11/2026; último changelog na página: 23/03/2026.
+
+- Calling vem desligado por número. Exige número na Cloud API e limite de pelo menos 2.000 destinatários por dia (negócio verificado).
+- Ligação iniciada pelo usuário: grátis. Iniciada pela empresa: permitida para número brasileiro, cobrada por minuto em pulsos de 6 s; valor em BRL não confirmado (VER-60).
+- Permissão para a empresa ligar: temporária (7 dias) ou permanente.
+  - Pedido: no máximo 1 a cada 24 h e 2 a cada 7 dias.
+  - Retornar ligação do usuário concede permissão temporária (`callback_permission_status`).
+  - 4 não atendidas seguidas revogam a permissão.
+  - Restrição por baixa taxa de atendimento (desde 05/09/2025) e por feedback (desde 27/01/2026).
+  - Limite por usuário em 24 h em conflito na doc (100 ou 5): VAL-47.
+- Modo usado: SIP. `POST /<PHONE_NUMBER_ID>/settings` com `calling.status = enabled` e `calling.sip` apontando para o SIP trunk do provider de voz (TLS, digest, SRTP-SDES, G.711). Um servidor SIP por número. Com SIP ligado, os endpoints de calling da Graph deixam de valer; o ciclo da chamada vem do webhook pós-chamada do provider.
+- Termos: nenhuma perna da chamada pode passar por PSTN. Sem transferência para fixo ou celular.
+- Correio de voz do usuário chega como mensagem de áudio com o WACID e é tratado como áudio comum (VER-60).
 
 ## Google Calendar
 
@@ -177,5 +196,33 @@ Interface, roteamento por capacidade, budgets e evals em [agent runtime](agent-r
 
 - Chave da plataforma no Secret Manager; nenhuma chave de LLM por tenant.
 - `agent.policy.model_profile` no release, escolhido por eval. Provider do go-live escolhido por eval comparativo no M1 entre OpenAI, Claude e Gemini via Vertex (DEC-29, 10/11/2026); JUR-13 é eliminatório.
-- Transcrição e descrição de imagem pela mesma interface (`transcribe`, `describe_image`).
+- Transcrição e descrição de imagem pela mesma interface (`transcribe`, `describe_image`); voz (TTS, clone e ligação) é outra interface, `SpeechProvider` ([provider de voz](#provider-de-voz-elevenlabs-proposta)).
 - Tokens e custo por turno em `agent_turns`, base de NFR-12 e `usage_records`.
+
+## Nota de voz no M4 (Google Cloud TTS, proposta)
+
+Decidido no DEC-56 (11/11/2026), [ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md). Itens não confirmados em VER-63.
+
+- **Conta:** API do Cloud TTS ligada no projeto do ambiente, chamada pela identidade do `worker`. Sem segredo. Endpoint regional (`us` ou `eu`), nunca `global`.
+- **TTS:** vozes Chirp 3 HD `pt-BR` do `platform_bundle`, saída `OGG_OPUS` (VAL-45).
+- **Sem clone nem ligação:** isso é da ElevenLabs, a partir do M5.
+
+## Provider de voz (ElevenLabs, proposta)
+
+Proposta em [ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md) e [ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md); escolha final em DEC-56. Fonte: elevenlabs.io/docs e elevenlabs.io/pricing, lidos em 11/11/2026. Itens não confirmados em VER-61.
+
+- **Conta (M5):** um workspace Enterprise da plataforma, com Zero Retention Mode imposto no workspace e opt-out de treino ligados antes do primeiro uso (DEC-56, JUR-27). Segredo `elevenlabs-api-key` (só `worker`) e `elevenlabs-webhook-secret` (só `webhooks`). Nenhuma chave por tenant.
+- **TTS:** `eleven_v4_turbo` (ou `eleven_flash_v2_5`) por padrão; `eleven_v4` se o eval pedir. `language_code=pt`, saída `opus_48000_64`, `voice_settings.speed` de `agent.voice.speed`.
+- **Vozes prontas:** equivalentes às do Google, criadas por Voice Design no workspace da plataforma. Voz da Voice Library só com aviso prévio de remoção de pelo menos 1 ano; `disable_at_unix` e o webhook de remoção abrem alerta.
+- **Clone:** IVC com `remove_background_noise`, 1 a 2 min de áudio. `requires_verification = true` → `needs_verification`. Delete da voz com evidência gravada em `voice_clones`. Teto de vozes do plano (Pro: 160) com alerta em 80%.
+- **Ligações:**
+  - Um agente por número (`voice_agent_ref`), em Custom LLM apontando para `https://voice.<dominio>/v1/llm/chat/completions`; o token vai como chave do LLM (enviada como `Authorization: Bearer`, VER-61).
+  - Número no SIP trunk `sip.rtc.elevenlabs.io` (porta 5061, TLS).
+  - Soft timeout de 1,5 s com frase fixa; `max_duration` do release.
+  - Análise e avaliação do provider desligadas; com ZRM, o provider não guarda áudio nem transcrito.
+  - Webhook pós-chamada com HMAC em `/webhooks/voice/elevenlabs`; depois do `call-ended`, a conversa é apagada no provider.
+- **Concorrência:** por plano (Pro: 20 simultâneas; acima disso, burst até 3× a US$ 0,16/min), controlada por `limit.concurrent_calls`.
+- **Não usar:**
+  - integração WhatsApp nativa (importa a WABA; conflita com o [ADR 0013](../adr/0013-whatsapp-cloud-api-direta-e-tech-provider.md));
+  - server tools, LLM, base de conhecimento e workflows do agente da ElevenLabs (invariantes 1 e 2);
+  - modelos Realtime.

@@ -138,10 +138,10 @@ footer{margin-top:56px;font-size:12px;color:var(--muted)}
 
 <header class="hero">
   <h1>Mapa do sistema autosales</h1>
-  <p class="lede">SaaS multi-tenant para clínicas de estética: um agente de IA atende o paciente no WhatsApp, tira dúvidas e agenda na agenda real; a equipe acompanha conversas, agenda, CRM e resultados num console. Esta página reúne todos os componentes planejados. Estado dos docs: 10/11/2026, nenhum código escrito ainda. Fonte de verdade: os <a href="README.md">documentos em Markdown</a>.</p>
+  <p class="lede">SaaS multi-tenant para clínicas de estética: um agente de IA atende o paciente no WhatsApp, tira dúvidas e agenda na agenda real; a equipe acompanha conversas, agenda, CRM e resultados num console. Esta página reúne todos os componentes planejados. Estado dos docs: 11/11/2026, nenhum código escrito ainda. Fonte de verdade: os <a href="README.md">documentos em Markdown</a>.</p>
   <ul class="stats">
-    <li><b>4</b>serviços Cloud Run</li><li><b>13</b>módulos de backend</li><li><b>6</b>filas Cloud Tasks</li>
-    <li><b>10</b>crons</li><li><b>10</b>integrações externas</li><li><b>9</b>milestones (M0d a M6)</li><li><b>25</b>ADRs</li>
+    <li><b>5</b>serviços Cloud Run (1 proposto)</li><li><b>13</b>módulos de backend</li><li><b>6</b>filas Cloud Tasks</li>
+    <li><b>10</b>crons</li><li><b>13</b>integrações externas</li><li><b>9</b>milestones (M0d a M6)</li><li><b>27</b>ADRs</li>
   </ul>
 </header>
 
@@ -161,10 +161,10 @@ footer{margin-top:56px;font-size:12px;color:var(--muted)}
 </div>
 
 <h2 id="arquitetura">2. Arquitetura em execução</h2>
-<p class="sub">O que roda no GCP (<code>southamerica-east1</code>) e como as partes se ligam. Clique em um componente para ver o papel dele. Regra central: <b>api</b> e <b>webhooks</b> só gravam e enfileiram; quem fala com WhatsApp, Google e LLM é o <b>worker</b>.</p>
+<p class="sub">O que roda no GCP (<code>southamerica-east1</code>) e como as partes se ligam. Clique em um componente para ver o papel dele. Regra central: <b>api</b> e <b>webhooks</b> só gravam e enfileiram; quem fala com WhatsApp, Google e LLM é o <b>worker</b>. Exceção proposta (ADR 0027): o <b>voice</b> chama o LLM durante a ligação, sem outro efeito externo.</p>
 <div class="arch">
   <div class="card" style="padding:0">
-    <div class="svgwrap"><svg id="arch" viewBox="0 0 1180 590" role="img" aria-label="Diagrama de containers do autosales">
+    <div class="svgwrap"><svg id="arch" viewBox="0 0 1180 670" role="img" aria-label="Diagrama de containers do autosales">
       <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z"/></marker></defs>
     </svg></div>
     <div class="legend">
@@ -225,11 +225,11 @@ footer{margin-top:56px;font-size:12px;color:var(--muted)}
       <li><b>Clínica</b>: <code>agent.persona</code> (nome, tom, saudação, estilo)</li>
       <li>Serviços, unidades e conhecimento entram como dado estruturado, não como texto de prompt</li></ul></div>
     <div class="card"><h3>Freios</h3><ul class="tight small">
-      <li><b>Kill switch</b> por alvo (agente, todo outbound, automações, marketing) e escopo (global, tenant, canal); vence qualquer configuração</li>
+      <li><b>Kill switch</b> por alvo (agente, todo outbound, automações, marketing; voz e ligações, proposta) e escopo (global, tenant, canal); vence qualquer configuração</li>
       <li><b>ai_mode</b> da conversa: <code>auto</code>, <code>paused</code>, <code>handoff</code>. Única fonte de quem responde</li>
       <li><b>Allowlist de teste</b>: números que passam pelo agente mesmo com kill switch ligado</li>
       <li><b>Anti-loop</b>: robô falando com robô vira handoff</li>
-      <li><b>Budgets</b>: até 8 tool calls por turno, turnos por hora, teto diário de custo de LLM por clínica</li>
+      <li><b>Budgets</b>: até 8 tool calls por turno, turnos por hora, teto diário de custo de LLM por clínica e de voz (proposta)</li>
       <li><b>Validador de saída</b>: bloqueia reserva não confirmada, horário não verificado, preço divergente</li></ul></div>
     <div class="card"><h3>Mesmo runtime, outros usos</h3><ul class="tight small">
       <li><b>Simulador (sandbox)</b>: adapters falsos, sem envio nem reserva real</li>
@@ -263,7 +263,7 @@ footer{margin-top:56px;font-size:12px;color:var(--muted)}
     <tr><td><b>Configuração versionada</b></td><td>Persona, policy, conhecimento, handoff, automações, agenda do agente</td><td>Só após publicar</td></tr>
     <tr><td><b>Controle operacional</b></td><td>Kill switch, pausa, exceção de agenda, plantão, feature flags</td><td>Na hora, auditado</td></tr></table></div></div>
   <div class="card"><h3>Seções do release</h3>
-    <p class="small" style="margin:0"><code>clinic</code> · <code>locations[]</code> · <code>professionals[]</code> · <code>services[]</code> · <code>consent_terms[]</code> · <code>document_templates[]</code> · <code>scheduling</code> · <code>agent.persona</code> · <code>agent.policy</code> · <code>knowledge</code> · <code>handoff</code> · <code>channels</code> · <code>automations</code> · <code>crm</code> · <code>privacy</code> · <code>notifications</code> · <code>marketing</code> · <code>payments</code> (P1)</p>
+    <p class="small" style="margin:0"><code>clinic</code> · <code>locations[]</code> · <code>professionals[]</code> · <code>services[]</code> · <code>consent_terms[]</code> · <code>document_templates[]</code> · <code>scheduling</code> · <code>agent.persona</code> · <code>agent.policy</code> · <code>agent.voice</code> (proposta) · <code>knowledge</code> · <code>handoff</code> · <code>channels</code> · <code>automations</code> · <code>crm</code> · <code>privacy</code> · <code>notifications</code> · <code>marketing</code> · <code>payments</code> (P1)</p>
     <p class="small" style="margin:8px 0 0">Segredo nunca entra em configuração: ela aponta para uma conexão, que aponta para <code>credential_ref</code> (cifrado com KMS).</p></div>
 </div>
 
@@ -301,12 +301,13 @@ footer{margin-top:56px;font-size:12px;color:var(--muted)}
     <tr><td><code>api</code></td><td>1 a 4</td><td>Pública via LB, só <code>/api/*</code>; cookie de sessão</td></tr>
     <tr><td><code>webhooks</code></td><td>1 a 4</td><td>Pública via LB, host <code>hooks.</code>; assinatura do provider</td></tr>
     <tr><td><code>worker</code></td><td>0 a 8</td><td>Privada; só Cloud Tasks e Scheduler (OIDC)</td></tr>
+    <tr><td><code>voice</code> <span class="tag p1">P1</span></td><td>1 a 2</td><td>Pública via LB, host <code>voice.</code>; token por agente (proposta)</td></tr>
     <tr><td>Job <code>migrate</code></td><td>—</td><td>Antes de cada deploy (Alembic)</td></tr></table></div></div>
   <div class="card"><h3>Dados e segredos</h3><ul class="tight small">
     <li><b>Cloud SQL</b> PostgreSQL 16, só IP privado, login por IAM. Papéis de banco: <code>autosales_app</code>, <code>autosales_ingress</code> (webhooks, restrito), <code>autosales_migrator</code>, <code>autosales_readonly</code></li>
-    <li><b>Buckets</b> privados, URL assinada de 15 min, caminho <code>tenants/{tenant_id}/…</code>: <code>media</code>, <code>exports</code>, <code>documents</code> (M4), <code>assets</code> (M5)</li>
+    <li><b>Buckets</b> privados, URL assinada de 15 min, caminho <code>tenants/{tenant_id}/…</code>: <code>media</code>, <code>exports</code>, <code>documents</code> (M4), <code>assets</code> (M5), <code>voice</code> (M5, proposta: só biometria, amostras apagadas em 7 dias, soft delete desligado)</li>
     <li><b>KMS</b>: chave <code>tenant-credentials</code> (tokens por clínica) e <code>pii-fields</code> (telefone, e-mail)</li>
-    <li><b>Secret Manager</b>: só segredos da plataforma (LLM, OAuth Google, Meta, Asaas, Autentique, e-mail)</li>
+    <li><b>Secret Manager</b>: só segredos da plataforma (LLM, OAuth Google, Meta, Asaas, Autentique, e-mail, provider de voz (proposta))</li>
     <li><b>Não criar agora</b>: Pub/Sub, Redis, Cloud NAT, GKE, CMEK, Temporal</li></ul></div>
 </div>
 
@@ -353,6 +354,7 @@ $('#ctx-ext').innerHTML = [
   ['Asaas', 'Assinatura (M4); pagamento do paciente por subconta (P1)', 'p0l p1'],
   ['Meta Conversions e Marketing API', 'Conversões (M4), campanhas (P1)', 'p0l p1'],
   ['Autentique', 'Assinatura do termo de consentimento (M4)', 'p0l'],
+  ['Provider de voz (Google TTS no M4, ElevenLabs no M5, proposta)', 'Nota de voz (M4); clone e ligações pelo WhatsApp (SIP da Meta, M5). Sem retenção e sem treino', 'p0l p1'],
 ].map(([t, s, p]) => `<div class="box" data-phase="${p}"><b>${t}</b><span class="small">${s}</span></div>`).join('');
 
 /* diagrama de arquitetura */
@@ -362,8 +364,8 @@ const N = {
   meta_in:{x:20,y:150,w:150,h:60,k:'ext',t:'Meta / WhatsApp',s:['webhooks de mensagem','e de status']},
   google_in:{x:20,y:240,w:150,h:60,k:'ext',t:'Google',s:['push de mudança','na agenda']},
   asaas_in:{x:20,y:330,w:150,h:60,k:'ext',t:'Asaas',s:['assinatura (M4)','pagamento do paciente (P1)']},
-  lb:{x:215,y:60,w:120,h:330,k:'edge',t:'Load Balancer',s:['HTTPS global','+ Cloud Armor','','app.dominio/*','app.dominio/api/*','hooks.dominio'],
-    d:'Única entrada pública. Termina TLS e roteia por host e caminho.',i:['app.<domínio>/api/* → api; resto de app.<domínio> → web','hooks.<domínio> → webhooks','Cloud Armor só em prod: regras OWASP e rate limit por IP no app','Sem rate limit por IP no hooks: Meta e Google entregam de poucos IPs'],l:'04-infra/gcp-topologia.md'},
+  lb:{x:215,y:60,w:120,h:420,k:'edge',t:'Load Balancer',s:['HTTPS global','+ Cloud Armor','','app.dominio/*','app.dominio/api/*','hooks.dominio','voice.dominio'],
+    d:'Única entrada pública. Termina TLS e roteia por host e caminho.',i:['app.<domínio>/api/* → api; resto de app.<domínio> → web','hooks.<domínio> → webhooks','Cloud Armor só em prod: regras OWASP e rate limit por IP no app','Sem rate limit por IP no hooks: Meta e Google entregam de poucos IPs','voice.<domínio> → voice (proposta)'],l:'04-infra/gcp-topologia.md'},
   web:{x:395,y:60,w:150,h:70,k:'run',t:'web',s:['Next.js','console + admin'],
     d:'Console da clínica e área admin da plataforma. Não guarda segredo de negócio.',i:['Next.js standalone','Chama a api pela URL pública do LB, repassando o cookie','Cliente TypeScript gerado do OpenAPI'],l:'03-arquitetura/frontend.md'},
   api:{x:395,y:165,w:150,h:70,k:'run',t:'api',s:['FastAPI /api/v1','RBAC · SSE do inbox'],
@@ -377,24 +379,29 @@ const N = {
   job:{x:610,y:385,w:150,h:55,k:'run',t:'Job migrate',s:['Alembic, antes do deploy'],
     d:'Cloud Run Job que roda alembic upgrade head com o papel dono do schema.',i:['Mesma imagem do backend','Migração nunca roda no boot do serviço','Em staging existe também o job seed (dados sintéticos)']},
   worker:{x:815,y:165,w:150,h:120,k:'run',t:'worker',s:['turnos do agente','envio de mensagens','agenda · automações','privado (só OIDC)'],
-    d:'Onde o trabalho acontece. Único que fala com WhatsApp, Google e LLM e que decifra credencial de integração.',i:['Recebe /tasks/{kind} do Cloud Tasks e /cron/{name} do Scheduler','Sem acesso público','Handlers idempotentes: checam o estado no banco antes de agir','Nenhuma transação aberta durante chamada externa','Também cria novas tasks (ex.: agent-turn, message-send)','Pode ser dividido por fila quando a escala pedir, sem mudar código'],l:'03-arquitetura/agent-runtime.md'},
+    d:'Onde o trabalho acontece. Único que fala com WhatsApp, Google e LLM e que decifra credencial de integração. Exceção proposta: o voice chama o LLM durante a ligação (ADR 0027).',i:['Recebe /tasks/{kind} do Cloud Tasks e /cron/{name} do Scheduler','Sem acesso público','Handlers idempotentes: checam o estado no banco antes de agir','Nenhuma transação aberta durante chamada externa','Também cria novas tasks (ex.: agent-turn, message-send)','Pode ser dividido por fila quando a escala pedir, sem mudar código'],l:'03-arquitetura/agent-runtime.md'},
   wa:{x:1010,y:60,w:150,h:56,k:'ext',t:'WhatsApp Cloud API',s:['envio, mídia, templates']},
   gcal:{x:1010,y:132,w:150,h:56,k:'ext',t:'Google Calendar',s:['ocupado, eventos, Meet']},
   llm:{x:1010,y:204,w:150,h:56,k:'ext',t:'Provider de LLM',s:['plano, transcrição, visão']},
   email:{x:1010,y:276,w:150,h:56,k:'ext',t:'E-mail transacional',s:['convites, avisos']},
   ads:{x:1010,y:348,w:150,h:56,k:'ext',t:'Meta CAPI / Ads',s:['M4 / P1']},
   sign:{x:1010,y:420,w:150,h:56,k:'ext',t:'Autentique',s:['termo de consentimento (M4)']},
-  idp:{x:212,y:492,w:150,h:68,k:'data',t:'Identity Platform',s:['login e-mail e senha','MFA TOTP'],
+  voz_in:{x:20,y:420,w:150,h:60,k:'ext',t:'Provider de voz',s:['fala do paciente','(Custom LLM, P1)']},
+  voice:{x:430,y:372,w:115,h:56,k:'run',t:'voice',s:['agente em ligação','(proposta, M5)'],
+    d:'Endpoint do agente em ligação. O provider de voz chama a cada fala (Custom LLM). Chama o LLM, enfileira as tools para o worker e devolve a resposta validada.',
+    i:['Token por agente no header; só o hash no banco','Elegibilidade a cada fala: kill switch, ai_mode, plano, teto, simultâneas','Tools sempre no worker (task call-tool); espera até 8 s','Não chama Google, Meta nem provider de voz; não decifra credencial'],l:'adr/0027-ligacoes-do-agente-pelo-whatsapp.md'},
+  voz:{x:1010,y:492,w:150,h:56,k:'ext',t:'Provider de voz',s:['TTS, clone, agente','(Google TTS e ElevenLabs)']},
+  idp:{x:212,y:572,w:150,h:68,k:'data',t:'Identity Platform',s:['login e-mail e senha','MFA TOTP'],
     d:'Provedor de identidade. Só autentica; tenant e papel ficam no Postgres (memberships).',i:['TOTP obrigatório para owner','Uma instância por ambiente','E-mails de verificação e redefinição de senha saem daqui'],l:'adr/0009-identity-platform.md'},
-  sql:{x:375,y:492,w:162,h:68,k:'data',t:'Cloud SQL',s:['PostgreSQL 16 · RLS','outbox · scheduled_jobs'],
+  sql:{x:375,y:572,w:162,h:68,k:'data',t:'Cloud SQL',s:['PostgreSQL 16 · RLS','outbox · scheduled_jobs'],
     d:'Fonte de verdade de tudo. Fila, cache e provider nunca são o único registro de estado crítico.',i:['RLS por tenant: set_config(app.tenant_id) em cada transação','Repositórios também filtram por tenant; RLS é a segunda barreira','outbox, dedup, idempotency_keys e scheduled_jobs moram aqui','LISTEN/NOTIFY alimenta o SSE da api','IP privado, login por IAM, PITR'],l:'03-arquitetura/dados-e-tenancy.md'},
-  gcs:{x:550,y:492,w:125,h:68,k:'data',t:'Cloud Storage',s:['mídia, documentos','exports, privado'],
+  gcs:{x:550,y:572,w:125,h:68,k:'data',t:'Cloud Storage',s:['mídia, documentos','exports, privado'],
     d:'Mídia do WhatsApp, documentos (termo assinado e PDF enviado ao paciente), exportações LGPD e assets de campanha.',i:['Acesso só por URL assinada de 15 min','Caminho sempre prefixado por tenant','Retenção por lifecycle']},
-  kms:{x:688,y:492,w:122,h:68,k:'data',t:'Cloud KMS',s:['credenciais por clínica','campos de PII'],
+  kms:{x:688,y:572,w:122,h:68,k:'data',t:'Cloud KMS',s:['credenciais por clínica','campos de PII'],
     d:'Envelope de cifra. Tokens por clínica e PII ficam no banco, cifrados.',i:['tenant-credentials: WhatsApp, Google OAuth, Meta','pii-fields: telefone e e-mail','api só cifra credencial; quem decifra é o worker'],l:'adr/0011-segredos-kms-e-secret-manager.md'},
-  sm:{x:823,y:492,w:142,h:68,k:'data',t:'Secret Manager',s:['segredos da plataforma'],
+  sm:{x:823,y:572,w:142,h:68,k:'data',t:'Secret Manager',s:['segredos da plataforma'],
     d:'Segredos da plataforma, um por integração, montados como variável no Cloud Run.',i:['Chave do LLM, client secret do Google, app secret da Meta, Asaas, Autentique, e-mail','Nenhum token de clínica aqui']},
-  obs:{x:1010,y:492,w:150,h:68,k:'ext',t:'Observabilidade',s:['Logging · Trace','Monitoring · alertas'],
+  obs:{x:1010,y:572,w:150,h:68,k:'ext',t:'Observabilidade',s:['Logging · Trace','Monitoring · alertas'],
     d:'Logs JSON sem PII, traces OpenTelemetry, métricas e alertas.',i:['Alerta de agente silencioso','Alerta de backlog e de itens dead na outbox','Alerta de conexão de agenda quebrada','Logs em southamerica-east1'],l:'04-infra/observabilidade.md'},
 };
 const EXT_NOTE = {
@@ -407,21 +414,24 @@ const EXT_NOTE = {
   email:['Convites e avisos à equipe, enviados pelo worker.','Provider a escolher (Resend é candidato)'],
   sign:['Chamado só pelo worker: cria o documento e baixa o PDF assinado.','Webhook em /webhooks/autentique; o worker reconsulta antes de marcar assinado','Conta da plataforma, sem CPF no nosso banco (ADR 0023)'],
   ads:['Conversions API no M4: opt-in por clínica, sem dado de saúde.','Marketing API no P1: campanha só com aprovação e BudgetGuard'],
+  voz_in:['O provider de voz chama o serviço voice a cada fala do paciente (Custom LLM, proposta).','A Meta entrega a ligação do WhatsApp por SIP ao provider; as mensagens seguem na nossa Cloud API','Sem a integração WhatsApp nativa do provider (ADR 0013)'],
+  voz:['Chamado só pelo worker: nota de voz (TTS), clone, criação do agente por número e exclusão de dados (proposta, ADR 0026).','Áudio só do texto validado; falha vira texto','Só provider sem retenção e sem treino: Google TTS (M4), ElevenLabs Enterprise com ZRM (M5)','Clone: amostras em bucket próprio, apagadas em 7 dias'],
 };
 const E = [
   [170,90,215,90],[170,180,215,180],[170,270,215,270],[170,360,215,360],
   [335,95,395,95],[335,200,395,200],[335,305,395,305],
   [545,200,610,200],[545,305,610,240],[760,210,815,210],[760,325,815,268],
   [965,205,1010,88],[965,215,1010,160],[965,225,1010,232],[965,235,1010,304],[965,245,1010,376],[965,255,1010,448],
-  [470,340,470,474],[685,440,685,474],[890,285,890,474],
+  [410,340,410,554],[685,440,685,554],[890,285,890,554],
+  [170,450,215,450],[335,400,430,400],[490,428,490,554],[545,400,610,240],[965,270,1010,520],
 ];
 const svg = $('#arch'), NS = 'http://www.w3.org/2000/svg';
 const el = (n, a, txt) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (txt != null) e.textContent = txt; return e; };
-svg.append(el('rect', {class:'frame', x:200, y:474, width:777, height:98, rx:10}));
+svg.append(el('rect', {class:'frame', x:200, y:554, width:777, height:98, rx:10}));
 svg.append(el('text', {class:'lbl', x:578, y:187, 'text-anchor':'middle'}, 'após commit'));
 svg.append(el('text', {class:'lbl', x:788, y:202, 'text-anchor':'middle'}, 'OIDC'));
-svg.append(el('text', {class:'lbl', x:476, y:410}, 'api · webhooks'));
-svg.append(el('text', {class:'lbl', x:476, y:423}, 'leem e gravam'));
+svg.append(el('text', {class:'lbl', x:404, y:500, 'text-anchor':'end'}, 'api · webhooks'));
+svg.append(el('text', {class:'lbl', x:404, y:513, 'text-anchor':'end'}, 'leem e gravam'));
 svg.append(el('text', {class:'lbl', x:896, y:410}, 'worker'));
 E.forEach(([x1, y1, x2, y2]) => svg.append(el('line', {class:'e', x1, y1, x2, y2, 'marker-end':'url(#arrow)'})));
 const KIND = {run:'Cloud Run', async:'Assíncrono', data:'Serviço gerenciado', edge:'Borda', ext:'Externo'};
@@ -447,18 +457,18 @@ showNode('worker');
 /* módulos */
 const M = {
   identity:['Identidade e tenancy','Tenants, usuários, memberships, convites, RBAC, quotas, sessão','tenants, users, memberships, invitations, platform_roles, support_grants',['integrations']],
-  clinic_config:['Configuração da clínica','Registro de unidades, profissionais e serviços; rascunho, releases versionados e o resolvedor EffectiveConfig','locations, professionals, services, config_drafts, config_releases, config_deployments',['billing']],
-  channels:['Gateway de canal','Contas de canal, verificação de webhook, normalização, envio, templates, mídia, status de entrega, janela de 24h, elegibilidade de envio','channel_accounts, channel_sessions, message_templates, provider_event_dedup, inbound_events, media_objects',['integrations','policy']],
-  conversations:['Conversa e agente','Conversas, mensagens, handoff, memória curta, agent runtime, copilot, sandbox, evals','conversations, messages, handoffs, agent_memory, agent_turns, tool_calls, sandbox_sessions, eval_runs',['clinic_config','scheduling','crm','policy','channels','integrations','records']],
+  clinic_config:['Configuração da clínica','Registro de unidades, profissionais e serviços; rascunho, releases versionados e o resolvedor EffectiveConfig','locations, professionals, services, config_drafts, config_releases, config_deployments, voice_clones',['billing']],
+  channels:['Gateway de canal','Contas de canal, verificação de webhook, normalização, envio, templates, mídia, status de entrega, janela de 24h, elegibilidade de envio; habilitar ligações por número (proposta)','channel_accounts, channel_sessions, message_templates, provider_event_dedup, inbound_events, media_objects',['integrations','policy']],
+  conversations:['Conversa e agente','Conversas, mensagens, handoff, memória curta, agent runtime, copilot, sandbox, evals; nota de voz e ligação (proposta)','conversations, messages, handoffs, agent_memory, agent_turns, tool_calls, sandbox_sessions, eval_runs, call_sessions',['clinic_config','scheduling','crm','policy','channels','integrations','records']],
   scheduling:['Agenda','Disponibilidade, intents, reserva, remarcação, cancelamento, reconciliação, comparecimento','appointments, appointment_intents, verified_slots, calendar_mappings, calendar_busy_blocks',['clinic_config','policy','integrations']],
   crm:['CRM','Contatos, identidades por canal, oportunidades, funis, etiquetas, notas, timeline, fila de trabalho, pesquisa de satisfação','contacts, contact_channel_identities, funnels, funnel_stages, opportunities, tags, notes, work_items',[]],
   messaging_automation:['Automações','Jobs agendados: reengajamento, lembrete, confirmação de presença, inatividade, aniversário, pesquisa, reativação, devolução de handoff, alerta de indicador, documento pós-atendimento (M4), termo não assinado na véspera (M4, proposta ACE-26); avisos à equipe','scheduled_jobs, notification_deliveries',['channels','policy','clinic_config','integrations','conversations','crm','scheduling','analytics']],
   marketing:['Marketing','Eventos de conversão (M4); objetivos, briefs, aprovações, campanhas, verba, sync de métricas (P1)','conversion_events, campaign_briefs, campaign_approvals, campaigns, campaign_budget_changes',['clinic_config','policy','integrations','analytics']],
   analytics:['Atribuição e analytics','Origem do lead, atribuição, projeções diárias, funil, relatórios','attribution_touches, projection_checkpoints, projeções *_daily',[]],
-  billing:['Cobrança e uso','Planos, entitlements, assinatura no Asaas, franquias, medição de uso, indicações','plans, plan_entitlements, subscriptions, payments, usage_records',[]],
-  policy:['Policy e compliance','PolicyDecisionService, kill switches, allowlist de teste, consentimento, termo de consentimento do procedimento, pedidos do titular, auditoria','kill_switches, test_allowlist_entries, consent_records, procedure_consents, data_subject_requests, audit_logs',['clinic_config']],
+  billing:['Cobrança e uso','Planos, entitlements, assinatura no Asaas, franquias, medição de uso, indicações; medição de voz','plans, plan_entitlements, subscriptions, payments, usage_records',[]],
+  policy:['Policy e compliance','PolicyDecisionService, kill switches, allowlist de teste, consentimento, termo de consentimento do procedimento, pedidos do titular, auditoria','kill_switches, test_allowlist_entries, consent_records, procedure_consents, data_subject_requests, audit_logs, voice_clone_consents',['clinic_config']],
   records:['Documentos e prontuário (M4)','Documentos do paciente a partir de modelos do release, texto e PDF; evolução clínica e rascunho redigido por LLM com aprovação do profissional (P1). O agente lê só documentos enviados (ADR 0024)','patient_documents, clinical_notes (P1), clinical_note_addenda (P1)',['clinic_config','integrations']],
-  integrations:['Integrações','OAuth, credenciais cifradas (credential_ref), adapters de provider (WhatsApp, Calendar, LLM, e-mail, Meta), mapeamento de erros','integration_credentials, calendar_connections, ad_account_connections, oauth_states',[]],
+  integrations:['Integrações','OAuth, credenciais cifradas (credential_ref), adapters de provider (WhatsApp, Calendar, LLM, e-mail, Meta), mapeamento de erros, provider de voz (proposta)','integration_credentials, calendar_connections, ad_account_connections, oauth_states',[]],
   core:['Infra compartilhada','Config, sessão de banco e tenancy, IDs, erros, outbox, idempotência, enfileiramento, auth, telemetria, relógio, renderização de PDF. Não é contexto de negócio','outbox, consumer_dedup, idempotency_keys, domain_events, feature_flags',[]],
 };
 function showMod(id) {
@@ -491,6 +501,7 @@ $('#steps').innerHTML = [
   ['worker · composição', 'Monta a resposta a partir dos resultados verificados e passa pelo validador de saída.'],
   ['worker → Cloud SQL', 'Transação final: estado, mensagens de saída em blocos, outbox, libera a lease.'],
   ['worker · message-send → WhatsApp', 'Checa elegibilidade no instante do envio (<code>ai_mode</code>, janela, template, consentimento, opt-out) e envia os blocos em ordem.'],
+  ['worker · message-send', 'Com nota de voz (proposta): renderiza o texto validado em áudio e envia como voz; falha vira texto'],
   ['WhatsApp → webhooks → worker', 'Status <code>sent</code>, <code>delivered</code> e <code>read</code> voltam pelo mesmo caminho e atualizam a entrega, sem rebaixar.'],
 ].map(([w, t]) => `<li><span class="who">${w}</span>${t}</li>`).join('');
 
@@ -501,7 +512,7 @@ $('#pipe').innerHTML = [
   ['Contexto mínimo', 'memória, mensagens, EffectiveConfig'], ['LLM: plano estruturado', 'propostas de tools'],
   ['PolicyDecisionService', 'autoriza ou nega', 1], ['Tool executor', 'casos de uso dos módulos'],
   ['Compor resposta', 'só resultados verificados'], ['Validador de saída', 'código', 1],
-  ['Estado + saída + outbox', 'transação final'], ['Elegibilidade + envio', 'message-send', 1],
+  ['Estado + saída + outbox', 'transação final'], ['Renderizar voz', 'TTS do texto validado, se nota de voz (proposta)'], ['Elegibilidade + envio', 'message-send', 1],
 ].map(([t, s, g]) => `<div class="${g ? 'gate' : ''}">${t}<small>${s}</small></div>`).join('');
 
 $('#tools').innerHTML = '<tr><th>Tool</th><th>Módulo</th><th>Efeito</th></tr>' + [
@@ -530,6 +541,7 @@ const AREAS = [
   ['Agente', 'Tudo que muda o que sai em nome da clínica. Publicação acontece aqui.', [
     ['Estado e pausas', '/agent', T], ['Persona', '/agent/persona', T], ['Conhecimento', '/agent/knowledge', T], ['Regras e handoff', '/agent/rules', T],
     ['Conteúdo com vigência', '/agent/temporary-content', T], ['Conselho profissional', '/agent/compliance', T], ['Automações', '/agent/automations', T],
+    ['Voz do agente', '/agent/voice', L], ['Clone de voz', '/agent/voice/clone', 'p1'],
     ['Simulador', '/agent/simulator', T], ['Revisar e publicar', '/agent/review', T], ['Versões e rollback', '/agent/versions', T], ['Rastro de decisões', '/agent/activity', T]]],
   ['Resultados', 'Indicadores da clínica.', [
     ['Resumo', '/insights', T], ['Funil de conversão', '/insights/funnel', T], ['Origem e marcos', '/insights/sources', T],
@@ -573,11 +585,13 @@ $('#integ').innerHTML = [
   ['Meta Conversions API', 'p0l', 'Opt-in por clínica, desligada por padrão. Payload por allowlist: nunca procedimento nem dado de saúde.'],
   ['Meta Marketing API', 'p1', 'Publicar, pausar e medir campanhas na conta da clínica. Só com aprovação de revisão imutável e teto de verba.'],
   ['Google Ads', 'p2', 'Segundo canal de mídia, mais ajustes automáticos dentro de envelope aprovado.'],
+  ['Provider de voz (Google TTS no M4, ElevenLabs no M5, proposta)', 'p0l', 'Nota de voz com voz pronta da plataforma pelo Google Cloud TTS (M4) e clone da equipe com consentimento pela ElevenLabs Enterprise (P1). Só renderiza texto validado. Nas ligações, o agente do provider chama o serviço voice (Custom LLM). Nenhum provider guarda conteúdo de paciente (DEC-56, JUR-27; ADR 0026, ADR 0027).'],
+  ['WhatsApp Calling (proposta)', 'p1', 'O paciente liga pelo WhatsApp; a Meta entrega a chamada por SIP ao provider de voz e as mensagens seguem na nossa Cloud API. Ligação do usuário é grátis; ligação da empresa (P2) só com permissão. Sem transferência para fixo (ADR 0027).'],
 ].map(([t, p, d]) => `<div class="card" data-phase="${p}"><h3>${t} ${tag(p)}</h3><span class="small">${d}</span></div>`).join('');
 
 /* infra */
 $('#queues').innerHTML = '<tr><th>Fila</th><th>Conteúdo</th><th>Disp/s</th><th>Tentativas</th></tr>' + [
-  ['agent-turns', 'Turno do agente após o debounce', 20, 5], ['messages', 'inbound-process, media-prepare, message-send', 20, 8],
+  ['agent-turns', 'Turno do agente após o debounce; call-tool da ligação (P1, proposta)', 20, 5], ['messages', 'inbound-process, media-prepare, message-send (com nota de voz); voice-* e call-ended (P1, proposta)', 20, 8],
   ['scheduling', 'Mutações e sync de agenda, reconciliação', 5, 10], ['automation', 'Lembretes, follow-ups, reações de CRM, documento pós-atendimento, rascunho por LLM (document-draft, P1)', 10, 5],
   ['default', 'Projeções, Meta CAPI, demais consumidores', 10, 10], ['marketing', 'Publicação e sync de Meta Ads', 2, 10, 'p1'],
 ].map(r => `<tr ${r[4] ? `data-phase="${r[4]}"` : ''}><td><code>${r[0]}</code> ${r[4] ? tag(r[4]) : ''}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('');
@@ -587,6 +601,7 @@ $('#crons').innerHTML = '<tr><th>Cron</th><th>Quando</th><th>O que faz</th></tr>
   ['automation-planner', 'diário', 'Cria jobs por data: aniversário, reativação, alerta de indicador'], ['calendar-watch-renew', 'diário', 'Renova canais de watch do Google'],
   ['projections-rebuild', 'diário', 'Reprocessa projeções de funil e relatórios'], ['retention-purge', 'diário', 'Retenção de mensagens e mídia'],
   ['dedup-cleanup', 'diário', 'Limpa outbox e tabelas de dedup'], ['ads-sync', '6 h', 'Gasto e métricas de Meta Ads', 'p1'],
+  ['voice-orphan-sweep', 'diário', 'Apaga no provider de voz a voz sem clone ativo (proposta)', 'p1'],
 ].map(r => `<tr ${r[3] ? `data-phase="${r[3]}"` : ''}><td><code>${r[0]}</code> ${r[3] ? tag(r[3]) : ''}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
 
 /* roadmap */
@@ -597,21 +612,21 @@ $('#road').innerHTML = [
   ['M2', 'Agenda + CRM', 'p0t', '5 a 7 sem.', 'Agendar, remarcar, cancelar no Google; automações; funis; comparecimento'],
   ['M3a', 'Console novo', 'p0t', '6 a 9 sem.', 'Console e admin com o design system novo; inbox em tempo real'],
   ['M3b', 'Piloto', 'p0t', 'a reestimar', 'Clínica piloto no ar por onboarding assistido, sem migração'],
-  ['M4', 'Lançamento público', 'p0l', '4 a 6 sem.', 'Clínica nova se cadastra, paga e conecta o número sozinha. Termo de consentimento e documento de pós-procedimento enviado após o atendimento'],
-  ['M5', 'Marketing P1', 'p1', '6 a 8 sem.', 'Campanha Meta aprovada, publicada e pausável pela clínica. Link de pagamento ao paciente pelo chat e gestão financeira. Prontuário mínimo e documento redigido por IA com aprovação do profissional'],
-  ['M6', 'P2', 'p2', 'em aberto', 'Google Ads, otimização limitada, várias unidades, widget web'],
+  ['M4', 'Lançamento público', 'p0l', '4 a 6 sem.', 'Clínica nova se cadastra, paga e conecta o número sozinha. Termo de consentimento e documento de pós-procedimento enviado após o atendimento. Proposta: nota de voz com voz pronta'],
+  ['M5', 'Marketing P1', 'p1', '6 a 8 sem.', 'Campanha Meta aprovada, publicada e pausável pela clínica. Link de pagamento ao paciente pelo chat e gestão financeira. Prontuário mínimo e documento redigido por IA com aprovação do profissional. Proposta: clone de voz e ligações recebidas no WhatsApp'],
+  ['M6', 'P2', 'p2', 'em aberto', 'Google Ads, otimização limitada, várias unidades, widget web, ligação feita pelo agente (proposta)'],
 ].map(([m, t, p, e, r]) => `<div class="card ${p}" data-phase="${p}"><b style="font-size:18px">${m}</b> ${tag(p)}<h3 style="margin-top:4px">${t}</h3><span class="small">${r}</span><div class="small" style="margin-top:6px">Esforço: ${e}</div></div>`).join('');
 
 /* invariantes */
 $('#inv').innerHTML = '<tr><th>#</th><th>Invariante</th><th>Como é garantido</th></tr>' + [
-  ['Agente não afirma agendamento sem confirmação verificada', 'Resposta composta do resultado da tool; validador de saída bloqueia o resto'],
-  ['LLM só muda estado por tools tipadas e política determinística', 'Schemas Pydantic + PolicyDecisionService; o LLM não acessa o banco'],
+  ['Agente não afirma agendamento sem confirmação verificada', 'Resposta composta do resultado da tool; validador de saída bloqueia o resto; na voz, só texto validado vira áudio'],
+  ['LLM só muda estado por tools tipadas e política determinística', 'Schemas Pydantic + PolicyDecisionService; o LLM não acessa o banco; na ligação, tools no worker'],
   ['Nenhum dado de saúde vinculado a pessoa vai para anúncios', 'Adapter de conversões só aceita payload de allowlist'],
   ['Tudo pertence a exatamente um tenant', 'RLS por transação + filtro no repositório + testes cross-tenant no CI'],
   ['Dedup e idempotência em evento externo e mutação crítica', 'provider_event_dedup, Idempotency-Key, consumer_dedup, trigger_key do turno'],
   ['Marketing propõe, mas não publica nem gasta fora da política', 'Aprovação de revisão imutável com hash; BudgetGuard no executor'],
   ['Agendamento confirmado não prova comparecimento', 'attended e no_show exigem fonte de comparecimento confiável'],
-  ['Consentimento e elegibilidade validados antes do envio', 'Checagem no message-send, no instante do envio'],
+  ['Consentimento e elegibilidade validados antes do envio', 'Checagem no message-send, no instante do envio; ligação: checada a cada fala'],
 ].map((r, i) => `<tr><td>${i + 1}</td><td>${r[0]}</td><td class="small">${r[1]}</td></tr>`).join('');
 </script>
 </body>

@@ -69,3 +69,4 @@ Status consolidado em [Pendências](../pendencias/README.md).
 - [ ] Cobrança por mensagem de template e forma de pagamento da WABA no modelo B.
 - [ ] Conformidade com a política de IA dos termos da WhatsApp Business Solution (restrição a provedores de IA de propósito geral desde 15/01/2026). Descrever o uso como atendimento e agendamento da própria clínica na submissão do app Tech Provider.
 - [ ] Se uma clínica do modelo A pode passar ao B sem trocar número nem perder templates aprovados.
+- [ ] Ligações (WhatsApp Calling) no modelo A e no B: permissões de calling no Embedded Signup, limite de 2.000 destinatários por dia, SIP por número e efeito da troca A → B nas configurações de calling (proposta, [ADR 0027](0027-ligacoes-do-agente-pelo-whatsapp.md), VER-60). A política de IA dos termos também vale para chamadas (JUR-29).

@@ -99,7 +99,7 @@ Regras:
 
 ### Deploy por revisão e traffic split
 
-Cada serviço (`web`, `api`, `webhooks`, `worker`) é publicado assim:
+Cada serviço (`web`, `api`, `webhooks`, `worker`; `voice` quando existir, proposta, [ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md)) é publicado assim:
 
 ```bash
 gcloud run deploy api --image=...:${SHA} --no-traffic --tag=sha-${SHORT_SHA}
@@ -120,7 +120,7 @@ gcloud run services update-traffic api --to-latest                       # após
 
 | Situação | Ação |
 |---|---|
-| Revisão nova com erro | `gcloud run services update-traffic <svc> --to-revisions=<anterior>=100`. Segundos. Workflow manual `rollback` no Actions faz isso para os quatro serviços |
+| Revisão nova com erro | `gcloud run services update-traffic <svc> --to-revisions=<anterior>=100`. Segundos. Workflow manual `rollback` no Actions faz isso para os quatro serviços (cinco com o `voice` proposto) |
 | Migração com erro de dados | Corrigir para frente com nova migração. Em último caso, PITR do Cloud SQL para instância nova e troca de conexão ([observabilidade.md](observabilidade.md#runbooks)) |
 | Prompt ou policy de clínica com problema | Voltar a versão anterior pela configuração, sem deploy ([agent-runtime.md](../03-arquitetura/agent-runtime.md)) |
 
@@ -181,7 +181,7 @@ infra/terraform/
 
 | Recurso | Terraform controla | CI controla | `lifecycle.ignore_changes` |
 |---|---|---|---|
-| Serviços Cloud Run (`web`, `api`, `webhooks`, `worker`) | Existência e configuração (SA, recursos, escala, VPC, variáveis, segredos montados) | Imagem e distribuição de tráfego entre revisões | `template[0].containers[0].image`, `traffic`, anotações do cliente de deploy |
+| Serviços Cloud Run (`web`, `api`, `webhooks`, `worker`; `voice`, proposta) | Existência e configuração (SA, recursos, escala, VPC, variáveis, segredos montados) | Imagem e distribuição de tráfego entre revisões | `template[0].containers[0].image`, `traffic`, anotações do cliente de deploy |
 | Jobs Cloud Run (`migrate`, `seed`) | Existência e configuração (SA, recursos, VPC, segredos) | Imagem | `template[0].template[0].containers[0].image`, anotações do cliente de deploy |
 
 Sem isso, cada `apply` desfaz o deploy do CI, e um `apply` no meio de um deploy faria o próximo `migrate` rodar com imagem antiga.

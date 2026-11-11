@@ -48,18 +48,19 @@ Complementam as [convenções gerais](dados-e-tenancy.md#convenções-prd-51).
 | — | Sem dado pessoal | |
 | PII | Dado pessoal: nome, telefone, e-mail, identificador pseudônimo (hash, click id) | Fora de log e trace. Exportado e eliminado no pedido do titular |
 | SAÚDE | Texto livre de paciente ou equipe, que pode conter dado de saúde | Tudo de PII + fora de prompt de marketing, CAPI e integrações. Retenção de conteúdo |
+| BIOMETRIA | Amostra de voz ou referência a modelo de voz de pessoa identificada (clone, proposta, [ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md)) | Tudo de PII + consentimento específico do titular (JUR-26); nunca em sandbox, eval ou log; apagado na revogação |
 | SEGREDO-REF | Guarda `credential_ref` para `integration_credentials` | Nunca guarda o segredo |
 | SEGREDO | Ciphertext de credencial | Só `integration_credentials`. Nunca sai da API |
 
-**Classe de retenção** (coluna "Retenção"; prazos e mecanismos em [Dados e tenancy, retenção](dados-e-tenancy.md#retenção)): `CONTEÚDO`, `MÍDIA`, `TRANSACIONAL`, `LEGAL`, `JOURNAL`, `PROJEÇÃO`, `OPERACIONAL`, `HORAS`, `SANDBOX`, `CREDENCIAL`.
+**Classe de retenção** (coluna "Retenção"; prazos e mecanismos em [Dados e tenancy, retenção](dados-e-tenancy.md#retenção)): `CONTEÚDO`, `MÍDIA`, `TRANSACIONAL`, `LEGAL`, `JOURNAL`, `PROJEÇÃO`, `OPERACIONAL`, `HORAS`, `SANDBOX`, `CREDENCIAL`, `BIOMETRIA`.
 
 ## Mapa de contextos
 
 | Contexto | Módulo dono | Tabelas |
 |---|---|---|
 | [Identity e tenancy](#identity-e-tenancy) | `identity` | `tenants`, `users`, `memberships`, `invitations`, `platform_roles`, `support_grants`, `user_preferences`, `product_feedback` |
-| [Configuração da clínica](#configuração-da-clínica) | `clinic_config`, `policy`, `core` | `locations`, `professionals`, `services`, `notification_recipients`, `availability_exceptions`, `notification_rules`, `kpi_alert_rules`, `config_drafts`, `config_releases`, `config_deployments`, `config_deployment_log`, `kill_switches`, `test_allowlist_entries`, `feature_flags`, `feature_flag_targets` |
-| [Canais e conversas](#canais-e-conversas) | `channels`, `conversations` | `channel_accounts`, `channel_sessions`, `message_templates`, `provider_event_dedup`, `inbound_events`, `pending_delivery_status`, `media_objects`, `whatsapp_rate_cards`, `conversations`, `messages`, `message_contents`, `conversation_read_cursors`, `handoffs` |
+| [Configuração da clínica](#configuração-da-clínica) | `clinic_config`, `policy`, `core` | `locations`, `professionals`, `services`, `notification_recipients`, `availability_exceptions`, `notification_rules`, `kpi_alert_rules`, `config_drafts`, `config_releases`, `config_deployments`, `config_deployment_log`, `kill_switches`, `test_allowlist_entries`, `feature_flags`, `feature_flag_targets`, `voice_clones` (proposta) |
+| [Canais e conversas](#canais-e-conversas) | `channels`, `conversations` | `channel_accounts`, `channel_sessions`, `message_templates`, `provider_event_dedup`, `inbound_events`, `pending_delivery_status`, `media_objects`, `whatsapp_rate_cards`, `conversations`, `messages`, `message_contents`, `conversation_read_cursors`, `handoffs`, `call_sessions` (proposta), `call_permissions` (M6, proposta) |
 | [Agente](#agente) | `conversations` | `agent_memory`, `agent_turns`, `tool_calls`, `reply_suggestions`, `sandbox_sessions`, `sandbox_messages`, `eval_runs` |
 | [Agenda](#agenda) | `scheduling` | `calendar_mappings`, `calendar_busy_blocks`, `verified_slots`, `appointment_intents`, `appointments` |
 | [CRM](#crm) | `crm` | `contacts`, `contact_channel_identities`, `tags`, `contact_tags`, `funnels`, `funnel_stages`, `opportunities`, `opportunity_state_history`, `notes`, `work_items`, `survey_responses` |
@@ -68,7 +69,7 @@ Complementam as [convenções gerais](dados-e-tenancy.md#convenções-prd-51).
 | [Analytics e projeções](#analytics-e-projeções) | `analytics` | `attribution_touches`, `projection_checkpoints`, `appointment_funnel_daily`, `appointment_volume_daily`, `staff_performance_daily`, `channel_metrics_daily`, `campaign_attribution_daily` |
 | [Billing](#billing) | `billing` | `plans`, `plan_entitlements`, `entitlement_overrides`, `billing_customers`, `subscriptions`, `payments`, `usage_records`, `referral_codes`, `tenant_referrals` |
 | [Documentos e prontuário](#documentos-e-prontuário) | `records` | `patient_documents`, `clinical_notes` (P1), `clinical_note_addenda` (P1) |
-| [Privacidade](#privacidade) | `policy` | `consent_records`, `contact_consents`, `procedure_consents`, `data_subject_requests`, `retention_runs` |
+| [Privacidade](#privacidade) | `policy` | `consent_records`, `contact_consents`, `procedure_consents`, `data_subject_requests`, `retention_runs`, `voice_clone_consents` (proposta) |
 | [Integrações](#integrações) | `integrations` | `integration_credentials`, `calendar_connections`, `ad_account_connections`, `conversion_api_connections`, `oauth_states` |
 | [Auditoria, eventos e entrega](#auditoria-eventos-e-entrega) | `core`, `policy` | `outbox`, `consumer_dedup`, `idempotency_keys`, `domain_events`, `audit_logs` |
 
@@ -394,7 +395,7 @@ Módulo `policy` · Dados — · Retenção LEGAL · `tenant_id` nulo só para e
 | `scope` | text | N | | `global`, `tenant`, `channel_account`, `campaign` |
 | `channel_account_id` | uuid | S | | → `channel_accounts` |
 | `campaign_id` | uuid | S | | → `campaigns` |
-| `target` | text | N | | `agent`, `automations`, `all_outbound`, `marketing` |
+| `target` | text | N | | `agent`, `automations`, `all_outbound`, `marketing`, `voice` e `calls` (proposta, ADR 0026, ADR 0027) |
 | `reason` | text | N | | |
 | `activated_by_type` | text | N | | `user`, `platform_user`, `system` |
 | `activated_by_id` | uuid | S | | |
@@ -429,6 +430,25 @@ Rollout de código ([Configurações](configuracoes.md#feature-flags)). Módulo 
 |---|---|---|
 | `feature_flags` | `key text` PK, `description`, `owner`, `default_value boolean`, `remove_by date NOT NULL` | `CHECK (key ~ '^[a-z_]+\.[a-z_]+$')` |
 | `feature_flag_targets` | `flag_key` → `feature_flags`, `tenant_id` → `tenants`, `value boolean`, `set_by_user_id`, `created_at` | PK `(flag_key, tenant_id)` |
+
+### `voice_clones`
+
+Clone da voz de alguém da equipe, criado no provider de voz (proposta, [ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md), ACE-28, M5). É registro: o release aponta para ele em `agent.voice.voice_ref = clone:<id>`. Vozes prontas não têm linha: ficam no `platform_bundle`.
+
+Módulo `clinic_config` · Dados BIOMETRIA (`provider_voice_ref` identifica o modelo da voz) e PII · Retenção TRANSACIONAL (a linha). O modelo no provider é apagado na revogação, na desativação do locutor ou no fim do contrato ([retenção BIOMETRIA](dados-e-tenancy.md#retenção), JUR-26, decidido em 11/11/2026).
+
+| Coluna | Tipo | Nulo | Default | Nota |
+|---|---|---|---|---|
+| `speaker_user_id` | uuid | N | | → `users`. Dono da voz; só ele cria e consente |
+| `label` | text | N | | Nome exibido na tela Voz do agente |
+| `provider` | text | N | | `elevenlabs` |
+| `provider_voice_ref` | text | S | | ID da voz no provider. Nulo até `ready`; mantido depois de `deleted` como evidência |
+| `status` | text | N | `'processing'` | [`voice_clone_status`](#registro-e-conexões) |
+| `failure_code` | text | S | | `requires_verification`, `provider_rejected`, `sample_quality` |
+| `ready_at`, `revoked_at`, `deleted_at` | timestamptz | S | | |
+| `provider_delete_evidence` | jsonb | S | | Resposta do provider ao apagar a voz |
+
+Constraints: `UNIQUE (tenant_id, speaker_user_id) WHERE status IN ('processing', 'needs_verification', 'ready')` (um clone ativo por pessoa); `CHECK (status <> 'ready' OR provider_voice_ref IS NOT NULL)`. O teto por clínica (`limit.voice_clones`) é checado no backend. O consentimento fica em [`voice_clone_consents`](#voice_clone_consents), do módulo `policy`.
 
 ## Canais e conversas
 
@@ -473,8 +493,11 @@ Módulo `channels` · Dados SEGREDO-REF · Retenção TRANSACIONAL · `UNIQUE (i
 | `status_reason` | text | S | | Código estável (`PROVIDER_AUTH_REVOKED`...) |
 | `quality_rating`, `messaging_limit_tier` | text | S | | Sincronizados da Meta |
 | `connected_at`, `last_health_check_at` | timestamptz | S | | |
+| `calling_status` | text | N | `'disabled'` | [`calling_status`](#canais-e-mensagens). Controle operacional; só o `worker` muda (proposta, ADR 0027) |
+| `voice_agent_ref` | text | S | | ID do agente do provider de voz deste número |
+| `voice_agent_token_hash` | bytea | S | | SHA-256 do token que o provider envia ao `voice`. O token não é guardado |
 
-Constraints: `UNIQUE (provider, phone_number_id) WHERE status <> 'archived'` (um número, um tenant); `CHECK (onboarding_mode = 'tech_provider' OR (app_secret_ref IS NOT NULL AND verify_token_hash IS NOT NULL) OR status = 'pending')`. Ativar ou pausar o agente no número é `kill_switches`, não coluna.
+Constraints: `UNIQUE (provider, phone_number_id) WHERE status <> 'archived'` (um número, um tenant); `UNIQUE (voice_agent_ref)`, `UNIQUE (voice_agent_token_hash)`; `CHECK (onboarding_mode = 'tech_provider' OR (app_secret_ref IS NOT NULL AND verify_token_hash IS NOT NULL) OR status = 'pending')`. Ativar ou pausar o agente no número é `kill_switches`, não coluna.
 
 Resolução do webhook, por modo (proposta):
 
@@ -592,12 +615,14 @@ Módulo `channels` · Dados SAÚDE (o arquivo pode ter) · Retenção MÍDIA
 | `mime_type` | text | N | | |
 | `size_bytes` | bigint | N | | |
 | `sha256` | bytea | N | | |
-| `origin` | text | N | | `inbound`, `outbound_upload`, `campaign_asset` |
+| `origin` | text | N | | `inbound`, `outbound_upload`, `campaign_asset`, `outbound_tts`, `voice_sample`, `voice_consent` (os três últimos: proposta, ADR 0026) |
 | `processing_state` | text | N | `'pending'` | `pending`, `ready`, `failed`, `unsupported` |
 | `retention_until` | timestamptz | N | | Calculado da política do tenant |
 | `purged_at` | timestamptz | S | | Objeto apagado; linha mantida |
 
 Índice `(retention_until) WHERE purged_at IS NULL`.
+
+Retenção por origem (proposta): `voice_sample` e `voice_consent` ficam no bucket `autosales-{env}-voice` e são BIOMETRIA. `voice_sample` é apagada quando o clone fica `ready` ou `failed`, teto de 7 dias; `voice_consent` é apagada junto com a voz (JUR-26).
 
 ### `whatsapp_rate_cards` (global)
 
@@ -736,6 +761,41 @@ Módulo `conversations` · Dados SAÚDE (`summary`) · Retenção TRANSACIONAL (
 
 Constraints: `UNIQUE (tenant_id, conversation_id) WHERE status <> 'closed'` (um ciclo aberto por conversa). Índices `(tenant_id, assigned_user_id, assigned_at)`; `(tenant_id, status) WHERE status <> 'closed'`.
 
+### `call_sessions`
+
+Ligação de voz atendida ou feita pelo agente (proposta, [ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md), ACE-28, M5).
+
+Módulo `conversations` · Dados PII · Retenção TRANSACIONAL
+
+| Coluna | Tipo | Nulo | Default | Nota |
+|---|---|---|---|---|
+| `conversation_id` | uuid | N | | → `conversations` |
+| `channel_account_id` | uuid | N | | → `channel_accounts` |
+| `contact_id` | uuid | S | | → `contacts`. Nulo sem caller id |
+| `direction` | text | N | | [`call_direction`](#canais-e-mensagens) |
+| `provider` | text | N | | `elevenlabs` |
+| `provider_call_id` | text | N | | ID da conversa no provider |
+| `meta_call_id` | text | S | | WACID, quando o provider repassa |
+| `status` | text | N | | [`call_status`](#canais-e-mensagens) |
+| `call_message_id` | uuid | S | | → `messages` (`content_type = call`): cartão na conversa. Transcrito em `message_contents.transcript`, resumo em `message_contents.body` |
+| `turn_id` | uuid | S | | → `agent_turns` (`kind = call`) |
+| `config_release_id` | uuid | N | | → `config_releases`. Fixado na primeira fala |
+| `effective_hash` | bytea | N | | |
+| `voice_ref` | text | N | | `preset:<key>` ou `clone:<id>` usado |
+| `started_at`, `answered_at`, `ended_at` | timestamptz | S | | |
+| `duration_s` | int | S | | |
+| `end_reason` | text | S | | `completed`, `agent_end_call`, `handoff`, `max_duration`, `not_eligible`, `provider_error`, `timeout` |
+| `handoff_id` | uuid | S | | → `handoffs` |
+| `cost_micros` | bigint | N | 0 | Provider de voz + LLM |
+| `cost_currency` | char(3) | N | `'USD'` | |
+| `provider_data_deleted_at` | timestamptz | S | | Conversa apagada no provider |
+
+Constraints: `UNIQUE (tenant_id, provider, provider_call_id)`. Índice parcial `(tenant_id) WHERE status = 'in_progress'` (limite de ligações simultâneas). A ligação toma a lease da conversa; o turno de texto espera o `call-ended`.
+
+### `call_permissions` (M6, proposta)
+
+Permissão da Meta para a empresa ligar para um contato, por número ([ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md)). Módulo `channels` · Dados PII · Retenção TRANSACIONAL. Colunas: `channel_account_id` → `channel_accounts`, `contact_identity_id` → `contact_channel_identities`, `kind` (`temporary`, `permanent`), `status` ([`call_permission_status`](#canais-e-mensagens)), `source` (`request_accepted`, `callback`, `profile`), `granted_at`, `expires_at`, `consecutive_missed smallint NOT NULL DEFAULT 0`. `UNIQUE (tenant_id, channel_account_id, contact_identity_id)`. Duas não atendidas seguidas suspendem novas ligações antes de a Meta revogar com 4.
+
 ## Agente
 
 ```mermaid
@@ -772,7 +832,7 @@ Módulo `conversations` · Dados — · Retenção LEGAL (prazo de auditoria do 
 
 | Coluna | Tipo | Nulo | Default | Nota |
 |---|---|---|---|---|
-| `kind` | text | N | | `reply`, `copilot`, `sandbox`, `eval` |
+| `kind` | text | N | | `reply`, `copilot`, `sandbox`, `eval`, `call` (proposta, ADR 0027: um turno por ligação, `trigger_key = call:{call_session_id}`) |
 | `conversation_id` | uuid | S | | → `conversations` |
 | `sandbox_session_id` | uuid | S | | Sem FK: `sandbox_sessions` tem retenção SANDBOX, mais curta |
 | `trigger_key` | text | N | | Derivado da task. Dedup permanente do turno |
@@ -789,7 +849,7 @@ Módulo `conversations` · Dados — · Retenção LEGAL (prazo de auditoria do 
 | `cost_currency` | char(3) | N | `'USD'` | |
 | `started_at` | timestamptz | N | now() | |
 | `finished_at` | timestamptz | S | | |
-| `latency_ms` | int | S | | Do fechamento do buffer até a primeira mensagem (NFR-03) |
+| `latency_ms` | int | S | | Do fechamento do buffer até a primeira mensagem (NFR-03). Nulo em `call`: a latência por fala vai em métrica (`call_response_latency_ms`) |
 
 Constraints: `UNIQUE (tenant_id, trigger_key)`; `CHECK (num_nonnulls(conversation_id, sandbox_session_id) <= 1)`; `CHECK (kind = 'sandbox' OR config_release_id IS NOT NULL)`; `kind = 'reply'` exige `conversation_id`. Índices `(tenant_id, conversation_id, started_at)`; `(tenant_id, started_at)`.
 
@@ -1287,6 +1347,8 @@ Constraints: `UNIQUE (tenant_id, dedup_key) WHERE status IN ('pending','enqueued
 | `kpi_alert_evaluation` | `{kind}:{kpi_alert_rule_id}:{data local}` |
 | `post_care_document` (M4) | `{kind}:{patient_document_id}` |
 | `consent_term_check` (M4, proposta, ACE-26) | `{kind}:{appointment_id}`. Vence na véspera do agendamento; remarcação cancela o job e cria outro. Termo ainda não `signed` abre item `consent_term_pending` com `dedup_key` `consent_term_pending:{appointment_id}` |
+| `call_session_timeout` (M5, proposta) | `{kind}:{call_session_id}`. Fecha a sessão se o webhook pós-chamada não chegar |
+| `outbound_call` (M6, proposta) | `{kind}:{contact_id}:{purpose}:{appointment_id ou conversation_id}` |
 
 ### `notification_deliveries`
 
@@ -1424,7 +1486,7 @@ erDiagram
 | `billing_customers` | Cliente do tenant no provider (Asaas, [ADR 0022](../adr/0022-asaas-como-provider-de-pagamentos.md)), reaproveitado entre assinaturas | `provider_customer_id text` | PK `tenant_id`; `UNIQUE (provider_customer_id)`. Lido por `resolve_billing_customer` | — | LEGAL (fiscal) |
 | `subscriptions` | Assinatura do tenant | `plan_id` → `plans`; `billing_mode` (`asaas`, `courtesy`, `manual_invoice`); `status` ([`subscription_status`](#identity-billing-e-plataforma)); `provider_subscription_id`; `current_period_start`, `current_period_end`; `cancel_at`; `courtesy_reason`; `promotion_code`; `version` | `UNIQUE (tenant_id) WHERE status IN ('incomplete','active','past_due')`; `UNIQUE (provider_subscription_id)`; histórico de assinaturas do mesmo cliente fica em linhas separadas; `CHECK ((billing_mode = 'courtesy') = (courtesy_reason IS NOT NULL))` | — | LEGAL (fiscal) |
 | `payments` | Cobrança da assinatura reportada pelo Asaas, para a operação (F-OPS-05) | `subscription_id` → `subscriptions`; `provider_payment_id`; `amount_minor`, `currency`; `status` (`succeeded`, `failed`, `refunded`); `occurred_at` | `UNIQUE (provider_payment_id)` | — | LEGAL (fiscal) |
-| `usage_records` | Medição de consumo (F-COB-04, NFR-12) | `meter` (`conversations`, `business_initiated_messages`, `llm_cost_micros`); `quantity bigint`; `unit`; `period_start date`; `source_event_id`; `occurred_at` | `UNIQUE (tenant_id, meter, source_event_id)` (reentrega não cobra duas vezes); índice `(tenant_id, meter, period_start)` | — | LEGAL (fiscal) |
+| `usage_records` | Medição de consumo (F-COB-04, NFR-12) | `meter` (`conversations`, `business_initiated_messages`, `llm_cost_micros`, `tts_characters`, `call_seconds`, `voice_cost_micros` (proposta, ADR 0026)); `quantity bigint`; `unit`; `period_start date`; `source_event_id`; `occurred_at` | `UNIQUE (tenant_id, meter, source_event_id)` (reentrega não cobra duas vezes); índice `(tenant_id, meter, period_start)` | — | LEGAL (fiscal) |
 | `referral_codes` | Código de indicação do tenant (F-COB-06) | `code text`; `status` (`active`, `disabled`) | PK `tenant_id`; `UNIQUE (code)` | — | TRANSACIONAL |
 | `tenant_referrals` | Indicação de um tenant por outro | `tenant_id` = quem indicou; `referred_tenant_id` → `tenants`; `code`; `status` (`pending`, `qualified`, `rewarded`, `void`); `reward_minor`, `currency`; `qualified_at`, `rewarded_at` | `UNIQUE (referred_tenant_id)`. O indicado não lê a linha (RLS do indicador) | — | TRANSACIONAL |
 
@@ -1535,6 +1597,28 @@ Termo de consentimento do procedimento enviado para assinatura (F-PRV-07, [ADR 0
 Colunas: `id`; `appointment_id` → `appointments`; `contact_id` → `contacts`; `service_id` → `services`; `release_id` (release de onde veio o texto); `term_key`; `term_sha256` (hash do texto enviado); `provider` (`autentique`); `provider_document_id`; `status` (`pending`, `sent`, `signed`, `refused`, `cancelled`, `failed`); `sent_at`, `signed_at`; `signed_object_path` (PDF assinado no GCS); `created_at`, `updated_at`. `UNIQUE (tenant_id, appointment_id, term_key)` (idempotência do envio); `UNIQUE (provider, provider_document_id)`. Módulo `policy` · Dados SAÚDE · Retenção a definir (JUR-22).
 
 `signed` só é gravado pelo `worker` depois de reconsultar o documento no provider. Remarcação mantém a linha; cancelamento do agendamento leva `pending`/`sent` a `cancelled` e cancela o documento.
+
+### `voice_clone_consents`
+
+Evento de consentimento do locutor para o clone da própria voz (proposta, [ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md), M5). Append-only. `consent_records` não serve: exige `contact_id`.
+
+Módulo `policy` · Dados PII · Retenção LEGAL
+
+| Coluna | Tipo | Nulo | Default | Nota |
+|---|---|---|---|---|
+| `voice_clone_id` | uuid | S | | → `voice_clones`. `ON DELETE SET NULL (voice_clone_id)` |
+| `speaker_user_id` | uuid | N | | → `users` |
+| `action` | text | N | | `grant`, `revoke` |
+| `term_version` | text | S | | Exigido em `grant` |
+| `term_sha256` | bytea | S | | Hash do texto aceito. Exigido em `grant` |
+| `consent_media_id` | uuid | S | | → `media_objects` (`origin = voice_consent`): gravação da frase de consentimento, apagada junto com a voz. `ON DELETE SET NULL (consent_media_id)` |
+| `consent_media_sha256` | bytea | S | | Hash da gravação. Exigido em `grant`; fica como prova depois que a gravação é apagada |
+| `reason` | text | S | | Em `revoke`: `speaker`, `owner`, `user_deactivated` |
+| `recorded_by_user_id` | uuid | N | | → `users` |
+| `mfa_verified_at` | timestamptz | S | | Step-up do `grant` |
+| `occurred_at` | timestamptz | N | now() | |
+
+Constraints: `CHECK (action <> 'grant' OR recorded_by_user_id = speaker_user_id)` (só o próprio locutor consente); `grant` exige `term_version`, `term_sha256`, `consent_media_id` e `consent_media_sha256`. Índice `(tenant_id, voice_clone_id, occurred_at DESC)`. Consentimento vigente = último evento do clone é `grant`.
 
 ### `data_subject_requests`
 
@@ -1729,7 +1813,7 @@ Opt-out leva qualquer estado a `suspended_opt_out` (omitido no diagrama). `faile
 | `conversation_state` | `open`, `understanding`, `action_pending`, `active`, `resolved`, `waiting_human`, `suspended_opt_out`, `failed_safe` |
 | `ai_mode` | `auto`, `paused`, `handoff` |
 | `handoff_status` | `open` (sem responsável), `assigned`, `closed` |
-| `handoff_reason` | `contact_requested`, `clinical_question`, `urgent`, `complaint`, `price_negotiation`, `custom_topic`, `no_progress`, `automated_sender_loop`, `budget_exceeded`, `kill_switch`, `provider_error`, `safe_failure`, `staff_takeover`, `change_needs_human` |
+| `handoff_reason` | `contact_requested`, `clinical_question`, `urgent`, `complaint`, `price_negotiation`, `custom_topic`, `no_progress`, `automated_sender_loop`, `budget_exceeded`, `kill_switch`, `provider_error`, `safe_failure`, `staff_takeover`, `change_needs_human`, `call_handoff` (proposta) |
 
 `ai_mode` e `state` são independentes: `ai_mode` diz quem responde; `state` diz em que ponto está o atendimento. Handoff tem precedência sobre automação: com `ai_mode <> 'auto'`, jobs da conversa ficam suspensos.
 
@@ -1812,9 +1896,13 @@ stateDiagram-v2
 |---|---|
 | `send_state` | `queued`, `sending`, `sent`, `ambiguous`, `failed`, `blocked` |
 | `delivery_state` | `accepted`, `sent`, `delivered`, `read`, `failed`. Ordem `accepted` < `sent` < `delivered` < `read`; transição para trás é ignorada; `failed` aceito só a partir de `accepted` ou `sent` e terminal (ACE-04) |
-| `message_content_type` | `text`, `image`, `audio`, `video`, `document`, `sticker`, `location`, `contacts`, `template`, `interactive`, `reaction`, `unsupported` |
+| `message_content_type` | `text`, `image`, `audio`, `video`, `document`, `sticker`, `location`, `contacts`, `template`, `interactive`, `reaction`, `unsupported`, `call` (proposta, ADR 0027) |
 | `template_status` | `draft`, `submitted`, `approved`, `rejected`, `paused`, `disabled` |
 | `pricing_category` | `marketing`, `utility`, `authentication`, `service`, `referral_conversion` |
+| `call_status` | `queued` (M6), `ringing` (M6), `in_progress`, `completed`, `missed` (M6), `rejected`, `failed` (proposta, ADR 0027) |
+| `call_direction` | `inbound`, `outbound` (M6) |
+| `calling_status` | `disabled`, `enabling`, `enabled`, `restricted` (restrição da Meta), `disabling` |
+| `call_permission_status` | `granted`, `expired`, `revoked` (M6) |
 
 ### Agente
 
@@ -1842,7 +1930,7 @@ stateDiagram-v2
 
 | Enum | Valores |
 |---|---|
-| `job_kind` | `reengagement_in_window`, `reengagement_after_window`, `appointment_reminder`, `attendance_confirmation_due`, `inactivity_close`, `birthday`, `satisfaction_survey`, `reactivation`, `handoff_auto_return`, `kpi_alert_evaluation`, `post_care_document` (M4), `consent_term_check` (M4, proposta, ACE-26) |
+| `job_kind` | `reengagement_in_window`, `reengagement_after_window`, `appointment_reminder`, `attendance_confirmation_due`, `inactivity_close`, `birthday`, `satisfaction_survey`, `reactivation`, `handoff_auto_return`, `kpi_alert_evaluation`, `post_care_document` (M4), `consent_term_check` (M4, proposta, ACE-26), `call_session_timeout` (M5), `outbound_call` (M6) (proposta) |
 | `job_status` | `pending`, `enqueued`, `done`, `skipped` (condição mudou), `cancelled`, `failed` |
 | `outbox_status` | `pending`, `enqueued`, `done`, `dead` |
 
@@ -1875,6 +1963,7 @@ stateDiagram-v2
 |---|---|
 | `registry_status` | `active`, `archived` |
 | `connection_status` | `pending`, `connected`, `needs_attention`, `broken`, `disconnected`, `archived` |
+| `voice_clone_status` | `processing`, `needs_verification`, `ready`, `failed`, `revoked`, `deleted` (proposta, ADR 0026) |
 
 ### Identity, billing e plataforma
 
@@ -1952,3 +2041,5 @@ Status consolidado em [Pendências](../pendencias/README.md).
 | Retenção de `procedure_consents` e do PDF assinado (DEC-37, DEC-51) | JUR-22: base legal, classe SAÚDE e retenção. Feature no M4 |
 | Base legal e retenção de `patient_documents` e do PDF (DEC-52) | JUR-25. Feature no M4 |
 | Guarda, acesso e autoria de `clinical_notes` (DEC-38) | JUR-24. Feature no P1 |
+| Prazo de guarda da prova de consentimento do clone (`voice_clone_consents`) | JUR-12 |
+| Tabelas, colunas e enums de voz (proposta) | ACE-28 |

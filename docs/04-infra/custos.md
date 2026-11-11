@@ -27,6 +27,7 @@ Estimativa mensal aproximada da infra GCP em dois portes: atual (2 clínicas) e 
 | `autosales-ops` (Artifact Registry, state) | | 2–5 | 5–10 | Compartilhado |
 | LLM | 5–20 | ver abaixo | ver abaixo | Chaves separadas por ambiente |
 | WhatsApp | 0 | ver abaixo | ver abaixo | Premissa: pago pela clínica, na WABA dela |
+| Voz (provider de voz, proposta) | 0–5 | ver abaixo | ver abaixo | Plano do provider + uso; fora dos tetos da ACE-24 |
 
 No porte de ~50 clínicas a infra fica na faixa de US$ 12 a 27 por clínica por mês, pequena perto do plano Start (R$ 449). Em 2 clínicas o custo fixo de prod domina.
 
@@ -78,6 +79,24 @@ Contas de WhatsApp brasileiras podem ser faturadas em BRL desde 07/2026. WABAs e
 
 Hoje o onboarding cadastra forma de pagamento na WABA de cada clínica, e envio iniciado pela empresa exige essa forma de pagamento (repositório privado glow-hub-docs: `docs/03-operacao/onboarding-clinica.md`, item 4, e `docs/02-arquitetura/whatsapp-cloud-api.md`). **Premissa a confirmar com o dono do produto ou nas faturas das WABAs:** o custo da Meta é pago pela clínica e não passa pela plataforma, e os templates de follow-up e de reativação são os que mais pesam. Se o modelo de Tech Provider mudar quem paga, revisar aqui ([ADR-0013](../adr/0013-whatsapp-cloud-api-direta-e-tech-provider.md)).
 
+### 5. Voz
+
+Proposta ([ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md), [ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md)). Provider por fase no DEC-56: Google Cloud TTS no M4, ElevenLabs Enterprise no M5. Preços públicos lidos em 11/11/2026 (elevenlabs.io/pricing, elevenlabs.io/pricing/api e a doc do Chirp 3 HD, sem data na página). Estimativas por nota, minuto e clínica são cálculo nosso.
+
+| Item | Preço | Estimativa |
+|---|---|---|
+| TTS Google Chirp 3 HD (M4) | ~US$ 30 por milhão de caracteres (VER-63) | Nota de ~300 caracteres: US$ 0,009 |
+| TTS `eleven_v4_turbo` ou Flash | US$ 0,04 por mil caracteres | Nota de ~300 caracteres: US$ 0,012 |
+| TTS `eleven_v4` ou Multilingual v2 | US$ 0,08 por mil caracteres | Nota de ~300 caracteres: US$ 0,024 |
+| Clone IVC | Incluído no plano; ocupa 1 slot de voz | — |
+| Agente em ligação | US$ 0,08 por minuto; acima da concorrência do plano, US$ 0,16 | Com o nosso LLM (~US$ 0,01 a 0,03/min, hipótese): ~US$ 0,10/min |
+| WhatsApp Calling | Ligação do usuário grátis; ligação da empresa por minuto em pulsos de 6 s | +55: ~US$ 0,013/min segundo terceiro, não confirmado (VER-60) |
+| Plano do provider (M5) | Enterprise, exigido pelo Zero Retention Mode (DEC-56). Preço sob contrato, não público (VER-61). Referência dos planos públicos: Pro US$ 99/mês, Scale US$ 299, Business US$ 990 | Custo fixo que entra antes da receita de clone e ligações |
+
+Exemplo (hipótese): clínica com 300 notas por mês no Google (M4): ~US$ 2,70. A mesma clínica no M5, com clone e 100 ligações de 3 min por mês: US$ 3,60 a 7,20 de notas + ~US$ 30 de ligações ≈ US$ 34 a 37 por mês, mais a parte dela no contrato Enterprise. Entra no preço do plano e na franquia (DEC-58).
+
+Gatilho: acima de ~4.000 a 5.000 min/mês na plataforma, um media plane próprio pode custar cerca de metade do variável, sem contar operação (estimativa; VM em São Paulo não cotada) ([ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md)).
+
 ## Comparação com o custo atual
 
 Sem números do atual neste repositório. Comparação qualitativa:
@@ -104,5 +123,7 @@ Para o número do atual, levantar as faturas de Supabase, Railway e OpenAI dos �
 | Exclusão de logs de request de health check e de nível DEBUG | Parte do Logging | Desde o início |
 | Cache de prompt e modelo menor para roteamento | Maior parte do custo de LLM | Na escolha do provider |
 | Retenção de mídia ([ADR-0019](../adr/0019-retencao-e-dados-sensiveis.md)) | Storage | Desde o início |
+| Modo `mirror` em vez de responder tudo por voz; modelo Turbo ou Flash; teto diário de voz | Maior parte do custo de TTS | Desde o M4 (proposta) |
+| Duração máxima curta e respostas de até 2 frases na ligação | Minutos de ligação | Desde o M5 (proposta) |
 
-Orçamentos com alerta em 50%, 90% e 100% por projeto ([observabilidade.md](observabilidade.md#alertas)). Valores aceitos (ACE-24, 10/11/2026): staging US$ 100 por mês, prod US$ 500 por mês sem LLM.
+Orçamentos com alerta em 50%, 90% e 100% por projeto ([observabilidade.md](observabilidade.md#alertas)). Valores aceitos (ACE-24, 10/11/2026): staging US$ 100 por mês, prod US$ 500 por mês sem LLM. O custo de voz também fica fora desses valores.

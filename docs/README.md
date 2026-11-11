@@ -2,7 +2,7 @@
 
 Plataforma SaaS para clínicas de estética. Um agente de IA atende o paciente no WhatsApp, qualifica, tira dúvidas e agenda com confirmação na agenda real. A equipe acompanha conversas, agenda, CRM e marketing em um console. `autosales` é o codinome técnico ([ADR-0005](adr/0005-codinome-neutro.md)). **Glow Hub** é a marca da v0; a marca do produto novo está em aberto.
 
-**Estado atual vs. alvo.** O Glow Hub é a v0: roda com 2 clínicas em produção sobre painel Lovable (TanStack Start), Supabase (Postgres, Auth, edge functions, Realtime) e um workflow n8n por clínica ([arquitetura atual](01-estado-atual/arquitetura-atual.md)). O alvo é uma plataforma nova feita do zero neste monorepo: domínio, modelo de dados, interface, configuração e agente desenhados sem herdar nomes, schema ou telas da v0 ([ADR 0020](adr/0020-plataforma-do-zero-com-piso-de-features.md)). A v0 é referência: capacidades, comportamento e lições informam o catálogo e o desenho, sem piso nem paridade ([ADR 0021](adr/0021-sem-migracao-da-v0.md)). Stack: backend Python/FastAPI em monolito modular com workers, frontend Next.js e infra 100% GCP (Cloud Run, Cloud SQL, Cloud Tasks, Identity Platform) em `southamerica-east1`. Não há migração de dados da v0: a clínica piloto (estética) entra por onboarding normal, e as clínicas da v0 entram pelo mesmo onboarding, como qualquer cliente ([ADR 0021](adr/0021-sem-migracao-da-v0.md)). Estado desta documentação: **10/11/2026**. Nenhum código foi escrito ainda.
+**Estado atual vs. alvo.** O Glow Hub é a v0: roda com 2 clínicas em produção sobre painel Lovable (TanStack Start), Supabase (Postgres, Auth, edge functions, Realtime) e um workflow n8n por clínica ([arquitetura atual](01-estado-atual/arquitetura-atual.md)). O alvo é uma plataforma nova feita do zero neste monorepo: domínio, modelo de dados, interface, configuração e agente desenhados sem herdar nomes, schema ou telas da v0 ([ADR 0020](adr/0020-plataforma-do-zero-com-piso-de-features.md)). A v0 é referência: capacidades, comportamento e lições informam o catálogo e o desenho, sem piso nem paridade ([ADR 0021](adr/0021-sem-migracao-da-v0.md)). Stack: backend Python/FastAPI em monolito modular com workers, frontend Next.js e infra 100% GCP (Cloud Run, Cloud SQL, Cloud Tasks, Identity Platform) em `southamerica-east1`. Não há migração de dados da v0: a clínica piloto (estética) entra por onboarding normal, e as clínicas da v0 entram pelo mesmo onboarding, como qualquer cliente ([ADR 0021](adr/0021-sem-migracao-da-v0.md)). Estado desta documentação: **11/11/2026**. Nenhum código foi escrito ainda.
 
 > **Decisões, aceites e verificações em aberto estão num lugar só: [Pendências](pendencias/README.md).** Comece pelo resumo "o que bloqueia o quê". Item novo entra lá primeiro.
 
@@ -97,6 +97,8 @@ Plataforma SaaS para clínicas de estética. Um agente de IA atende o paciente n
 - [0023. Autentique para assinatura do termo de consentimento](adr/0023-autentique-para-termo-de-consentimento.md)
 - [0024. Documentos do paciente e prontuário](adr/0024-documentos-do-paciente-e-prontuario.md)
 - [0025. Gestão financeira só com o que passa pela plataforma](adr/0025-gestao-financeira-so-com-o-que-passa-pela-plataforma.md)
+- [0026. Voz do agente: provider, nota de voz, vozes prontas e clone](adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md) (proposta)
+- [0027. Ligações do agente pelo WhatsApp e serviço `voice`](adr/0027-ligacoes-do-agente-pelo-whatsapp.md) (proposta)
 
 ## Regras deste repositório de docs
 

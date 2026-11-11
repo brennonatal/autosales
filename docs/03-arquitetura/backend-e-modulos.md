@@ -1,6 +1,6 @@
 # Backend e módulos
 
-Estrutura proposta do backend: pacote Python `autosales`, um monolito modular servido por três entrypoints (`api`, `webhooks`, `worker`). Base: PRD seções 0, 2, 5.1, 6 e 12; decisões em [ADR-0003](../adr/0003-modular-monolith-fastapi.md) e [ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md). Módulos e casos de uso nascem dos contextos do PRD e do [Catálogo de features](../02-requisitos/catalogo-de-features.md), não das funções da v0.
+Estrutura proposta do backend: pacote Python `autosales`, um monolito modular servido por três entrypoints (`api`, `webhooks`, `worker`; um quarto, `voice`, proposto em [ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md)). Base: PRD seções 0, 2, 5.1, 6 e 12; decisões em [ADR-0003](../adr/0003-modular-monolith-fastapi.md) e [ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md). Módulos e casos de uso nascem dos contextos do PRD e do [Catálogo de features](../02-requisitos/catalogo-de-features.md), não das funções da v0.
 
 ## Stack
 
@@ -25,20 +25,22 @@ Um módulo por contexto do PRD (seção 2). O nome do pacote é o identificador 
 | Módulo (`autosales.modules.*`) | Contexto PRD | Responsabilidades | Tabelas próprias (resumo) |
 |---|---|---|---|
 | `identity` | Identity & Tenancy | Tenants, usuários, memberships, convites, RBAC, quotas, sessão | `tenants`, `users`, `memberships`, `invitations`, `platform_roles`, `support_grants`, `user_preferences`, `product_feedback` |
-| `clinic_config` | Clinic Configuration | Registro de unidades, profissionais e serviços; rascunho, releases versionados (persona, policy, conhecimento, agenda, automações) e resolvedor `EffectiveConfig` ([Configurações](configuracoes.md)) | `locations`, `professionals`, `services`, `notification_recipients`, `availability_exceptions`, `notification_rules`, `kpi_alert_rules`, `config_drafts`, `config_releases`, `config_deployments`, `config_deployment_log` |
-| `channels` | Channel Gateway | Contas de canal, verificação de webhook, normalização, envio, templates, mídia, status de entrega, janela de 24h e elegibilidade de envio | `channel_accounts`, `channel_sessions`, `message_templates`, `provider_event_dedup`, `inbound_events`, `pending_delivery_status`, `media_objects`, `whatsapp_rate_cards` |
-| `conversations` | Conversation & Agent | Conversas, mensagens, handoff, estado curto, agent runtime, copilot, sandbox | `conversations`, `messages`, `message_contents`, `conversation_read_cursors`, `handoffs`, `agent_memory`, `agent_turns`, `tool_calls`, `reply_suggestions`, `sandbox_sessions`, `sandbox_messages`, `eval_runs` |
+| `clinic_config` | Clinic Configuration | Registro de unidades, profissionais e serviços; rascunho, releases versionados (persona, policy, conhecimento, agenda, automações) e resolvedor `EffectiveConfig` ([Configurações](configuracoes.md)) | `locations`, `professionals`, `services`, `notification_recipients`, `availability_exceptions`, `notification_rules`, `kpi_alert_rules`, `config_drafts`, `config_releases`, `config_deployments`, `config_deployment_log`, `voice_clones` (proposta) |
+| `channels` | Channel Gateway | Contas de canal, verificação de webhook, normalização, envio, templates, mídia, status de entrega, janela de 24h e elegibilidade de envio; habilitação de ligações por número (proposta, ADR 0027) | `channel_accounts`, `channel_sessions`, `message_templates`, `provider_event_dedup`, `inbound_events`, `pending_delivery_status`, `media_objects`, `whatsapp_rate_cards`, `call_permissions` (M6, proposta) |
+| `conversations` | Conversation & Agent | Conversas, mensagens, handoff, estado curto, agent runtime, copilot, sandbox; nota de voz e sessão de ligação (proposta) | `conversations`, `messages`, `message_contents`, `conversation_read_cursors`, `handoffs`, `agent_memory`, `agent_turns`, `tool_calls`, `reply_suggestions`, `sandbox_sessions`, `sandbox_messages`, `eval_runs`, `call_sessions` (proposta) |
 | `scheduling` | Scheduling | Disponibilidade, intents, reserva, remarcação, cancelamento, reconciliação, comparecimento | `appointments`, `appointment_intents`, `verified_slots`, `calendar_mappings`, `calendar_busy_blocks` |
 | `crm` | CRM | Contatos, identidades por canal, oportunidades, funis, etiquetas, notas, timeline, fila de trabalho (`work_items`), pesquisa de satisfação | `contacts`, `contact_channel_identities`, `tags`, `contact_tags`, `funnels`, `funnel_stages`, `opportunities`, `opportunity_state_history`, `notes`, `work_items`, `survey_responses` |
-| `messaging_automation` | Messaging Automation | Jobs agendados (`job_kind`: reengajamento, lembrete, confirmação de presença (`attendance_confirmation_due`), inatividade, aniversário, pesquisa, reativação, devolução de handoff, alerta de indicador, documento pós-atendimento (`post_care_document`, M4), termo não assinado na véspera (`consent_term_check`, M4; proposta, ACE-26)), planejador diário dos jobs por data e avisos à equipe. Regras vêm do release (`automations`) e de `notification_rules` | `scheduled_jobs`, `notification_deliveries` |
+| `messaging_automation` | Messaging Automation | Jobs agendados (`job_kind`: reengajamento, lembrete, confirmação de presença (`attendance_confirmation_due`), inatividade, aniversário, pesquisa, reativação, devolução de handoff, alerta de indicador, documento pós-atendimento (`post_care_document`, M4), termo não assinado na véspera (`consent_term_check`, M4; proposta, ACE-26), fechamento de ligação sem webhook (`call_session_timeout`, M5; proposta, ADR 0027), ligação feita pelo agente (`outbound_call`, M6; proposta, ADR 0027)), planejador diário dos jobs por data e avisos à equipe. Regras vêm do release (`automations`) e de `notification_rules` | `scheduled_jobs`, `notification_deliveries` |
 | `marketing` | Marketing | Objetivos, briefs, revisões, aprovações, campanhas, verba, sync de métricas (P1); eventos de conversão (DEC-13, M4) | `marketing_goals`, `campaign_briefs`, `campaign_brief_revisions`, `campaign_assets`, `campaign_approvals`, `campaigns`, `campaign_budget_changes`, `campaign_metric_snapshots`, `optimization_proposals`, `budget_cap_reductions`, `conversion_events` |
 | `analytics` | Attribution & Analytics | Origem do lead, atribuição, projeções, funil, relatórios | `attribution_touches`, `projection_checkpoints`, projeções `*_daily` |
 | `billing` | Billing & Usage | Planos, entitlements, assinatura da plataforma no Asaas, franquias, medição | `plans`, `plan_entitlements`, `entitlement_overrides`, `billing_customers`, `subscriptions`, `payments`, `usage_records`, `referral_codes`, `tenant_referrals` |
-| `policy` | Policy & Compliance | `PolicyDecisionService` sobre o `EffectiveConfig`, kill switches, consentimento, auditoria | `kill_switches`, `test_allowlist_entries`, `consent_records`, `contact_consents`, `procedure_consents`, `data_subject_requests`, `retention_runs`, `audit_logs` |
+| `policy` | Policy & Compliance | `PolicyDecisionService` sobre o `EffectiveConfig`, kill switches, consentimento, auditoria | `kill_switches`, `test_allowlist_entries`, `consent_records`, `contact_consents`, `procedure_consents`, `data_subject_requests`, `retention_runs`, `audit_logs`, `voice_clone_consents` (proposta) |
 | `records` (M4, DEC-52) | Clinical Records | Documentos do paciente a partir de modelos do release, texto renderizado e PDF; evolução clínica e adendos (P1); rascunho redigido por LLM (P1) | `patient_documents`, `clinical_notes` (P1), `clinical_note_addenda` (P1) |
-| `integrations` | Integrations | OAuth, credenciais cifradas (`credential_ref`), adapters de provider (inclusive `EmailSender`), mapeamento de erros | `integration_credentials`, `calendar_connections`, `ad_account_connections`, `conversion_api_connections`, `oauth_states` |
+| `integrations` | Integrations | OAuth, credenciais cifradas (`credential_ref`), adapters de provider (inclusive `EmailSender`), mapeamento de erros; `SpeechProvider` (voz, proposta, ADR 0026) | `integration_credentials`, `calendar_connections`, `ad_account_connections`, `conversion_api_connections`, `oauth_states` |
 
 No M4 entra o 13º módulo, `records` (documentos do paciente e, no P1, evolução clínica; [ADR 0024](../adr/0024-documentos-do-paciente-e-prontuario.md)). No P1 entra o 14º módulo proposto, `payments` (pagamento do paciente e gestão financeira; [ADR 0022](../adr/0022-asaas-como-provider-de-pagamentos.md)). Tabelas e arestas do grafo fecham no desenho do EP-56.
+
+Voz e ligações (proposta, [ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md), [ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md)) não criam módulo: cada parte vai para o dono do domínio, e nenhuma aresta síncrona nova é necessária.
 
 Infra compartilhada (não é contexto de negócio) fica em `autosales.core`: config, sessão de banco e tenancy, IDs, erros, outbox, idempotência, enfileiramento, auth, telemetria, relógio e renderização de PDF (HTML → PDF, usada pelo termo de consentimento e pelos documentos do paciente; biblioteca em VAL-43).
 
@@ -56,7 +58,7 @@ Dependências síncronas permitidas (aceitas em ACE-18, 10/11/2026; o import-lin
 
 | Módulo | Pode chamar |
 |---|---|
-| `conversations` | `clinic_config`, `scheduling`, `crm`, `policy`, `channels`, `integrations` (LLM), `records` (só leitura de documentos `sent` do contato, tool `get_patient_documents`; M4) |
+| `conversations` | `clinic_config`, `scheduling`, `crm`, `policy`, `channels`, `integrations` (LLM; voz, proposta), `records` (só leitura de documentos `sent` do contato, tool `get_patient_documents`; M4) |
 | `scheduling` | `clinic_config`, `policy`, `integrations` (CalendarProvider) |
 | `messaging_automation` | `channels`, `policy`, `clinic_config` (release, `kpi_alert_rules`), `integrations` (`EmailSender`), `conversations` (só leitura de `ai_mode`, para suspender jobs em handoff), `crm` (leitura de contato e oportunidade; perda por inatividade e gravação de `survey_responses` pelos casos de uso de `crm.public`), `scheduling` (releitura do agendamento antes do lembrete, último agendamento na reativação), `analytics` (agregados para `kpi_alert_evaluation`) |
 | `channels` | `integrations`, `policy` (consentimento, opt-out, kill switch). Janela de 24h é tabela própria (`channel_sessions`) |
@@ -67,6 +69,8 @@ Dependências síncronas permitidas (aceitas em ACE-18, 10/11/2026; o import-lin
 | `clinic_config` | `billing` (entitlements no resolvedor). Validação referencial e publicação são compostas no entrypoint ([Configurações](configuracoes.md#armazenamento)) |
 | `records` | `clinic_config` (modelo e serviço do release), `integrations` (LLM do rascunho, P1). Não chama `channels`: o envio é composto no entrypoint |
 | `integrations` | Só `core` |
+
+O cliente HTTP ou SDK do provider de voz só é importado em `integrations` (proposta, ADR 0026; regra no import-linter).
 
 Alerta de indicador: o job `kpi_alert_evaluation` lê a regra em `clinic_config`, pede o valor agregado a `analytics.public` e avisa a equipe. O `analytics` não conhece regra de alerta.
 
@@ -81,6 +85,15 @@ Composições no entrypoint:
 | `worker` job `post_care_document` | `scheduling.public` relê o agendamento (ainda `attended`); `records.public.get_document()` (`scheduled`, aprovado se `llm_draft`); envio pelo mesmo caminho de `/tasks/message-send` (documento com legenda na janela, template `post_care_document` fora); `records.public.mark_sent()` ou `mark_blocked()` + `crm.public` abre `work_items` `patient_document` |
 | `worker` job `consent_term_check` (M4; proposta, ACE-26) | `scheduling.public` relê o agendamento (ainda ativo); `policy.public` lê o estado em `procedure_consents`; se o termo não está assinado, `crm.public` abre `work_items` `consent_term_pending` |
 | `worker` `/tasks/document-draft` (P1) | Evolução assinada com modelo `generated`: `records.public.draft_from_note()` chama o LLM por `integrations` e grava `draft`. A aprovação pela `api` leva a `scheduled` e cria o job |
+| `worker` `/tasks/message-send`, mensagem com voz (proposta, ADR 0026) | `clinic_config.public` resolve a voz do release (clone `revoked` → preset padrão); `conversations` normaliza o texto em pt-BR; `integrations.public` `synthesize()`; `channels.public` grava `media_objects` (`outbound_tts`) e envia com `voice=True`. Erro, 8 s sem áudio, kill switch `voice` ou teto diário de voz: troca `content_type` para `text` e envia o `body` com a mesma `outbound_key`. `billing.public` registra `tts_characters` |
+| `worker` `/tasks/voice-clone-create` (M5, proposta) | `integrations.public` `create_clone()` com as amostras do bucket; `clinic_config.public` marca o clone `ready`, `needs_verification` ou `failed`; as amostras são apagadas |
+| `api` revogar clone, `identity` desativar usuário (M5, proposta) | Na mesma transação: `policy.public` grava `revoke` em `voice_clone_consents` e `clinic_config.public` marca o clone `revoked`; outbox `voice-clone-delete` (`worker`: `integrations.public` `delete_voice()` com retry; evidência em `voice_clones`) |
+| `worker` `/tasks/voice-agent-sync` (M5, proposta) | Ao habilitar ligações num número e ao publicar release que muda `agent.voice`: `clinic_config.public` resolve voz, saudação e duração; `integrations.public` `upsert_call_agent()`; `channels.public` grava `voice_agent_ref`, hash do token e `calling_status` e chama `POST /<PHONE_NUMBER_ID>/settings` (calling + SIP) |
+| `voice` `/v1/llm/chat/completions` (M5, proposta) | `resolve_voice_agent_token()`; `policy.public` (kill switch `calls` e `agent`), `billing.public` (entitlement, teto, limite de simultâneas); na primeira fala, `crm.public.upsert_contact()` pelo caller id e `conversations.public.open_call()` (lease, `call_sessions`, mensagem `call`, `agent_turns` `kind = call`); `conversations.public.call_turn()` planeja, grava propostas de tool e a outbox `call-tool`, espera o resultado, valida e devolve SSE |
+| `worker` `/tasks/call-tool` (M5, proposta) | Mesmo tool executor do turno de texto: `PolicyDecisionService` e casos de uso de `scheduling`, `crm`, `conversations`; grava `tool_calls` e dá NOTIFY `call_tool_done` |
+| `webhooks` `/webhooks/voice/elevenlabs` (M5, proposta) | HMAC verificado antes do parse; `resolve_voice_agent_ref()`; grava `provider_event_dedup`, `inbound_events` e outbox `call-ended` |
+| `worker` `/tasks/call-ended` (M5, proposta) | `conversations.public.close_call()` (status, duração, motivo, custo, resumo pelo LLM, libera a lease); `billing.public` registra `call_seconds` e `voice_cost_micros`; confirmação em texto de cada `AppointmentActionResult` `confirmed` da ligação pelo `message-send`; handoff quando pedido; `integrations.public` `delete_conversation()` |
+| `worker` job `outbound_call` (M6, proposta) | `channels.public` checa `call_permissions` vigente e opt-out; `policy.public` checa kill switch; `integrations.public` `start_outbound_call()` |
 
 `channels` não conhece `conversations`, e `conversations` usa `channels.public.send()` só via outbox. As colunas de envio e entrega de `messages` são gravadas só por `conversations`; `channels` devolve resultados e grava apenas as tabelas dele (`channel_sessions`, `pending_delivery_status`).
 
@@ -137,8 +150,9 @@ Mesma imagem de container. O comando define o papel.
 | Serviço Cloud Run | Comando | Monta | Auth de entrada |
 |---|---|---|---|
 | `api` | `uvicorn autosales.entrypoints.api:app` | Routers `http/` de cada módulo sob `/api/v1`, SSE `/api/v1/stream` | Cookie de sessão Identity Platform; RBAC por rota |
-| `webhooks` | `uvicorn autosales.entrypoints.webhooks:app` | `/webhooks/whatsapp/{channel_account_id}` (`own_app`), `/webhooks/whatsapp` (`tech_provider`), `/webhooks/google/calendar`, `/webhooks/meta/...`, `/webhooks/asaas`, `/webhooks/autentique` (M4) | Assinatura do provider. Sem sessão de usuário |
+| `webhooks` | `uvicorn autosales.entrypoints.webhooks:app` | `/webhooks/whatsapp/{channel_account_id}` (`own_app`), `/webhooks/whatsapp` (`tech_provider`), `/webhooks/google/calendar`, `/webhooks/meta/...`, `/webhooks/asaas`, `/webhooks/autentique` (M4), `/webhooks/voice/elevenlabs` (M5, proposta) | Assinatura do provider. Sem sessão de usuário |
 | `worker` | `uvicorn autosales.entrypoints.worker:app` | `/tasks/{kind}`, `/cron/{name}` | Token OIDC do Cloud Tasks/Scheduler; Cloud Run sem acesso público, `run.invoker` só para as service accounts das filas |
+| `voice` (proposta, [ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md), M5) | `uvicorn autosales.entrypoints.voice:app` | `/v1/llm/chat/completions` (Custom LLM do provider de voz) | Token do agente no header `Authorization`, comparado por hash em tempo constante; sem cookie de sessão |
 | Job `migrate` | `python -m autosales.entrypoints.jobs.migrate` | | Service account de migração (dono do schema) |
 
 O `webhooks` faz o mínimo: verifica, deduplica, grava o evento bruto normalizado, enfileira e responde. Contato, conversa, janela, origem, download de mídia, LLM e chamadas a provider ficam no `worker`. Isso mantém o ack abaixo de 2s (NFR-02), isola a superfície pública e permite um papel de banco restrito (`autosales_ingress`, [dados](dados-e-tenancy.md#rls), [segurança](seguranca-e-lgpd.md#webhooks-isolados)).
@@ -198,7 +212,7 @@ Regras:
 - **Sem DLQ nativa no Cloud Tasks.** As filas não usam `max_retry_duration`; o limite é `max_attempts`. O handler compara `X-CloudTasks-TaskRetryCount` com `max_attempts` lido da mesma config do Terraform; na última tentativa marca `dead`, registra o erro e retorna 2xx.
 - **Task perdida sem `dead`.** Timeout do handler, OOM, crash da instância ou 5xx da plataforma na última tentativa fazem o Cloud Tasks apagar a task sem o handler marcar nada. O `outbox-sweep` também procura `enqueued` mais antigo que `schedule_at` + janela máxima de retry da fila: incrementa `enqueue_generation` e reenfileira até um teto; acima dele marca `dead` e alerta. `dead` tem replay manual pelo admin, também com nova geração; sem ela o nome repetido daria `ALREADY_EXISTS` e a task não rodaria.
 - **Retry:** backoff exponencial configurado por fila no Terraform. Erro `retryable=false` responde 2xx com `dead` direto, para não queimar tentativas.
-- **Filas iniciais:** `agent-turns`, `messages` (inclui `inbound-process`, `media-prepare` e `message-send`), `scheduling`, `automation`, `default`. `marketing` no P1. Cada fila com taxa máxima própria para proteger o provider. Parâmetros em [gcp-topologia](../04-infra/gcp-topologia.md#cloud-tasks).
+- **Filas iniciais:** `agent-turns`, `messages` (inclui `inbound-process`, `media-prepare` e `message-send`), `scheduling`, `automation`, `default`. `marketing` no P1. Cada fila com taxa máxima própria para proteger o provider. Parâmetros em [gcp-topologia](../04-infra/gcp-topologia.md#cloud-tasks). Voz (proposta): `voice-clone-create`, `voice-clone-delete`, `voice-agent-sync` e `call-ended` na fila `messages`; `call-tool` na fila `agent-turns`. Nenhuma fila nova.
 - **Jobs agendados** (tipos em `job_kind` no [Modelo de dados](modelo-de-dados.md#automação-e-entrega)) ficam em `scheduled_jobs (status, due_at)`. Um cron por minuto move os vencidos para a outbox. Cancelar um lembrete é um `UPDATE` de status, sem caçar task no Cloud Tasks.
 - **Pub/Sub** só quando houver fan-out real para vários consumidores independentes. Temporal fora do P0 (ADR-007 do PRD).
 
@@ -218,6 +232,8 @@ A lista completa (nome, horário, o que faz, o que substitui) fica só em [gcp-t
 | Consumidor de evento | `(consumer, event_id)` | `consumer_dedup` |
 | Task | Hash de `dedup_key`:`enqueue_generation` | Nome da task no Cloud Tasks. Dedup de curto prazo apenas |
 | Envio de mensagem | `outbound_key` por job ou turno + `send_state` | `messages` de saída, único por tenant. Ver abaixo |
+| Nota de voz (proposta) | Mesma `outbound_key` da mensagem; render idempotente por `message_id` (reaproveita o `media_objects` no retry) | `messages`, `media_objects` |
+| Ligação (proposta) | Tool da ligação: `(turn_id, seq)` em `tool_calls` e as chaves de `appointment_intents`; evento pós-chamada: `(provider, provider_call_id, event)` | `tool_calls`, `provider_event_dedup` |
 
 **Envio ao WhatsApp não é idempotente no provider.** A Cloud API não aceita chave de idempotência. `outbound_key` só deduplica a linha no banco. Regra do `message-send`:
 
@@ -241,7 +257,7 @@ Formato de resposta do PRD 6.1:
 - `core/errors.py` define `AppError(code, http_status, retryable, message)`. Cada módulo declara seus códigos em um enum.
 - `correlation_id` é o trace ID do OpenTelemetry. Aparece no log e na resposta.
 - `message` é segura para exibir ao usuário em pt-BR. Detalhe técnico vai só para o log, sem PII.
-- Erros de provider são mapeados no adapter para códigos estáveis (`PROVIDER_UNAVAILABLE`, `PROVIDER_AUTH_REVOKED`, `CHANNEL_POLICY_BLOCKED`, `WINDOW_EXPIRED`...). O código cru do provider fica em `metadata` do log.
+- Erros de provider são mapeados no adapter para códigos estáveis (`PROVIDER_UNAVAILABLE`, `PROVIDER_AUTH_REVOKED`, `CHANNEL_POLICY_BLOCKED`, `WINDOW_EXPIRED`; voz, proposta: `VOICE_PROVIDER_UNAVAILABLE`, `CALLS_NOT_ELIGIBLE`, `VOICE_CONSENT_REQUIRED`...). O código cru do provider fica em `metadata` do log.
 - O enum de códigos entra no OpenAPI para o frontend tratar por código, não por texto.
 
 | HTTP | Uso |

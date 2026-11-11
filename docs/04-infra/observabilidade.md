@@ -67,6 +67,9 @@ Métricas customizadas, com rótulos de baixa cardinalidade. `tenant_hash` só n
 | Marketing (P1) | `ads_publish_failure_total`, `ads_approval_expired_total`, `ads_spend_sync_lag_s`, `ads_cap_threshold_reached_total`, `ad_account_disconnected` | tenant_hash |
 | Tenancy | `cross_tenant_denied_total`, `rbac_denied_total`, `invite_suspicious_total` | route |
 | Billing | `usage_recorded_total`, `usage_limit_reached_total`, `conversation_unbilled_total`, `usage_duplicate_detected_total` | meter |
+| Voz (proposta) | `tts_render_latency_ms`, `tts_fallback_total{reason}`, `tts_characters_total` | tenant_hash |
+| Voz (proposta) | `call_total{direction,status}`, `call_response_latency_ms`, `call_tool_wait_ms`, `call_duration_s` | tenant_hash |
+| Voz (proposta) | `voice_cost_micros_total` | tenant_hash |
 
 Critério de "convite suspeito" e de "conversa não faturada" ainda não está definido (DEC-36, aberto; "conversa não faturada" bloqueia o M4 por causa do excedente do DEC-33); as métricas nascem com os épicos de tenancy e billing.
 
@@ -137,12 +140,17 @@ Severidade: **P1** aciona o plantão a qualquer hora; **P2** em horário comerci
 | Uptime | Uptime check de `web`, `api` e `webhooks` (`/health`) falha em 2 regiões. Não usar `/healthz`: o Cloud Run reserva caminhos terminados em `z` | P1 | — |
 | Gasto de anúncios (P1) | `ads_spend_sync_lag_s > 21600` ou teto atingido | P1 | R5 |
 | Orçamento GCP | 50%, 90% e 100% do orçamento mensal do projeto | P3 | — |
+| Provider de voz com erro (proposta) | `tts_fallback_total{reason=provider_error}` ou falha de ligação > 5% em 15 min | P2 | R9 |
+| Ligações não atendidas pelo agente acima do normal (proposta) | `call_total{status=rejected\|failed}` > 3× a média de 7 dias para um tenant (a Meta restringe número com baixa taxa de atendimento) | P2 | R9 |
+| Custo de voz fora do normal (proposta) | `voice_cost_micros_total` diário > 3× a média de 7 dias | P3 | R9 |
+| Calling restrito pela Meta (proposta) | `channel_accounts.calling_status = restricted` | P2 | R9 |
+| Clone não apagado no provider (proposta) | `voice-clone-delete` em `dead` | P2 | R9 |
 
 O canal silencioso pega o caso do webhook que deixa de chegar (URL errada no app Meta, app desativado, cobrança). O agente silencioso pega o caso em que a mensagem chega e ninguém responde. Como a causa da queda de outubro não foi identificada, a expectativa é que um dos dois a teria detectado; não há como confirmar.
 
 ## Runbooks
 
-Os oito do PRD 12.3. Cada runbook vira um arquivo em `docs/runbooks/` quando o serviço correspondente existir; a lista abaixo fixa numeração e escopo.
+Os oito do PRD 12.3. R9 é extra (proposta). Cada runbook vira um arquivo em `docs/runbooks/` quando o serviço correspondente existir; a lista abaixo fixa numeração e escopo.
 
 | # | Runbook (PRD 12.3) | Alertas | Primeiros passos |
 |---|---|---|---|
@@ -154,5 +162,6 @@ Os oito do PRD 12.3. Cada runbook vira um arquivo em `docs/runbooks/` quando o s
 | R6 | Isolamento entre tenants / incidente de vazamento | Tentativa cross-tenant, webhook rejeitado | Preservar logs; identificar rota e ator; seguir plano de incidente LGPD ([seguranca-e-lgpd.md](../03-arquitetura/seguranca-e-lgpd.md)) |
 | R7 | Job reprocessado em duplicidade | Sweeper parado, lembretes atrasados, duplicidade | Ver `dedup_key` e histórico de tentativas; checar se houve efeito externo duplicado; corrigir handler para idempotência |
 | R8 | Pedido de exclusão ou exportação de dados | — (sob demanda) | Fluxo em [seguranca-e-lgpd.md](../03-arquitetura/seguranca-e-lgpd.md) |
+| R9 | Voz e ligações (proposta, extra ao PRD 12.3) | Provider de voz com erro, ligações não atendidas, custo de voz, calling restrito, clone não apagado | Kill switch `voice` ou `calls` do tenant (o agente segue por texto); conferir status do provider e o SIP do número na Meta; para clone, reexecutar o delete e registrar a evidência |
 
 Runbooks extras da infra GCP: restore por PITR do Cloud SQL, rollback de revisão do Cloud Run ([ambientes-e-deploy.md](ambientes-e-deploy.md#rollback)), rotação de chave KMS e de segredos.

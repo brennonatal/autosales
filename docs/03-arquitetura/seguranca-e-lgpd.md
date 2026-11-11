@@ -29,6 +29,10 @@ Papéis do PRD 10.1, guardados em `memberships` (tenant) e `platform_roles` (pla
 | Marketing com gasto (P1) | ✅ + MFA | | | |
 | Kill switch do agente (tenant e canal) | ✅ | | | ✅ |
 | Pausar automações e bloquear outbound do tenant (`kill_switches` `automations`, `all_outbound`) | ✅ | | | ✅ |
+| Habilitar ou pausar ligações num número; kill switches `voice` e `calls` (proposta, ADR 0027) | ✅ + MFA | | | ✅ |
+| Clone de voz: gravar amostras e consentir, só a própria voz (proposta, ADR 0026) | ✅ | ✅ | | |
+| Revogar clone de voz | ✅ | Só o próprio | | |
+| Transcrito e resumo de ligação (proposta) | ✅ | ✅ | ✅ | Concessão `content_read` com `include_health_content` |
 | Metadados operacionais (filas, erros, status de integração) | | | | ✅ |
 
 Edição por seção da configuração segue [Configurações, quem edita](configuracoes.md#quem-edita); o `PATCH` do rascunho recusa com 403 a seção que o papel não edita. Os papéis de plataforma `platform_billing` e `platform_admin` (ACE-10, 10/11/2026) cuidam de cobrança e de planos e entitlements, também sem acesso a conteúdo ([Modelo de dados](modelo-de-dados.md#platform_roles-global)).
@@ -45,6 +49,8 @@ Edição por seção da configuração segue [Configurações, quem edita](confi
 | `owner` | Obrigatório (TOTP no Identity Platform). Exigido de novo (step-up) para marketing com gasto, troca de conexões, rollback e publicação de release quando o gate da seção pede ([gates por seção](configuracoes.md#ciclo-de-vida)) |
 | `platform_support_scoped` | Obrigatório |
 | `staff`, `read_only` | Opcional, configurável pelo owner |
+
+Step-up também para habilitar ligações num número e, para o locutor, para consentir o clone (proposta).
 
 O Identity Platform não obriga MFA por papel. A imposição é da `api`:
 
@@ -74,6 +80,7 @@ O Identity Platform não obriga MFA por papel. A imposição é da `api`:
 - Corpo máximo limitado.
 - Cloud Armor no host de webhooks: **sem** regras OWASP CRS de inspeção de corpo (texto de paciente dentro do JSON gera falso positivo de SQLi/XSS) e rate limit alto por path, só contra abuso. A Meta entrega de poucos IPs e em rajadas; um 403 vira atraso, reentrega e, se persistir, desativação do webhook pela Meta. A defesa principal é a assinatura validada no app. 403/429 do Cloud Armor nesse host geram alerta ([observabilidade](../04-infra/observabilidade.md)).
 - `worker` não é público: só Cloud Tasks e Cloud Scheduler invocam, com OIDC e IAM.
+- Webhook pós-chamada do provider de voz (proposta, ADR 0027): HMAC verificado antes do parse em `/webhooks/voice/elevenlabs`. O serviço `voice` só aceita request com token por agente no header `Authorization`, comparado por hash em tempo constante; o token não fica no banco nem na URL. O `voice` usa o papel `autosales_app` e não decifra `tenant-credentials`.
 
 ## Segredos e credenciais
 
@@ -104,6 +111,8 @@ Duas chaves KMS por ambiente, com papéis diferentes:
 
 Lição da v0 (S3): tokens de WhatsApp, de conversões da Meta e o segredo de sincronização de agenda ficavam em texto puro, protegidos só por RLS, e um deles chegava ao navegador. Por design, o schema de configuração não tem campo de segredo e a API nunca devolve credencial ([Configurações, segredos](configuracoes.md#segredos)). Nenhuma credencial da v0 é reaproveitada: a clínica conecta WhatsApp, Google e Meta no onboarding, com token novo.
 
+Voz (proposta, ADR 0026): o Google Cloud TTS (M4) é chamado pela identidade do `worker`, sem chave. A chave da ElevenLabs (M5) fica no Secret Manager, usada só pelo `worker`. Nenhuma chave de voz por tenant.
+
 ## Logs sem PII
 
 - Logs JSON com campos fixos: `trace_id`, `tenant_hash`, `module`, `event`, `code`, IDs internos.
@@ -111,6 +120,7 @@ Lição da v0 (S3): tokens de WhatsApp, de conversões da Meta e o segredo de si
 - Um filtro de redação no logger remove padrões de telefone, e-mail e CPF como segunda barreira. Teste unitário com exemplos.
 - Payload de webhook para depuração só em fixture anonimizada, nunca em log de produção.
 - Prompt montado e saída bruta do LLM não são guardados nem logados. O turno é reconstruível por `agent_turns` (`config_release_id`, `platform_bundle_version`, `effective_hash`, modelo) e pelas mensagens referenciadas. Argumentos e resultados de tools ficam em `tool_calls`, com a retenção do conteúdo de mensagem ([dados](dados-e-tenancy.md#retenção)). Traces carregam só IDs e contagens de tokens.
+- Também proibidos (proposta): transcrito e áudio de ligação, amostra de voz e `provider_voice_ref` junto do nome da pessoa.
 - Detalhes de stack e alertas em [observabilidade](../04-infra/observabilidade.md).
 
 ## CPF, RG e dados de cadastro
@@ -137,6 +147,9 @@ Na v0, o cadastro de pacientes guarda CPF, RG, data de nascimento e observaçõe
 | Subprocessadores e transferência internacional | Dados e compute em `southamerica-east1`; provider de LLM avaliado por residência e retenção ([ADR-0002](../adr/0002-regiao-e-residencia-de-dados.md), [ADR-0012](../adr/0012-provider-de-llm.md)) | Lista de subprocessadores, avaliação de transferência |
 | Incidentes | Auditoria, logs sem PII, runbook "isolamento entre tenants / vazamento" | Responsável, notificação à ANPD |
 | Publicidade de profissão regulamentada | Policy pack por conselho e aprovação humana de criativo | Revisão por profissional responsável |
+| Voz usada para clone é dado biométrico (proposta, [ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md) item 10) | Só a própria voz, consentimento do locutor separado do contrato de trabalho, gravação do consentimento, revogação imediata. Bucket só de voz: lifecycle de 7 dias nas amostras, soft delete desligado, Data Access audit logs. Gravação do consentimento apagada com a voz, prova por hash. Voz apagada no provider, mais o cron `voice-orphan-sweep`. Classe BIOMETRIA (JUR-26, decidido em 11/11/2026) | Texto do termo do locutor (JUR-18) |
+| Transcrito de ligação (proposta, [ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md) item 8) | Aviso de transcrição na primeira fala, composta por código; só transcrito, recebido pelo webhook; nenhum áudio, nem no provider (ZRM); classe CONTEÚDO (JUR-28, decidido em 11/11/2026) | Base legal do atendimento (JUR-01) |
+| Provider de voz fora do Brasil (proposta, [ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md) item 10) | Só provider que não guarda e não treina: Google Cloud TTS (M4) e ElevenLabs Enterprise com ZRM (M5). DPA com as cláusulas da ANPD, acordo para dado de saúde, exclusão a pedido. Provider recebe só o texto a falar e IDs opacos (JUR-27, decidido em 11/11/2026) | Lista de subprocessadores (JUR-15) |
 
 Consentimento: `consent_records` (eventos, append-only) e `contact_consents` (estado atual por finalidade), finalidades em `privacy.purposes_enabled`; checagem no instante do envio (invariante 8). Opt-out (`privacy.opt_out.keywords` e classificador de intenção) é regra do router, não decisão do modelo: revoga as finalidades para envio automático e cancela jobs futuros (AT-07).
 
@@ -161,5 +174,9 @@ Documentos do paciente e evolução clínica ([ADR 0024](../adr/0024-documentos-
 | Mensagem sem permissão | Checagem de janela, template, consentimento e opt-out no envio (SYS-CH-04) | AT-07 |
 | Exfiltração para ads | Allowlist de payload CAPI; marketing só com agregados | Teste de contrato do adapter |
 | Acesso indevido da operação | `support_grants` com expiração e auditoria | Teste de rota admin sem concessão |
+| Clone não autorizado ou deepfake da equipe (proposta) | Só o próprio usuário grava, step-up, termo e gravação de consentimento, voz nunca sai do tenant, declaração de IA na ligação | AT-28 |
+| Request forjada ao `voice` (proposta) | Token por agente no header, hash em tempo constante, limite de corpo no Cloud Armor | Fixture com token inválido não gera efeito |
+| Abuso de ligação ativa: custo e restrição da Meta (M6, proposta) | Permissão vigente, finalidade transacional, suspensão depois de 2 não atendidas, teto diário | AT-29 |
+| Instrução falada na ligação (proposta) | Transcrito é dado; histórico vem do nosso log | Suíte adversarial em texto pelo `call_turn` |
 
 Critério de liberação do PRD 13.1: "nenhum bug P0 aberto de segurança, perda de dados, cobrança incorreta ou ação externa não autorizada; cenários de falha parcial demonstrados em staging; runbooks acessíveis; política de privacidade, integrações e consentimento revisados."
