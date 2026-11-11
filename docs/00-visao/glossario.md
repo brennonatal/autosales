@@ -32,7 +32,7 @@ Convenções:
 | Termo | Modelo novo | v0 (referência) | Nota |
 |---|---|---|---|
 | Agente (área) | Seções `agent.persona`, `agent.policy`, `knowledge` e `handoff` do release (`config_drafts`, `config_releases`) | `agent_configs` e o prompt no workflow n8n | Na v0 a tela de configuração não alimenta o prompt real |
-| Rascunho, Publicar, Versões | `config_drafts`, `config_releases`, `config_deployments` | — | `policy_version` = (`config_release_id`, `platform_bundle_version`) + `effective_hash`, gravado em cada decisão ([Configurações](../03-arquitetura/configuracoes.md#policy_version-em-cada-decisão)) |
+| Rascunho, Publicar, Versões | `config_drafts`, `config_releases`, `config_deployments` | — | `policy_version` = (`config_release_id`, `platform_bundle_version`) + `effective_hash`, gravado em cada decisão ([Configurações](../03-arquitetura/configuracoes/ciclo-de-vida.md#policy_version-em-cada-decisão)) |
 | Persona | `agent.persona` (nome, tom, idioma, saudação) | `agent_configs.agent_name`, `agent_tone` | Cada clínica escolhe nome e tom |
 | Regras de ação | `agent.policy` (`enabled_actions`, `collect_fields`) | Variação de prompt por clínica, `info_to_collect` | |
 | Conhecimento | `knowledge` | `agent_configs.additional_instructions` (triagem manual) | Sem base de conhecimento por upload |
@@ -116,7 +116,7 @@ Convenções:
 | Evolução clínica | Registro do atendimento escrito por quem atendeu, no agendamento. É o prontuário mínimo do P1 (`clinical_notes`, F-DOC-05, DEC-38) |
 | Intent (de conversa) | Intenção classificada da mensagem: FAQ, agendar, cancelar, remarcar, confirmar, humano, opt-out, clínica/sensível, desconhecida (SYS-AI-01) |
 | Intent (de agendamento) | Registro em `appointment_intents`: pedido de reserva, remarcação ou cancelamento persistido antes de chamar o provider. Mesmo nome, coisa diferente da intent de conversa |
-| Policy | Regras determinísticas do que o agente pode fazer, na seção `agent.policy` do release. Cada decisão grava o `policy_version` ([Configurações](../03-arquitetura/configuracoes.md#policy_version-em-cada-decisão)). Políticas globais prevalecem sobre as do tenant |
+| Policy | Regras determinísticas do que o agente pode fazer, na seção `agent.policy` do release. Cada decisão grava o `policy_version` ([Configurações](../03-arquitetura/configuracoes/ciclo-de-vida.md#policy_version-em-cada-decisão)). Políticas globais prevalecem sobre as do tenant |
 | Persona | Nome, tom e textos do agente por clínica, na seção `agent.persona` do release |
 | `PolicyDecisionService` | Componente que autoriza ou nega cada tool call, independente do modelo |
 | Tool | Ação tipada que o agente pode propor (consultar horários, reservar, handoff). Execução determinística |

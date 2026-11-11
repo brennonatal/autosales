@@ -16,7 +16,7 @@ erDiagram
 
 ## `tenants`
 
-A clínica como cliente da plataforma. Um tenant pode ter várias unidades (`locations`). Não existe tabela `clinics` separada: perfil exibido está no release ([Configurações](../configuracoes.md#perfil-da-clínica-clinic)).
+A clínica como cliente da plataforma. Um tenant pode ter várias unidades (`locations`). Não existe tabela `clinics` separada: perfil exibido está no release ([Configurações](../configuracoes/catalogo-clinica-e-agenda.md#perfil-da-clínica-clinic)).
 
 Módulo `identity` · Dados — · Retenção TRANSACIONAL · PK `id` (é o próprio tenant; RLS por `id = app.tenant_id`)
 
@@ -28,7 +28,7 @@ Módulo `identity` · Dados — · Retenção TRANSACIONAL · PK `id` (é o pró
 | `tax_id` | text | S | | CNPJ. Dado de empresa |
 | `status` | text | N | `'onboarding'` | [`tenant_status`](estados-e-enums.md#identity-billing-e-plataforma) |
 | `status_reason` | text | S | | Código do motivo |
-| `timezone` | text | N | `'America/Sao_Paulo'` | Projeção de `clinic.timezone` do release ativo, gravada na publicação ([Configurações](../configuracoes.md#armazenamento)) |
+| `timezone` | text | N | `'America/Sao_Paulo'` | Projeção de `clinic.timezone` do release ativo, gravada na publicação ([Configurações](../configuracoes/classes-de-dado-e-armazenamento.md#armazenamento)) |
 | `activated_at`, `closed_at` | timestamptz | S | | |
 | `erasure_due_at` | timestamptz | S | | Prazo contratual após `closed` |
 | `version` | int | N | 1 | |

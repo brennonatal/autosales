@@ -9,7 +9,7 @@ Tabelas, colunas, estados e índices estão no [Modelo de dados](modelo-de-dados
 | Regra | Aplicação |
 |---|---|
 | IDs | UUIDv7, gerados na aplicação (`core/ids.py`). Ordenáveis por tempo, bons para índice. Paginação usa `(created_at, id)` |
-| Tempo | `timestamptz` em UTC. Fuso IANA por unidade no release de configuração; `tenants.timezone` é projeção do release ativo ([Configurações](configuracoes.md#armazenamento)). Conversão só na borda e nas regras de agenda |
+| Tempo | `timestamptz` em UTC. Fuso IANA por unidade no release de configuração; `tenants.timezone` é projeção do release ativo ([Configurações](configuracoes/classes-de-dado-e-armazenamento.md#armazenamento)). Conversão só na borda e nas regras de agenda |
 | Colunas obrigatórias | `tenant_id`, `created_at`, `updated_at` em toda tabela de negócio |
 | Concorrência | `version int` em entidades mutáveis críticas (`appointments`, `opportunities`, `conversations`, `contacts`, `config_deployments`; `config_drafts` por seção). `UPDATE ... WHERE version = :v` |
 | Referência entre tenants | PK `(tenant_id, id)` e FKs compostas: a tabela filha referencia `(tenant_id, parent_id)`. Referência cruzada falha no banco |
@@ -86,7 +86,7 @@ A barreira de quem pode chamar as funções `platform_*` é o RBAC da `api` mais
 ### Tabelas sem tenant
 
 - `plans`, `plan_entitlements`, `feature_flags`, `whatsapp_rate_cards`, `platform_roles`: só leitura para `autosales_app`; escrita por função `platform_*` auditada.
-- `kill_switches`, `outbox` e `audit_logs` aceitam `tenant_id` nulo para escopo de plataforma. A policy de leitura de `kill_switches` inclui `tenant_id IS NULL`; linhas sem tenant só são escritas por função `platform_*` ([Modelo de dados](modelo-de-dados/configuracao-da-clinica.md#kill_switches)). Policy packs vivem no `platform_bundle` (Git), não no banco ([Configurações](configuracoes.md#escopos-e-precedência)).
+- `kill_switches`, `outbox` e `audit_logs` aceitam `tenant_id` nulo para escopo de plataforma. A policy de leitura de `kill_switches` inclui `tenant_id IS NULL`; linhas sem tenant só são escritas por função `platform_*` ([Modelo de dados](modelo-de-dados/configuracao-da-clinica.md#kill_switches)). Policy packs vivem no `platform_bundle` (Git), não no banco ([Configurações](configuracoes/escopos-e-precedencia.md)).
 - `users`: RLS própria. Leitura do próprio usuário (`app.user_id`) e de membros do tenant da transação. `INSERT` e `UPDATE` só pelos casos de uso de `identity` (cadastro, aceite de convite, perfil), com `app.user_id` fixado. Um bug numa rota de tenant não lista e-mail de usuário de outro tenant.
 - `user_preferences`: mesma regra de `users`. Leitura e escrita só do próprio usuário (`app.user_id`), pelos casos de uso de `identity`.
 

@@ -2,7 +2,7 @@
 
 Parte do [Modelo de dados](../modelo-de-dados.md), que traz princípios, convenções de coluna, classificação de dados e classes de retenção.
 
-Três classes de dado ([Configurações](../configuracoes.md#três-classes-de-dado)): registro (tabelas tipadas), configuração versionada (JSONB por release) e controle operacional (tabelas tipadas, efeito imediato).
+Três classes de dado ([Configurações](../configuracoes/classes-de-dado-e-armazenamento.md#três-classes-de-dado)): registro (tabelas tipadas), configuração versionada (JSONB por release) e controle operacional (tabelas tipadas, efeito imediato).
 
 ```mermaid
 erDiagram
@@ -56,7 +56,7 @@ Módulo `clinic_config` · Dados — · Retenção TRANSACIONAL
 | Coluna | Tipo | Nulo | Default | Nota |
 |---|---|---|---|---|
 | `label` | text | N | | |
-| `default_duration_min` | int | S | | Usada pela agenda manual enquanto o serviço não está publicado ([Agenda manual](../configuracoes.md#agenda-manual)) |
+| `default_duration_min` | int | S | | Usada pela agenda manual enquanto o serviço não está publicado ([Agenda manual](../configuracoes/classes-de-dado-e-armazenamento.md#agenda-manual)) |
 | `status` | text | N | `'active'` | `registry_status` |
 
 Não há tabela de vínculo serviço × profissional: o vínculo é `professionals[].service_ids` no release (desvio do `service_professionals` do PRD 5.2, ver [Configurações](../configuracoes.md#documentos-afetados)).
@@ -100,7 +100,7 @@ Constraints: `CHECK ((scope = 'tenant' AND location_id IS NULL AND professional_
 
 ## `notification_rules`
 
-Quem é avisado de quê (F-BAS-02). Controle operacional; forma em [Configurações](../configuracoes.md#notificações-da-equipe-notifications).
+Quem é avisado de quê (F-BAS-02). Controle operacional; forma em [Configurações](../configuracoes/catalogo-canais-e-automacoes.md#notificações-da-equipe-notifications).
 
 Módulo `clinic_config` · Dados — · Retenção TRANSACIONAL
 
@@ -136,7 +136,7 @@ Módulo `clinic_config` · Dados — · Retenção TRANSACIONAL
 
 ## `config_drafts`, `config_releases`, `config_deployments`, `config_deployment_log`
 
-Colunas, regras e ciclo de vida em [Configurações, armazenamento](../configuracoes.md#armazenamento). Resumo do que é de schema:
+Colunas, regras e ciclo de vida em [Configurações, armazenamento](../configuracoes/classes-de-dado-e-armazenamento.md#armazenamento). Resumo do que é de schema:
 
 | Tabela | PK | Constraints e índices | Dados | Retenção |
 |---|---|---|---|---|
@@ -186,7 +186,7 @@ Constraints: `UNIQUE (tenant_id, contact_identity_id) WHERE removed_at IS NULL`.
 
 ## `feature_flags` (global) e `feature_flag_targets`
 
-Rollout de código ([Configurações](../configuracoes.md#feature-flags)). Módulo `core` · Dados — · Retenção TRANSACIONAL.
+Rollout de código ([Configurações](../configuracoes/entitlements-e-feature-flags.md#feature-flags)). Módulo `core` · Dados — · Retenção TRANSACIONAL.
 
 | Tabela | Colunas | Constraints |
 |---|---|---|

@@ -69,7 +69,7 @@ Dependências síncronas permitidas (aceitas em ACE-18, 10/11/2026; o import-lin
 | `crm`, `analytics`, `billing` | Só `core`. São chamados pelo entrypoint e por outros módulos via `public.py`, e recebem o resto por eventos. A origem declarada na conversa chega ao `analytics` pelo evento `contact.origin_stated`, publicado por `crm` |
 | `identity` | `integrations` (só `EmailSender`, no handler `invitation-send` do `worker`; a `api` grava o convite e a outbox) |
 | `policy` | `clinic_config` (`EffectiveConfig`) |
-| `clinic_config` | `billing` (entitlements no resolvedor). Validação referencial e publicação são compostas no entrypoint ([Configurações](configuracoes.md#armazenamento)) |
+| `clinic_config` | `billing` (entitlements no resolvedor). Validação referencial e publicação são compostas no entrypoint ([Configurações](configuracoes/classes-de-dado-e-armazenamento.md#armazenamento)) |
 | `records` | `clinic_config` (modelo e serviço do release), `integrations` (LLM do rascunho, P1). Não chama `channels`: o envio é composto no entrypoint |
 | `content` (P3, proposta) | `clinic_config` (kit de marca, fatos aprovados, entitlements), `policy` (policy pack, kill switch, consentimento de imagem), `integrations` (`MediaGenerationProvider`, `SocialPublisher`, LLM de roteiro e legenda). Não conhece `marketing` |
 | `integrations` | Só `core` |

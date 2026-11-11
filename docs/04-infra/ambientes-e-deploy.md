@@ -23,7 +23,7 @@ Tabela `feature_flags` no Postgres, com escopo global ou por tenant. Lida pelo b
 | Liberar funcionalidade por clínica | Clínica piloto recebe a nova tela de inbox antes das demais |
 | Desligar caminho novo sem deploy | Voltar ao comportamento anterior de lembretes |
 
-Kill switch e liberação comercial não são flags: kill switch é controle operacional ([agent-runtime.md](../03-arquitetura/agent-runtime.md#controles-de-ativação)) e recurso de plano é entitlement ([Configurações](../03-arquitetura/configuracoes.md#feature-flags)).
+Kill switch e liberação comercial não são flags: kill switch é controle operacional ([agent-runtime.md](../03-arquitetura/agent-runtime.md#controles-de-ativação)) e recurso de plano é entitlement ([Configurações](../03-arquitetura/configuracoes/entitlements-e-feature-flags.md#feature-flags)).
 
 Toda flag tem dono e data de remoção. Flag de lançamento é apagada após 30 dias em 100%.
 

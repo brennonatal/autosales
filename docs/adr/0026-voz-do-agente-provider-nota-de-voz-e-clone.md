@@ -73,7 +73,7 @@
       - A voz no provider é apagada pela task `voice-clone-delete` na revogação, na desativação do locutor e no fim do contrato, com a resposta do provider guardada como evidência. O cron diário `voice-orphan-sweep` lista as vozes do workspace e apaga a que não tem clone ativo no nosso banco.
     - **Fica com o jurídico, como texto:** o termo do locutor (JUR-18), a base legal do atendimento por ligação (JUR-01), o prazo de guarda da prova de consentimento (JUR-12) e a voz na lista de subprocessadores (JUR-15).
 
-Chaves em [Configurações › Voz do agente](../03-arquitetura/configuracoes.md#voz-do-agente-agentvoice), tabelas em [Modelo de dados](../03-arquitetura/modelo-de-dados/configuracao-da-clinica.md#voice_clones), fluxo em [Agent runtime › Voz](../03-arquitetura/agent-runtime.md#voz), requisitos em PRD 3.13.
+Chaves em [Configurações › Voz do agente](../03-arquitetura/configuracoes/catalogo-agente.md#voz-do-agente-agentvoice), tabelas em [Modelo de dados](../03-arquitetura/modelo-de-dados/configuracao-da-clinica.md#voice_clones), fluxo em [Agent runtime › Voz](../03-arquitetura/agent-runtime.md#voz), requisitos em PRD 3.13.
 
 ## Alternativas consideradas
 

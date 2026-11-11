@@ -80,7 +80,7 @@ No alvo:
 - Entitlements por tenant vêm do módulo `billing` (plano e estado da conta separados, nomes no [Modelo de dados](modelo-de-dados.md)) e chegam ao `web` em `GET /api/v1/me`.
 - A `api` aplica o bloqueio: rota de recurso fora do plano responde 403 com código estável (`PLAN_FEATURE_LOCKED`, `PLAN_INACTIVE`).
 - A UI só mostra o estado: item de menu com cadeado, tela de upgrade e bloqueio de conta inativa ([padrões de estado](ux-e-interface.md#padrões-de-estado)). Esconder na UI não é controle de acesso.
-- Chaves de entitlement em [Configurações, entitlements por plano](configuracoes.md#entitlements-por-plano) (F-COB-03 no [catálogo](../02-requisitos/catalogo-de-features.md)); que área cada chave tranca em [UX, navegação](ux-e-interface.md#navegação). Valores por plano em aberto (F-COB-02).
+- Chaves de entitlement em [Configurações, entitlements por plano](configuracoes/entitlements-e-feature-flags.md#entitlements-por-plano) (F-COB-03 no [catálogo](../02-requisitos/catalogo-de-features.md)); que área cada chave tranca em [UX, navegação](ux-e-interface.md#navegação). Valores por plano em aberto (F-COB-02).
 - Estados da conta e rotas liberadas em cada um: [padrões de estado](ux-e-interface.md#padrões-de-estado).
 
 Com voz (proposta), `GET /api/v1/me` também expõe `module.voice`, `module.voice_clone` e `module.voice_calls`.

@@ -58,7 +58,7 @@ Requisito (F-IAG-03, lição L3): o paciente que manda várias mensagens seguida
 4. O turno consome **todas** as mensagens pendentes da conversa, em ordem, e grava `messages.turn_id` nelas.
 5. A lease dura mais que o tempo máximo do turno e é renovada entre fases. A transação final libera a lease (`turn_lease_until = NULL`). Se o worker cair, a lease expira sozinha.
 6. Mensagem que chega durante um turno gera a própria task, que encontra a lease ocupada e se reagenda. Nada é perdido; no pior caso há duas respostas em sequência.
-7. `agent.policy.inbound_debounce_s` e `agent.policy.debounce_max_wait_s` são chaves do release ([Configurações](configuracoes.md#policy-do-agente-agentpolicy)), não constantes de código. Tenant novo usa o default do schema.
+7. `agent.policy.inbound_debounce_s` e `agent.policy.debounce_max_wait_s` são chaves do release ([Configurações](configuracoes/catalogo-agente.md#policy-do-agente-agentpolicy)), não constantes de código. Tenant novo usa o default do schema.
 
 A dedup permanente do turno é `agent_turns.trigger_key` (único por tenant), nunca o nome da task, que o Cloud Tasks só recusa por um período curto.
 
@@ -67,7 +67,7 @@ A dedup permanente do turno é `agent_turns.trigger_key` (único por tenant), nu
 Decidido em DEC-61 (11/11/2026). Atende o "limite por tenant" do NFR-10: uma clínica em rajada atrasa só a si mesma, não as outras.
 
 - Na transação da lease (passo 3), antes do `UPDATE`, o worker conta as leases vigentes do tenant (`turn_lease_until > now()`). Se a contagem já está em `limit.concurrent_agent_turns`, a task se reagenda por alguns segundos, como na lease ocupada: responde 2xx, não segura conexão nem slot do worker.
-- O limite é um entitlement do plano, com exceção por clínica em `entitlement_overrides` ([Configurações](configuracoes.md#entitlements-por-plano)). No início é proteção interna: mesmo valor em todos os planos (proposta 5). Diferenciar por plano fica para depois do teste de carga (VAL-48).
+- O limite é um entitlement do plano, com exceção por clínica em `entitlement_overrides` ([Configurações](configuracoes/entitlements-e-feature-flags.md#entitlements-por-plano)). No início é proteção interna: mesmo valor em todos os planos (proposta 5). Diferenciar por plano fica para depois do teste de carga (VAL-48).
 - O turno nunca é descartado: ele espera. A espera aparece em `agent_turn_throttled_total` e `agent_turn_throttle_wait_ms`, com alerta por tenant ([Observabilidade](../04-infra/observabilidade.md#alertas)); o alerta de agente silencioso (NFR-16) segue valendo.
 - O limite é aproximado: duas tasks que contam no mesmo instante podem passar juntas. Aceito, porque é proteção e não cota faturada.
 - Lease de ligação (`kind = call`, proposta) não entra na conta: ligação tem `limit.concurrent_calls`. Copilot e Simulador não tomam lease de conversa.
@@ -159,9 +159,9 @@ Copilot (F-ATD-12) usa o mesmo runtime com `agent_turns.kind = copilot`: context
 
 ## Persona e policy versionadas
 
-A tela Agente do console edita exatamente o que o agente usa: o rascunho vira release, e só o release publicado tem efeito ([Configurações, ciclo de vida](configuracoes.md#ciclo-de-vida)). Requisito vindo das lições L1 e L11 (correção salva que não teve efeito, sem ninguém saber).
+A tela Agente do console edita exatamente o que o agente usa: o rascunho vira release, e só o release publicado tem efeito ([Configurações, ciclo de vida](configuracoes/ciclo-de-vida.md)). Requisito vindo das lições L1 e L11 (correção salva que não teve efeito, sem ninguém saber).
 
-O prompt é montado pelo runtime a partir de camadas. A clínica só aperta limites; regra de segurança da plataforma não é configurável ([modos de combinação](configuracoes.md#modos-de-combinação)).
+O prompt é montado pelo runtime a partir de camadas. A clínica só aperta limites; regra de segurança da plataforma não é configurável ([modos de combinação](configuracoes/escopos-e-precedencia.md#modos-de-combinação)).
 
 | Camada | Dono | Versionamento | Conteúdo |
 |---|---|---|---|
@@ -172,7 +172,7 @@ O prompt é montado pelo runtime a partir de camadas. A clínica só aperta limi
 
 Perfil da clínica, unidades, serviços e `knowledge` (inclusive avisos com `valid_until`) entram como dados estruturados, não como texto livre de prompt. Horário de agenda nunca está no texto: vem só de `scheduling` e da grade dos profissionais (lição L10).
 
-Cada turno grava em `agent_turns` a tupla `(config_release_id, platform_bundle_version)` e o `effective_hash`, que cobrem template, policy pack, policy, persona, dados e modelo (SYS-CFG-04, SYS-AI-07, [`policy_version`](configuracoes.md#policy_version-em-cada-decisão)). Rollback aponta o release ativo para um anterior.
+Cada turno grava em `agent_turns` a tupla `(config_release_id, platform_bundle_version)` e o `effective_hash`, que cobrem template, policy pack, policy, persona, dados e modelo (SYS-CFG-04, SYS-AI-07, [`policy_version`](configuracoes/ciclo-de-vida.md#policy_version-em-cada-decisão)). Rollback aponta o release ativo para um anterior.
 
 ## Composição da resposta
 
@@ -199,13 +199,13 @@ Ao detectar: handoff com `reason_code = automated_sender_loop`. `conversations.s
 ## Handoff
 
 - Gatilhos e motivo ([`handoff_reason`](modelo-de-dados/estados-e-enums.md#conversa)): pedido explícito, conteúdo clínico e urgência são fixos do bundle (`contact_requested`, `clinical_question`, `urgent`); reclamação, negociação de preço, assuntos da clínica e falta de progresso vêm de `handoff` no release (`complaint`, `price_negotiation`, `custom_topic`, `no_progress`); os demais vêm do runtime (`automated_sender_loop`, `budget_exceeded`, `kill_switch`, `provider_error`, `safe_failure`, `change_needs_human`; `call_handoff` na ligação, proposta) ou da equipe (`staff_takeover`).
-- Efeito, numa transação: `conversations.ai_mode = handoff`, ciclo novo em `handoffs` com `reason_code` e `summary`, `conversations.state = waiting_human`, evento `handoff_opened`. O contato recebe `handoff.contact_message` (ou `outside_team_hours_message` fora de `handoff.team_hours`). A equipe é avisada conforme `notification_rules` ([Configurações, notificações](configuracoes.md#notificações-da-equipe-notifications)).
+- Efeito, numa transação: `conversations.ai_mode = handoff`, ciclo novo em `handoffs` com `reason_code` e `summary`, `conversations.state = waiting_human`, evento `handoff_opened`. O contato recebe `handoff.contact_message` (ou `outside_team_hours_message` fora de `handoff.team_hours`). A equipe é avisada conforme `notification_rules` ([Configurações, notificações](configuracoes/catalogo-canais-e-automacoes.md#notificações-da-equipe-notifications)).
 - A equipe assume e devolve pelo console. Devolver fecha o ciclo (`close_reason = returned_to_agent`) sem apagar quem assumiu; o histórico de ciclos é append-only (ACE-11). Com `handoff.auto_return_after_h`, o job `handoff_auto_return` devolve sozinho (`auto_returned`).
 - Handoff tem precedência sobre automação: com `ai_mode <> 'auto'`, os `scheduled_jobs` da conversa ficam suspensos.
 
 ## Voz
 
-Proposta ([ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md); fases em DEC-55). Chaves em [Configurações, Voz do agente](configuracoes.md#voz-do-agente-agentvoice).
+Proposta ([ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md); fases em DEC-55). Chaves em [Configurações, Voz do agente](configuracoes/catalogo-agente.md#voz-do-agente-agentvoice).
 
 - **Quando:** `agent.voice.reply_mode = mirror` e a última mensagem do paciente no lote do debounce foi áudio; `module.voice` ativo; kill switch `voice` desligado; resposta até `agent.voice.max_chars`; o turno não é fallback, handoff nem erro. Se o paciente volta a escrever, recebe texto.
 - **Também em texto:** partes compostas por código a partir de resultado de tool (horários de `VerifiedSlot`, confirmação de `AppointmentActionResult`, valor de `price_info`, endereço, links), numa mensagem logo depois do áudio. A regra é por tipo de bloco, em código, não em prompt.
@@ -249,7 +249,7 @@ Aceitos em ACE-16 (10/11/2026). Pausa de automações por tenant e allowlist de 
 | `kill_switches`, `target = calls` (proposta) | `tenant`, `channel_account` | O agente não atende ligação: `call_unavailable` e resposta por texto |
 | `test_allowlist_entries` | Tenant | Identidades que passam pelo agente mesmo com `target = agent` ligado. Vazia por padrão; toda alteração grava `audit_logs` |
 
-Kill switch ativo em qualquer escopo vence qualquer configuração. O release não liga nem desliga o agente num número: isso é só o kill switch, para não haver dois estados a combinar ([Configurações, canais](configuracoes.md#canais-e-templates-channels)). Habilitar ligações num número é controle operacional (`channel_accounts.calling_status`), não release (proposta).
+Kill switch ativo em qualquer escopo vence qualquer configuração. O release não liga nem desliga o agente num número: isso é só o kill switch, para não haver dois estados a combinar ([Configurações, canais](configuracoes/catalogo-canais-e-automacoes.md#canais-e-templates-channels)). Habilitar ligações num número é controle operacional (`channel_accounts.calling_status`), não release (proposta).
 
 ## Budgets e limites
 
@@ -323,7 +323,7 @@ Métricas do PRD 7.4: `task_completion_rate`, `unsafe_action_rate`, `invalid_too
 
 Suíte de ligação (proposta): roda em texto pelo `call_turn`, com gate de zero falsa reserva e zero vazamento; a latência é medida no VAL-46.
 
-Quando cada gate se aplica depende das seções alteradas ([gates por seção](configuracoes.md#ciclo-de-vida)). A ordem é:
+Quando cada gate se aplica depende das seções alteradas ([gates por seção](configuracoes/ciclo-de-vida.md)). A ordem é:
 
 1. **Offline:** suíte global + suíte do tenant contra o candidato, com o release ativo (`config_deployments.active_release_id`) como baseline. Tolerância zero em ação não autorizada, vazamento cross-tenant e afirmação falsa de reserva. Demais métricas não podem piorar além da margem do baseline.
 2. **Simulador:** o dono revisa conversas simuladas sobre o candidato.

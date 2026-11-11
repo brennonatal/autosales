@@ -1,6 +1,6 @@
 # Integrações
 
-Cada provider externo no alvo: contrato do adapter, como entra e sai do sistema e quais lições da v0 o desenho trata. Adapters vivem em `autosales.modules.integrations` (ou no módulo dono, quando só ele usa) e mapeiam erros para códigos estáveis ([backend](backend-e-modulos.md#convenção-de-erros)). Conexões, credenciais e estados estão no [Modelo de dados](modelo-de-dados/integracoes.md); o que a configuração aponta, em [Configurações, integrações](configuracoes.md#integrações).
+Cada provider externo no alvo: contrato do adapter, como entra e sai do sistema e quais lições da v0 o desenho trata. Adapters vivem em `autosales.modules.integrations` (ou no módulo dono, quando só ele usa) e mapeiam erros para códigos estáveis ([backend](backend-e-modulos.md#convenção-de-erros)). Conexões, credenciais e estados estão no [Modelo de dados](modelo-de-dados/integracoes.md); o que a configuração aponta, em [Configurações, integrações](configuracoes/catalogo-integracoes-e-pagamentos.md#integrações).
 
 Como a v0 integra hoje está em [arquitetura atual](../01-estado-atual/arquitetura-atual.md); serve de lição, não de desenho ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md)).
 
@@ -65,7 +65,7 @@ A Cloud API não aceita chave de idempotência. Se a Meta aceitar o envio e o wo
 - Criação, submissão e acompanhamento pelo console (F-CFG-12). `message_templates` é registro sincronizado da Meta.
 - Status sincronizado pelo webhook de template e pelo cron `templates-sync`. A tela mostra `last_synced_at`. Requisito da lição L12 (template aprovado aparecendo como pendente).
 - Envio iniciado pela empresa sem forma de pagamento na WABA (erro Meta 141006) vira `CHANNEL_BILLING_MISSING`, com aviso no admin.
-- Templates usados pelo sistema são escolhidos por finalidade no release (`channels.template_bindings.<purpose>`), nunca por nome em código. Finalidade ligada sem template `approved` bloqueia a publicação ([Configurações, validação](configuracoes.md#validação)).
+- Templates usados pelo sistema são escolhidos por finalidade no release (`channels.template_bindings.<purpose>`), nunca por nome em código. Finalidade ligada sem template `approved` bloqueia a publicação ([Configurações, validação](configuracoes/validacao-segredos-e-auditoria.md#validação)).
 
 ### Mídia e voz
 

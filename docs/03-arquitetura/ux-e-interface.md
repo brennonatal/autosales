@@ -25,7 +25,7 @@ Fronteiras com outros docs:
 | U5 | Dado defasado é marcado | Toda projeção e todo número externo mostram "Atualizado às HH:MM", a partir de `data_freshness_at` (PRD 5.4). O limite de defasagem é de cada projeção e vem da `api` junto com o dado (`stale_after_s`, ACE-07); a UI compara e marca. Sem origem é "Desconhecido", não zero (AT-17) |
 | U6 | Um lugar para cada fato | Horário de funcionamento, disponibilidade e serviços são editados em um lugar só. O editor do agente linka para eles; não existe campo de texto livre para horário (lição L10) |
 | U7 | Bloqueio com motivo | Toda ação negada diz por quê (papel, plano, janela de 24h, opt-out, consentimento) e o que fazer. O motivo vem do `error.code` da `api` |
-| U8 | Efeito externo pede confirmação proporcional | Desfazer (toast) para ação reversível e local. Diálogo de confirmação para efeito no paciente, na agenda ou no gasto. Step-up de MFA nas ações listadas em [MFA](seguranca-e-lgpd.md#mfa): publicar configuração quando o [gate da seção](configuracoes.md#ciclo-de-vida) pede, marketing com gasto e toda troca de conexão (conectar, reconectar, desconectar, ligar o envio de conversões). Habilitar ligações num número e consentir o clone pedem step-up (proposta). |
+| U8 | Efeito externo pede confirmação proporcional | Desfazer (toast) para ação reversível e local. Diálogo de confirmação para efeito no paciente, na agenda ou no gasto. Step-up de MFA nas ações listadas em [MFA](seguranca-e-lgpd.md#mfa): publicar configuração quando o [gate da seção](configuracoes/ciclo-de-vida.md) pede, marketing com gasto e toda troca de conexão (conectar, reconectar, desconectar, ligar o envio de conversões). Habilitar ligações num número e consentir o clone pedem step-up (proposta). |
 | U9 | Rascunho nunca fica esquecido | Configuração com mudanças não publicadas mostra uma barra persistente com idade do rascunho (lição L1) |
 | U10 | Falha silenciosa é bug | Salvar mostra "Salvo" ou erro. Conexão quebrada e agente parado aparecem no topo, não só no admin (lições L7, L11, L16) |
 | U11 | Simulação nunca toca dado real | Simulador e prévias usam adapters simulados e são rotulados "Simulação" (lição L19) |
@@ -92,7 +92,7 @@ flowchart TB
 | Item fora do plano | Aparece com cadeado. Dono vê o que libera e como assinar; demais papéis veem "Disponível em outro plano, fale com o dono" | Igual | Igual |
 | Item sem permissão | Não aparece no menu. Acesso direto por URL mostra o estado "Sem permissão" | Igual | Igual |
 
-Cadeado por entitlement (chaves em [Configurações, entitlements por plano](configuracoes.md#entitlements-por-plano), checadas no backend, F-COB-03). Que plano libera cada chave está em aberto (F-COB-02).
+Cadeado por entitlement (chaves em [Configurações, entitlements por plano](configuracoes/entitlements-e-feature-flags.md#entitlements-por-plano), checadas no backend, F-COB-03). Que plano libera cada chave está em aberto (F-COB-02).
 
 | Entitlement | Onde aparece o cadeado |
 |---|---|
@@ -116,11 +116,11 @@ Referência para o menu. Quem aplica é a `api` ([RBAC](seguranca-e-lgpd.md#rbac
 | Marketing (P1) | Usa | — | — |
 | Marketing: Avatar (P3, proposta) | Usa, para o próprio avatar | Usa, para o próprio avatar e para dar o aceite em vídeo | — |
 | Agente | Edita rascunho e publica | Edita rascunho e usa o Simulador | — |
-| Configurações | Tudo | Edita rascunho de Serviços, Profissionais e Disponibilidade (seções `services`, `professionals`, `scheduling`; [Quem edita](configuracoes.md#quem-edita)). Cria e remove exceções de agenda (bloqueio, férias, feriado), que valem na hora. Templates, Funis e etiquetas em leitura. Notificações: só as preferências próprias | — |
+| Configurações | Tudo | Edita rascunho de Serviços, Profissionais e Disponibilidade (seções `services`, `professionals`, `scheduling`; [Quem edita](configuracoes/ciclo-de-vida.md#quem-edita)). Cria e remove exceções de agenda (bloqueio, férias, feriado), que valem na hora. Templates, Funis e etiquetas em leitura. Notificações: só as preferências próprias | — |
 
 Documentos do paciente (P0 lançamento) não aparecem para `read_only`. Evolução clínica (P1) aparece só para o profissional vinculado ao agendamento e para o `owner` (JUR-24).
 
-Publicar, Conexões, Equipe, Plano, Privacidade e Auditoria ficam com `owner` ([RBAC](seguranca-e-lgpd.md#rbac)). O texto do termo de consentimento e os modelos de documento (M4) e Pagamentos (P1) também: só o `owner` edita e publica; `staff` vê em leitura (proposta, DEC-53; [Quem edita](configuracoes.md#quem-edita)).
+Publicar, Conexões, Equipe, Plano, Privacidade e Auditoria ficam com `owner` ([RBAC](seguranca-e-lgpd.md#rbac)). O texto do termo de consentimento e os modelos de documento (M4) e Pagamentos (P1) também: só o `owner` edita e publica; `staff` vê em leitura (proposta, DEC-53; [Quem edita](configuracoes/ciclo-de-vida.md#quem-edita)).
 
 ## Mapa de rotas
 
@@ -233,7 +233,7 @@ Depois do go-live, `/setup` redireciona para `/today`. Itens que ficarem pendent
 | `/account` | Meu perfil e segurança (senha, MFA) | F-EQP-01, F-EQP-02 | P0 técnico |
 | `/feedback` | Sugestões para a plataforma | F-BAS-03 | P0 lançamento |
 
-`/settings` sem sufixo abre um índice das seções. As seções versionadas de `/settings` e as guardrails de `/marketing` alimentam o mesmo rascunho que Agente; a publicação de todas acontece em `/agent/review`, por seção ([Configurações](configuracoes.md#ciclo-de-vida)). Automações ficam em Agente porque mudam o que sai em nome da clínica.
+`/settings` sem sufixo abre um índice das seções. As seções versionadas de `/settings` e as guardrails de `/marketing` alimentam o mesmo rascunho que Agente; a publicação de todas acontece em `/agent/review`, por seção ([Configurações](configuracoes/ciclo-de-vida.md)). Automações ficam em Agente porque mudam o que sai em nome da clínica.
 
 ### Admin da plataforma
 
@@ -309,7 +309,7 @@ Dados e ações principais. A coluna Features liga ao [catálogo](../02-requisit
 | Voz do agente (proposta) | Escolher como o agente soa | Vozes prontas e clones prontos com player, velocidade, modo de resposta (Nunca / Quando o paciente mandar áudio); no P1, saudação e duração da ligação e estado das ligações por número | Ouvir prévia (frase fixa, sem dado pessoal), editar rascunho, criar clone, revogar clone | F-CFG-14, F-CFG-15, F-IAG-15, F-IAG-16 |
 | Automações | Mensagens que saem sozinhas | No topo, limites globais: horário de silêncio e teto de mensagens automáticas por contato por dia. Cada automação com estado, gatilho, passos, exclusões, próximos envios | Ligar, desligar, editar passos e limites no rascunho, simular destinatários e textos; pausa operacional vale na hora | F-AUT-01 a F-AUT-07, F-AUT-09, F-PRV-01 |
 | Simulador | Testar antes de publicar | Chat com o agente usando rascunho ou publicada; ferramentas que ele chamaria e resultados simulados | Trocar versão, reiniciar conversa, salvar conversa como caso de teste (ACE-07) | F-IAG-09 |
-| Revisar e publicar | Publicar com segurança | Diff por seção contra a publicada, verificações automáticas, conversas de Simulador feitas sobre este rascunho ou candidato, gates que se aplicam ao diff ([gates por seção](configuracoes.md#ciclo-de-vida)) | Publicar com nota (step-up quando o gate da seção pede), descartar rascunho. Publicar fica desabilitado, com o motivo, se uma verificação falhou ou se o gate "Teste no Simulador obrigatório" se aplica (primeira publicação, ou mudança em persona ou policy) e não há conversa de Simulador sobre este rascunho ou candidato | F-CFG-10 |
+| Revisar e publicar | Publicar com segurança | Diff por seção contra a publicada, verificações automáticas, conversas de Simulador feitas sobre este rascunho ou candidato, gates que se aplicam ao diff ([gates por seção](configuracoes/ciclo-de-vida.md)) | Publicar com nota (step-up quando o gate da seção pede), descartar rascunho. Publicar fica desabilitado, com o motivo, se uma verificação falhou ou se o gate "Teste no Simulador obrigatório" se aplica (primeira publicação, ou mudança em persona ou policy) e não há conversa de Simulador sobre este rascunho ou candidato | F-CFG-10 |
 | Versões | Histórico e volta | Lista de versões com autor, nota, data; diff | Voltar para uma versão (republica) | F-CFG-10 |
 | Rastro de decisões | Por que o agente fez isso | Por resposta: versão da configuração, ferramentas usadas, resultado; sem PII nos traces | Abrir a conversa | F-IAG-11 |
 
@@ -353,7 +353,7 @@ Features sem tela própria, visíveis só pelos efeitos acima: F-IAG-01 a F-IAG-
 
 ### Onde cada configuração é editada
 
-Uma linha por seção de [Configurações](configuracoes.md#catálogo-de-configurações). O selo é por bloco de tela, não por tela inteira, conforme a [classe do dado](configuracoes.md#três-classes-de-dado):
+Uma linha por seção de [Configurações](configuracoes.md#catálogo-de-configurações). O selo é por bloco de tela, não por tela inteira, conforme a [classe do dado](configuracoes/classes-de-dado-e-armazenamento.md#três-classes-de-dado):
 
 - "Entra na próxima publicação": campo de configuração versionada. Grava no rascunho e só vale depois do fluxo 4.
 - "Vale agora": registro (criar, arquivar) e controle operacional. Para registro que o agente usa, a tela avisa "O agente passa a usar depois da próxima publicação".
@@ -528,7 +528,7 @@ Mudar profissional, duração ou unidade passa por Remarcar (F-AGN-04).
 
 ### 4. Editar e publicar a configuração do agente
 
-Estados e papéis seguem o [ciclo de vida](configuracoes.md#ciclo-de-vida): `draft`, `candidate`, `approved` e `rejected` são do release; ativo, canary e substituído vêm de `config_deployments`.
+Estados e papéis seguem o [ciclo de vida](configuracoes/ciclo-de-vida.md): `draft`, `candidate`, `approved` e `rejected` são do release; ativo, canary e substituído vêm de `config_deployments`.
 
 ```mermaid
 flowchart LR
@@ -548,7 +548,7 @@ flowchart LR
 2. Com rascunho aberto, uma barra fixa no rodapé do console mostra "N mudanças não publicadas · há X dias · Testar · Revisar e publicar" para quem pode editar (U9).
 3. Duas pessoas no mesmo rascunho: edição em seções diferentes não conflita. Se a mesma seção mudou desde a leitura, a `api` responde 409 com o valor atual e o autor da mudança; a UI mostra os dois lados e pede escolha, sem perder o que foi digitado.
 4. Simulador com "Rascunho" selecionado. Trocar para "Publicada" compara comportamento.
-5. `/agent/review` gera o candidato a partir das seções do diff que quem publica escolhe ([Candidato](configuracoes.md#ciclo-de-vida)); as demais ficam no rascunho. A tela mostra diff por seção, resultado das verificações automáticas ([evals](agent-runtime.md#evals-e-promotion-gates)) e lista das conversas de Simulador feitas sobre este rascunho ou candidato. Verificação reprovada bloqueia publicar e mostra o caso que falhou. Quando o gate de Simulador se aplica (primeira publicação, mudança em `agent.persona` ou `agent.policy`), Publicar fica desabilitado até existir uma conversa de Simulador sobre este rascunho ou candidato.
+5. `/agent/review` gera o candidato a partir das seções do diff que quem publica escolhe ([Candidato](configuracoes/ciclo-de-vida.md)); as demais ficam no rascunho. A tela mostra diff por seção, resultado das verificações automáticas ([evals](agent-runtime.md#evals-e-promotion-gates)) e lista das conversas de Simulador feitas sobre este rascunho ou candidato. Verificação reprovada bloqueia publicar e mostra o caso que falhou. Quando o gate de Simulador se aplica (primeira publicação, mudança em `agent.persona` ou `agent.policy`), Publicar fica desabilitado até existir uma conversa de Simulador sobre este rascunho ou candidato.
 6. Publicar pede nota e, quando o gate da seção pede, step-up de MFA (`owner`, ou operação com concessão).
 7. Canary é decisão da operação, a partir de um candidato aprovado e antes de publicar. Durante o canary, `/agent` mostra "Em teste em parte das conversas novas" com handoff e erros comparados, só leitura para a clínica. Promover (com step-up) e abortar ficam na aba Agente do admin. O kill switch da clínica continua valendo.
 8. Versões: cada uma com autor, nota e diff. "Voltar para esta versão" pede step-up; a `api` revalida as referências e pode recusar com o motivo (profissional arquivado, template reprovado). O rascunho não muda e a tela avisa que ele parte de outra versão.

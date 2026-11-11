@@ -37,7 +37,7 @@ Papéis do PRD 10.1, guardados em `memberships` (tenant) e `platform_roles` (pla
 | Transcrito e resumo de ligação (proposta) | ✅ | ✅ | ✅ | Concessão `content_read` com `include_health_content` |
 | Metadados operacionais (filas, erros, status de integração) | | | | ✅ |
 
-Edição por seção da configuração segue [Configurações, quem edita](configuracoes.md#quem-edita); o `PATCH` do rascunho recusa com 403 a seção que o papel não edita. Os papéis de plataforma `platform_billing` e `platform_admin` (ACE-10, 10/11/2026) cuidam de cobrança e de planos e entitlements, também sem acesso a conteúdo ([Modelo de dados](modelo-de-dados/identity-e-tenancy.md#platform_roles-global)).
+Edição por seção da configuração segue [Configurações, quem edita](configuracoes/ciclo-de-vida.md#quem-edita); o `PATCH` do rascunho recusa com 403 a seção que o papel não edita. Os papéis de plataforma `platform_billing` e `platform_admin` (ACE-10, 10/11/2026) cuidam de cobrança e de planos e entitlements, também sem acesso a conteúdo ([Modelo de dados](modelo-de-dados/identity-e-tenancy.md#platform_roles-global)).
 
 - Não existe papel com acesso irrestrito a conteúdo (requisito da S13 da v0, admin com acesso amplo).
 - Conteúdo de conversa e dados de contato de um tenant exigem `support_grants`: escopo (`config`, `content_read`, `content_write`), motivo, quem aprovou, expiração curta. Conteúdo de saúde (notas, texto de mensagem) só com `include_health_content`. Todo acesso com concessão gera `audit_logs`.
@@ -48,7 +48,7 @@ Edição por seção da configuração segue [Configurações, quem edita](confi
 
 | Quem | MFA |
 |---|---|
-| `owner` | Obrigatório (TOTP no Identity Platform). Exigido de novo (step-up) para marketing com gasto, troca de conexões, rollback e publicação de release quando o gate da seção pede ([gates por seção](configuracoes.md#ciclo-de-vida)) |
+| `owner` | Obrigatório (TOTP no Identity Platform). Exigido de novo (step-up) para marketing com gasto, troca de conexões, rollback e publicação de release quando o gate da seção pede ([gates por seção](configuracoes/ciclo-de-vida.md)) |
 | `platform_support_scoped` | Obrigatório |
 | `staff`, `read_only` | Opcional, configurável pelo owner |
 
@@ -111,7 +111,7 @@ Duas chaves KMS por ambiente, com papéis diferentes:
 - `pii-fields`: DEK por tenant, cifrada pela chave KMS, decifrada uma vez e mantida em cache curto na memória da instância. Não há chamada ao KMS por linha.
 - IAM refletido em [gcp-topologia](../04-infra/gcp-topologia.md#service-accounts): `sa-api` com `cryptoKeyEncrypter` em `tenant-credentials` e `cryptoKeyEncrypterDecrypter` em `pii-fields`; `sa-webhooks` só `cryptoKeyDecrypter` em `tenant-credentials` e `sa-worker` com `cryptoKeyEncrypterDecrypter` nas duas.
 
-Lição da v0 (S3): tokens de WhatsApp, de conversões da Meta e o segredo de sincronização de agenda ficavam em texto puro, protegidos só por RLS, e um deles chegava ao navegador. Por design, o schema de configuração não tem campo de segredo e a API nunca devolve credencial ([Configurações, segredos](configuracoes.md#segredos)). Nenhuma credencial da v0 é reaproveitada: a clínica conecta WhatsApp, Google e Meta no onboarding, com token novo.
+Lição da v0 (S3): tokens de WhatsApp, de conversões da Meta e o segredo de sincronização de agenda ficavam em texto puro, protegidos só por RLS, e um deles chegava ao navegador. Por design, o schema de configuração não tem campo de segredo e a API nunca devolve credencial ([Configurações, segredos](configuracoes/validacao-segredos-e-auditoria.md#segredos)). Nenhuma credencial da v0 é reaproveitada: a clínica conecta WhatsApp, Google e Meta no onboarding, com token novo.
 
 Voz (proposta, ADR 0026): o Google Cloud TTS (M4) é chamado pela identidade do `worker`, sem chave. A chave da ElevenLabs (M5) fica no Secret Manager, usada só pelo `worker`. Nenhuma chave de voz por tenant.
 

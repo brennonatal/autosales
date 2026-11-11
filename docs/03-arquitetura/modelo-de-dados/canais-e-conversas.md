@@ -209,7 +209,7 @@ Módulo `conversations` · Dados — · Retenção TRANSACIONAL
 | `ai_mode_changed_at` | timestamptz | N | now() | |
 | `ai_mode_changed_by` | uuid | S | | → `users` |
 | `assignee_user_id` | uuid | S | | → `users`. Projeção do handoff aberto, gravada na mesma transação |
-| `pinned_release_id` | uuid | S | | → `config_releases`. Pin de canary ([Configurações](../configuracoes.md#ciclo-de-vida)) |
+| `pinned_release_id` | uuid | S | | → `config_releases`. Pin de canary ([Configurações](../configuracoes/ciclo-de-vida.md)) |
 | `last_message_at` | timestamptz | S | | |
 | `last_inbound_at`, `last_outbound_at` | timestamptz | S | | |
 | `awaiting_reply_since` | timestamptz | S | | Inbound sem resposta. Base de "conversa sem resposta" na fila de trabalho |

@@ -53,7 +53,7 @@
 11. **Execução.** `api` grava e enfileira; `worker` chama provider de geração e de publicação; resultado de geração chega por `webhooks`, com consulta de status como recuperação. Fila nova `content`. A montagem de vídeo (FFmpeg) roda num deploy do `worker` com mais CPU e memória (`worker-media`, mesma imagem), dimensionado no VAL-50. Detalhe na [0029](0029-geracao-de-midia-por-api-de-fornecedor.md).
 12. **Custo sob controle.** Teto diário de custo de geração por clínica, franquia por plano e medição em `usage_records`. Gate `module.content`; avatar em `module.content_avatar`. Planos e preço em DEC-65.
 
-Requisitos em PRD 3.14, features em [Catálogo › Conteúdo](../02-requisitos/catalogo-de-features.md#conteúdo-cnt), tabelas em [Modelo de dados](../03-arquitetura/modelo-de-dados/marketing.md#conteúdo-p3-proposta), chaves em [Configurações › Conteúdo](../03-arquitetura/configuracoes.md#conteúdo-content-p3), telas em [UX e interface](../03-arquitetura/ux-e-interface.md#mapa-de-rotas).
+Requisitos em PRD 3.14, features em [Catálogo › Conteúdo](../02-requisitos/catalogo-de-features.md#conteúdo-cnt), tabelas em [Modelo de dados](../03-arquitetura/modelo-de-dados/marketing.md#conteúdo-p3-proposta), chaves em [Configurações › Conteúdo](../03-arquitetura/configuracoes/catalogo-marketing-e-conteudo.md#conteúdo-content-p3), telas em [UX e interface](../03-arquitetura/ux-e-interface.md#mapa-de-rotas).
 
 ## Fora do P3
 

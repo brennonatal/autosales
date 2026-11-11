@@ -14,7 +14,7 @@ erDiagram
 
 ## `scheduled_jobs`
 
-Ação futura: lembrete, reengajamento, inatividade, aniversário, expiração. Um cron por minuto move os vencidos para a `outbox`. O handler lê o release ativo na hora de executar e confere as condições de novo ([Configurações](../configuracoes.md#ciclo-de-vida)).
+Ação futura: lembrete, reengajamento, inatividade, aniversário, expiração. Um cron por minuto move os vencidos para a `outbox`. O handler lê o release ativo na hora de executar e confere as condições de novo ([Configurações](../configuracoes/ciclo-de-vida.md)).
 
 Módulo `messaging_automation` · Dados — · Retenção OPERACIONAL (90 dias após terminal)
 

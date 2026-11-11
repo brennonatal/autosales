@@ -40,7 +40,7 @@ agent_policy:
     require_idempotency: true
 ```
 
-Valores são exemplos a configurar por clínica; políticas de segurança globais prevalecem sobre as políticas de tenant. A policy faz parte do release de configuração; cada decisão grava `policy_version` = `(config_release_id, platform_bundle_version)` ([Configurações](../../03-arquitetura/configuracoes.md#policy_version-em-cada-decisão)). Janela de agendamento do agente (SYS-CFG-07) e número máximo de opções por oferta (SYS-SCH-13) entram em `booking`. Controles operacionais (kill switch, pausa, plantão, allowlist de teste) ficam fora do release e valem na hora (SYS-CFG-05).
+Valores são exemplos a configurar por clínica; políticas de segurança globais prevalecem sobre as políticas de tenant. A policy faz parte do release de configuração; cada decisão grava `policy_version` = `(config_release_id, platform_bundle_version)` ([Configurações](../../03-arquitetura/configuracoes/ciclo-de-vida.md#policy_version-em-cada-decisão)). Janela de agendamento do agente (SYS-CFG-07) e número máximo de opções por oferta (SYS-SCH-13) entram em `booking`. Controles operacionais (kill switch, pausa, plantão, allowlist de teste) ficam fora do release e valem na hora (SYS-CFG-05).
 
 ## 7.3 Riscos de IA e mitigação
 

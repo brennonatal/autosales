@@ -58,6 +58,7 @@ Plataforma SaaS para clínicas de estética. Um agente de IA atende o paciente n
 - [Modelo de dados](03-arquitetura/modelo-de-dados.md)
   - Tabelas por contexto e [Estados e enums](03-arquitetura/modelo-de-dados/estados-e-enums.md) em `03-arquitetura/modelo-de-dados/`
 - [Configurações](03-arquitetura/configuracoes.md)
+  - Escopos, armazenamento, [ciclo de vida](03-arquitetura/configuracoes/ciclo-de-vida.md), validação e catálogo por seção em `03-arquitetura/configuracoes/`
 - [UX e interface](03-arquitetura/ux-e-interface.md)
 
 **04 Infra**
