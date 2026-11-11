@@ -56,6 +56,7 @@ O que precisa enxergar mais de um tenant vira função `SECURITY DEFINER` perten
 | `resolve_whatsapp_number(phone_number_id)` | `autosales_ingress` | `tenant_id`, `channel_account_id`, `waba_id`. Só contas `tech_provider`, chamada depois de validar a assinatura com o app secret da plataforma ([Modelo de dados](modelo-de-dados.md#channel_accounts)) |
 | `resolve_watch_channel(watch_channel_id)` | `autosales_ingress` | `tenant_id`, `calendar_mapping_id`, `watch_token_hash` |
 | `resolve_billing_customer(customer_id)` | `autosales_ingress` | `tenant_id`, por `billing_customers` |
+| `resolve_payment_account(provider_account_id)` | `autosales_ingress` | `tenant_id` e o hash do token do webhook da subconta, por `payment_accounts`. Só contas `active` (P1, [Integrações](integracoes.md#asaas)) |
 | `claim_pending_outbox(limit)`, `claim_stale_enqueued(limit)` | `autosales_app` (worker) | IDs, `tenant_id`, `kind`, `dedup_key`. Usa `FOR UPDATE SKIP LOCKED` |
 | `claim_due_jobs(limit)` | `autosales_app` (worker) | Idem para `scheduled_jobs` |
 | `mark_outbox_enqueued(ids)` | `autosales_ingress` | Nada. Só passa `pending` → `enqueued` com `enqueued_at` nas linhas indicadas |
@@ -65,7 +66,7 @@ O que precisa enxergar mais de um tenant vira função `SECURITY DEFINER` perten
 | `resolve_invitation(token_hash)` | `autosales_app` (api) | `invitation_id`, `tenant_id`, `email`, `role`, `status`, `expires_at`. Aceite de convite |
 | `platform_*` (ver abaixo) | `autosales_app` (api) | Só metadados |
 
-O `webhooks` verifica assinatura e desafio só com o que a função de resolução devolve: decifra o App Secret com KMS e compara o hash do token recebido (`hub.verify_token`, `X-Goog-Channel-Token`) em tempo constante. Segredos do modo `tech_provider` e do Stripe vêm do Secret Manager. Depois do `create_task`, marca a linha por `mark_outbox_enqueued`.
+O `webhooks` verifica assinatura e desafio só com o que a função de resolução devolve: decifra o App Secret com KMS e compara o hash do token recebido (`hub.verify_token`, `X-Goog-Channel-Token`) em tempo constante. Segredos do modo `tech_provider` e do Asaas (`asaas-webhook-token`, quando o billing existir) vêm do Secret Manager. Depois do `create_task`, marca a linha por `mark_outbox_enqueued`.
 
 As tabelas não usam `FORCE ROW LEVEL SECURITY`: o dono (`autosales_migrator`) precisa ler entre tenants dentro dessas funções. Um teste no CI garante que nenhum papel de runtime é dono de tabela ou função. Alternativa registrada: deixar `outbox` e `scheduled_jobs` sem RLS (não guardam conteúdo) com `GRANT` restrito.
 

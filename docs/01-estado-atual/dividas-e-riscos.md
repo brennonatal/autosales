@@ -2,7 +2,7 @@
 
 **Referência da v0, não base do desenho.** Descreve o Glow Hub (v0) como está em produção. Serve de referência de capacidades e comportamento e de fonte de lições. Não há migração de dados da v0 ([ADR 0021](../adr/0021-sem-migracao-da-v0.md)). Modelo de dados, interface e configuração da plataforma nova são feitos do zero ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md)). O que daqui vira requisito está no [Catálogo de features](../02-requisitos/catalogo-de-features.md) e na [arquitetura alvo](../03-arquitetura/visao-geral.md).
 
-Problemas conhecidos do Glow Hub em produção, com severidade e destino no alvo. Riscos do projeto ficam em [06-planejamento/riscos.md](../06-planejamento/riscos.md).
+Problemas conhecidos do Glow Hub em produção, com severidade e destino no alvo. Riscos do projeto ficam em [05-planejamento/riscos.md](../05-planejamento/riscos.md).
 
 Fontes: `glow-hub-docs/SECURITY.md`, `docs/02-arquitetura/*`, `docs/03-operacao/*` e leitura do frontend (`glow-hub-frontend/src`). Nenhum valor de segredo é reproduzido aqui.
 

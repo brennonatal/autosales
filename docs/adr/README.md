@@ -84,14 +84,14 @@ Status consolidado em [Pendências](../pendencias.md). Os aceites de 10/11/2026 
 | [0020](0020-plataforma-do-zero-com-piso-de-features.md) | Plataforma do zero com piso de features | Aceita (revista em parte por 0021: piso vira referência; critério de fase por DEC-46) |
 | [0021](0021-sem-migracao-da-v0.md) | Sem migração da v0 | Aceita (fases revistas por DEC-46) |
 | [0022](0022-asaas-como-provider-de-pagamentos.md) | Asaas como provider de pagamentos | Aceita (DEC-47; VER-56 e JUR-23 podem reabrir) |
-| [0023](0023-autentique-para-termo-de-consentimento.md) | Autentique para assinatura do termo de consentimento | Aceita (DEC-51) |
-| [0024](0024-documentos-do-paciente-e-prontuario.md) | Documentos do paciente e prontuário | Aceita (DEC-52, DEC-38; JUR-24, JUR-25 podem reabrir) |
+| [0023](0023-autentique-para-termo-de-consentimento.md) | Autentique para assinatura do termo de consentimento | Aceita (DEC-51; VER-58 e JUR-22 podem reabrir) |
+| [0024](0024-documentos-do-paciente-e-prontuario.md) | Documentos do paciente e prontuário | Aceita (DEC-52, DEC-38; JUR-24, JUR-25, VER-59 e VAL-43 podem reabrir) |
 
 ## Mapeamento do backlog de ADRs do PRD
 
 Status consolidado em [Pendências](../pendencias.md).
 
-O [System PRD](../02-requisitos/system-prd.md), seção 15, listava ADR-001 a ADR-015. A tabela abaixo mostra onde cada um foi tratado. Os que não dependem de arquitetura continuam em aberto e ficam no [registro de riscos](../06-planejamento/riscos.md) e na [revisão do PRD](../02-requisitos/revisao-do-prd.md).
+O [System PRD](../02-requisitos/system-prd.md), seção 15, listava ADR-001 a ADR-015. A tabela abaixo mostra onde cada um foi tratado. ADR-011 foi decidido sem ADR própria (DEC-14). ADR-009, ADR-012 e ADR-013 seguem em aberto, com o ID de [Pendências](../pendencias.md) na coluna Destino. Riscos ligados ficam no [registro de riscos](../05-planejamento/riscos.md) e na [revisão do PRD](../02-requisitos/revisao-do-prd.md).
 
 | PRD | Tema | Destino | Nota |
 |---|---|---|---|

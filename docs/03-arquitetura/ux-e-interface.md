@@ -21,7 +21,7 @@ Fronteiras com outros docs:
 | U1 | Tarefas da recepção primeiro | A tela inicial é uma fila do que precisa de ação humana agora. Indicadores ficam em Resultados |
 | U2 | Mobile-first no atendimento | Hoje, Conversas e Agenda são desenhadas a partir de 360px e depois ampliadas. Configuração e Resultados são desktop-first e funcionam no celular |
 | U3 | Estado de verificação explícito | Agendamento mostra a fonte do estado: "Confirmado pelo calendário" só com verificação do provedor; antes disso, "Verificando na agenda"; divergência vira "Precisa de conferência". Nunca verde antes de confirmado (PRD invariante 1) |
-| U4 | IA sempre identificável | Mensagem do agente, sugestão de resposta e texto de marketing gerado levam marca de IA. A persona não oferece opção abaixo do piso de declaração de IA (`when_asked`, DEC-15). No widget, a identificação aparece quando a policy exige |
+| U4 | IA sempre identificável | Mensagem do agente, sugestão de resposta e texto de marketing gerado levam marca de IA. A persona não oferece opção abaixo do piso de declaração de IA (`when_asked`, DEC-15, decisão do Dono sujeita a aval jurídico). No widget, a identificação aparece quando a policy exige |
 | U5 | Dado defasado é marcado | Toda projeção e todo número externo mostram "Atualizado às HH:MM", a partir de `data_freshness_at` (PRD 5.4). O limite de defasagem é de cada projeção e vem da `api` junto com o dado (`stale_after_s`, ACE-07); a UI compara e marca. Sem origem é "Desconhecido", não zero (AT-17) |
 | U6 | Um lugar para cada fato | Horário de funcionamento, disponibilidade e serviços são editados em um lugar só. O editor do agente linka para eles; não existe campo de texto livre para horário (lição L10) |
 | U7 | Bloqueio com motivo | Toda ação negada diz por quê (papel, plano, janela de 24h, opt-out, consentimento) e o que fazer. O motivo vem do `error.code` da `api` |
@@ -117,7 +117,7 @@ Referência para o menu. Quem aplica é a `api` ([RBAC](seguranca-e-lgpd.md#rbac
 
 Documentos do paciente (P0 lançamento) não aparecem para `read_only`. Evolução clínica (P1) aparece só para o profissional vinculado ao agendamento e para o `owner` (JUR-24).
 
-Publicar, Conexões, Equipe, Plano, Privacidade e Auditoria ficam com `owner` ([RBAC](seguranca-e-lgpd.md#rbac)).
+Publicar, Conexões, Equipe, Plano, Privacidade e Auditoria ficam com `owner` ([RBAC](seguranca-e-lgpd.md#rbac)). O texto do termo de consentimento e os modelos de documento (M4) e Pagamentos (P1) também: só o `owner` edita e publica; `staff` vê em leitura (proposta, DEC-53; [Quem edita](configuracoes.md#quem-edita)).
 
 ## Mapa de rotas
 
@@ -145,7 +145,7 @@ Conta autenticada que ainda não foi ao ar. As etapas reutilizam os formulários
 | Rota | Etapa | Features | Fase |
 |---|---|---|---|
 | `/setup` | Checklist de ativação com progresso e bloqueios | F-ONB-02, F-COB-01 | P0 técnico |
-| `/setup/clinic` | Dados da clínica e unidade principal (endereço, fuso, horário de funcionamento). O horário é gravado na unidade; com uma unidade só, é editado aqui sem abrir Unidades | F-CFG-01, F-AGN-10 | P0 técnico |
+| `/setup/clinic` | Dados da clínica e unidade principal (endereço, fuso, horário de funcionamento). O horário é gravado na unidade; com uma unidade só, é editado aqui sem abrir Unidades | F-CFG-01, F-AGN-10 | P0 técnico, só a unidade principal (unidades F-AGN-10: P0 lançamento, ou P0 técnico se VER-55; DEC-46) |
 | `/setup/services` | Serviços | F-CFG-02 | P0 técnico |
 | `/setup/professionals` | Profissionais e agenda de cada um | F-CFG-03, F-CFG-04, F-AGN-08 | P0 técnico |
 | `/setup/agent` | Persona e regras de ação a partir de um ponto de partida | F-CFG-05, F-CFG-07, F-CFG-09 | P0 técnico |
@@ -164,7 +164,7 @@ Depois do go-live, `/setup` redireciona para `/today`. Itens que ficarem pendent
 | `/today` | Hoje | F-ANL-01, F-ATD-16, F-ONB-02 | P0 técnico |
 | `/inbox` | Conversas: lista. Atenção: `?view=waiting_human\|unread\|mine\|all`. Desfecho: `?opportunity_state=` (estados da oportunidade, PRD 4.2, ex.: `booked`, `lost`) e `?stage=` (etapa do funil). Também `?tag=`, `?assignee=`, `?sort=priority` | F-ATD-01, F-ATD-02, F-ATD-03, F-ATD-10, F-ATD-15 | P0 técnico (`?sort=priority`: P0 lançamento) |
 | `/inbox/new` | Iniciar conversa por template. `?contact=` e `?opportunity=` preenchem o destino | F-ATD-09, F-PRV-03 | P0 técnico (D3) |
-| `/inbox/[conversationId]` | Conversa | F-ATD-04 a F-ATD-08, F-ATD-11 a F-ATD-13, F-IAG-07, F-IAG-12 | P0 técnico |
+| `/inbox/[conversationId]` | Conversa | F-ATD-04 a F-ATD-08, F-ATD-11 a F-ATD-13, F-IAG-07, F-IAG-12 | P0 técnico (sugestão de resposta F-ATD-12 e, no painel do contato, remarcar, mudar etapa, etiquetar e opt-out: P0 lançamento, DEC-46) |
 | `/calendar` | Agenda. `?view=day\|week\|month\|list`, `?date=`, `?professional=`, `?location=` | F-AGN-01, F-AGN-10 | P0 técnico (filtro `?location=`: P0 lançamento, salvo VER-55) |
 | `/calendar/new` | Agendar | F-AGN-02 | P0 técnico |
 | `/calendar/[appointmentId]` | Agendamento. Documentos do agendamento; no P1, evolução clínica e aprovação do rascunho, só para o profissional vinculado e o dono | F-AGN-03 a F-AGN-07, F-AGN-09, F-PRV-07, F-DOC-03, F-DOC-05, F-DOC-06 | P0 técnico (termo de consentimento e documentos: P0 lançamento; evolução e rascunho: P1) |
@@ -348,6 +348,7 @@ Uma linha por seção de [Configurações](configuracoes.md#catálogo-de-configu
 | `locations[]` | Unidades; unidade principal também em `/setup/clinic` | Próxima publicação. Criar unidade: vale agora |
 | `professionals[]` | Profissionais; grade em Disponibilidade | Próxima publicação. Criar e desativar: vale agora |
 | `services[]` | Serviços | Próxima publicação. Criar e arquivar: vale agora |
+| `consent_terms[]` | Serviços (texto do termo) | Próxima publicação |
 | `document_templates[]` | Modelos de documento | Próxima publicação |
 | `scheduling` | Disponibilidade, blocos Grade e Regras | Próxima publicação |
 | Exceções de agenda | Disponibilidade, bloco Exceções; também pela Agenda | Vale agora |
@@ -362,6 +363,7 @@ Uma linha por seção de [Configurações](configuracoes.md#catálogo-de-configu
 | `privacy` | Privacidade | Próxima publicação |
 | `notifications` | Notificações | Vale agora |
 | `marketing` | Limites de verba; `conversions_api` em Conexões | Próxima publicação. Kill switch: vale agora |
+| `payments` (P1) | Pagamentos (`/settings/payments`); a cobrança por serviço (`services[].payment`) entra na linha `services[]` | Próxima publicação. Conta de recebimento (`payment_accounts`, subconta Asaas): vale agora |
 | Kill switch e pausa do agente | Agente: visão | Vale agora |
 | Entitlements | Plano (leitura) | Definido pelo plano |
 
@@ -720,4 +722,5 @@ Status consolidado em [Pendências](../pendencias.md).
 | Tema | Decisão pendente |
 |---|---|
 | Marca (DEC-03) | Nome, logotipo, cor, tipografia e tom de voz do produto novo (dono). Prazo: início do piloto em staging (M3b). Até lá, tema neutro provisório |
-| Aval jurídico do piso de declaração de IA (DEC-15) | `when_asked` decidido pelo Dono, sujeito a aval jurídico |
+
+Itens resolvidos: [Pendências resolvidas](../pendencias-resolvidas.md).

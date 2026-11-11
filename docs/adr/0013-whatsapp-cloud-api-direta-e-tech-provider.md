@@ -19,7 +19,7 @@ O PRD deixa em aberto Cloud API direta vs BSP (ADR-006) e pede webhook isolado, 
 
 ## Decisão
 
-### Parte 1: app por clínica (Proposta)
+### Parte 1: app por clínica
 
 Aceita em 10/11/2026 (ACE-19). Modelo da clínica piloto (DEC-31).
 
@@ -28,9 +28,9 @@ Aceita em 10/11/2026 (ACE-19). Modelo da clínica piloto (DEC-31).
 - Depois de validar: dedup por `(provider, channel_account_id, provider_event_id)` em [`provider_event_dedup`](../03-arquitetura/modelo-de-dados.md#provider_event_dedup) (`{wamid}` para mensagem, `{wamid}:{status}` para status), persistência, enqueue e resposta 200.
 - O Channel Gateway modela `channel_accounts` com `onboarding_mode` (`own_app`, `tech_provider`) e `credential_ref`, para suportar os dois modelos.
 
-### Parte 2: modelo para novas clínicas (Em aberto)
+### Parte 2: modelo para novas clínicas
 
-Decidida em 10/11/2026 (DEC-31). Status consolidado em [Pendências](../pendencias.md).
+Decidida em 10/11/2026 (DEC-31; registro em [Pendências resolvidas](../pendencias-resolvidas.md)).
 
 | Opção | Como funciona | Prós | Contras |
 |---|---|---|---|

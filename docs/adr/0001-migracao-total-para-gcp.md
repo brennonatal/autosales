@@ -64,10 +64,11 @@ Mapa de substituição:
 **Negativas**
 - Reescrita de backend e frontend. Funcionalidades que hoje vêm prontas do Supabase (Auth, Realtime, Storage com RLS) precisam ser construídas ou configuradas.
 - Custo fixo maior que o plano atual do Supabase no início (Cloud SQL HA, Load Balancer, instâncias mínimas). Ver [custos](../04-infra/custos.md).
+
 ## Pontos a validar
 
 Status consolidado em [Pendências](../pendencias.md).
 
 - [ ] Elegibilidade a créditos do Google for Startups Cloud Program.
 - [ ] Aceite do Cloud Data Processing Addendum do Google Cloud na conta de faturamento.
-- [ ] Estado real de Stripe e Resend no as-is antes de desenhar billing e e-mail.
+- [ ] Estado real do Resend no as-is antes de desenhar e-mail (Stripe saiu do plano: [ADR 0022](0022-asaas-como-provider-de-pagamentos.md); a parte de Stripe do VER-22 é só referência da v0).

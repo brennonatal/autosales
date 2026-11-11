@@ -86,7 +86,7 @@ pnpm --filter api-client generate        # regenera o cliente a partir do OpenAP
 
 ## Convenções
 
-- **Nomes:** codinome `autosales` em pacotes, imagens, recursos e variáveis de ambiente (`AUTOSALES_*`). "Glow Hub" só em texto de UI e docs de produto ([ADR-0005](../adr/0005-codinome-neutro.md)).
+- **Nomes:** codinome `autosales` em pacotes, imagens, recursos e variáveis de ambiente (`AUTOSALES_*`). A marca comercial aparece só em texto de UI e docs de produto. "Glow Hub" é a marca da v0 e não é reusada; a marca nova segue em aberto (DEC-03, [ADR-0005](../adr/0005-codinome-neutro.md)).
 - **Idioma:** código, identificadores e mensagens de log em inglês. Docs em português.
 - **Configuração:** `pydantic-settings` no backend, lida de variáveis de ambiente. Segredos chegam como variáveis montadas do Secret Manager pelo Cloud Run. Nenhum `.env` commitado; `.env.example` sem valores.
 - **Imagem do backend:** uma só. O serviço escolhe o entrypoint pelo comando (`uvicorn autosales.entrypoints.api:app`, `...webhooks:app`, `...worker:app`).

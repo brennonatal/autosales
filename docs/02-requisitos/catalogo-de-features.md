@@ -2,7 +2,7 @@
 
 Catálogo funcional da plataforma nova (`autosales`). Diz o que cada ator consegue fazer, em que fase, quais requisitos do [System PRD](system-prd.md) a feature cobre e se a v0 (Glow Hub), usada como referência, já tem a capacidade.
 
-Estado: **oficial** (ACE-08, 10/11/2026), com as fases ajustadas pelo DEC-46 ([Pendências](../pendencias.md)). Base: [ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md) e [ADR 0021](../adr/0021-sem-migracao-da-v0.md).
+Estado: **oficial** (ACE-08, 10/11/2026), com as fases ajustadas pelo DEC-46 ([Pendências resolvidas](../pendencias-resolvidas.md)). Base: [ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md) e [ADR 0021](../adr/0021-sem-migracao-da-v0.md).
 
 ## Como ler
 
@@ -21,7 +21,7 @@ Onde cada feature vive:
 | O que é configurável e como versiona | [Configurações](../03-arquitetura/configuracoes.md) |
 | Entidades e estados | [Modelo de dados](../03-arquitetura/modelo-de-dados.md) |
 | Comportamento do agente | [Agent runtime](../03-arquitetura/agent-runtime.md) |
-| Ordem e esforço | [Roadmap](../06-planejamento/roadmap.md) e [Épicos](../06-planejamento/epicos.md) |
+| Ordem e esforço | [Roadmap](../05-planejamento/roadmap.md) e [Épicos](../05-planejamento/epicos.md) |
 
 ### Legenda
 
@@ -38,7 +38,7 @@ Onde cada feature vive:
 | Operação | Operação da plataforma | `platform_support_scoped` e papéis de plataforma |
 | Sistema | Agente ou worker agindo sozinho | `sales_agent`, `marketing_agent`, `system_worker` (PRD 1.1) |
 
-**Fase** (alinhada a [Escopo e fases](../00-visao/escopo-e-fases.md) e ao [Roadmap](../06-planejamento/roadmap.md))
+**Fase** (alinhada a [Escopo e fases](../00-visao/escopo-e-fases.md) e ao [Roadmap](../05-planejamento/roadmap.md))
 
 | Valor | Milestone |
 |---|---|
@@ -113,7 +113,7 @@ Onde a equipe acompanha e assume conversas. Resolve PB-1 e PB-3.
 | F-ATD-08 | Enviar template | Escolher um template aprovado, preencher variáveis, ver a prévia e enviar | Dono, Equipe | P0 técnico | SYS-CH-04 | Sim |
 | F-ATD-09 | Iniciar conversa | Começar conversa com número novo, com contato existente ou a partir de uma oportunidade, por template. Exige registrar a base legal do contato ativo (D3). Se a conversa já existe, abre a existente | Dono, Equipe | P0 técnico (D3) | SYS-CH-04 | Sim |
 | F-ATD-10 | Etiquetas | Aplicar e remover etiquetas livres da clínica e filtrar por elas. Etiqueta livre é separada da classificação de desfecho feita pelo agente | Dono, Equipe | P0 técnico | — | Sim |
-| F-ATD-11 | Status de entrega | Ver por mensagem se foi enviada, entregue, lida ou falhou, com o motivo da falha. O status nunca regride | Dono, Equipe, Leitura | P0 técnico | SYS-CH-07 (estende com `read`, E10 da revisão) | Sim |
+| F-ATD-11 | Status de entrega | Ver por mensagem se foi enviada, entregue, lida ou falhou, com o motivo da falha. O status nunca regride | Dono, Equipe, Leitura | P0 técnico | SYS-CH-07 | Sim |
 | F-ATD-12 | Sugestão de resposta | Pedir à IA um rascunho de resposta com base na conversa e na configuração publicada. Nada é enviado sem a pessoa | Dono, Equipe | P0 lançamento (DEC-46) | SYS-AI-14 | Sim |
 | F-ATD-13 | Painel do contato na conversa | Ao lado da conversa: dados do contato, oportunidade, consultas e ações rápidas (agendar, remarcar, mudar etapa, etiquetar) sem sair da conversa. No P0 técnico: dados do contato, próximos agendamentos e atalho Agendar. Remarcar, mudar etapa, etiquetar e opt-out no painel: P0 lançamento ([UX](../03-arquitetura/ux-e-interface.md)). Motivo da divisão (DEC-46): a equipe assume conversas no piloto e precisa ver quem é o contato e agendar sem sair da conversa; o restante tem caminho em outras telas | Dono, Equipe | P0 técnico (contato, agendamentos, atalho Agendar); P0 lançamento (restante) | SYS-CRM-03 | Sim |
 | F-ATD-14 | Lido e "digitando" | O paciente vê a mensagem como lida e o indicador de digitação enquanto o agente ou a equipe prepara a resposta | Sistema | P0 técnico | — | Sim |
@@ -126,7 +126,7 @@ O agente que atende o paciente no WhatsApp. Resolve PB-1 e PB-2. Desenho em [Age
 
 | ID | Feature | O que o usuário consegue fazer | Ator | Fase | PRD | v0 |
 |---|---|---|---|---|---|---|
-| F-IAG-01 | Atendimento no WhatsApp | O paciente conversa a qualquer hora. O agente entende a intenção e responde só com fatos da configuração publicada e resultados de ferramentas. Um runtime para todas as clínicas | Paciente, Sistema | P0 técnico | SYS-AI-01, SYS-AI-02, SYS-AI-03, SYS-AI-05, SYS-CH-01, SYS-CH-02, SYS-CH-03, NFR-03 | Sim |
+| F-IAG-01 | Atendimento no WhatsApp | O paciente conversa a qualquer hora. O agente entende a intenção e responde só com fatos da configuração publicada e resultados de ferramentas. Um runtime para todas as clínicas | Paciente, Sistema | P0 técnico | SYS-AI-01, SYS-AI-02, SYS-AI-03, SYS-AI-05, SYS-AI-15, SYS-CH-01, SYS-CH-02, SYS-CH-03, NFR-03 | Sim |
 | F-IAG-02 | Entender mídia | O paciente manda áudio, imagem ou PDF e o agente responde ao conteúdo (transcrição, descrição, leitura). Vídeo e tipos não suportados têm resposta definida | Paciente, Sistema | P0 técnico | SYS-AI-01 | Sim |
 | F-IAG-03 | Mensagens em sequência | O paciente manda várias mensagens seguidas e recebe uma resposta ao conjunto. A espera tem teto desde a primeira mensagem do lote. Reações de emoji não disparam resposta | Paciente, Sistema | P0 técnico | NFR-03 | Sim |
 | F-IAG-04 | Resposta em partes | Respostas longas saem em várias mensagens curtas, conforme a persona | Sistema | P0 técnico | — | Sim |
@@ -151,7 +151,7 @@ Agenda da clínica, ligada ao Google Calendar. Resolve PB-2 e PB-3.
 | F-AGN-02 | Agendar manualmente | Escolher serviço, profissional e horário verificado; buscar ou cadastrar o contato na hora. A reserva passa pelas mesmas regras do agente | Dono, Equipe | P0 técnico | SYS-SCH-01 a SYS-SCH-04 | Sim |
 | F-AGN-03 | Remarcar e cancelar | Remarcar sem perder o horário antigo se o novo falhar. Cancelar com motivo. Não existe exclusão: cancelamento fica auditado | Dono, Equipe | P0 técnico | SYS-SCH-05, SYS-SCH-06 | Sim |
 | F-AGN-04 | Editar agendamento | Editar observações e campos sem efeito na agenda. Mudar profissional, duração ou unidade passa pelo fluxo de remarcação ([F-AGN-03](#agenda-agn)), com nova verificação de disponibilidade | Dono, Equipe | P0 técnico | SYS-SCH-02, SYS-SCH-05, PRD 4.5 | Sim |
-| F-AGN-05 | Confirmação de presença | Registrar que o paciente confirmou que vem, separado do estado da reserva | Dono, Equipe, Sistema | P0 técnico | — (C3 da revisão; conflito com PRD 4.3) | Sim |
+| F-AGN-05 | Confirmação de presença | Registrar que o paciente confirmou que vem, separado do estado da reserva | Dono, Equipe, Sistema | P0 técnico | SYS-SCH-11 | Sim |
 | F-AGN-06 | Comparecimento | Marcar compareceu ou faltou. Só fonte confiável gera comparecimento; confirmação por mensagem não gera | Dono, Equipe | P0 técnico | SYS-SCH-08 | Sim |
 | F-AGN-07 | Detalhe do agendamento | Ver contato, histórico de consultas, primeiro contato e resumo da conversa que originou o agendamento | Dono, Equipe, Leitura | P0 técnico | SYS-CRM-03 | Sim |
 | F-AGN-08 | Google Calendar | Conectar a agenda de cada profissional. Eventos criados, alterados e cancelados no Google, com link de vídeo para avaliação online. Ocupação externa respeitada na disponibilidade: evento de dia inteiro ou bloqueio conta como ocupado, lido por `events.list` filtrado (DEC-18, VAL-21, 10/11/2026; [ADR 0014](../adr/0014-calendar-provider-google.md)) | Dono, Sistema | P0 técnico | SYS-SCH-01, SYS-SCH-02, SYS-SCH-07 | Sim |
@@ -367,7 +367,7 @@ Requisitos funcionais da seção 3 do PRD e onde estão.
 | SYS-CRM-01 a SYS-CRM-03 | F-CRM-01 a F-CRM-06 |
 | SYS-AUT-01, SYS-AUT-02 | F-AUT-01 a F-AUT-03, F-PRV-01 |
 | SYS-AUT-03 | F-ANL-02, F-ANL-03, F-ANL-05 |
-| SYS-MKT-01, SYS-MKT-02 | F-MKT-05, F-MKT-06 (P1, ver [Roadmap](../06-planejamento/roadmap.md#mudanças-em-relação-ao-prd)) |
+| SYS-MKT-01, SYS-MKT-02 | F-MKT-05, F-MKT-06 (P1, ver [Roadmap](../05-planejamento/roadmap.md#mudanças-em-relação-ao-prd)) |
 | SYS-MKT-03 | F-CRM-07, F-ANL-05 |
 | SYS-MKT-04 a SYS-MKT-10 | F-MKT-01 a F-MKT-10 |
 | SYS-MKT-11, SYS-MKT-12 | F-MKT-13 |
@@ -388,6 +388,7 @@ Requisitos funcionais da seção 3 do PRD e onde estão.
 | SYS-AI-11, SYS-AI-12 | F-IAG-06 |
 | SYS-AI-13 | F-BAS-02 |
 | SYS-AI-14 | F-ATD-12 |
+| SYS-AI-15 | F-IAG-01 |
 | SYS-SCH-10 | F-AGN-02 a F-AGN-04 |
 | SYS-SCH-11 | F-AGN-05 |
 | SYS-SCH-12 | F-ATD-16 |
@@ -403,6 +404,7 @@ Requisitos funcionais da seção 3 do PRD e onde estão.
 | SYS-ANL-03 | F-ANL-08 |
 | SYS-OPS-01 a SYS-OPS-03 | F-OPS-01 a F-OPS-06 |
 | SYS-DOC-01 a SYS-DOC-06 | F-DOC-01 a F-DOC-06 |
+| SYS-PAY-01 a SYS-PAY-08 | F-FIN-01 a F-FIN-08 (um para um) |
 
 Widget de chat web para o site da clínica (PRD 1.2 e 12.1): F-IAG-13, P2 sob demanda ([Escopo e fases](../00-visao/escopo-e-fases.md#p2-otimização-limitada-roadmap-m6--prd-m5), EP-64). Itens do backlog da v0 fora do PRD (tempo médio de resposta humana, alerta de lead quente e outros) estão em [Escopo e fases, backlog](../00-visao/escopo-e-fases.md#backlog-do-glow-hub) e entram aqui quando priorizados.
 

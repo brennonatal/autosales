@@ -291,7 +291,7 @@ Seções e campos de configuração em [Configurações, catálogo](../03-arquit
 
 **Importante sobre orçamento:** limites internos do sistema e polling de gasto não asseguram um teto de cobrança exato ou instantâneo na plataforma de anúncios. Gastos podem ter atraso de reporte e regras próprias. Configurar limites nativos da conta sempre que suportado, informar risco residual e impedir a automação de comunicar garantias impossíveis.
 
-SYS-MKT-01 e SYS-MKT-02 saem do P0 e vão para o Marketing P1 (M5), porque não existem no produto atual ([Roadmap](../06-planejamento/roadmap.md#mudanças-em-relação-ao-prd)).
+SYS-MKT-01 e SYS-MKT-02 saem do P0 e vão para o Marketing P1 (M5), porque não existem no produto atual ([Roadmap](../05-planejamento/roadmap.md#mudanças-em-relação-ao-prd)).
 
 ### 3.7 Inbox humano
 
@@ -491,51 +491,51 @@ Fonte do schema: [Modelo de dados](../03-arquitetura/modelo-de-dados.md) (ACE-03
 | `users` / `memberships` | `user_id`, `tenant_id`, `role`, `status`; unique `(tenant_id, user_id)` |
 | `config_releases` | Release imutável da configuração: perfil da clínica, persona, vínculos serviço-profissional e grade. Substitui `clinics`, `service_professionals` e `availability_policies` |
 | `locations` | Unidades da clínica (P0 lançamento, salvo VER-55) |
-| `professionals` | `tenant_id`, `name`, `status`, `timezone` |
-| `services` | `tenant_id`, `name`, `duration_min`, `buffer_before_min`, `buffer_after_min`, `public_price_info`, `status` |
-| `calendar_connections` | `tenant_id`, `provider`, `external_account_id`, `credential_ref`, `connection_status` |
+| `professionals` | `tenant_id`, `display_name`, `headline`, `user_id?`, `status`. Sem fuso próprio: o fuso é da clínica e da unidade |
+| `services` | `tenant_id`, `label`, `default_duration_min`, `status`. Duração, buffers e preço informativo ficam no release (`services[]`) |
+| `calendar_connections` | `tenant_id`, `provider`, `external_account_id`, `credential_ref`, `status` (`connection_status`) |
 | `calendar_mappings` | unique `(tenant_id, professional_id, provider_calendar_id)`; `sync_token` por agenda (o watch é por agenda) |
-| `contacts` | `tenant_id`, `display_name`, `contact_identifiers_ref`, `status`, `opt_out_at`. Campos opcionais só por tenant em `privacy.contact_optional_fields`, com base legal; observações viram `notes` (classe SAÚDE) (DEC-10, 10/11/2026). Sem CPF, RG e endereço (JUR-05) |
-| `contact_channel_identities` | `tenant_id`, `contact_id`, `provider`, `external_user_id_hash`, `identity_ref` |
-| `conversations` | `tenant_id`, `contact_id`, `channel`, `state`, `last_message_at`. Sem `agent_policy_version`: `config_release_id` vai em cada mensagem e turno |
+| `contacts` | `tenant_id`, `display_name`, `name_source`, `contact_type`, `non_patient_reason`. Identificadores de canal em `contact_channel_identities`; opt-out não é coluna, é `contact_consents`. Campos opcionais só por tenant em `privacy.contact_optional_fields`, com base legal; observações viram `notes` (classe SAÚDE) (DEC-10, 10/11/2026). Sem CPF, RG e endereço (JUR-05) |
+| `contact_channel_identities` | `tenant_id`, `contact_id`, `provider`, `external_id_hash`, `external_id_ciphertext`, `status` |
+| `conversations` | `tenant_id`, `contact_id`, `contact_identity_id`, `channel_account_id`, `state`, `ai_mode`, `last_message_at`. Sem `agent_policy_version`: `config_release_id` vai em cada mensagem e turno |
 | `messages` / `message_contents` | `tenant_id`, `conversation_id`, `direction`, `provider_message_id`, `delivery_state`, `config_release_id`; conteúdo em `message_contents` |
 | `conversation_read_cursors` | Não lidas por usuário |
 | `message_templates` | Templates por conta de canal, status na Meta e categoria |
 | `media_objects` | Mídia inbound e outbound em storage privado |
 | `funnels` / `funnel_stages` | Etapas de exibição mapeadas para o estado canônico (DEC-06) |
-| `opportunities` | `tenant_id`, `contact_id`, `state`, `source_id?`, `current_appointment_id?`, `version`; unique parcial: uma aberta por contato (DEC-06) |
+| `opportunities` | `tenant_id`, `contact_id`, `state`, `origin_touch_id?`, `current_appointment_id?`, `version`; unique parcial: uma aberta por contato (DEC-06) |
 | `appointments` | `tenant_id`, `contact_id`, `professional_id`, `service_id`, `starts_at`, `ends_at`, `status`, `attendance_confirmed_at`, `provider_event_id`, `provider_etag`, `last_verified_at`, `idempotency_key` |
-| `appointment_intents` | `tenant_id`, `contact_id`, `action`, `resource_id`, `status`, `input_hash`, `idempotency_key` |
+| `appointment_intents` | `tenant_id`, `contact_id`, `action`, `appointment_id?`, `status`, `input_hash`, `idempotency_key` |
 | `work_items` | Fila de trabalho da equipe (SYS-SCH-12) |
-| `scheduled_jobs` | `tenant_id`, `kind`, `due_at`, `status`, `dedup_key`, `payload_ref`, `attempt_count` |
-| `consent_records` | `tenant_id`, `contact_id`, `purpose`, `channel`, `basis`, `source`, `collected_at`, `revoked_at` |
+| `scheduled_jobs` | `tenant_id`, `kind`, `due_at`, `status`, `dedup_key`, `payload` (só IDs), `attempt_count` |
+| `consent_records` / `contact_consents` | `tenant_id`, `contact_id`, `purpose`, `action` (`grant`, `revoke`), `channel`, `basis`, `source`, `occurred_at`; append-only. Estado atual por finalidade em `contact_consents` |
 | `handoffs` | `tenant_id`, `conversation_id`, `reason_code`, `status`, `assigned_user_id?`; ciclos append-only (SYS-INB-05) |
-| `attribution_touches` | `tenant_id`, `contact_id`, `source` (enum; `lead_sources` sai), `campaign_ref?`, `occurred_at`, `confidence`, `capture_method` |
+| `attribution_touches` | `tenant_id`, `contact_id`, `source` (enum; `lead_sources` sai), `external_campaign_id?`, `occurred_at`, `confidence`, `capture_method` |
 | `survey_responses` | Respostas da pesquisa NPS (DEC-23) |
 | `tenant_referrals` / `referral_codes` | Indicação entre clínicas |
 | `product_feedback` | Sugestões das clínicas para a plataforma |
-| `audit_logs` | `tenant_id`, `actor_type`, `actor_id`, `action`, `resource`, `decision_id`, `timestamp`, `metadata_redacted` |
-| `domain_events` | `id`, `tenant_id`, `aggregate_type`, `aggregate_id`, `event_type`, `schema_version`, `data_minimal`, `occurred_at` |
+| `audit_logs` | `tenant_id`, `actor_type`, `actor_id`, `action`, `resource_type`, `resource_id`, `decision`, `occurred_at`, `metadata_redacted` |
+| `domain_events` | `id`, `tenant_id`, `aggregate_type`, `aggregate_id`, `event_type`, `schema_version`, `payload` (mínimo, sem PII), `occurred_at` |
 | `outbox` / `consumer_dedup` | delivery state, `event_id`, unique delivery key, retries, last error code |
-| `subscriptions` / `usage_records` | `tenant_id`, `plan`, `cycle`, `meter`, `quantity`, `unit`, `source_event_id` |
+| `subscriptions` / `usage_records` | `tenant_id`, `plan_id`, `status`, `current_period_start`, `current_period_end`; `meter`, `quantity`, `unit`, `source_event_id` |
 
-Persona fica no release de configuração, sem tabela. A entidade do termo de consentimento do procedimento é `procedure_consents` (proposta, [ADR 0023](../adr/0023-autentique-para-termo-de-consentimento.md)); campos de retenção dependem de JUR-22. Documentos do paciente ficam em `patient_documents` (M4) e a evolução clínica em `clinical_notes` e `clinical_note_addenda` (P1), no módulo `records` ([ADR 0024](../adr/0024-documentos-do-paciente-e-prontuario.md)).
+Persona fica no release de configuração, sem tabela. A entidade do termo de consentimento do procedimento é `procedure_consents` (DEC-51, [ADR 0023](../adr/0023-autentique-para-termo-de-consentimento.md)); campos de retenção dependem de JUR-22. Documentos do paciente ficam em `patient_documents` (M4) e a evolução clínica em `clinical_notes` e `clinical_note_addenda` (P1), no módulo `records` ([ADR 0024](../adr/0024-documentos-do-paciente-e-prontuario.md)).
 
 ### 5.3 Entidades de marketing (P0 foundations / P1 activation)
 
 | Entidade | Campos relevantes |
 |---|---|
-| `marketing_goals` | `tenant_id`, `service_id`, `target_appointments`, `target_period`, `region`, `status` |
-| `ad_account_connections` | `tenant_id`, `provider`, `external_account_id`, `currency`, `credential_ref`, `permissions` |
-| `campaign_briefs` | `tenant_id`, `goal_id`, `revision`, `draft_json`, `policy_version`, `status` |
-| `campaign_assets` | `tenant_id`, `brief_id`, `revision`, `asset_type`, `object_ref`, `review_state` |
-| `campaigns` | `tenant_id`, `provider`, `external_campaign_id`, `brief_revision`, `status`, `last_synced_at` |
-| `campaign_brief_revisions` | Revisão imutável do briefing e do rascunho |
+| `marketing_goals` | `tenant_id`, `service_id`, `target_appointments`, `period_start`, `period_end`, `region`, `status` |
+| `ad_account_connections` | `tenant_id`, `provider`, `external_account_id`, `currency`, `credential_ref`, `permissions`, `status` |
+| `campaign_briefs` | `tenant_id`, `goal_id`, `current_revision`, `status`. Rascunho e checagem de política ficam na revisão |
+| `campaign_assets` | `tenant_id`, `revision_id`, `asset_type`, `text` ou `media_object_id`, `review_state` |
+| `campaigns` | `tenant_id`, `brief_id`, `approval_id`, `provider`, `external_campaign_id`, `status`, `last_synced_at` |
+| `campaign_brief_revisions` | Revisão imutável do briefing e do rascunho: `brief_id`, `revision`, `draft`, `content_hash`, `policy_check`, `config_release_id` |
 | `campaign_budget_changes` / `budget_cap_reductions` | Ledger de mudança de verba e reduções operacionais de teto. Tetos de verba no release (`marketing.budget`); `budget_policies` sai |
 | `conversion_events` / `conversion_api_connections` | Eventos enviados à Meta CAPI (SYS-MKT-13, P0 lançamento) |
-| `campaign_approvals` | `tenant_id`, `brief_revision_hash`, `approval_actor`, `approved_envelope`, `approved_at`, `expires_at` |
-| `campaign_metric_snapshots` | `tenant_id`, `external_campaign_id`, `period_start`, `period_end`, `spend`, `clicks`, `provider_reported_at`, `synced_at` |
-| `optimization_proposals` | `tenant_id`, `campaign_id`, `proposal_json`, `evidence_ref`, `status`, `risk_level` |
+| `campaign_approvals` | `tenant_id`, `revision_id`, `revision_hash`, `approved_by_user_id`, `approved_envelope`, `approved_at`, `expires_at` |
+| `campaign_metric_snapshots` | `tenant_id`, `campaign_id`, `period_start`, `period_end`, `spend_minor`, `clicks`, `provider_reported_at`, `synced_at` |
+| `optimization_proposals` | `tenant_id`, `campaign_id`, `proposal`, `evidence`, `status`, `risk_level` |
 
 **Índices mandatórios:** `(tenant_id, ...)` nos filtros frequentes; índice único de dedup de mensagem `(provider, channel_account_id, provider_message_id)`; único de idempotência `(tenant_id, operation_type, idempotency_key)`; índice de jobs `(status, due_at)`; índice de eventos `(tenant_id, occurred_at, event_type)`; e índices sobre calendário/profissional/período. Limites de retenção e partição para messages/events devem ser reavaliados com volume real.
 
@@ -659,9 +659,25 @@ interface SalesTools {
     intent_id: string;
   }): Promise<AppointmentActionResult>;
   request_handoff(input: { reason_code: string }): Promise<HandoffResult>;
+  save_contact_name(input: { name: string }): Promise<CrmActionResult>;
+  update_opportunity(input: {
+    state?: "qualified" | "scheduling";
+    service_interest_id?: string;
+    objection?: string;
+    stated_origin?: string;
+  }): Promise<CrmActionResult>;
+  classify_outcome(input: {
+    outcome: "non_patient" | "lost";
+    reason_code: string; // enum fechado: non_patient_reason ou lost_reason
+  }): Promise<CrmActionResult>;
   get_patient_documents(): Promise<SentPatientDocument[]>; // M4: só documentos `sent` do contato da conversa (SYS-DOC-04)
+  get_consent_term_status(input: { appointment_id: string }): Promise<ConsentTermStatus>; // M4, proposta ACE-25: lê o estado do termo; se pendente, o worker reenvia o link; nunca marca como assinado
+  create_payment_link(input: { service_id: string; appointment_id?: string }): Promise<PaymentLinkResult>; // P1, a rever no EP-56: valor e modo vêm de services[].payment, nunca do modelo
+  get_payment_status(): Promise<PaymentStatus[]>; // P1, a rever no EP-56: única fonte para o agente dizer "pago" (SYS-PAY-07)
 }
 ```
+
+Cada tool só entra no turno se a ação correspondente estiver em `agent.policy.enabled_actions`. Ação, módulo dono e efeito de cada tool: [Agent runtime, tools tipadas](../03-arquitetura/agent-runtime.md#tools-tipadas).
 
 A camada determinística resolve `slot_id` opaco e faz revalidação; não aceitar texto gerado pelo modelo como horário autoritativo. `intent_id` é criado no backend para a ação e serve como chave idempotente estável.
 
@@ -775,7 +791,7 @@ Regras:
 
 ### 8.2 Reserva e falha parcial
 
-1. `appointment_intent` idempotente e lock transacional/advisory por calendário e intervalo.
+1. `appointment_intent` idempotente e barreira de exclusividade no banco: `EXCLUDE` gist em `appointments` por profissional e intervalo, sem advisory lock (ACE-03, 10/11/2026; [Modelo de dados](../03-arquitetura/modelo-de-dados.md#appointments)).
 2. Revalidar no Google Calendar/adapter; se indisponível, devolver `retryable`/exceção.
 3. Gravar `pending_provider` e *command ID*.
 4. Fazer mutação com identificador de correlação persistido; evitar retry cego em timeout.
@@ -889,7 +905,7 @@ Metas abaixo são **targets iniciais de engenharia**, sujeitas a piloto e orçam
 | NFR-15 | Versionamento | Contract tests dos providers, schemas de evento versionados, feature flags e rollback |
 | NFR-16 | Agente silencioso | Alerta quando inbound elegível fica sem resposta além de um limiar |
 
-**RTO/RPO (DEC-28, 10/11/2026):** RPO 5 min (PITR) e RTO 1 h, registrados no [ADR 0007](../adr/0007-cloud-sql-postgres-e-rls.md). Restore testado antes do go-live da clínica piloto. Prod começa sem HA e na menor instância do Cloud SQL; HA regional a partir do go-live da clínica piloto (DEC-05, 10/11/2026). Backup só em `southamerica-east1` até o M4; reavaliar no M4 (DEC-35, 10/11/2026).
+**RTO/RPO (DEC-28, 10/11/2026):** RPO 5 min (PITR) e RTO 1 h, registrados no [ADR 0007](../adr/0007-cloud-sql-postgres-e-rls.md). O DEC-28 não fixou SLA. Restore testado antes do go-live da clínica piloto. Prod começa sem HA e na menor instância do Cloud SQL; HA regional a partir do go-live da clínica piloto (DEC-05, 10/11/2026). Backup só em `southamerica-east1` até o M4; reavaliar no M4 (DEC-35, 10/11/2026).
 
 ---
 
@@ -986,7 +1002,7 @@ Ambientes independentes: `local`, `staging`, `production`; provedores externos c
 
 ## 14. Decomposição técnica para desenvolvimento
 
-Milestones conforme o [Roadmap](../06-planejamento/roadmap.md), que é a referência de escopo, épicos e critérios de pronto. Resumo:
+Milestones conforme o [Roadmap](../05-planejamento/roadmap.md), que é a referência de escopo, épicos e critérios de pronto. Resumo:
 
 ### Milestone M0d — Design do produto
 
@@ -1034,25 +1050,16 @@ Milestones conforme o [Roadmap](../06-planejamento/roadmap.md), que é a referê
 
 ## 15. Decisões em aberto / ADR backlog
 
-Status consolidado em [Pendências](../pendencias.md). Destino de cada item em [ADRs, mapeamento do backlog do PRD](../adr/README.md#mapeamento-do-backlog-de-adrs-do-prd). Estado em 10/11/2026:
+Status consolidado em [Pendências](../pendencias.md). Destino de cada item em [ADRs, mapeamento do backlog do PRD](../adr/README.md#mapeamento-do-backlog-de-adrs-do-prd). Estado em 10/11/2026: ficam aqui só os itens com parte em aberto. Os decididos (ADR-001 a ADR-007, ADR-010 e ADR-015) estão nesse mapeamento e em [Pendências resolvidas](../pendencias-resolvidas.md).
 
 | ADR | Decisão a registrar | Status |
 |---|---|---|
-| ADR-001 | Infra cloud e regiões de dados | Decidido: GCP em `southamerica-east1` ([0001](../adr/0001-migracao-total-para-gcp.md), [0002](../adr/0002-regiao-e-residencia-de-dados.md); ACE-02). Backup só na região até o M4, reavaliar no M4 (DEC-35) |
-| ADR-002 | Fila durável: SQS, Cloud Tasks/PubSub ou outra | Decidido: outbox + Cloud Tasks ([0008](../adr/0008-filas-outbox-cloud-tasks.md); ACE-02) |
-| ADR-003 | Identity provider | Decidido: Identity Platform ([0009](../adr/0009-identity-platform.md); ACE-02, ACE-17) |
-| ADR-004 | Contrato CalendarProvider / autoridade sobre agenda | Decidido: Google Calendar direto no P0 ([0014](../adr/0014-calendar-provider-google.md); ACE-19) |
-| ADR-005 | Garantia de exclusividade com agenda externa | Decidido: best effort + reconciliação ([0014](../adr/0014-calendar-provider-google.md); ACE-19) |
-| ADR-006 | WhatsApp Cloud API direta vs BSP | Decidido: Cloud API direta; piloto com app por clínica (ACE-19); clínicas novas por Tech Provider + Embedded Signup, pedido no M1 (DEC-31) ([0013](../adr/0013-whatsapp-cloud-api-direta-e-tech-provider.md)) |
-| ADR-007 | Engine de workflows duráveis | Decidido: jobs no Postgres + Cloud Tasks; Temporal fora do P0 ([0008](../adr/0008-filas-outbox-cloud-tasks.md), [0018](../adr/0018-substituicao-do-n8n.md)) |
-| ADR-008 | Provedor/modelo de LLM e políticas de retenção | Decidido o critério: eval no M1 entre OpenAI, Claude e Gemini (via Vertex); JUR-13 eliminatório (DEC-29; [0012](../adr/0012-provider-de-llm.md)). Escolha em VAL-16 |
+| ADR-008 | Provedor/modelo de LLM e políticas de retenção | Aberto: escolha do provider em VAL-16. Critério decidido no DEC-29: eval no M1 entre OpenAI, Claude e Gemini (via Vertex); JUR-13 eliminatório ([0012](../adr/0012-provider-de-llm.md)) |
 | ADR-009 | Configuração de consentimento e bases legais | Aberto (JUR-01, JUR-10) |
-| ADR-010 | Faixas de SLA, RPO e RTO | RPO 5 min (PITR) e RTO 1 h decididos; faixa de SLA não definida ([0007](../adr/0007-cloud-sql-postgres-e-rls.md); DEC-28). HA regional a partir do go-live da clínica piloto (DEC-05) |
 | ADR-011 | Primeiro segmento de estética e policy pack | Decidido: três policy packs (CFM, CFO, CFBM) no P0 técnico (DEC-14). Revisão jurídica e aprovador de material publicitário em aberto (JUR-07) |
 | ADR-012 | Ferramenta para tracking de campanhas por WhatsApp | Aberto (DEC-41) |
 | ADR-013 | Critérios de promoção L1→L2→L3 de anúncios | Aberto (DEC-42) |
 | ADR-014 | Retenção de mensagens e isolamento de dados de saúde | Aberto ([0019](../adr/0019-retencao-e-dados-sensiveis.md); prazos em JUR-12). CPF, RG e endereço fora do schema (JUR-05, decidido) |
-| ADR-015 | Necessidade de depósitos/pré-pagamento de avaliações | Decidido (DEC-45, 10/11/2026): link de pagamento pelo chat no P1 ([0022](../adr/0022-asaas-como-provider-de-pagamentos.md), seção 3.11) |
 
 ---
 

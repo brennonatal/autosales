@@ -33,7 +33,7 @@ Gates de cada épico em [roadmap, M0d](roadmap.md#m0d-design-do-produto).
 
 | ID | Épico | Tipo | Descrição | Features | Requisitos | Dependências |
 |---|---|---|---|---|---|---|
-| EP-00 | Higiene do legado | Legado | Itens que não esperam o sistema novo ([dívidas e riscos](../01-estado-atual/dividas-e-riscos.md#o-que-fazer-na-v0-agora)): rotacionar credenciais expostas (S1), trocar senhas iniciais (S2), proteger webhooks públicos do n8n (S6), alerta mínimo de agente silencioso no legado (A2; mitiga R-02 de [riscos.md](riscos.md)), decisão sobre CPF/RG (D1). Confirmar se as clínicas pagam pelo checkout atual (webhook n8n `stripe-checkout`) e se há webhooks Stripe ativos (VER-22), só como referência para o EP-42: o checkout fica no M4 de qualquer forma (DEC-46, 10/11/2026). Em paralelo ao M0 | F-COB-02 (referência) | — | — |
+| EP-00 | Higiene do legado | Legado | Itens que não esperam o sistema novo ([dívidas e riscos](../01-estado-atual/dividas-e-riscos.md#o-que-fazer-na-v0-agora)): rotacionar credenciais expostas (S1), trocar senhas iniciais (S2), proteger webhooks públicos do n8n (S6), alerta mínimo de agente silencioso no legado (A2; mitiga R-02 de [riscos.md](riscos.md)), confirmar se alguma clínica usa CPF/RG e para quê (D1, VER-12; o schema novo já os deixa fora, JUR-05). Confirmar se as clínicas pagam pelo checkout atual (webhook n8n `stripe-checkout`) e se há webhooks Stripe ativos (VER-22), só como referência para o EP-42: o checkout fica no M4 de qualquer forma (DEC-46, 10/11/2026). Em paralelo ao M0 | F-COB-02 (referência) | — | — |
 | EP-01 | Monorepo | Base | uv workspace, pnpm workspaces, ruff, `apps/web`, `apps/api` (pacote `autosales`), `packages/`, `evals/`, `infra/`. Ver [monorepo.md](../04-infra/monorepo.md) | — | NFR-14 | — |
 | EP-02 | Infra GCP com Terraform | Base | Projetos ops, staging e prod. VPC, Cloud SQL, Cloud Run, Artifact Registry, Cloud Tasks, Scheduler, GCS, KMS, Secret Manager. State em GCS. Staging com Load Balancer sem Cloud Armor e hosts próprios (`app-staging`, `hooks-staging`), para ter `web` e `api` na mesma origem (cookie de sessão e SSE, [ADR-0010](../adr/0010-realtime-sse-listen-notify.md)) e domínio próprio para o app OAuth do Google ([gcp-topologia.md](../04-infra/gcp-topologia.md#cloud-run-serviços)). Registrar o domínio provisório neutro, congelado até depois do M3 (DEC-04, 10/11/2026); o nome está em VER-54 | — | NFR-09, NFR-14 | EP-01 |
 | EP-03 | CI/CD | Base | GitHub Actions com Workload Identity Federation. Build, testes, deploy por revisão, traffic split, rollback, migração como Cloud Run Job | — | NFR-15 | EP-01, EP-02 |
@@ -125,7 +125,6 @@ Requisitos sem épico, para revisar em [revisao-do-prd.md](../02-requisitos/revi
 
 | Requisito | Situação |
 |---|---|
-| ADR backlog 015 (depósito ou pré-pagamento) | Decidido (DEC-45, 10/11/2026): P1, EP-56 |
 | NFR-02, NFR-03 (latência de webhook e primeira resposta) | Critério transversal de EP-11 e EP-13, medido por EP-07 |
 | SYS-CFG-03, AT-10 (importar do site como rascunho; instrução maliciosa em conteúdo de URL) | Fora: a importação do site saiu (DEC-34, 10/11/2026; F-ONB-03). Sem épico |
 

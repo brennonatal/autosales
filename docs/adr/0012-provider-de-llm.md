@@ -56,7 +56,7 @@ Duas decisões, em momentos diferentes:
 
 | Decisão | Quando | Conteúdo |
 |---|---|---|
-| 1. Provider no go-live da clínica piloto | Eval no M1 | Decidido (DEC-29, 10/11/2026): escolha por eval entre OpenAI, Claude e Gemini (via Vertex), por qualidade, custo e residência. Substitui a recomendação anterior de manter OpenAI com os modelos da v0, cuja justificativa vinha da migração ([ADR 0021](0021-sem-migracao-da-v0.md)). JUR-13 é eliminatório: checagem jurídica do envio de conversas a provider fora do Brasil (R-07 em [riscos](../06-planejamento/riscos.md)). O modelo da v0 de cada clínica (VER-38) é só referência |
+| 1. Provider no go-live da clínica piloto | Eval no M1 | Decidido (DEC-29, 10/11/2026): escolha por eval entre OpenAI, Claude e Gemini (via Vertex), por qualidade, custo e residência. Substitui a recomendação anterior de manter OpenAI com os modelos da v0, cuja justificativa vinha da migração ([ADR 0021](0021-sem-migracao-da-v0.md)). JUR-13 é eliminatório: checagem jurídica do envio de conversas a provider fora do Brasil (R-07 em [riscos](../05-planejamento/riscos.md)). O modelo da v0 de cada clínica (VER-38) é só referência |
 | 2. Troca de provider | Depois do go-live, com a clínica piloto estável | Via eval e canary. Se um candidato via Vertex empatar em qualidade, preferir o que processa mais perto (Gemini regional ou Claude regional, se confirmado) por residência e contrato único |
 
 - **No M1 (VAL-16, antecipado por DEC-29):** rodar a suíte de eval com OpenAI, Claude via Vertex e Gemini via Vertex, usando conversas sintéticas e anonimizadas. O eval por persona (EP-16) é gate do M1.

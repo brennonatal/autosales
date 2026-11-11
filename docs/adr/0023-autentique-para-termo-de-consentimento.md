@@ -8,7 +8,7 @@
 
 - O termo de consentimento do procedimento entra no produto até o M4 (DEC-37). É o contrato prévio entre a clínica e o paciente, assinado antes do atendimento. A forma de coleta estava em aberto em JUR-22.
 - Um aceite por link numa página nossa, com trilha de evidência, já seria assinatura eletrônica simples (Lei 14.063/2020). O dono quer mais força de prova: documento assinado com trilha de auditoria emitida por terceiro.
-- O conteúdo do termo revela o procedimento: é dado de saúde (classe SAÚDE, [ADR 0019](0019-retencao-e-dados-sensiveis.md)).
+- O conteúdo do termo revela o procedimento: é dado de saúde (classe SAÚDE, [modelo de dados](../03-arquitetura/modelo-de-dados.md#convenções-deste-schema); retenção pelo mecanismo da [ADR 0019](0019-retencao-e-dados-sensiveis.md)).
 - O schema não guarda CPF nem RG (JUR-05).
 
 ## Decisão

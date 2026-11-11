@@ -9,7 +9,7 @@
 - As clínicas mandam ao paciente orientações de pós-procedimento (cuidados, o que evitar, quando voltar). Hoje isso é feito à mão, e a equipe responde as mesmas dúvidas depois. A v0 não tem a capacidade.
 - O dono quer que a clínica configure modelos de documento, que o sistema gere o PDF e o envie pelo chat depois do atendimento, e que o agente de atendimento consiga consultar os documentos do paciente. Num segundo passo, o documento usaria o prontuário escrito por quem atendeu, com um LLM ajudando a redigir.
 - O PRD excluía prontuário, anamnese estruturada e orientação clínica individual (seção 1.2), e o DEC-38 pedia para confirmar essa exclusão.
-- Prontuário tem regras próprias: guarda mínima de 20 anos (Lei 13.787/2018), sigilo, autoria e as normas de cada conselho (médico, biomédico, enfermeiro). Documento, PDF e prontuário são dado de saúde (classe SAÚDE, [ADR 0019](0019-retencao-e-dados-sensiveis.md)).
+- Prontuário tem regras próprias: guarda mínima de 20 anos (Lei 13.787/2018), sigilo, autoria e as normas de cada conselho (médico, biomédico, enfermeiro). Documento, PDF e prontuário são dado de saúde (classe SAÚDE, [modelo de dados](../03-arquitetura/modelo-de-dados.md#convenções-deste-schema); retenção pelo mecanismo da [ADR 0019](0019-retencao-e-dados-sensiveis.md)).
 
 ## Decisão
 

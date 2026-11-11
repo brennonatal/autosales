@@ -263,7 +263,7 @@ footer{margin-top:56px;font-size:12px;color:var(--muted)}
     <tr><td><b>Configuração versionada</b></td><td>Persona, policy, conhecimento, handoff, automações, agenda do agente</td><td>Só após publicar</td></tr>
     <tr><td><b>Controle operacional</b></td><td>Kill switch, pausa, exceção de agenda, plantão, feature flags</td><td>Na hora, auditado</td></tr></table></div></div>
   <div class="card"><h3>Seções do release</h3>
-    <p class="small" style="margin:0"><code>clinic</code> · <code>locations[]</code> · <code>professionals[]</code> · <code>services[]</code> · <code>consent_terms[]</code> · <code>document_templates[]</code> · <code>scheduling</code> · <code>agent.persona</code> · <code>agent.policy</code> · <code>knowledge</code> · <code>handoff</code> · <code>channels</code> · <code>automations</code> · <code>crm</code> · <code>privacy</code> · <code>notifications</code> · <code>marketing</code></p>
+    <p class="small" style="margin:0"><code>clinic</code> · <code>locations[]</code> · <code>professionals[]</code> · <code>services[]</code> · <code>consent_terms[]</code> · <code>document_templates[]</code> · <code>scheduling</code> · <code>agent.persona</code> · <code>agent.policy</code> · <code>knowledge</code> · <code>handoff</code> · <code>channels</code> · <code>automations</code> · <code>crm</code> · <code>privacy</code> · <code>notifications</code> · <code>marketing</code> · <code>payments</code> (P1)</p>
     <p class="small" style="margin:8px 0 0">Segredo nunca entra em configuração: ela aponta para uma conexão, que aponta para <code>credential_ref</code> (cifrado com KMS).</p></div>
 </div>
 
@@ -304,17 +304,17 @@ footer{margin-top:56px;font-size:12px;color:var(--muted)}
     <tr><td>Job <code>migrate</code></td><td>—</td><td>Antes de cada deploy (Alembic)</td></tr></table></div></div>
   <div class="card"><h3>Dados e segredos</h3><ul class="tight small">
     <li><b>Cloud SQL</b> PostgreSQL 16, só IP privado, login por IAM. Papéis de banco: <code>autosales_app</code>, <code>autosales_ingress</code> (webhooks, restrito), <code>autosales_migrator</code>, <code>autosales_readonly</code></li>
-    <li><b>Buckets</b> privados, URL assinada de 15 min, caminho <code>tenants/{tenant_id}/…</code>: <code>media</code>, <code>exports</code>, <code>assets</code> (M5)</li>
+    <li><b>Buckets</b> privados, URL assinada de 15 min, caminho <code>tenants/{tenant_id}/…</code>: <code>media</code>, <code>exports</code>, <code>documents</code> (M4), <code>assets</code> (M5)</li>
     <li><b>KMS</b>: chave <code>tenant-credentials</code> (tokens por clínica) e <code>pii-fields</code> (telefone, e-mail)</li>
     <li><b>Secret Manager</b>: só segredos da plataforma (LLM, OAuth Google, Meta, Asaas, Autentique, e-mail)</li>
     <li><b>Não criar agora</b>: Pub/Sub, Redis, Cloud NAT, GKE, CMEK, Temporal</li></ul></div>
 </div>
 
 <h2 id="roadmap">10. Fases e roadmap</h2>
-<p class="sub">Equipe: 1 dev com agentes de IA em paralelo. Esforço em semanas de dev é hipótese, sem datas de calendário. <a href="06-planejamento/roadmap.md">roadmap.md</a> · <a href="00-visao/escopo-e-fases.md">escopo-e-fases.md</a></p>
+<p class="sub">Equipe: 1 dev com agentes de IA em paralelo. Esforço em semanas de dev é hipótese, sem datas de calendário. <a href="05-planejamento/roadmap.md">roadmap.md</a> · <a href="00-visao/escopo-e-fases.md">escopo-e-fases.md</a></p>
 <div class="road" id="road"></div>
 <div class="card" style="margin-top:12px"><h3>Fora de escopo</h3>
-  <p class="small" style="margin:0">Diagnóstico, prescrição ou orientação clínica · prontuário e anamnese · convênios · retargeting ou públicos com dados de pacientes · automação publicitária irrestrita · base de conhecimento por upload · antes e depois por IA · estoque, conciliação bancária e contabilidade · app nativo · trial · WhatsApp não oficial · migração de dados da v0.</p></div>
+  <p class="small" style="margin:0">Diagnóstico, prescrição ou orientação clínica · prontuário além da evolução por atendimento · anamnese estruturada · convênios · retargeting ou públicos com dados de pacientes · automação publicitária irrestrita · base de conhecimento por upload · antes e depois por IA · estoque, conciliação bancária e contabilidade · app nativo · trial · WhatsApp não oficial · migração de dados da v0.</p></div>
 
 <h2 id="garantias">11. Garantias do sistema</h2>
 <p class="sub">Os 8 invariantes do PRD e o mecanismo que garante cada um.</p>
@@ -361,7 +361,7 @@ const N = {
     d:'Equipe da clínica e operação da plataforma acessam o console pelo load balancer.',i:['Mesma origem para web e api: cookie HttpOnly, sem CORS','Paciente não usa navegador: fala pelo WhatsApp']},
   meta_in:{x:20,y:150,w:150,h:60,k:'ext',t:'Meta / WhatsApp',s:['webhooks de mensagem','e de status']},
   google_in:{x:20,y:240,w:150,h:60,k:'ext',t:'Google',s:['push de mudança','na agenda']},
-  stripe_in:{x:20,y:330,w:150,h:60,k:'ext',t:'Asaas',s:['assinatura (M4)','pagamento do paciente (P1)']},
+  asaas_in:{x:20,y:330,w:150,h:60,k:'ext',t:'Asaas',s:['assinatura (M4)','pagamento do paciente (P1)']},
   lb:{x:215,y:60,w:120,h:330,k:'edge',t:'Load Balancer',s:['HTTPS global','+ Cloud Armor','','app.dominio/*','app.dominio/api/*','hooks.dominio'],
     d:'Única entrada pública. Termina TLS e roteia por host e caminho.',i:['app.<domínio>/api/* → api; resto de app.<domínio> → web','hooks.<domínio> → webhooks','Cloud Armor só em prod: regras OWASP e rate limit por IP no app','Sem rate limit por IP no hooks: Meta e Google entregam de poucos IPs'],l:'04-infra/gcp-topologia.md'},
   web:{x:395,y:60,w:150,h:70,k:'run',t:'web',s:['Next.js','console + admin'],
@@ -400,7 +400,7 @@ const N = {
 const EXT_NOTE = {
   meta_in:['Webhooks chegam em hooks.<domínio>.','Mensagem recebida, status de entrega, status de template','Assinatura X-Hub-Signature-256 validada com o App Secret da conta'],
   google_in:['Notificação de mudança na agenda (watch).','Só acelera o sync; a reconciliação periódica continua'],
-  stripe_in:['Eventos de assinatura a partir do M4 e de pagamento do paciente no P1 (ADR 0022).','Autenticados por token no cabeçalho e deduplicados pelo ID do evento; o worker reconsulta a cobrança antes de qualquer efeito'],
+  asaas_in:['Eventos de assinatura a partir do M4 e de pagamento do paciente no P1 (ADR 0022).','Autenticados por token no cabeçalho e deduplicados pelo ID do evento; o worker reconsulta a cobrança antes de qualquer efeito'],
   wa:['Chamado só pelo worker, na task message-send.','Elegibilidade checada no instante do envio: janela de 24h, template, opt-out, consentimento','Envio não é idempotente no provider: na dúvida, não reenvia sozinho'],
   gcal:['Chamado só pelo worker.','OAuth por clínica','Reserva sempre revalida no provider','Sem leitura bem-sucedida, o agente não oferece horário'],
   llm:['Chamado só pelo worker, atrás da interface LLMProvider.','Provider escolhido por eval no M1: OpenAI, Claude ou Gemini','Roteamento por capacidade: geração, transcrição, visão','Circuit breaker e modelo secundário'],
@@ -452,7 +452,7 @@ const M = {
   conversations:['Conversa e agente','Conversas, mensagens, handoff, memória curta, agent runtime, copilot, sandbox, evals','conversations, messages, handoffs, agent_memory, agent_turns, tool_calls, sandbox_sessions, eval_runs',['clinic_config','scheduling','crm','policy','channels','integrations','records']],
   scheduling:['Agenda','Disponibilidade, intents, reserva, remarcação, cancelamento, reconciliação, comparecimento','appointments, appointment_intents, verified_slots, calendar_mappings, calendar_busy_blocks',['clinic_config','policy','integrations']],
   crm:['CRM','Contatos, identidades por canal, oportunidades, funis, etiquetas, notas, timeline, fila de trabalho, pesquisa de satisfação','contacts, contact_channel_identities, funnels, funnel_stages, opportunities, tags, notes, work_items',[]],
-  messaging_automation:['Automações','Jobs agendados: reengajamento, lembrete, confirmação de presença, inatividade, aniversário, pesquisa, reativação, devolução de handoff, alerta de indicador; avisos à equipe','scheduled_jobs, notification_deliveries',['channels','policy','clinic_config','integrations','conversations','crm','scheduling','analytics']],
+  messaging_automation:['Automações','Jobs agendados: reengajamento, lembrete, confirmação de presença, inatividade, aniversário, pesquisa, reativação, devolução de handoff, alerta de indicador, documento pós-atendimento (M4), termo não assinado na véspera (M4, proposta ACE-26); avisos à equipe','scheduled_jobs, notification_deliveries',['channels','policy','clinic_config','integrations','conversations','crm','scheduling','analytics']],
   marketing:['Marketing','Eventos de conversão (M4); objetivos, briefs, aprovações, campanhas, verba, sync de métricas (P1)','conversion_events, campaign_briefs, campaign_approvals, campaigns, campaign_budget_changes',['clinic_config','policy','integrations','analytics']],
   analytics:['Atribuição e analytics','Origem do lead, atribuição, projeções diárias, funil, relatórios','attribution_touches, projection_checkpoints, projeções *_daily',[]],
   billing:['Cobrança e uso','Planos, entitlements, assinatura no Asaas, franquias, medição de uso, indicações','plans, plan_entitlements, subscriptions, payments, usage_records',[]],
@@ -509,6 +509,9 @@ $('#tools').innerHTML = '<tr><th>Tool</th><th>Módulo</th><th>Efeito</th></tr>' 
   ['get_availability', 'scheduling', 'Horários verificados no provider, com ID opaco'],
   ['book_appointment', 'scheduling', 'Reserva idempotente, com link de vídeo se online'],
   ['reschedule_appointment, cancel_appointment', 'scheduling', 'Exigem verificação do contato; em cima da hora viram handoff'],
+  ['get_consent_term_status (M4, proposta ACE-25)', 'policy', 'Lê o estado do termo do agendamento; se pendente, o worker reenvia o link do Autentique. Nunca marca como assinado'],
+  ['create_payment_link (P1)', 'payments', 'Link de pagamento do Asaas; valor e modo vêm do release, não do modelo'],
+  ['get_payment_status (P1)', 'payments', 'Estado da cobrança no Asaas; única fonte para dizer "pago". Comprovante não confirma'],
   ['get_patient_documents (M4)', 'records', 'Texto dos documentos já enviados ao contato; nunca rascunho nem evolução clínica. O que o documento não cobre vira handoff'],
   ['request_handoff', 'conversations', 'Passa para a equipe; não pode ser desligada'],
   ['save_contact_name', 'crm', 'Grava o nome informado'],
@@ -575,7 +578,7 @@ $('#integ').innerHTML = [
 /* infra */
 $('#queues').innerHTML = '<tr><th>Fila</th><th>Conteúdo</th><th>Disp/s</th><th>Tentativas</th></tr>' + [
   ['agent-turns', 'Turno do agente após o debounce', 20, 5], ['messages', 'inbound-process, media-prepare, message-send', 20, 8],
-  ['scheduling', 'Mutações e sync de agenda, reconciliação', 5, 10], ['automation', 'Lembretes, follow-ups, reações de CRM, documento pós-atendimento', 10, 5],
+  ['scheduling', 'Mutações e sync de agenda, reconciliação', 5, 10], ['automation', 'Lembretes, follow-ups, reações de CRM, documento pós-atendimento, rascunho por LLM (document-draft, P1)', 10, 5],
   ['default', 'Projeções, Meta CAPI, demais consumidores', 10, 10], ['marketing', 'Publicação e sync de Meta Ads', 2, 10, 'p1'],
 ].map(r => `<tr ${r[4] ? `data-phase="${r[4]}"` : ''}><td><code>${r[0]}</code> ${r[4] ? tag(r[4]) : ''}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('');
 $('#crons').innerHTML = '<tr><th>Cron</th><th>Quando</th><th>O que faz</th></tr>' + [

@@ -125,17 +125,16 @@ A equipe agenda pela agenda do console usando o registro: profissional e serviç
 
 Por que o documento serve: o resolvedor lê a configuração inteira de uma vez, o tamanho é pequeno (dezenas de KB) e quase não há consulta analítica sobre configuração. Onde houver (ex.: "quais tenants têm lembrete ligado"), um índice de expressão ou consulta pontual basta.
 
-Tabelas do módulo `clinic_config` (nomes finais em [Modelo de dados](modelo-de-dados.md)):
+Tabelas do módulo `clinic_config` (só as deste módulo; nomes finais em [Modelo de dados](modelo-de-dados.md)):
 
 | Tabela | Colunas principais | Regras |
 |---|---|---|
 | `config_drafts` | `tenant_id` (PK), `base_release_id`, `schema_version`, `document jsonb`, `section_versions jsonb` (seção → `{version, updated_by, updated_at}`), `updated_by`, `updated_at` | Um rascunho por tenant. Edição por seção com a `version` daquela seção no corpo, como o resto da API ([Backend](backend-e-modulos.md)); o servidor grava só a seção. Conflito só quando a mesma seção mudou: 409 com o valor atual e o autor |
 | `config_releases` | `id` (UUIDv7), `tenant_id`, `number int` (sequencial por tenant, exibido como `R-12`), `schema_version`, `document jsonb`, `content_hash`, `parent_release_id`, `sections text[]`, `status`, `validation_report jsonb`, `eval_run_id`, `change_summary`, `created_by`, `published_by`, `published_at` | `document` imutável depois de criado (trigger rejeita `UPDATE` na coluna). `status` guarda só o ciclo de validação: `candidate`, `approved`, `rejected`. Único `(tenant_id, number)`. Teto de 512 KB por documento |
 | `config_deployments` | `tenant_id` (PK), `active_release_id`, `canary_release_id`, `canary_percent`, `version`, `updated_at` | Única fonte do que está no ar. `active`, `canary` e `superseded` são derivados daqui e de `config_deployment_log`. Publicar e voltar mudam só esta linha, com `UPDATE ... WHERE version = :v` |
-| `config_deployment_log` | `tenant_id`, `from_release_id`, `to_release_id`, `action` (`publish`, `rollback`, `canary_start`, `canary_promote`, `canary_abort`), `actor`, `reason`, `at` | Append-only |
-| `plans`, `plan_entitlements` | `plan_id`, `key`, `value jsonb`, `version` | Sem `tenant_id` |
-| `entitlement_overrides` | `tenant_id`, `key`, `value`, `reason`, `granted_by`, `expires_at` | Append-only; vale o mais recente não expirado |
-| `feature_flags`, `feature_flag_targets` | `key`, `description`, `owner`, `default`, `remove_by`; `key`, `tenant_id`, `value` | Ver [Feature flags](#feature-flags) |
+| `config_deployment_log` | `tenant_id`, `from_release_id`, `to_release_id`, `action` (`publish`, `rollback`, `canary_start`, `canary_promote`, `canary_abort`), `actor`, `reason`, `created_at` | Append-only |
+
+Donos em outros módulos: `plans`, `plan_entitlements` e `entitlement_overrides` são do `billing` ([Modelo de dados, Billing](modelo-de-dados.md#billing); uso em [Entitlements por plano](#entitlements-por-plano)); `feature_flags` e `feature_flag_targets` são do `core` ([Modelo de dados](modelo-de-dados.md#feature_flags-global-e-feature_flag_targets); uso em [Feature flags](#feature-flags)).
 
 `schema_version` é inteiro. Mudança incompatível no modelo traz uma função de upgrade pura (`upgrade_v3_to_v4(doc) -> doc`) com teste. Release antigo é lido pelo upgrade em memória; o documento gravado nunca é reescrito.
 
@@ -213,6 +212,11 @@ Cada seção declara `x-edit-roles` no schema. O `PATCH` do rascunho recusa com 
 | `clinic`, `locations`, `channels`, `crm` | `owner` | `owner` | Configurações |
 | `privacy` (inclui `retention.*`, só para menos) | `owner` | `owner` | Configurações › Privacidade |
 | `marketing` | `owner` | `owner` | Marketing › Guardrails |
+| `consent_terms[]` (M4) | `owner` (proposta, DEC-53) | `owner` (proposta, DEC-53) | Configurações › Serviços |
+| `document_templates[]` (M4) | `owner` (proposta, DEC-53) | `owner` (proposta, DEC-53) | Configurações › Modelos de documento |
+| `payments` (P1) | `owner` (proposta, DEC-53) | `owner` (proposta, DEC-53) | Configurações › Pagamentos |
+
+Nas três últimas linhas, `staff` só lê: o texto do termo e dos modelos tem efeito jurídico e `payments` é dado financeiro (DEC-53).
 
 Todas as seções alimentam o mesmo rascunho. A publicação acontece numa tela só, a de revisão do rascunho (diff por seção), aberta a partir de qualquer tela que editou.
 
@@ -392,7 +396,7 @@ Nome e especialidade exibível (`display_name`, `headline`) ficam no registro `p
 
 | Chave | Tipo | Default | Escopo | Versionada | Efeito |
 |---|---|---|---|---|---|
-| `agent.policy.enabled_actions` | subconjunto de `answer_faq`, `offer_slots`, `book`, `reschedule`, `cancel`, `save_contact_name`, `update_opportunity`, `classify_outcome`, `handoff` | todas | G, T (`restrict`) | Sim | Tools liberadas. `handoff` não pode ser desligada |
+| `agent.policy.enabled_actions` | subconjunto de `answer_faq`, `offer_slots`, `book`, `reschedule`, `cancel`, `save_contact_name`, `update_opportunity`, `classify_outcome`, `handoff`, `send_consent_term` (M4, proposta, ACE-25; exige `module.consent_terms`), `request_payment` (P1, EP-56; exige `services[].payment`) | todas as ações da fase vigente | G, T (`restrict`) | Sim | Tools liberadas ([Tools tipadas](agent-runtime.md#tools-tipadas)). `handoff` não pode ser desligada |
 | (fixo) ações proibidas | `diagnose`, `prescribe`, `recommend_treatment`, `modify_price`, `offer_discount` | — | G | Bundle | Negadas pelo `PolicyDecisionService` em qualquer tenant (PRD 7.2) |
 | `agent.policy.collect_fields` | subconjunto de `name`, `service_interest`, `preferred_period`, `how_found_us`, mais os campos ligados em `privacy.contact_optional_fields` (`birth_date`, `city`) | [`name`, `service_interest`] | T | Sim | Coleta mínima. Campo opcional só é coletável se estiver ligado em `privacy`, que exige base legal |
 | `agent.policy.non_patient_handling` | enum `classify_and_stop`, `classify_and_reply` | `classify_and_stop` | T | Sim | Fornecedor, vaga e similares: classifica e encerra ou responde uma vez |
@@ -414,7 +418,6 @@ Nome e especialidade exibível (`display_name`, `headline`) ficam no registro `p
 | `knowledge.entries[].answer` | texto ≤ 1500 | obrigatório | T | Sim | Fato que o agente pode afirmar |
 | `knowledge.entries[].service_ids` | `Ref<services>[]` | [] | T, S | Sim | Escopo do fato |
 | `knowledge.entries[].valid_from`, `valid_until` | timestamp | null | T | Sim | Fora da vigência, sai do contexto sozinho (F-CFG-08) |
-| `knowledge.entries[].origin` | enum `manual`, `site_import` | `manual` | T | Sim | Item importado entra no rascunho e só vale depois de publicado (SYS-CFG-03) |
 
 Limites (ACE-05, 10/11/2026): 300 entradas e 60 mil caracteres no total por release.
 
@@ -676,7 +679,7 @@ document:
           good: "<resposta que remete à avaliação, com placeholder {service.name}>"
           avoid: "<resposta que inventa preço>"
     policy:
-      enabled_actions: [answer_faq, offer_slots, book, reschedule, cancel, save_contact_name, update_opportunity, classify_outcome, handoff]
+      enabled_actions: [answer_faq, offer_slots, book, reschedule, cancel, save_contact_name, update_opportunity, classify_outcome, handoff]  # P0; send_consent_term (M4) e request_payment (P1) entram na fase deles
       collect_fields: [name, service_interest]
       non_patient_handling: classify_and_stop
       inbound_debounce_s: 10
@@ -784,7 +787,7 @@ Status consolidado em [Pendências](../pendencias.md).
 | Default de `inbound_debounce_s` para tenant novo (VAL-17) | Eval |
 | Valores de entitlement por plano (DEC-19) | Decisão comercial (F-COB-02) |
 | Definição de conversa não faturada para o excedente (DEC-36) | Antes do M4 |
-| Aval jurídico do piso `when_asked` (DEC-15) e revisão dos três policy packs (JUR-07) | Jurídico |
+| Aval jurídico do piso `when_asked`, já decidido pelo Dono (DEC-15), e revisão dos três policy packs (JUR-07) | Jurídico |
 | Parecer sobre Meta CAPI (JUR-11) | Jurídico, antes do M4 |
 | Base legal dos documentos do paciente (JUR-25) e template com cabeçalho de documento (VER-59) | Antes do M4 |
 | Regras do prontuário para o modo `generated` (JUR-24) | Antes do P1 |
