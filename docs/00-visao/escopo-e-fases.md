@@ -2,7 +2,7 @@
 
 O que entra em cada fase da plataforma nova e o que fica fora. Ajusta as fases do [PRD](../02-requisitos/system-prd.md) (seções 1.2, 14 e 17) ao fato de a v0 já operar no WhatsApp e de a clínica piloto entrar por ele.
 
-Datas, épicos e sequência estão em [Roadmap](../06-planejamento/roadmap.md) e [Épicos](../06-planejamento/epicos.md). Este documento define só o escopo. A correspondência entre estas fases e os milestones M0 a M6 está no [Roadmap](../06-planejamento/roadmap.md). Os rótulos PRD-Mx abaixo seguem a numeração do PRD v1.0; o PRD v1.1 adota a do roadmap.
+Datas, épicos e sequência estão em [Roadmap](../05-planejamento/roadmap.md) e [Épicos](../05-planejamento/epicos.md). Este documento define só o escopo. A correspondência entre estas fases e os milestones M0 a M6 está no [Roadmap](../05-planejamento/roadmap.md). Os rótulos PRD-Mx abaixo seguem a numeração do PRD v1.0; o PRD v1.1 adota a do roadmap.
 
 ## O ajuste principal
 
@@ -29,7 +29,7 @@ flowchart LR
 
 ### Fundação (roadmap M0d e M0; PRD-M0)
 
-M0d: discovery, produto e UX, design system, marca, modelo de dados e modelo de configuração ([roadmap](../06-planejamento/roadmap.md#m0d-design-do-produto)). M0: monorepo, CI/CD, Terraform, projetos GCP, Cloud SQL, auth e RBAC, tenants, migrações, outbox, tracing, segredos, feature flags.
+M0d: discovery, produto e UX, design system, marca, modelo de dados e modelo de configuração ([roadmap](../05-planejamento/roadmap.md#m0d-design-do-produto)). M0: monorepo, CI/CD, Terraform, projetos GCP, Cloud SQL, auth e RBAC, tenants, migrações, outbox, tracing, segredos, feature flags.
 
 Pronto quando: staging reproduzível, testes cross-tenant, audit log, deploy com rollback. Detalhe em [04-infra](../04-infra/gcp-topologia.md).
 
@@ -41,7 +41,7 @@ Roadmap M1, M2 e M3a (PRD-M1 e PRD-M2). Traz o WhatsApp para cá.
 |---|---|---|
 | Tenant, usuários, RBAC, convites | PRD | Onboarding assistido pela operação até o P0 lançamento |
 | Serviços, profissionais, disponibilidade, conhecimento e policy em release versionado | PRD | Modelo novo em [Configurações](../03-arquitetura/configuracoes.md). A clínica configura do zero no console. Unidades vão para o P0 lançamento, salvo se a clínica piloto tiver mais de uma (VER-55; DEC-46) |
-| Policy packs CFM, CFO e CFBM | PRD ADR-011 | Os três no P0 técnico (DEC-14, 10/11/2026). Revisão jurídica dos três antes do piloto (JUR-07, [R-26](../06-planejamento/riscos.md#registro)) |
+| Policy packs CFM, CFO e CFBM | PRD ADR-011 | Os três no P0 técnico (DEC-14, 10/11/2026). Revisão jurídica dos três antes do piloto (JUR-07, [R-26](../05-planejamento/riscos.md#registro)) |
 | Persona por clínica como configuração versionada | Novo (ACE-09) | A persona é escrita nas seções do release; prompts da v0 são só referência, não convertidos. Ver [Agent runtime](../03-arquitetura/agent-runtime.md) |
 | Sandbox do agente (chat web interno) | PRD | Usado para validar cada clínica antes do go-live |
 | **WhatsApp Cloud API** (inbound, outbound, mídia, templates, status, janela de 24h) | PRD P0 lançamento → **P0 técnico** | A clínica piloto opera no WhatsApp |
@@ -70,7 +70,7 @@ Pronto quando:
 
 ### Piloto (roadmap M3b)
 
-Onboarding e go-live da clínica piloto (estética), como qualquer cliente: cadastro assistido pela operação, configuração do zero no console, conexão do WhatsApp, OAuth do Google feito pela clínica e eval antes de ligar o agente. Sem migração de dados da v0 ([ADR 0021](../adr/0021-sem-migracao-da-v0.md)). A prontidão operacional e jurídica (runbooks, restore testado, RPO e RTO, retenção, DPAs) vem antes do go-live; ver [Roadmap](../06-planejamento/roadmap.md). Clínicas da v0 entram depois pelo mesmo onboarding. O desligamento da v0 fica fora deste plano.
+Onboarding e go-live da clínica piloto (estética), como qualquer cliente: cadastro assistido pela operação, configuração do zero no console, conexão do WhatsApp, OAuth do Google feito pela clínica e eval antes de ligar o agente. Sem migração de dados da v0 ([ADR 0021](../adr/0021-sem-migracao-da-v0.md)). A prontidão operacional e jurídica (runbooks, restore testado, RPO e RTO, retenção, DPAs) vem antes do go-live; ver [Roadmap](../05-planejamento/roadmap.md). Clínicas da v0 entram depois pelo mesmo onboarding. O desligamento da v0 fica fora deste plano.
 
 ### P0 lançamento: novas clínicas (roadmap M4 = PRD-M3, ajustado)
 
@@ -89,11 +89,11 @@ Abrir a plataforma para clínicas novas.
 | Termo de consentimento do procedimento (F-PRV-07) | DEC-37, 10/11/2026. Assinatura pelo Autentique (DEC-51, [ADR 0023](../adr/0023-autentique-para-termo-de-consentimento.md)). Base legal, classe de dado (saúde) e retenção em JUR-22, que bloqueia a feature |
 | Documentos do paciente (F-DOC-01 a F-DOC-04) | DEC-52, 10/11/2026, [ADR 0024](../adr/0024-documentos-do-paciente-e-prontuario.md). Modelos por serviço só com variáveis, PDF enviado pelo WhatsApp depois de `attended`, reenvio pela equipe, agente lê só os documentos enviados. Base legal e retenção em JUR-25 |
 
-Dois itens P0 do PRD saem desta fase (mantido no DEC-46, 10/11/2026): briefing de campanha e rascunho de textos (SYS-MKT-01, SYS-MKT-02) vão para o P1, e o widget de chat web para o site da clínica vai para o P2, sob demanda. Ver [Roadmap](../06-planejamento/roadmap.md#mudanças-em-relação-ao-prd).
+Dois itens P0 do PRD saem desta fase (mantido no DEC-46, 10/11/2026): briefing de campanha e rascunho de textos (SYS-MKT-01, SYS-MKT-02) vão para o P1, e o widget de chat web para o site da clínica vai para o P2, sob demanda. Ver [Roadmap](../05-planejamento/roadmap.md#mudanças-em-relação-ao-prd).
 
 Entram aqui também capacidades da v0 que o [catálogo](../02-requisitos/catalogo-de-features.md) põe no P0 lançamento: cadastro self-service, score de lead, custo de envio por template, aniversários e NPS, cupom, indicações, sugestões, pagamentos e calculadora e dashboard da plataforma. O checklist de ativação (F-ONB-02) fica no P0 técnico, porque é o gate que impede ligar o agente do piloto sem agenda, WhatsApp e teste (DEC-46). A importação do site como rascunho saiu (DEC-34).
 
-Pronto quando: itens 1 a 10 da Definition of Done do PRD (seção 17), exceto a parte de campanha do item 8, que vai para o P1. Ver [Roadmap, M4](../06-planejamento/roadmap.md#m4-lançamento-público-self-service).
+Pronto quando: itens 1 a 10 da Definition of Done do PRD (seção 17), exceto a parte de campanha do item 8, que vai para o P1. Ver [Roadmap, M4](../05-planejamento/roadmap.md#m4-lançamento-público-self-service).
 
 ### P1: marketing supervisionado e capacidade (roadmap M5 = PRD-M4)
 
@@ -123,7 +123,7 @@ Pronto quando: gate do Marketing P1 do PRD (seção 17).
 
 ### Backlog do Glow Hub
 
-Itens do backlog atual (repositório privado `glow-hub-docs`, `docs/01-produto/backlog.md`) que não estão no PRD. Ficam para depois do P0 técnico e são priorizados em [Épicos](../06-planejamento/epicos.md):
+Itens do backlog atual (repositório privado `glow-hub-docs`, `docs/01-produto/backlog.md`) que não estão no PRD. Ficam para depois do P0 técnico e são priorizados em [Épicos](../05-planejamento/epicos.md):
 
 - Tempo médio de resposta humana por atendente.
 - Alerta de lead quente.

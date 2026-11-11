@@ -291,7 +291,7 @@ Seções e campos de configuração em [Configurações, catálogo](../03-arquit
 
 **Importante sobre orçamento:** limites internos do sistema e polling de gasto não asseguram um teto de cobrança exato ou instantâneo na plataforma de anúncios. Gastos podem ter atraso de reporte e regras próprias. Configurar limites nativos da conta sempre que suportado, informar risco residual e impedir a automação de comunicar garantias impossíveis.
 
-SYS-MKT-01 e SYS-MKT-02 saem do P0 e vão para o Marketing P1 (M5), porque não existem no produto atual ([Roadmap](../06-planejamento/roadmap.md#mudanças-em-relação-ao-prd)).
+SYS-MKT-01 e SYS-MKT-02 saem do P0 e vão para o Marketing P1 (M5), porque não existem no produto atual ([Roadmap](../05-planejamento/roadmap.md#mudanças-em-relação-ao-prd)).
 
 ### 3.7 Inbox humano
 
@@ -1002,7 +1002,7 @@ Ambientes independentes: `local`, `staging`, `production`; provedores externos c
 
 ## 14. Decomposição técnica para desenvolvimento
 
-Milestones conforme o [Roadmap](../06-planejamento/roadmap.md), que é a referência de escopo, épicos e critérios de pronto. Resumo:
+Milestones conforme o [Roadmap](../05-planejamento/roadmap.md), que é a referência de escopo, épicos e critérios de pronto. Resumo:
 
 ### Milestone M0d — Design do produto
 

@@ -91,7 +91,7 @@ Status consolidado em [Pendências](../pendencias.md). Os aceites de 10/11/2026 
 
 Status consolidado em [Pendências](../pendencias.md).
 
-O [System PRD](../02-requisitos/system-prd.md), seção 15, listava ADR-001 a ADR-015. A tabela abaixo mostra onde cada um foi tratado. ADR-011 foi decidido sem ADR própria (DEC-14). ADR-009, ADR-012 e ADR-013 seguem em aberto, com o ID de [Pendências](../pendencias.md) na coluna Destino. Riscos ligados ficam no [registro de riscos](../06-planejamento/riscos.md) e na [revisão do PRD](../02-requisitos/revisao-do-prd.md).
+O [System PRD](../02-requisitos/system-prd.md), seção 15, listava ADR-001 a ADR-015. A tabela abaixo mostra onde cada um foi tratado. ADR-011 foi decidido sem ADR própria (DEC-14). ADR-009, ADR-012 e ADR-013 seguem em aberto, com o ID de [Pendências](../pendencias.md) na coluna Destino. Riscos ligados ficam no [registro de riscos](../05-planejamento/riscos.md) e na [revisão do PRD](../02-requisitos/revisao-do-prd.md).
 
 | PRD | Tema | Destino | Nota |
 |---|---|---|---|

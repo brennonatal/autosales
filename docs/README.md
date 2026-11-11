@@ -26,7 +26,7 @@ Plataforma SaaS para clínicas de estética. Um agente de IA atende o paciente n
 | O que sobe no GCP e quanto custa | [Topologia no GCP](04-infra/gcp-topologia.md) e [Custos](04-infra/custos.md) |
 | Como o repositório e o deploy funcionam | [Monorepo](04-infra/monorepo.md) e [Ambientes e deploy](04-infra/ambientes-e-deploy.md) |
 | O que a v0 ensinou e como o desenho evita | [Operação e lições](01-estado-atual/operacao-e-licoes.md) e [Dívidas e riscos](01-estado-atual/dividas-e-riscos.md) |
-| O que vem primeiro | [Roadmap](06-planejamento/roadmap.md) e [Épicos](06-planejamento/epicos.md) |
+| O que vem primeiro | [Roadmap](05-planejamento/roadmap.md) e [Épicos](05-planejamento/epicos.md) |
 | Por que algo foi decidido | [ADRs](adr/README.md) |
 
 ## Índice
@@ -68,9 +68,9 @@ Plataforma SaaS para clínicas de estética. Um agente de IA atende o paciente n
 - [Custos](04-infra/custos.md)
 
 **06 Planejamento**
-- [Roadmap](06-planejamento/roadmap.md)
-- [Épicos](06-planejamento/epicos.md)
-- [Riscos](06-planejamento/riscos.md)
+- [Roadmap](05-planejamento/roadmap.md)
+- [Épicos](05-planejamento/epicos.md)
+- [Riscos](05-planejamento/riscos.md)
 
 **ADRs** ([índice, template e mapeamento dos ADRs do PRD](adr/README.md))
 - [0001. Migração total para GCP](adr/0001-migracao-total-para-gcp.md)
@@ -119,5 +119,5 @@ Outras convenções:
 |---|---|
 | Decisão de arquitetura, infra ou processo | Novo ADR em [adr/](adr/README.md), com o template. Para mudar uma decisão aceita, crie um ADR que a substitui |
 | Comportamento do sistema (requisito, regra, fluxo) | O [System PRD](02-requisitos/system-prd.md) é a especificação de comportamento. Pendências e edições sugeridas estão na [revisão do PRD](02-requisitos/revisao-do-prd.md); aplique no PRD e marque o item como resolvido na revisão |
-| Escopo, ordem ou prazo | [Roadmap](06-planejamento/roadmap.md) e [Épicos](06-planejamento/epicos.md) |
-| Novo risco | [Riscos](06-planejamento/riscos.md) |
+| Escopo, ordem ou prazo | [Roadmap](05-planejamento/roadmap.md) e [Épicos](05-planejamento/epicos.md) |
+| Novo risco | [Riscos](05-planejamento/riscos.md) |

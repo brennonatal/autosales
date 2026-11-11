@@ -43,7 +43,7 @@ Decidido no DEC-35 (10/11/2026): opção A até o M4 (ver **Decisão** abaixo; h
 
 Critérios: RPO/RTO acordados (RPO 5 min, RTO 1 h, DEC-28, em [0007](0007-cloud-sql-postgres-e-rls.md)), parecer jurídico sobre art. 33 e cláusulas-padrão com o Google, custo, histórico de indisponibilidade regional.
 
-**Decisão (DEC-35, 10/11/2026):** opção A no P0 e até o lançamento público (M4 do [roadmap](../06-planejamento/roadmap.md) e do PRD v1.1). Reavaliar B no M4, com o parecer jurídico (JUR-13). Perda total de uma região é improvável perto dos riscos já observados no as-is (erro de configuração, credencial expirada).
+**Decisão (DEC-35, 10/11/2026):** opção A no P0 e até o lançamento público (M4 do [roadmap](../05-planejamento/roadmap.md) e do PRD v1.1). Reavaliar B no M4, com o parecer jurídico (JUR-13). Perda total de uma região é improvável perto dos riscos já observados no as-is (erro de configuração, credencial expirada).
 
 ## Alternativas consideradas
 

@@ -1,6 +1,6 @@
 # Segurança e LGPD
 
-Controles de segurança e privacidade da arquitetura alvo. Base: PRD seção 10, features PRV e EQP do [catálogo](../02-requisitos/catalogo-de-features.md) e, como lições, as pendências do `SECURITY.md` do glow-hub-docs e as [dívidas da v0](../01-estado-atual/dividas-e-riscos.md#segurança). Riscos de projeto ficam em [riscos](../06-planejamento/riscos.md).
+Controles de segurança e privacidade da arquitetura alvo. Base: PRD seção 10, features PRV e EQP do [catálogo](../02-requisitos/catalogo-de-features.md) e, como lições, as pendências do `SECURITY.md` do glow-hub-docs e as [dívidas da v0](../01-estado-atual/dividas-e-riscos.md#segurança). Riscos de projeto ficam em [riscos](../05-planejamento/riscos.md).
 
 Este documento descreve arquitetura. Não substitui a avaliação jurídica de bases legais, papéis de controlador/operador e regras de publicidade por profissão.
 

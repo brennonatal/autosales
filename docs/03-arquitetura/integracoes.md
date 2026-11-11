@@ -129,7 +129,7 @@ class CalendarProvider(Protocol):
 - Por design, conta de anúncios e credencial por tenant (`ad_account_connections`, OAuth da clínica); nunca token global (lição da v0, que usava um token único para todas as clínicas).
 - Execução só com aprovação da revisão imutável (`campaign_approvals`) e `BudgetGuard`; mudança de verba em `campaign_budget_changes`. Pausa tem prioridade sobre qualquer outra mutação.
 - Sync de métricas por cron, respeitando quota; métricas exibidas como "reportado pelo provider" com timestamp.
-- Até o M5 só existe captura de origem. Briefs e rascunhos entram junto com a Marketing API no M5 ([roadmap](../06-planejamento/roadmap.md#mudanças-em-relação-ao-prd)).
+- Até o M5 só existe captura de origem. Briefs e rascunhos entram junto com a Marketing API no M5 ([roadmap](../05-planejamento/roadmap.md#mudanças-em-relação-ao-prd)).
 
 ## Asaas
 

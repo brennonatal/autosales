@@ -74,7 +74,7 @@ Desde 01/07/2025 a Meta cobra por mensagem de template entregue, não por conver
 | Template de utilidade ou autenticação fora da janela | Cobrado, valor baixo por mensagem |
 | Template de marketing | Cobrado, o mais caro. No Brasil, ordem de alguns centavos de dólar por mensagem |
 
-Contas de WhatsApp brasileiras podem ser faturadas em BRL desde 07/2026. WABAs existentes precisam migrar para BRL até 30/06/2027, e pela documentação da Meta a moeda de uma WABA existente não muda; pode ser preciso criar WABA nova. Isso afeta clínicas que entram com WABA já existente; registrar como risco em [riscos.md](../06-planejamento/riscos.md). Tabela oficial: [preços da WhatsApp Business Platform](https://developers.facebook.com/docs/whatsapp/pricing).
+Contas de WhatsApp brasileiras podem ser faturadas em BRL desde 07/2026. WABAs existentes precisam migrar para BRL até 30/06/2027, e pela documentação da Meta a moeda de uma WABA existente não muda; pode ser preciso criar WABA nova. Isso afeta clínicas que entram com WABA já existente; registrar como risco em [riscos.md](../05-planejamento/riscos.md). Tabela oficial: [preços da WhatsApp Business Platform](https://developers.facebook.com/docs/whatsapp/pricing).
 
 Hoje o onboarding cadastra forma de pagamento na WABA de cada clínica, e envio iniciado pela empresa exige essa forma de pagamento (repositório privado glow-hub-docs: `docs/03-operacao/onboarding-clinica.md`, item 4, e `docs/02-arquitetura/whatsapp-cloud-api.md`). **Premissa a confirmar com o dono do produto ou nas faturas das WABAs:** o custo da Meta é pago pela clínica e não passa pela plataforma, e os templates de follow-up e de reativação são os que mais pesam. Se o modelo de Tech Provider mudar quem paga, revisar aqui ([ADR-0013](../adr/0013-whatsapp-cloud-api-direta-e-tech-provider.md)).
 
@@ -91,13 +91,13 @@ Sem números do atual neste repositório. Comparação qualitativa:
 | LLM | OpenAI direto | Mesmo tipo de custo, agora medido por tenant e conversa |
 | Custo de operar | Edição manual de workflow por clínica, sem staging, sem alertas | IaC, deploy com rollback, alertas. Menos horas de suporte por clínica |
 
-Para o número do atual, levantar as faturas de Supabase, Railway e OpenAI dos últimos 3 meses e registrar em [riscos.md](../06-planejamento/riscos.md).
+Para o número do atual, levantar as faturas de Supabase, Railway e OpenAI dos últimos 3 meses e registrar em [riscos.md](../05-planejamento/riscos.md).
 
 ## Alavancas de redução
 
 | Alavanca | Economia esperada | Quando |
 |---|---|---|
-| Prod sem HA e na menor instância até perto do go-live da clínica piloto (DEC-05, decidido em 10/11/2026; [R-05](../06-planejamento/riscos.md)) | Metade do Cloud SQL de prod durante M0 a M3a | Até o go-live da clínica piloto (M3b) |
+| Prod sem HA e na menor instância até perto do go-live da clínica piloto (DEC-05, decidido em 10/11/2026; [R-05](../05-planejamento/riscos.md)) | Metade do Cloud SQL de prod durante M0 a M3a | Até o go-live da clínica piloto (M3b) |
 | Desconto de uso comprometido de 1 ano no Cloud SQL | ~25% no item | Após 3 meses estáveis em prod |
 | Parar o Cloud SQL de staging fora do horário (política de ativação via Scheduler) | ~50% do banco de staging | Desde o início |
 | `web` com 0 instâncias mínimas em prod | ~US$ 10–20 | Se o cold start do Next.js for aceitável |

@@ -54,7 +54,7 @@ O PRD define contrato `CalendarProvider`, Google no P0, best effort + reconcilia
 
 **Negativas**
 - Cada clínica conecta o Google por OAuth no onboarding.
-- Scopes de Calendar são sensíveis e a verificação do Google pode levar semanas. Com o app em status Testing, refresh tokens expiram em 7 dias e o limite é de 100 usuários de teste: a agenda pararia uma semana após o go-live, o mesmo sintoma do incidente de OAuth expirado do as-is (R-04 em [riscos](../06-planejamento/riscos.md)).
+- Scopes de Calendar são sensíveis e a verificação do Google pode levar semanas. Com o app em status Testing, refresh tokens expiram em 7 dias e o limite é de 100 usuários de teste: a agenda pararia uma semana após o go-live, o mesmo sintoma do incidente de OAuth expirado do as-is (R-04 em [riscos](../05-planejamento/riscos.md)).
 - Watch channels expiram e precisam de renovação agendada.
 
 ## Pontos a validar

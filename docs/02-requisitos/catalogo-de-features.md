@@ -21,7 +21,7 @@ Onde cada feature vive:
 | O que é configurável e como versiona | [Configurações](../03-arquitetura/configuracoes.md) |
 | Entidades e estados | [Modelo de dados](../03-arquitetura/modelo-de-dados.md) |
 | Comportamento do agente | [Agent runtime](../03-arquitetura/agent-runtime.md) |
-| Ordem e esforço | [Roadmap](../06-planejamento/roadmap.md) e [Épicos](../06-planejamento/epicos.md) |
+| Ordem e esforço | [Roadmap](../05-planejamento/roadmap.md) e [Épicos](../05-planejamento/epicos.md) |
 
 ### Legenda
 
@@ -38,7 +38,7 @@ Onde cada feature vive:
 | Operação | Operação da plataforma | `platform_support_scoped` e papéis de plataforma |
 | Sistema | Agente ou worker agindo sozinho | `sales_agent`, `marketing_agent`, `system_worker` (PRD 1.1) |
 
-**Fase** (alinhada a [Escopo e fases](../00-visao/escopo-e-fases.md) e ao [Roadmap](../06-planejamento/roadmap.md))
+**Fase** (alinhada a [Escopo e fases](../00-visao/escopo-e-fases.md) e ao [Roadmap](../05-planejamento/roadmap.md))
 
 | Valor | Milestone |
 |---|---|
@@ -367,7 +367,7 @@ Requisitos funcionais da seção 3 do PRD e onde estão.
 | SYS-CRM-01 a SYS-CRM-03 | F-CRM-01 a F-CRM-06 |
 | SYS-AUT-01, SYS-AUT-02 | F-AUT-01 a F-AUT-03, F-PRV-01 |
 | SYS-AUT-03 | F-ANL-02, F-ANL-03, F-ANL-05 |
-| SYS-MKT-01, SYS-MKT-02 | F-MKT-05, F-MKT-06 (P1, ver [Roadmap](../06-planejamento/roadmap.md#mudanças-em-relação-ao-prd)) |
+| SYS-MKT-01, SYS-MKT-02 | F-MKT-05, F-MKT-06 (P1, ver [Roadmap](../05-planejamento/roadmap.md#mudanças-em-relação-ao-prd)) |
 | SYS-MKT-03 | F-CRM-07, F-ANL-05 |
 | SYS-MKT-04 a SYS-MKT-10 | F-MKT-01 a F-MKT-10 |
 | SYS-MKT-11, SYS-MKT-12 | F-MKT-13 |
