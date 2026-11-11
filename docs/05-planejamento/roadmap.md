@@ -1,6 +1,6 @@
 # Roadmap
 
-Sequência de milestones da plataforma `autosales`, do desenho do produto e da fundação em GCP até o marketing P2 e o estúdio de conteúdo P3 (proposta), com a clínica piloto entrando por onboarding no M3. Adapta a seção 14 do [PRD](../02-requisitos/system-prd.md) ao fato de já existir um produto rodando (Glow Hub, a v0).
+Sequência de milestones da plataforma `autosales`, do desenho do produto e da fundação em GCP até o marketing P2 e o estúdio de conteúdo P3 (proposta), com a clínica piloto entrando por onboarding no M3. Adapta a [seção 14](../02-requisitos/system-prd/14-decomposicao-tecnica.md) do [PRD](../02-requisitos/system-prd.md) ao fato de já existir um produto rodando (Glow Hub, a v0).
 
 A plataforma é desenhada do zero ([ADR-0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md)). A v0 é referência: capacidades, comportamento e lições informam o catálogo. Não há migração de dados da v0 ([ADR 0021](../adr/0021-sem-migracao-da-v0.md)). O escopo de cada fase vem do [Catálogo de features](../02-requisitos/catalogo-de-features.md), não das telas da v0.
 

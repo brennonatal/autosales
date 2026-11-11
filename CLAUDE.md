@@ -15,7 +15,7 @@ A regra central é **um assunto, um dono**: cada fato mora em um documento só, 
 | Assunto | Dono |
 |---|---|
 | Status de toda decisão, aceite, verificação e validação (abertas e resolvidas) | `docs/pendencias/` (um arquivo por tipo; regras e resumo no `README.md`) |
-| Comportamento do sistema (requisitos, regras, fluxos) | `docs/02-requisitos/system-prd.md` (documento vivo, editado direto) |
+| Comportamento do sistema (requisitos, regras, fluxos) | `docs/02-requisitos/system-prd.md` (índice, seção 0 e invariantes) e `docs/02-requisitos/system-prd/` (um arquivo por seção, mesma numeração). Documento vivo, editado direto |
 | O que o produto faz, por ator e fase (IDs `F-*`) | `docs/02-requisitos/catalogo-de-features.md` |
 | Tabelas, colunas, estados, índices | `docs/03-arquitetura/modelo-de-dados.md` (índice, convenções) e `docs/03-arquitetura/modelo-de-dados/` (um arquivo por contexto, mais `estados-e-enums.md`) |
 | O que a clínica configura, release e publicação | `docs/03-arquitetura/configuracoes.md` |

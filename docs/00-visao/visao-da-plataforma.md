@@ -45,7 +45,7 @@ Clínicas de estética no Brasil que captam pacientes pelo WhatsApp e por anúnc
 | Paciente (`patient_contact`) | Pede informação, agenda, remarca, cancela | WhatsApp, chat web | sem login |
 | Operação da plataforma (`platform_operator`) | Onboarding, suporte, conexões, pagamentos. Sem acesso irrestrito a conteúdo de saúde | Admin da plataforma | `platform_roles` + `support_grants` por tenant (papel `platform_support_scoped` do PRD 10.1) |
 
-Atores lógicos do sistema (`sales_agent`, `marketing_agent`, `system_worker`) estão no [PRD, seção 1.1](../02-requisitos/system-prd.md). Modelo de acesso: [Dados e tenancy](../03-arquitetura/dados-e-tenancy.md#acesso-de-plataforma) e [Segurança e LGPD](../03-arquitetura/seguranca-e-lgpd.md).
+Atores lógicos do sistema (`sales_agent`, `marketing_agent`, `system_worker`) estão no [PRD, seção 1.1](../02-requisitos/system-prd/01-fronteiras-e-atores.md#11-atores). Modelo de acesso: [Dados e tenancy](../03-arquitetura/dados-e-tenancy.md#acesso-de-plataforma) e [Segurança e LGPD](../03-arquitetura/seguranca-e-lgpd.md).
 
 ## Princípios de produto
 

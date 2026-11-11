@@ -93,7 +93,7 @@ Desvios do PRD 4.2 (aceitos em ACE-04, 10/11/2026):
 
 ## Agenda
 
-`appointment_status`: igual ao PRD 4.3, sem desvio. Diagrama no [PRD](../../02-requisitos/system-prd.md#43-agendamento).
+`appointment_status`: igual ao PRD 4.3, sem desvio. Diagrama no [PRD](../../02-requisitos/system-prd/04-estados-e-fluxos.md#43-agendamento).
 
 | Enum | Valores |
 |---|---|
