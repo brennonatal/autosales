@@ -63,8 +63,8 @@ Este repositório pode ser compartilhado.
 Detalhe em `docs/03-arquitetura/visao-geral.md`. O essencial para não contradizer o desenho ao editar:
 
 - **Stack:** backend Python 3.12 / FastAPI em monolito modular (pacote `autosales`), frontend Next.js, infra 100% GCP em `southamerica-east1` por Terraform.
-- **Quatro serviços Cloud Run.** `web` (console e admin), `api` (`/api/v1`, RBAC, SSE), `webhooks` (ingress de WhatsApp, Google, Meta, Asaas) e `worker` (privado). `api`, `webhooks` e `worker` são a mesma imagem com entrypoints diferentes.
-- **Efeito externo só pelo `worker`.** `api` e `webhooks` gravam e enfileiram; quem fala com WhatsApp, Google Calendar e LLM é o `worker`. Única exceção: a `api` troca o código do callback OAuth.
+- **Quatro serviços Cloud Run.** `web` (console e admin), `api` (`/api/v1`, RBAC, SSE), `webhooks` (ingress de WhatsApp, Google, Meta, Asaas) e `worker` (privado). `api`, `webhooks` e `worker` são a mesma imagem com entrypoints diferentes. Um quinto, `voice` (mesma imagem), está proposto para ligações (ADR 0027, ACE-27).
+- **Efeito externo só pelo `worker`.** `api` e `webhooks` gravam e enfileiram; quem fala com WhatsApp, Google Calendar e LLM é o `worker`. Única exceção aceita: a `api` troca o código do callback OAuth. Segunda exceção proposta: o `voice` chama o LLM durante uma ligação (ADR 0027); as tools continuam no `worker`.
 - **Postgres é a fonte de verdade** (Cloud SQL, RLS por tenant). Outbox no Postgres + Cloud Tasks, entrega "pelo menos uma vez" com idempotência em todo ponto. Sem Redis, Pub/Sub, Temporal ou Celery no P0.
 - **12 módulos** por contexto do PRD, mais `core`; `records` (documentos do paciente, M4) e `payments` (P1) entram depois. Um módulo só importa outro pelo `public.py`, não grava em tabela alheia, e o grafo síncrono permitido é uma tabela fechada em `backend-e-modulos.md`.
 - **Agente:** um runtime único para todos os tenants, no módulo `conversations`. O LLM só muda estado por tools tipadas, autorizadas pelo `PolicyDecisionService`; regra crítica fica em código, não em prompt.

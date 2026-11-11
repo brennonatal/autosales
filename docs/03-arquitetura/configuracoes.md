@@ -93,7 +93,7 @@ O turno do agente resolve uma vez e usa o mesmo resultado até o fim, mesmo que 
 |---|---|---|---|
 | Registro | Identidade das coisas que dados transacionais referenciam: unidades, profissionais (com nome e especialidade), serviços, etiquetas, funis e etapas, contas de canal, templates, conexões, destinatários de aviso | Tabelas tipadas, RLS, FK composta `(tenant_id, id)`. Nunca há exclusão física: só `status = archived` | Imediato. Criar um serviço no registro não o oferece ao agente; ele só existe para o agente quando entra num release. A agenda manual da equipe usa o registro (ver [Agenda manual](#agenda-manual)) |
 | Configuração versionada | Tudo que muda o que o agente diz ou faz, o que a agenda oferece ao agente e o que as automações enviam | Documento JSONB em `config_releases` | Só após publicação |
-| Controle operacional | Kill switches (inclusive agente por canal), pausa, allowlist de teste, exceções de agenda, notificações e plantão, redução de teto de verba, feature flags, overrides de entitlement | Tabelas tipadas | Imediato, auditado |
+| Controle operacional | Kill switches (inclusive agente por canal), pausa, allowlist de teste, exceções de agenda, notificações e plantão, redução de teto de verba, feature flags, overrides de entitlement; ligações por número e revogação de consentimento de clone (proposta, ADR 0026, ADR 0027) | Tabelas tipadas | Imediato, auditado |
 
 Funis e etapas ficam no registro: o quadro do CRM reflete a mudança na hora, como a equipe espera. A escolha do funil que recebe leads novos é configuração versionada (`crm.intake_funnel_id`).
 
@@ -101,7 +101,7 @@ Dono de cada tabela de registro (o módulo que já é dono do domínio):
 
 | Módulo | Tabelas de registro |
 |---|---|
-| `clinic_config` | `locations`, `professionals`, `services`, `notification_recipients` |
+| `clinic_config` | `locations`, `professionals`, `services`, `notification_recipients`, `voice_clones` (proposta) |
 | `crm` | `tags`, `funnels`, `funnel_stages` |
 | `channels` | `channel_accounts`, `message_templates` |
 | `scheduling` | `calendar_mappings` |
@@ -194,6 +194,8 @@ Gates por seção alterada:
 
 Um candidato com seções de mais de uma linha segue o gate mais forte entre elas.
 
+`agent.voice` (proposta) segue a linha de `agent.*`. O sandbox é obrigatório na primeira publicação com voz.
+
 Redução de teto de verba não espera release (PRD 9.4): é controle operacional (`budget_cap_reductions`, módulo `marketing`), vale na hora e o `BudgetGuard` aplica o menor entre o release e a redução vigente. A redução fica registrada até um release publicar teto igual ou menor. Aumento só por release.
 
 Jobs agendados (`scheduled_jobs`) leem o release ativo (ou o pin de canary válido) **na hora de executar**, não na hora de agendar. Cada passo de automação tem `id` estável; se o passo sumiu ou a automação foi desligada, o job é cancelado com motivo.
@@ -208,6 +210,7 @@ Cada seção declara `x-edit-roles` no schema. O `PATCH` do rascunho recusa com 
 |---|---|---|---|
 | `agent.persona`, `agent.policy` (exceto `model_profile`), `knowledge`, `handoff`, `automations` | `owner`, `staff` | `owner` | Agente |
 | `agent.policy.model_profile` | Só operação | Operação | Admin |
+| `agent.voice` (proposta, [ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md)) | `owner`, `staff` | `owner` | Agente › Voz |
 | `professionals`, `services`, `scheduling` | `owner`, `staff` | `owner` | Configurações (catálogo do RBAC) |
 | `clinic`, `locations`, `channels`, `crm` | `owner` | `owner` | Configurações |
 | `privacy` (inclui `retention.*`, só para menos) | `owner` | `owner` | Configurações › Privacidade |
@@ -227,6 +230,8 @@ Todas as seções alimentam o mesmo rascunho. A publicação acontece numa tela 
 | Pausa de automações e bloqueio de outbound do tenant (`automations`, `all_outbound`) | `owner`, operação ([RBAC](seguranca-e-lgpd.md#rbac)) |
 | Notificações, plantão, destinatários de aviso | `owner` |
 | Redução de teto de verba | `owner`, operação |
+| Ligações por número (`channel_accounts.calling_status`) e kill switches `voice` e `calls` (proposta) | `owner` com step-up, operação |
+| Criar clone da própria voz e revogar consentimento (proposta) | Criar: só o próprio locutor. Revogar: o locutor ou o `owner` |
 
 ## `policy_version` em cada decisão
 
@@ -258,6 +263,8 @@ Fonte da verdade: modelos Pydantic v2 em `clinic_config/domain/config_schema/`. 
 
 Aviso exige confirmação na publicação e fica no `validation_report`.
 
+Voz (proposta, ADR 0026): Referencial: `clone:<id>` exige `voice_clones.status = ready`, consentimento vigente em `voice_clone_consents` e locutor com membership ativa. A checagem é composta no entrypoint, porque `clinic_config` não chama `policy`. Limites: `reply_mode ≠ never` exige `module.voice`; `calls.enabled` exige `module.voice_calls`; `outbound_purposes` não vazio exige `module.voice_calls` (M6). Lint: `calls.greeting` precisa conter `{ai_disclosure}` e `{transcription_notice}`.
+
 Templates obrigatórios: com a feature ligada, o vínculo da finalidade precisa existir e estar `approved`. A mesma lista alimenta o checklist de ativação (F-ONB-02).
 
 | Ligado no release ou no controle operacional | Vínculo exigido |
@@ -270,6 +277,7 @@ Templates obrigatórios: com a feature ligada, o vínculo da finalidade precisa 
 | `automations.reactivation.enabled` | `reactivation` |
 | `notifications.kpi_alerts[]` com `enabled` | `kpi_alert` |
 | Algum `services[].post_care_document` não nulo | `post_care_document` |
+| `agent.voice.calls.outbound_purposes` não vazio (M6, proposta) | `call_permission_request` |
 
 Como `notifications` é controle operacional, ligar uma regra ou um alerta que exige template sem vínculo aprovado no release ativo é recusado na hora, com o mesmo motivo.
 
@@ -390,7 +398,7 @@ Nome e especialidade exibível (`display_name`, `headline`) ficam no registro `p
 | `agent.persona.message_style` | `{max_chars_per_message: 80..1000, split_into_blocks: bool, emoji: none\|light\|moderate}` | `{300, true, light}` | T | Sim | Divisão em blocos (F-IAG-04) |
 | `agent.persona.ai_disclosure` | enum `when_asked`, `first_message` | `when_asked`; piso G `when_asked` (DEC-15, decisão do Dono sujeita a aval jurídico) | G, T (`restrict`) | Sim | Como o agente responde se perguntarem se é IA |
 | `agent.persona.examples[]` | até 10 de `{situation, good, avoid}`, com placeholders | [] | T | Sim | Exemplos de tom; lint de dado pessoal |
-| `agent.persona.fallback_replies` | `{video, unsupported_media, safe_failure}` | textos do template de sistema | T | Sim | Respostas padrão (F-IAG-02, F-IAG-08) |
+| `agent.persona.fallback_replies` | `{video, unsupported_media, safe_failure, call_unavailable}` | textos do template de sistema | T | Sim | Respostas padrão (F-IAG-02, F-IAG-08). `call_unavailable`: ligação que o agente não atende (proposta, ADR 0027). |
 
 ### Policy do agente (`agent.policy`)
 
@@ -406,7 +414,27 @@ Nome e especialidade exibível (`display_name`, `headline`) ficam no registro `p
 | `agent.policy.max_tool_calls_per_turn` | int 1..8 | 8 (teto G, PRD 7.2) | G, T (`clamp`) | Sim | Limite do loop |
 | `agent.policy.max_turns_per_conversation_hour` | int 1..60 | 20 | G, T (`clamp`) | Sim | Acima disso, handoff (anti-loop) |
 | `agent.policy.daily_llm_cost_cap_micros` | int, micros de USD | do plano | P, T (`clamp`) | Sim | Mesma unidade de `agent_turns.cost_micros` (moeda dos providers), sem câmbio no corte. Acima disso, agente só faz handoff |
+| `agent.policy.daily_voice_cost_cap_micros` | int, micros de USD | do plano | P, T (`clamp`) | Sim | Teto diário de voz (TTS e minutos), separado do teto de LLM (proposta, ADR 0026). Acima dele, a nota sai em texto e a ligação recebe `call_unavailable` |
 | `agent.policy.model_profile` | `Ref<model_profiles>` do bundle | default do bundle | G, P; T só pela operação | Sim | Provider, modelo e parâmetros ([ADR 0012](../adr/0012-provider-de-llm.md)) |
+
+### Voz do agente (`agent.voice`)
+
+Proposta ([ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md), [ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md), ACE-28). Fases em DEC-55. Segue o gate de `agent.*`.
+
+| Chave | Tipo | Default | Escopo | Versionada | Efeito |
+|---|---|---|---|---|---|
+| `agent.voice.voice_ref` | `preset:<key>` do bundle ou `clone:<Ref<voice_clones>>` | preset padrão do bundle | T, C (`override`) | Sim | Voz da nota de voz e da ligação. Clone revogado cai no preset padrão na hora, sem release |
+| `agent.voice.speed` | float 0,8..1,2 | 1,0 | T | Sim | Velocidade da fala |
+| `agent.voice.reply_mode` | enum `never`, `mirror` | `never` | T (gate `module.voice`) | Sim | `mirror`: responde em nota de voz quando a última mensagem do paciente no lote do debounce foi áudio |
+| `agent.voice.max_chars` | int 100..600 | 400 (teto G 600) | G, T (`clamp`) | Sim | Resposta maior sai só em texto |
+| (fixo) texto acompanhante | horários ofertados, valores, endereço, links, confirmação | — | G | Bundle | Vão também em texto, compostos por código |
+| `agent.voice.calls.enabled` | bool | false | T (gate `module.voice_calls`) | Sim | O agente atende ligações. Só tem efeito no número com ligações habilitadas (controle operacional) |
+| `agent.voice.calls.greeting` | texto ≤ 300, com `{ai_disclosure}` e `{transcription_notice}` | texto do template de sistema | G, T (`restrict`) | Sim | Primeira fala, composta por código (DEC-57) |
+| `agent.voice.calls.max_duration_s` | int 60..600 | 300 (teto G 600) | G, T (`clamp`) | Sim | Ao atingir: despedida fixa e handoff |
+| `agent.voice.calls.outbound_purposes` | subconjunto de `confirm`, `reschedule`, `callback_requested` | [] | T (gate `module.voice_calls`, M6) | Sim | Finalidades da ligação feita pelo agente |
+| (fixo) gravação | só transcrito | — | G | Bundle | O áudio da ligação não é guardado (JUR-28) |
+
+Fallback em `agent.persona.fallback_replies.call_unavailable`. Teto de custo em `agent.policy.daily_voice_cost_cap_micros`. Habilitar ligações num número e os kill switches `voice` e `calls` são controle operacional, não release (lição L13).
 
 ### Base de respostas aprovadas (`knowledge`)
 
@@ -439,7 +467,7 @@ Limites (ACE-05, 10/11/2026): 300 entradas e 60 mil caracteres no total por rele
 
 | Chave | Tipo | Default | Escopo | Versionada | Efeito |
 |---|---|---|---|---|---|
-| `channels.template_bindings.<purpose>` | `Ref<message_templates>` | null | T, C (`override`) | Sim | Template por finalidade: `team_handoff_alert`, `reengagement_after_window`, `appointment_reminder`, `birthday`, `satisfaction_survey`, `reactivation`, `kpi_alert`, `conversation_start`, `post_care_document` (template com cabeçalho de documento para a janela fechada, VER-59; M4). Obrigatório quando a feature está ligada ([Validação](#validação)) |
+| `channels.template_bindings.<purpose>` | `Ref<message_templates>` | null | T, C (`override`) | Sim | Template por finalidade: `team_handoff_alert`, `reengagement_after_window`, `appointment_reminder`, `birthday`, `satisfaction_survey`, `reactivation`, `kpi_alert`, `conversation_start`, `post_care_document` (template com cabeçalho de documento para a janela fechada, VER-59; M4), `call_permission_request` (pedido de permissão para ligar, M6, proposta, [ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md)). Obrigatório quando a feature está ligada ([Validação](#validação)) |
 | `channels.read_receipts_and_typing` | bool | true | T, C (`override`) | Sim | Marca como lida e mostra "digitando" (F-ATD-14) |
 | `channels.overrides.<channel_account_id>.default_location_id` | `Ref<locations>` | null | C | Sim | Unidade presumida para o número |
 | `channels.overrides.<channel_account_id>.*` | subconjunto tipado (ver [Modos de combinação](#modos-de-combinação)) | {} | C | Sim | Saudação, vínculos de template, recibos e funil de entrada do número |
@@ -523,6 +551,7 @@ O release só aponta para conexões. Estado, conta e credencial ficam no registr
 | Registro | Configuração que aponta para ele | Credencial |
 |---|---|---|
 | `channel_accounts` (WhatsApp) | `channels.overrides.<id>`; ativação do agente no número é kill switch operacional | `credential_ref` do token e do App Secret |
+| `channel_accounts` (ligações, proposta) | `agent.voice.calls.*`; habilitar no número é controle operacional (`calling_status`) | Nenhuma credencial nossa: o agente do provider de voz guarda a configuração SIP; o `voice` compara o hash do token (`voice_agent_token_hash`) |
 | `calendar_connections`, `calendar_mappings` (Google) | `professionals[].agent_bookable` exige mapeamento ativo | `credential_ref` do OAuth |
 | `ad_account_connections` (Meta Ads, P1) | `marketing.*` | `credential_ref` do OAuth |
 | `payment_accounts` (Asaas, P1) | `services[].payment` exige subconta ativa | `credential_ref` da chave da subconta |
@@ -553,12 +582,19 @@ Chaves propostas. Nomes e preços dos planos novos estão em aberto (F-COB-02); 
 | `module.patient_documents` | bool | Modelos de documento e envio após o atendimento (`document_templates[]`, `services[].post_care_document`, F-DOC-01 a F-DOC-04; M4) |
 | `module.clinical_records` | bool | Evolução clínica e modelo `generated` (F-DOC-05, F-DOC-06; P1). Exige JUR-24 fechado |
 | `module.financial` | bool | Gestão financeira (F-FIN-06; P1). Em que plano entra: DEC-50 |
+| `module.voice` | bool | Nota de voz com voz pronta (F-IAG-15, F-CFG-14; proposta, DEC-58) |
+| `module.voice_clone` | bool | Clone de voz da equipe (F-CFG-15; proposta) |
+| `module.voice_calls` | bool | Ligações pelo WhatsApp (F-IAG-16, F-IAG-17; proposta) |
 | `seats.max` | int | Membros ativos (F-EQP-03) |
 | `channel_accounts.max` | int | Números de WhatsApp |
 | `locations.max` | int | Unidades ativas (F-CFG-13) |
 | `professionals.max` | int | Profissionais ativos |
 | `quota.conversations_month` | int | Franquia medida (F-COB-04). Acima dela, cobrança de excedente por conversa (DEC-33, 10/11/2026). O que é "conversa não faturada" segue em DEC-36. Créditos pré-pagos no lugar do excedente: DEC-48 (aberto) |
 | `limit.llm_cost_daily_micros` | int, micros de USD | Teto de `agent.policy.daily_llm_cost_cap_micros` |
+| `quota.call_minutes_month` | int | Franquia de minutos de ligação (proposta, DEC-58) |
+| `limit.voice_clones` | int | Clones ativos por clínica; proposta 1 |
+| `limit.concurrent_calls` | int | Ligações simultâneas por clínica; proposta 2. Acima disso, `call_unavailable` |
+| `limit.voice_cost_daily_micros` | int, micros de USD | Teto de `agent.policy.daily_voice_cost_cap_micros` |
 | `marketing.max_autonomy_level` | enum | Teto de `marketing.autonomy_level` |
 | `agent.model_profiles` | lista | Perfis de modelo permitidos |
 
@@ -689,6 +725,16 @@ document:
       max_turns_per_conversation_hour: 20
       daily_llm_cost_cap_micros: <micros de USD>
       model_profile: <model_profile_id>
+    voice:                          # proposta: ADR 0026 (M4) e ADR 0027 (ligações, P1)
+      voice_ref: "preset:<key>"
+      speed: 1.0
+      reply_mode: mirror
+      max_chars: 400
+      calls:
+        enabled: false
+        greeting: "{salutation_by_time}! {ai_disclosure} {transcription_notice} Como posso ajudar?"
+        max_duration_s: 300
+        outbound_purposes: []
 
   knowledge:
     entries:
@@ -792,6 +838,8 @@ Status consolidado em [Pendências](../pendencias/README.md).
 | Base legal dos documentos do paciente (JUR-25) e template com cabeçalho de documento (VER-59) | Antes do M4 |
 | Regras do prontuário para o modo `generated` (JUR-24) | Antes do P1 |
 | Defaults marcados "v0" (reengajamento, inatividade, `slots_per_offer`, `confirmation_lead_h`) (VER-44) | Dado de uso e eval |
+| Fase, planos e declaração de IA da voz (DEC-55, DEC-58, DEC-57) | Dono |
+| Chaves `agent.voice` e entitlements de voz (ACE-28) | Aceite do dono |
 
 ## Documentos afetados
 

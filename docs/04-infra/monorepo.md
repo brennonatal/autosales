@@ -20,7 +20,7 @@ auto-sales-platform/
 │       ├── src/autosales/
 │       │   ├── core/             Infra compartilhada: config, db e tenancy, outbox, idempotência, tasks, auth, telemetria
 │       │   ├── modules/          Um pacote por contexto de domínio do PRD (lista em backend-e-modulos.md)
-│       │   └── entrypoints/      api.py, webhooks.py, worker.py (apps ASGI) e jobs/ (migrate, seed)
+│       │   └── entrypoints/      api.py, webhooks.py, worker.py (apps ASGI; voice.py proposto, ADR 0027) e jobs/ (migrate, seed)
 │       └── tests/                unit/, integration/, contract/
 ├── packages/
 │   └── api-client/               Cliente TypeScript gerado do OpenAPI da `api`
@@ -89,7 +89,7 @@ pnpm --filter api-client generate        # regenera o cliente a partir do OpenAP
 - **Nomes:** codinome `autosales` em pacotes, imagens, recursos e variáveis de ambiente (`AUTOSALES_*`). A marca comercial aparece só em texto de UI e docs de produto. "Glow Hub" é a marca da v0 e não é reusada; a marca nova segue em aberto (DEC-03, [ADR-0005](../adr/0005-codinome-neutro.md)).
 - **Idioma:** código, identificadores e mensagens de log em inglês. Docs em português.
 - **Configuração:** `pydantic-settings` no backend, lida de variáveis de ambiente. Segredos chegam como variáveis montadas do Secret Manager pelo Cloud Run. Nenhum `.env` commitado; `.env.example` sem valores.
-- **Imagem do backend:** uma só. O serviço escolhe o entrypoint pelo comando (`uvicorn autosales.entrypoints.api:app`, `...webhooks:app`, `...worker:app`).
+- **Imagem do backend:** uma só. O serviço escolhe o entrypoint pelo comando (`uvicorn autosales.entrypoints.api:app`, `...webhooks:app`, `...worker:app`; `...voice:app` proposto, [ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md)).
 - **Health check:** `GET /health` em todos os serviços. Nunca caminho terminado em `z` (`/healthz`, `/livez`): o Cloud Run reserva alguns e responde com o 404 do Google sem chegar ao container ([observabilidade.md](observabilidade.md#alertas)).
 - **Portas locais:** `web` 3000, `api` 8000, `webhooks` 8001, `worker` 8002, Postgres 5432.
 - **Fronteiras de módulo:** um contexto não importa internals de outro, só o `public.py`. `import-linter` no CI desde o início ([backend-e-modulos.md](../03-arquitetura/backend-e-modulos.md#regras-de-dependência)).

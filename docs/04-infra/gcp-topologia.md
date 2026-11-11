@@ -27,6 +27,7 @@ Exceções conhecidas:
 | Cloud Logging: `_Default` | O bucket `_Default` nasce em `global` com o projeto e a localização de um bucket não muda depois | O Terraform cria por projeto um bucket de logs `autosales-logs` em `southamerica-east1` e redireciona o sink `_Default` para ele (equivalente a `gcloud logging sinks update _Default`). O bucket `_Default` original fica sem gravação. Alternativa: definir a localização padrão de storage na organização ou pasta **antes** de criar os projetos, o que exige uma GCP Organization (passo de bootstrap) |
 | Cloud Logging: `_Required` | Fica na localização original (`global`) | **Exceção**: logs de auditoria de atividade de admin e de eventos de sistema. Não contêm conteúdo de conversa. Registrar em [ADR-0002](../adr/0002-regiao-e-residencia-de-dados.md) |
 | Provedores de LLM | Depende do provider | Ver [ADR-0012](../adr/0012-provider-de-llm.md) |
+| Provider de voz (proposta, [ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md)) | EUA (padrão da ElevenLabs); UE, Índia e Singapura só no Enterprise; sem Brasil | Exceção a registrar no [ADR-0002](../adr/0002-regiao-e-residencia-de-dados.md#pontos-a-validar); JUR-27 |
 
 Backup só em `southamerica-east1` até o M4 (DEC-35, opção A, 10/11/2026); reavaliar no M4. Cópia em outra região só depois da análise de transferência internacional ([ADR-0002](../adr/0002-regiao-e-residencia-de-dados.md)).
 
@@ -51,6 +52,7 @@ Conexão ao banco: Cloud SQL Python Connector com `ip_type=PRIVATE` e IAM databa
 | `sa-api` | `autosales_app` |
 | `sa-webhooks` | `autosales_ingress` (resolução de tenant por função `SECURITY DEFINER`) |
 | `sa-worker` | `autosales_app` (sweepers por função `SECURITY DEFINER`) |
+| `sa-voice` (proposta, M5) | `autosales_app` (resolução do token por `resolve_voice_agent_token`) |
 | `sa-migrator` | `autosales_migrator` |
 
 ## Diagrama
@@ -62,6 +64,7 @@ flowchart LR
     META[WhatsApp Cloud API / Meta]
     GOOG[Google Calendar]
     LLM[Provider de LLM]
+    VOZ[Provider de voz<br/>proposta]
   end
 
   subgraph prod[autosales-prod / southamerica-east1]
@@ -70,6 +73,7 @@ flowchart LR
     API[Cloud Run: api]
     WH[Cloud Run: webhooks]
     WRK[Cloud Run: worker<br/>ingress interno]
+    VC[Cloud Run: voice<br/>proposta]
     TQ[Cloud Tasks]
     SCH[Cloud Scheduler]
     JOB[Cloud Run Jobs<br/>migrate]
@@ -108,6 +112,12 @@ flowchart LR
   WRK --> META
   WRK --> GOOG
   WRK --> LLM
+  VOZ --> LB
+  LB --> VC
+  VC --> SQL
+  VC --> TQ
+  VC --> LLM
+  WRK --> VOZ
   API --> GCS
   API --> KMS
   WH --> KMS
@@ -125,7 +135,7 @@ Staging tem a mesma forma de prod, com tamanhos menores, sem HA e sem Cloud Armo
 
 ### Cloud Run: serviços
 
-`api`, `webhooks` e `worker` usam a **mesma imagem** do backend com entrypoints ASGI diferentes. Cada entrypoint monta só os seus routers, então uma rota da `api` não existe no serviço `webhooks`. Layout em [monorepo.md](monorepo.md).
+`api`, `webhooks`, `worker` e o `voice` proposto usam a **mesma imagem** do backend com entrypoints ASGI diferentes. Cada entrypoint monta só os seus routers, então uma rota da `api` não existe no serviço `webhooks`. Layout em [monorepo.md](monorepo.md).
 
 | Serviço | Papel | Ingress (staging e prod) | Auth do Cloud Run | Staging | Prod (inicial) |
 |---|---|---|---|---|---|
@@ -133,6 +143,7 @@ Staging tem a mesma forma de prod, com tamanhos menores, sem HA e sem Cloud Armo
 | `api` | FastAPI autenticada, SSE do inbox | `internal-and-cloud-load-balancing` | público; cookie de sessão do Identity Platform validado na aplicação | min 0, max 2, 1 vCPU, 512 MiB, concorrência 80, timeout 3600 s | min 1, max 4, 1 vCPU, 1 GiB, concorrência 200 (conexões SSE ociosas contam como requisição), timeout 3600 s |
 | `webhooks` | Recebe WhatsApp, Google, Meta, Asaas e Autentique; valida assinatura, persiste, enfileira, responde | `internal-and-cloud-load-balancing` | público; assinatura do provider validada na aplicação | min 0, max 2, 1 vCPU, 512 MiB | min 1 (ack p95 < 2 s, NFR-02), max 4, timeout 30 s |
 | `worker` | Recebe tasks do Cloud Tasks e chamadas do Cloud Scheduler | `internal` | privado; só `sa-tasks-invoker` tem `run.invoker` | min 0, max 3, 1 vCPU, 1 GiB, concorrência 10 | min 0, max 8, 1 vCPU, 1 GiB, concorrência 10, timeout 600 s |
+| `voice` (proposta, [ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md), M5) | Endpoint do agente em ligação (Custom LLM do provider de voz): chama o LLM e enfileira as tools para o `worker` | `internal-and-cloud-load-balancing` | público; token por agente validado na aplicação | min 0, max 1, 1 vCPU, 512 MiB, concorrência 20, timeout 60 s | min 1 só depois que a primeira clínica ligar as ligações, max 2, 1 vCPU, 512 MiB, concorrência 20, timeout 60 s |
 
 Notas:
 
@@ -142,6 +153,7 @@ Notas:
 - Timeout máximo de requisição do Cloud Run é 60 min; a `api` usa 3600 s nos dois ambientes. Timeout do backend do load balancer com serverless NEG para conexões longas: **a verificar**, item aberto em [ADR-0010](../adr/0010-realtime-sse-listen-notify.md#pontos-a-validar). Ao cair, o cliente reconecta e refaz as consultas da tela; não há replay de eventos ([ADR-0010](../adr/0010-realtime-sse-listen-notify.md)).
 - Orçamento de conexões com o Cloud SQL na seção [Cloud SQL](#orçamento-de-conexões). Os `max` acima já cabem nele; subir `max` exige refazer a conta.
 - Separar `worker` em `worker-inbound`, `worker-scheduling` e `worker-marketing` só quando uma fila prejudicar a latência de outra. A divisão é por configuração de deploy, sem mudar código.
+- Com ligações ligadas, o `worker` de prod passa a min 1: a tool da ligação vai por Cloud Tasks e não pode esperar cold start (proposta, VAL-46). Se o salto pelo Cloud Tasks estourar o NFR-17, a alternativa é o `voice` chamar o `worker` direto, com `run.invoker` para `sa-voice` e Direct VPC egress.
 
 ### Cloud Run: jobs
 
@@ -180,9 +192,12 @@ Regra: soma de `max instâncias × (pool + LISTEN)` de todos os serviços, mais 
 | `api` | 2 inst. × (pool 2 + 1 LISTEN) = 6 | 4 inst. × (pool 4 + 1 LISTEN) = 20 |
 | `webhooks` | 2 inst. × pool 2 = 4 | 4 inst. × pool 2 = 8 |
 | `worker` | 3 inst. × pool 3 = 9 | 8 inst. × pool 4 = 32 |
+| `voice` (proposta, M5) | 1 inst. × (pool 2 + 1 LISTEN) = 3 | 2 inst. × (pool 2 + 1 LISTEN) = 6 |
 | Jobs (`migrate` 2; `seed` 2 só staging) | 4 | 2 |
 | Reserva: superusuário do Cloud SQL, acesso humano (Cloud SQL Studio, proxy) | 10 | 10 |
-| **Total** | **33 de 50 (66%)** | **72 de 100 (72%)** |
+| **Total** | **36 de 50 (72%)** | **78 de 100 (78%)** |
+
+Com o `voice`, prod fica a 2 pontos do limiar de 80%: ligar ligações em prod pode pedir o Cloud SQL com 2 vCPU.
 
 Para crescer: subir para 2 vCPU (o padrão de `max_connections` sobe com a memória) ou aumentar `max_connections` por flag acompanhando a memória. Revisar esta tabela a cada mudança de `max` nos serviços.
 
@@ -202,8 +217,8 @@ Valores iniciais, iguais em staging e prod. Limites relevantes do serviço:
 
 | Fila | Conteúdo | Rate (disp/s) | Concorrência | Tentativas | Backoff mín/máx | Doublings | Deadline |
 |---|---|---|---|---|---|---|---|
-| `agent-turns` | Turno do agente após o buffer de mensagens | 20 | 20 | 5 | 2 s / 60 s | 4 | 300 s |
-| `messages` | Processamento de entrada (`inbound-process`), download e preparo de mídia (`media-prepare`), envio de mensagens e templates WhatsApp (`message-send`) | 20 | 10 | 8 | 5 s / 300 s | 5 | 60 s |
+| `agent-turns` | Turno do agente após o buffer de mensagens; `call-tool` da ligação (proposta, M5) | 20 | 20 | 5 | 2 s / 60 s | 4 | 300 s |
+| `messages` | Processamento de entrada (`inbound-process`), download e preparo de mídia (`media-prepare`), envio de mensagens e templates WhatsApp (`message-send`); nota de voz dentro do `message-send`; `voice-clone-create`, `voice-clone-delete`, `voice-agent-sync`, `call-ended` (proposta) | 20 | 10 | 8 | 5 s / 300 s | 5 | 60 s |
 | `scheduling` | Mutações e sync de agenda, reconciliação | 5 | 5 | 10 | 10 s / 600 s | 5 | 120 s |
 | `automation` | Lembretes, follow-ups, reações de CRM a eventos, documento pós-atendimento (render do PDF e envio) e rascunho por LLM (`document-draft`, P1) | 10 | 10 | 5 | 10 s / 600 s | 4 | 120 s |
 | `default` | Demais consumidores do outbox: projeções, Meta CAPI | 10 | 5 | 10 | 10 s / 600 s | 5 | 120 s |
@@ -218,7 +233,7 @@ Todos chamam `/cron/{name}` do `worker` com OIDC de `sa-tasks-invoker`. Cron em 
 | Job | Cron (UTC) | O que faz | Equivalente na v0 (referência) |
 |---|---|---|---|
 | `outbox-sweep` | `* * * * *` | Reenfileira outbox `pending` com a mesma geração. `enqueued` além da janela de retry ganha `enqueue_generation + 1` e é reenfileirada até um teto; acima dele, `dead` ([ADR-0008](../adr/0008-filas-outbox-cloud-tasks.md)). Grava heartbeat e métricas de estado ([observabilidade.md](observabilidade.md#métricas)) | — |
-| `scheduled-jobs-sweep` | `* * * * *` | Move `scheduled_jobs` vencidos para a outbox (`reengagement_*`, `appointment_reminder`, `attendance_confirmation_due`, `inactivity_close`, `satisfaction_survey`, `birthday`, `reactivation`, `handoff_auto_return`, `kpi_alert_evaluation`, `post_care_document`; `consent_term_check` no M4, proposta ACE-26) | `send-nudges`, `send-followups`, `create-reminder-tasks`, `mark-lost-inactive`, execução do `kpi-alert-check` |
+| `scheduled-jobs-sweep` | `* * * * *` | Move `scheduled_jobs` vencidos para a outbox (`reengagement_*`, `appointment_reminder`, `attendance_confirmation_due`, `inactivity_close`, `satisfaction_survey`, `birthday`, `reactivation`, `handoff_auto_return`, `kpi_alert_evaluation`, `post_care_document`; `consent_term_check` no M4, proposta ACE-26; `call_session_timeout` no M5 e `outbound_call` no M6, proposta) | `send-nudges`, `send-followups`, `create-reminder-tasks`, `mark-lost-inactive`, execução do `kpi-alert-check` |
 | `automation-planner` | `0 9 * * *` | Cria os jobs por data que nenhum evento dispara, a partir do release ativo de cada tenant: `birthday`, `reactivation` e `kpi_alert_evaluation` (pelo `schedule_days` e `schedule_time` de `kpi_alert_rules`) | Horário fixo do `kpi-alert-check` |
 | `calendar-reconcile` | `*/15 * * * *` | Resolve `pending_provider` e `needs_reconciliation`, sync incremental | Workflow de sync de agenda no n8n |
 | `calendar-watch-renew` | `0 6 * * *` | Renova canais de watch do Google Calendar | — |
@@ -234,7 +249,7 @@ Todos com uniform bucket-level access, public access prevention e acesso só por
 
 | Bucket | Conteúdo | Lifecycle | Projeto |
 |---|---|---|---|
-| `autosales-{env}-media` | Mídia do WhatsApp (entrada e saída) | Exclusão conforme retenção ([ADR-0019](../adr/0019-retencao-e-dados-sensiveis.md)) | staging, prod |
+| `autosales-{env}-media` | Mídia do WhatsApp (entrada e saída); nota de voz do agente (`outbound_tts`); amostras de clone em `voice-samples/` (lifecycle de 7 dias, BIOMETRIA) e gravação de consentimento em `voice-consent/` (LEGAL) (proposta) | Exclusão conforme retenção ([ADR-0019](../adr/0019-retencao-e-dados-sensiveis.md)) | staging, prod |
 | `autosales-{env}-assets` | Assets de campanha, com versionamento | Versões antigas apagadas após 90 dias | staging, prod (criar no M5) |
 | `autosales-{env}-documents` | Termos de consentimento assinados (PDF do Autentique, [ADR 0023](../adr/0023-autentique-para-termo-de-consentimento.md)) e documentos do paciente gerados pelo `worker` ([ADR 0024](../adr/0024-documentos-do-paciente-e-prontuario.md)) | Exclusão conforme retenção (JUR-22, JUR-25) | staging, prod (criar no M4) |
 | `autosales-{env}-exports` | Exportações LGPD e relatórios | Apagar após 7 dias | staging, prod |
@@ -250,13 +265,15 @@ Uma revisão do Cloud Run que monta segredo sem versão falha no deploy. Por iss
 
 | Segredo | Usado por |
 |---|---|
-| `openai-api-key` (e o do provider escolhido em [ADR-0012](../adr/0012-provider-de-llm.md)) | `worker` (inclui o copilot) |
+| `openai-api-key` (e o do provider escolhido em [ADR-0012](../adr/0012-provider-de-llm.md)) | `worker` (inclui o copilot); `voice` (proposta, M5) |
 | `google-oauth-client-secret` | `api` (callback OAuth), `worker` (refresh) |
 | `meta-app-secret` | `webhooks`, `api`. Só existe quando houver app de Tech Provider ([ADR-0013](../adr/0013-whatsapp-cloud-api-direta-e-tech-provider.md)) |
 | `asaas-api-key` | `worker` (quando o billing entrar; só o `worker` chama o Asaas, [ADR 0022](../adr/0022-asaas-como-provider-de-pagamentos.md)) |
 | `asaas-webhook-token` | `webhooks` (quando o billing entrar) |
 | `autentique-api-token`, `autentique-webhook-secret` | `worker`, `webhooks` (M4, [ADR 0023](../adr/0023-autentique-para-termo-de-consentimento.md)) |
 | `resend-api-key` | `worker` |
+| `elevenlabs-api-key` (proposta, [ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md)) | `worker` |
+| `elevenlabs-webhook-secret` (proposta, M5) | `webhooks` |
 
 Tokens por tenant não vão para o Secret Manager. Ficam no banco, cifrados com KMS.
 
@@ -297,11 +314,12 @@ Nos dois ambientes. Cloud Armor só em prod.
 | Item | Configuração |
 |---|---|
 | LB | Application Load Balancer externo global, certificados gerenciados pelo Google |
-| Hosts (prod) | `app.<dominio>/api/*` → `api`, resto de `app.<dominio>` → `web` (mesma origem, cookie HttpOnly, sem CORS; ver [frontend.md](../03-arquitetura/frontend.md)). `hooks.<dominio>` → `webhooks` |
-| Hosts (staging) | Mesmo mapa em `app-staging.<dominio>` e `hooks-staging.<dominio>` |
+| Hosts (prod) | `app.<dominio>/api/*` → `api`, resto de `app.<dominio>` → `web` (mesma origem, cookie HttpOnly, sem CORS; ver [frontend.md](../03-arquitetura/frontend.md)). `hooks.<dominio>` → `webhooks`. `voice.<dominio>` → `voice` (proposta, M5) |
+| Hosts (staging) | Mesmo mapa em `app-staging.<dominio>`, `hooks-staging.<dominio>` e `voice-staging.<dominio>` |
 | Backends | Serverless NEGs em `southamerica-east1` |
 | Cloud Armor: `app` | Regras pré-configuradas OWASP (SQLi, XSS) em modo preview por 2 semanas, depois enforce. Rate limit por IP: 300 req/min geral, 10 req/min nas rotas de login e convite |
 | Cloud Armor: `hooks` | Sem bloqueio geográfico (Meta e Google entregam de fora do Brasil). **Sem rate limit por IP**: Meta e Google entregam de poucos IPs compartilhados por todos os tenants, e cada mensagem enviada gera vários webhooks de status. Um 429 na borda atrasaria o inbound (NFR-02). Na borda ficam só limite de tamanho de corpo e regras de método e caminho. A proteção fica no serviço: validação de assinatura antes de qualquer I/O e limite por canal na aplicação |
+| Cloud Armor: `voice` (proposta) | Sem rate limit por IP: o provider de voz entrega de poucos IPs, sem IP fixo abaixo do Enterprise. Na borda, só limite de corpo, método e caminho. A proteção é o token por agente, verificado antes de qualquer I/O |
 | Tier | Cloud Armor Standard |
 
 ### Service accounts
@@ -312,8 +330,9 @@ Uma SA por serviço, papéis mínimos. Papéis de Cloud SQL valem para o papel d
 |---|---|
 | `sa-web` | `logging.logWriter`, `monitoring.metricWriter`, `cloudtrace.agent` |
 | `sa-api` | Os três acima; `cloudsql.client`, `cloudsql.instanceUser`; `secretmanager.secretAccessor` nos segredos listados para a `api`; `cloudkms.cryptoKeyEncrypter` em `tenant-credentials` e `cryptoKeyEncrypterDecrypter` em `pii-fields`; `storage.objectAdmin` em `media` e `exports`; `storage.objectViewer` em `documents` (M4, quando existir; URL assinada de download); `iam.serviceAccountTokenCreator` em si mesma (URL assinada); `cloudtasks.enqueuer`; `iam.serviceAccountUser` em `sa-tasks-invoker`; papel mínimo do Identity Platform para `createSessionCookie` e `revokeRefreshTokens` (candidato `roles/firebaseauth.admin`; confirmar o mínimo no M0) |
-| `sa-webhooks` | Os três de telemetria; `cloudsql.client`, `cloudsql.instanceUser`; `secretmanager.secretAccessor` em `meta-app-secret`, `asaas-webhook-token` e `autentique-webhook-secret` (M4), quando existirem; `cloudkms.cryptoKeyDecrypter` só em `tenant-credentials` (app secret por clínica); `cloudtasks.enqueuer`; `iam.serviceAccountUser` em `sa-tasks-invoker` |
+| `sa-webhooks` | Os três de telemetria; `cloudsql.client`, `cloudsql.instanceUser`; `secretmanager.secretAccessor` em `meta-app-secret`, `asaas-webhook-token`, `autentique-webhook-secret` (M4) e `elevenlabs-webhook-secret` (M5, proposta), quando existirem; `cloudkms.cryptoKeyDecrypter` só em `tenant-credentials` (app secret por clínica); `cloudtasks.enqueuer`; `iam.serviceAccountUser` em `sa-tasks-invoker` |
 | `sa-worker` | Os três de telemetria; `cloudsql.client`, `cloudsql.instanceUser`; `secretmanager.secretAccessor` nos segredos do worker; `cloudkms.cryptoKeyEncrypterDecrypter` em `tenant-credentials` e `pii-fields`; `storage.objectAdmin` em `media`, `assets`, `exports` e `documents` (M4, quando existir); `iam.serviceAccountTokenCreator` em si mesma; `cloudtasks.enqueuer`; `iam.serviceAccountUser` em `sa-tasks-invoker` |
+| `sa-voice` (proposta, M5) | Os três de telemetria; `cloudsql.client`, `cloudsql.instanceUser`; `secretmanager.secretAccessor` no segredo do LLM; `cloudtasks.enqueuer`; `iam.serviceAccountUser` em `sa-tasks-invoker`. Sem KMS e sem Storage: não decifra credencial de tenant |
 | `sa-tasks-invoker` | `run.invoker` só no serviço `worker`. Identidade dos tokens OIDC do Cloud Tasks e do Cloud Scheduler |
 | `sa-migrator` | `cloudsql.client`, `cloudsql.instanceUser` (papel `autosales_migrator`) |
 | `sa-deployer-staging`, `sa-deployer-prod` (em `autosales-ops`, via WIF) | Uma por ambiente ([ADR-0015](../adr/0015-terraform-e-github-actions.md)): `run.developer` e `iam.serviceAccountUser` nas SAs de runtime só do seu projeto. Staging: `artifactregistry.writer` no repositório `autosales` (build e push). Prod: papel customizado só com `artifactregistry.tags.create`, `tags.update`, `tags.get`, `tags.list` no repositório `autosales` (tag `prod-<short_sha>`, sem push de imagem) e `monitoring.viewer` em `autosales-prod` (decisão do canary). A de prod só pode ser assumida com token cujo `environment` seja `prod` ([ambientes-e-deploy.md](ambientes-e-deploy.md#pipeline)) |
@@ -333,3 +352,4 @@ Nenhuma SA tem chave JSON. CI entra por Workload Identity Federation ([ambientes
 | CMEK em Cloud SQL e GCS | Se contrato de cliente ou auditoria exigir |
 | Réplica de leitura do Cloud SQL | Quando relatórios competirem com o tráfego transacional |
 | Shared VPC, VPC Service Controls | Com mais projetos ou exigência de perímetro |
+| Media server próprio (VM ou GKE com UDP) para ligações | Se o VAL-46 reprovar o SIP direto e o LiveKit Cloud também, ou acima de cerca de 4.000 a 5.000 min/mês de ligação na plataforma ([ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md)) |

@@ -21,11 +21,11 @@ Fronteiras com outros docs:
 | U1 | Tarefas da recepção primeiro | A tela inicial é uma fila do que precisa de ação humana agora. Indicadores ficam em Resultados |
 | U2 | Mobile-first no atendimento | Hoje, Conversas e Agenda são desenhadas a partir de 360px e depois ampliadas. Configuração e Resultados são desktop-first e funcionam no celular |
 | U3 | Estado de verificação explícito | Agendamento mostra a fonte do estado: "Confirmado pelo calendário" só com verificação do provedor; antes disso, "Verificando na agenda"; divergência vira "Precisa de conferência". Nunca verde antes de confirmado (PRD invariante 1) |
-| U4 | IA sempre identificável | Mensagem do agente, sugestão de resposta e texto de marketing gerado levam marca de IA. A persona não oferece opção abaixo do piso de declaração de IA (`when_asked`, DEC-15, decisão do Dono sujeita a aval jurídico). No widget, a identificação aparece quando a policy exige |
+| U4 | IA sempre identificável | Mensagem do agente, sugestão de resposta e texto de marketing gerado levam marca de IA. A persona não oferece opção abaixo do piso de declaração de IA (`when_asked`, DEC-15, decisão do Dono sujeita a aval jurídico). No widget, a identificação aparece quando a policy exige. A nota de voz do agente leva marca de IA e mostra o texto falado; na ligação, a primeira fala declara IA (proposta, DEC-57). |
 | U5 | Dado defasado é marcado | Toda projeção e todo número externo mostram "Atualizado às HH:MM", a partir de `data_freshness_at` (PRD 5.4). O limite de defasagem é de cada projeção e vem da `api` junto com o dado (`stale_after_s`, ACE-07); a UI compara e marca. Sem origem é "Desconhecido", não zero (AT-17) |
 | U6 | Um lugar para cada fato | Horário de funcionamento, disponibilidade e serviços são editados em um lugar só. O editor do agente linka para eles; não existe campo de texto livre para horário (lição L10) |
 | U7 | Bloqueio com motivo | Toda ação negada diz por quê (papel, plano, janela de 24h, opt-out, consentimento) e o que fazer. O motivo vem do `error.code` da `api` |
-| U8 | Efeito externo pede confirmação proporcional | Desfazer (toast) para ação reversível e local. Diálogo de confirmação para efeito no paciente, na agenda ou no gasto. Step-up de MFA nas ações listadas em [MFA](seguranca-e-lgpd.md#mfa): publicar configuração quando o [gate da seção](configuracoes.md#ciclo-de-vida) pede, marketing com gasto e toda troca de conexão (conectar, reconectar, desconectar, ligar o envio de conversões) |
+| U8 | Efeito externo pede confirmação proporcional | Desfazer (toast) para ação reversível e local. Diálogo de confirmação para efeito no paciente, na agenda ou no gasto. Step-up de MFA nas ações listadas em [MFA](seguranca-e-lgpd.md#mfa): publicar configuração quando o [gate da seção](configuracoes.md#ciclo-de-vida) pede, marketing com gasto e toda troca de conexão (conectar, reconectar, desconectar, ligar o envio de conversões). Habilitar ligações num número e consentir o clone pedem step-up (proposta). |
 | U9 | Rascunho nunca fica esquecido | Configuração com mudanças não publicadas mostra uma barra persistente com idade do rascunho (lição L1) |
 | U10 | Falha silenciosa é bug | Salvar mostra "Salvo" ou erro. Conexão quebrada e agente parado aparecem no topo, não só no admin (lições L7, L11, L16) |
 | U11 | Simulação nunca toca dado real | Simulador e prévias usam adapters simulados e são rotulados "Simulação" (lição L19) |
@@ -99,9 +99,10 @@ Cadeado por entitlement (chaves em [Configurações, entitlements por plano](con
 | `module.marketing` | Área Marketing inteira; envio de conversões em Conexões |
 | `module.relationship` | Automações de aniversário e pesquisa de satisfação; aba Satisfação de Resultados; segmento "Aniversariantes" |
 | `module.advanced_analytics` | Abas Equipe e Origem de Resultados |
+| `module.voice`, `module.voice_clone`, `module.voice_calls` (proposta) | Voz do agente: modo de resposta por voz, Clone de voz e bloco de ligações; ligações por número em Conexões |
 | `seats.max`, `locations.max`, `professionals.max`, `channel_accounts.max` | Botão de criar ou convidar, com "Limite do plano: N". A tela continua acessível |
 
-Estado do agente na barra superior: "Agente ativo", "Agente pausado" (kill switch ou canal), "Agente sem WhatsApp", "Agenda desconectada: agente não agenda". Clicar leva à causa.
+Estado do agente na barra superior: "Agente ativo", "Agente pausado" (kill switch ou canal), "Agente sem WhatsApp", "Agenda desconectada: agente não agenda", "Voz indisponível" (kill switch `voice` ou provider fora) e "Ligações pausadas" (kill switch `calls`) (proposta). Clicar leva à causa.
 
 ### Visibilidade por papel
 
@@ -164,7 +165,7 @@ Depois do go-live, `/setup` redireciona para `/today`. Itens que ficarem pendent
 | `/today` | Hoje | F-ANL-01, F-ATD-16, F-ONB-02 | P0 técnico |
 | `/inbox` | Conversas: lista. Atenção: `?view=waiting_human\|unread\|mine\|all`. Desfecho: `?opportunity_state=` (estados da oportunidade, PRD 4.2, ex.: `booked`, `lost`) e `?stage=` (etapa do funil). Também `?tag=`, `?assignee=`, `?sort=priority` | F-ATD-01, F-ATD-02, F-ATD-03, F-ATD-10, F-ATD-15 | P0 técnico (`?sort=priority`: P0 lançamento) |
 | `/inbox/new` | Iniciar conversa por template. `?contact=` e `?opportunity=` preenchem o destino | F-ATD-09, F-PRV-03 | P0 técnico (D3) |
-| `/inbox/[conversationId]` | Conversa | F-ATD-04 a F-ATD-08, F-ATD-11 a F-ATD-13, F-IAG-07, F-IAG-12 | P0 técnico (sugestão de resposta F-ATD-12 e, no painel do contato, remarcar, mudar etapa, etiquetar e opt-out: P0 lançamento, DEC-46) |
+| `/inbox/[conversationId]` | Conversa | F-ATD-04 a F-ATD-08, F-ATD-11 a F-ATD-13, F-ATD-17, F-IAG-07, F-IAG-12 | P0 técnico (sugestão de resposta F-ATD-12 e, no painel do contato, remarcar, mudar etapa, etiquetar e opt-out: P0 lançamento, DEC-46); nota de voz do agente e cartão de ligação: F-ATD-17 (proposta) |
 | `/calendar` | Agenda. `?view=day\|week\|month\|list`, `?date=`, `?professional=`, `?location=` | F-AGN-01, F-AGN-10 | P0 técnico (filtro `?location=`: P0 lançamento, salvo VER-55) |
 | `/calendar/new` | Agendar | F-AGN-02 | P0 técnico |
 | `/calendar/[appointmentId]` | Agendamento. Documentos do agendamento; no P1, evolução clínica e aprovação do rascunho, só para o profissional vinculado e o dono | F-AGN-03 a F-AGN-07, F-AGN-09, F-PRV-07, F-DOC-03, F-DOC-05, F-DOC-06 | P0 técnico (termo de consentimento e documentos: P0 lançamento; evolução e rascunho: P1) |
@@ -193,6 +194,8 @@ Depois do go-live, `/setup` redireciona para `/today`. Itens que ficarem pendent
 | `/agent/rules` | Regras de ação e handoff | F-CFG-07, F-IAG-07 | P0 técnico |
 | `/agent/temporary-content` | Conteúdo com vigência | F-CFG-08 | P0 técnico |
 | `/agent/compliance` | Regras do conselho profissional | F-CFG-09 | P0 técnico |
+| `/agent/voice` | Voz do agente: vozes prontas e clones prontos com prévia, velocidade, modo de resposta; no P1, ligações (saudação, duração máxima) | F-CFG-14, F-IAG-15, F-IAG-16 | P0 lançamento (proposta, DEC-55; ligações: P1) |
+| `/agent/voice/clone` | Assistente de clone: termo, frase de consentimento, amostras, estado, revogar | F-CFG-15, F-PRV-08 | P1 (proposta, DEC-55) |
 | `/agent/automations` | Automações: lista, estado, exclusões, limites globais | F-AUT-01 a F-AUT-05, F-AUT-07, F-AUT-09 | P0 técnico (lembrete de consulta, aniversário e satisfação: P0 lançamento; DEC-17, DEC-23) |
 | `/agent/automations/[automationKey]` | Automação: passos, atrasos, textos, simulação | F-AUT-01 a F-AUT-04, F-AUT-06 | P0 técnico |
 | `/agent/simulator` | Simulador (sandbox) | F-IAG-09 | P0 técnico |
@@ -206,7 +209,7 @@ Depois do go-live, `/setup` redireciona para `/today`. Itens que ficarem pendent
 | `/settings/professionals` | Profissionais | F-CFG-03 | P0 técnico |
 | `/settings/availability` | Disponibilidade e regras de agendamento | F-CFG-04 | P0 técnico |
 | `/settings/locations` | Unidades: endereço, fuso, horário de funcionamento | F-CFG-01, F-AGN-10, F-CFG-13 | P0 lançamento, ou P0 técnico se VER-55 (DEC-46); gestão de várias unidades (F-CFG-13): P2 |
-| `/settings/connections` | Conexões e ajustes por número | F-CFG-11, F-AGN-08, F-AGN-11, F-ATD-14, F-MKT-01, F-MKT-11, F-MKT-12 | P0 técnico (envio de conversões F-MKT-11: P0 lançamento, DEC-13; Meta Ads: P1; Google Ads e F-AGN-11: P2) |
+| `/settings/connections` | Conexões e ajustes por número; por número: ligações habilitadas e estado na Meta (P1, proposta) | F-CFG-11, F-AGN-08, F-AGN-11, F-ATD-14, F-MKT-01, F-MKT-11, F-MKT-12, F-IAG-16 | P0 técnico (envio de conversões F-MKT-11: P0 lançamento, DEC-13; Meta Ads: P1; Google Ads e F-AGN-11: P2) |
 | `/settings/templates` | Templates | F-CFG-12 | P0 técnico |
 | `/settings/pipelines` | Funis e etapas | F-CRM-03 | P0 técnico |
 | `/settings/tags` | Etiquetas | F-ATD-10 | P0 técnico |
@@ -232,8 +235,8 @@ Depois do go-live, `/setup` redireciona para `/today`. Itens que ficarem pendent
 | `/admin` | Painel da plataforma | F-OPS-06 | P0 lançamento |
 | `/admin/tenants` | Clínicas | F-OPS-01 | P0 técnico |
 | `/admin/tenants/new` | Criar clínica | F-OPS-01 | P0 técnico |
-| `/admin/tenants/[tenantId]` | Clínica. `?tab=overview\|setup\|connections\|agent\|members\|health\|privacy\|audit` | F-OPS-01 a F-OPS-03, F-OPS-07, F-PRV-05 | P0 técnico |
-| `/admin/health` | Saúde operacional entre clínicas | F-OPS-07, F-AGN-09 | P0 técnico |
+| `/admin/tenants/[tenantId]` | Clínica. `?tab=overview\|setup\|connections\|agent\|members\|health\|privacy\|audit`; estado da voz e do clone, sem áudio; ligações com falha (P1, proposta) | F-OPS-01 a F-OPS-03, F-OPS-07, F-PRV-05 | P0 técnico |
+| `/admin/health` | Saúde operacional entre clínicas; estado da voz e do clone, sem áudio; ligações com falha (P1, proposta) | F-OPS-07, F-AGN-09 | P0 técnico |
 | `/admin/access` | Concessões de acesso de suporte | F-OPS-04 | P0 técnico |
 | `/admin/billing` | Recebimentos, inadimplência, simulador de preço | F-OPS-05 | P0 lançamento |
 | `/admin/evals` | Datasets, execuções e gate de publicação | F-IAG-10, F-IAG-11 | P0 técnico |
@@ -263,7 +266,7 @@ Dados e ações principais. A coluna Features liga ao [catálogo](../02-requisit
 |---|---|---|---|---|
 | Hoje | Saber o que fazer agora | Fila de trabalho por tipo (handoff aberto, agendamento em conferência, confirmação de amanhã, conversa sem resposta, conexão quebrada); agenda de hoje por estado da reserva e por confirmação de presença; estado do agente e das conexões; checklist se a ativação não terminou. Ordem da fila: urgência do tipo (conexão quebrada, handoff aberto e conferência de agenda primeiro), depois idade, mais antigo no alto. Item vencido leva selo "Atrasado há N h" ou "há N d": tom warning, danger acima de 24h (ACE-07) | Abrir item, abrir a conversa, ligar (`tel:` do contato, no celular), marcar feito com resultado, abrir o link de vídeo | F-ANL-01, F-ATD-16, F-ONB-02, F-AGN-09 |
 | Conversas: lista | Achar a conversa certa | Nome, prévia, hora, não lida por usuário, estado (agente, aguardando equipe, com Fulana, pausada, opt-out, possível robô), etapa e estado da oportunidade, etiquetas, prioridade | Buscar, filtrar por atenção (precisa de humano, não lidas, minhas), por desfecho (estado da oportunidade ou etapa) e por etiqueta ou responsável; ordenar por prioridade, marcar como lida (uma ou todas), iniciar conversa | F-ATD-01, F-ATD-02, F-ATD-03, F-ATD-10, F-ATD-15 |
-| Conversa | Atender | Mensagens com separador de dia e autor (paciente, agente com marca de IA, pessoa da equipe); status de entrega com motivo da falha; mídia com transcrição ou descrição; cartão de handoff com motivo e resumo; tempo restante da janela de 24h | Assumir, devolver ao agente com nota, pausar o agente nesta conversa, responder, gravar áudio, anexar, enviar template, pedir sugestão de resposta, etiquetar | F-ATD-04 a F-ATD-08, F-ATD-10 a F-ATD-12, F-IAG-07, F-IAG-12 |
+| Conversa | Atender | Mensagens com separador de dia e autor (paciente, agente com marca de IA, pessoa da equipe); status de entrega com motivo da falha; mídia com transcrição ou descrição; cartão de handoff com motivo e resumo; tempo restante da janela de 24h; nota de voz do agente com texto falado; cartão de ligação com duração, resumo, transcrito e motivo do handoff (proposta) | Assumir, devolver ao agente com nota, pausar o agente nesta conversa, responder, gravar áudio, anexar, enviar template, pedir sugestão de resposta, etiquetar | F-ATD-04 a F-ATD-08, F-ATD-10 a F-ATD-12, F-IAG-07, F-IAG-12 |
 | Painel do contato (na conversa) | Agir sem sair da conversa | P0 técnico: contato, próximos agendamentos e seus estados. P0 lançamento: oportunidade e etapa, origem, consentimento e opt-out | P0 técnico: atalho Agendar (abre Agendar com o contato preenchido). P0 lançamento: remarcar, mudar etapa, etiquetar e registrar opt-out no painel (F-ATD-13 no [catálogo](../02-requisitos/catalogo-de-features.md)) | F-ATD-13, F-CRM-07, F-PRV-02 |
 | Iniciar conversa | Contato ativo | Número ou contato, templates aprovados, variáveis, prévia, base legal | Escolher template, preencher, registrar base legal, enviar; se a conversa existe, abre a existente | F-ATD-09, F-ATD-08, F-PRV-03 |
 | Agenda | Ver e organizar o tempo | Grade dia/semana/mês ou lista; estado de cada agendamento (U3); confirmação de presença; filtro por profissional e unidade; bloqueios externos do Google como "Ocupado" sem detalhe | Ir para hoje, trocar visão, agendar, abrir agendamento | F-AGN-01, F-AGN-10 |
@@ -291,6 +294,7 @@ Dados e ações principais. A coluna Features liga ao [catálogo](../02-requisit
 | Regras de ação e handoff | O que o agente faz sozinho e quando passa para a equipe | Ações liberadas, campos coletados, número de horários oferecidos, tratamento de não-paciente. Bloco Handoff: gatilhos (reclamação, negociação de preço, tentativas sem progresso), assuntos que a clínica sempre atende, horário da equipe, mensagem ao paciente na transferência e fora do horário da equipe, volta automática ao agente | Editar rascunho | F-CFG-07, F-IAG-07 |
 | Conteúdo com vigência | Condição temporária | Texto, início, fim, estado (agendado, ativo, expirado) | Criar, encerrar antes do fim | F-CFG-08 |
 | Regras do conselho | Restrições de publicidade em saúde | Pacote escolhido e o que ele restringe | Escolher pacote | F-CFG-09 |
+| Voz do agente (proposta) | Escolher como o agente soa | Vozes prontas e clones prontos com player, velocidade, modo de resposta (Nunca / Quando o paciente mandar áudio); no P1, saudação e duração da ligação e estado das ligações por número | Ouvir prévia (frase fixa, sem dado pessoal), editar rascunho, criar clone, revogar clone | F-CFG-14, F-CFG-15, F-IAG-15, F-IAG-16 |
 | Automações | Mensagens que saem sozinhas | No topo, limites globais: horário de silêncio e teto de mensagens automáticas por contato por dia. Cada automação com estado, gatilho, passos, exclusões, próximos envios | Ligar, desligar, editar passos e limites no rascunho, simular destinatários e textos; pausa operacional vale na hora | F-AUT-01 a F-AUT-07, F-AUT-09, F-PRV-01 |
 | Simulador | Testar antes de publicar | Chat com o agente usando rascunho ou publicada; ferramentas que ele chamaria e resultados simulados | Trocar versão, reiniciar conversa, salvar conversa como caso de teste (ACE-07) | F-IAG-09 |
 | Revisar e publicar | Publicar com segurança | Diff por seção contra a publicada, verificações automáticas, conversas de Simulador feitas sobre este rascunho ou candidato, gates que se aplicam ao diff ([gates por seção](configuracoes.md#ciclo-de-vida)) | Publicar com nota (step-up quando o gate da seção pede), descartar rascunho. Publicar fica desabilitado, com o motivo, se uma verificação falhou ou se o gate "Teste no Simulador obrigatório" se aplica (primeira publicação, ou mudança em persona ou policy) e não há conversa de Simulador sobre este rascunho ou candidato | F-CFG-10 |
@@ -354,6 +358,8 @@ Uma linha por seção de [Configurações](configuracoes.md#catálogo-de-configu
 | Exceções de agenda | Disponibilidade, bloco Exceções; também pela Agenda | Vale agora |
 | `agent.persona` | Persona | Próxima publicação |
 | `agent.policy` | Regras de ação e handoff (`model_profile` só pela operação) | Próxima publicação |
+| `agent.voice` (proposta) | Voz do agente | Próxima publicação. Criar e revogar clone: vale agora |
+| Ligações por número e kill switches `voice` e `calls` (proposta) | Conexões (por número); Agente: visão | Vale agora |
 | `knowledge` | Conhecimento; avisos com vigência em Conteúdo com vigência | Próxima publicação |
 | `handoff` | Regras de ação e handoff, bloco Handoff | Próxima publicação |
 | `channels.template_bindings` | Templates (finalidade de cada template) | Próxima publicação. Criar template e enviar para análise: vale agora |
@@ -401,6 +407,9 @@ Confirmação de presença (F-AGN-05) é um selo separado: "Presença confirmada
 | Mensagem enviando (otimista) | — (antes do status do provedor) | Enviando | neutral |
 | Enviada, entregue, lida | Status do provedor | Ícones de 1, 2 e 2 marcados, com texto acessível | neutral |
 | Falhou | Status do provedor com código | Não enviada: {motivo} | danger |
+| Agente em ligação (proposta) | `call_sessions.status = in_progress` | Em ligação com o agente | ai |
+| Ligação encerrada (proposta) | `completed` | Ligação · {duração} | neutral |
+| Ligação não atendida pelo agente (proposta) | `rejected` ou `failed` | Ligação não atendida: {motivo} | warning |
 
 ### Configuração, conexões e campanhas
 
@@ -541,6 +550,15 @@ flowchart LR
 7. Ativa: métricas com "Sincronizado às HH:MM" e marca de defasado; agendamentos e comparecimentos internos em coluna separada do reportado pela Meta (F-MKT-09).
 8. "Pausar" na campanha e kill switch geral em Limites de verba.
 
+### 6. Criar clone de voz com consentimento (P1, proposta)
+
+1. `/agent/voice/clone`, com o próprio login de quem cede a voz (maior de 18 anos). O `owner` não grava pela pessoa.
+2. Termo de consentimento separado do contrato de trabalho, com finalidade, revogação sem prejuízo, provider nos EUA e aviso de que o agente sempre se declara IA (JUR-26). Aceite com step-up.
+3. Gravar a frase de consentimento (nome, data e finalidade) e depois 1 a 2 minutos de roteiro com números, preços e nomes de procedimento.
+4. Estado "Processando" até o provider responder; "Precisa de verificação" ou "Falhou" mostram o motivo.
+5. Pronto: prévia em Voz do agente. O `owner` escolhe o clone e publica (step-up).
+6. Revogar (a pessoa ou o `owner`), ou a saída da pessoa da equipe: a voz pronta padrão vale na hora e a tela pede para escolher outra voz.
+
 ## Padrões de estado
 
 | Estado | Quando | Como aparece |
@@ -663,7 +681,7 @@ Alvo WCAG 2.2 AA nas telas principais (NFR-13, F-BAS-01). Telas principais: logi
 | Arraste (2.5.7) | Funil: "Mover para etapa" por menu. Agenda: remarcar por formulário |
 | Mensagens de status (4.1.3) | Nova mensagem na conversa aberta anunciada em região `polite`; resultado de agendar e publicar anunciado; contadores da lista não são anunciados a cada mudança |
 | Cor (1.4.1) | Estado sempre com texto e ícone |
-| Conteúdo não textual (1.1.1) | Áudio com transcrição; imagem do paciente com a descrição gerada como texto alternativo, marcada como gerada por IA |
+| Conteúdo não textual (1.1.1) | Áudio com transcrição; imagem do paciente com a descrição gerada como texto alternativo, marcada como gerada por IA; nota de voz do agente mostra o texto falado; ligação mostra o transcrito (proposta) |
 | Gráficos | Tabela com os mesmos números, acessível por botão |
 | Autenticação acessível (3.3.8) | Colar senha e gerenciador de senhas liberados; sem quebra-cabeça |
 | Entrada redundante (3.3.7) | Dado já informado é preenchido (ex.: contato da conversa no Agendar) |
@@ -722,5 +740,6 @@ Status consolidado em [Pendências](../pendencias/README.md).
 | Tema | Decisão pendente |
 |---|---|
 | Marca (DEC-03) | Nome, logotipo, cor, tipografia e tom de voz do produto novo (dono). Prazo: início do piloto em staging (M3b). Até lá, tema neutro provisório |
+| Voz e ligações (DEC-55, DEC-57) | Fase da voz e das ligações (DEC-55); declaração de IA na voz (DEC-57) (dono) |
 
 Itens resolvidos: seções Resolvidas de [Pendências](../pendencias/README.md).

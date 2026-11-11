@@ -15,7 +15,7 @@ Os requisitos vêm do [System PRD](../02-requisitos/system-prd.md) e do [Catálo
 | [configuracoes.md](configuracoes.md) | Modelo de configuração: escopos, release, publicação, `policy_version` |
 | [ux-e-interface.md](ux-e-interface.md) | Arquitetura de informação, telas, fluxos, design system |
 | [frontend.md](frontend.md) | Next.js, auth, SSE, área admin, widget |
-| [integracoes.md](integracoes.md) | WhatsApp, Google Calendar, Meta, Asaas, Autentique (M4), e-mail, LLM |
+| [integracoes.md](integracoes.md) | WhatsApp, Google Calendar, Meta, Asaas, Autentique (M4), e-mail, LLM, provider de voz (proposta) |
 | [seguranca-e-lgpd.md](seguranca-e-lgpd.md) | RBAC, MFA, KMS, LGPD, modelo de ameaças |
 
 Infra (projetos, rede, deploy, custos) fica em [04-infra](../04-infra/gcp-topologia.md).
@@ -38,6 +38,7 @@ flowchart LR
   STR[Asaas]
   AUT[Autentique<br/>M4]
   EM[E-mail transacional]
+  VOZ[Provider de voz<br/>ElevenLabs, proposta]
   IDP[Identity Platform]
 
   OW -->|console| AS
@@ -53,6 +54,10 @@ flowchart LR
   AS <-->|termo de consentimento, webhooks| AUT
   AS -->|convites, avisos| EM
   AS <-->|login, MFA| IDP
+  AS -->|nota de voz, clone| VOZ
+  PA <-->|ligação WhatsApp, P1| WA
+  WA -->|SIP das ligações| VOZ
+  VOZ -->|Custom LLM por fala| AS
 ```
 
 ## Containers (C4 nível 2)
@@ -67,6 +72,7 @@ flowchart TB
     API[api<br/>FastAPI autenticada<br/>SSE do inbox]
     WH[webhooks<br/>mesma imagem do backend<br/>verifica, persiste, enfileira]
     WK[worker<br/>mesma imagem<br/>recebe Cloud Tasks]
+    VC[voice<br/>mesma imagem<br/>agente em ligação, proposta]
     JOB[Cloud Run Jobs<br/>migrações Alembic]
   end
   subgraph Async
@@ -110,6 +116,11 @@ flowchart TB
   WK --> SM
   CloudRun --> OBS
   SQL -.->|LISTEN/NOTIFY| API
+  Voz((Provider de voz<br/>proposta)) --> LB
+  LB -->|voice.dominio| VC
+  VC --> SQL
+  VC -->|call-tool| CT
+  SQL -.->|LISTEN/NOTIFY| VC
 ```
 
 | Container | Papel | Exposição |
@@ -118,9 +129,10 @@ flowchart TB
 | `api` | API `/api/v1` autenticada (sessão Identity Platform), RBAC, SSE do inbox. Não chama provider externo, exceto a troca do código OAuth no callback. E-mail de convite sai pela outbox (`invitation-send`, no `worker`) | Público via LB, só path `/api/*` |
 | `webhooks` | Ingress de WhatsApp, Google, Meta, Asaas e Autentique (M4). Valida assinatura, deduplica, grava o evento bruto e enfileira. Não lê conversa, não chama LLM | Público via LB, host separado |
 | `worker` | Turnos do agente, envio de mensagens, agenda, lembretes, sync, reconciliação | Privado. Só Cloud Tasks e Cloud Scheduler invocam (IAM) |
+| `voice` (proposta, [ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md), M5) | Endpoint do agente em ligação: recebe cada fala do provider de voz (Custom LLM), chama o LLM, enfileira as tools para o `worker` e devolve a resposta validada. Não chama Google, Meta nem provider de voz; não decifra credencial | Público via LB, host `voice.<dominio>`; token por agente |
 | Cloud Run Jobs | `alembic upgrade` | Execução manual ou pelo pipeline |
 
-`api`, `webhooks` e `worker` são **a mesma imagem** com entrypoints diferentes ([backend-e-modulos.md](backend-e-modulos.md#entrypoints)). A separação em `worker-inbound`, `worker-scheduling` e `worker-marketing` (PRD 12.1) só acontece quando a escala pedir; as filas já nascem separadas, então a divisão é configuração de destino da fila. Decisão em [ADR-0006](../adr/0006-cloud-run-como-compute.md).
+`api`, `webhooks` e `worker` são **a mesma imagem** (o `voice` proposto também) com entrypoints diferentes ([backend-e-modulos.md](backend-e-modulos.md#entrypoints)). A separação em `worker-inbound`, `worker-scheduling` e `worker-marketing` (PRD 12.1) só acontece quando a escala pedir; as filas já nascem separadas, então a divisão é configuração de destino da fila. Decisão em [ADR-0006](../adr/0006-cloud-run-como-compute.md).
 
 ## Fluxo de uma mensagem do WhatsApp até a resposta
 
@@ -188,21 +200,21 @@ Lições da v0 que este fluxo trata por design ([Operação e lições](../01-es
 
 | # | Invariante | Mecanismo alvo |
 |---|---|---|
-| 1 | Agente não afirma agendamento sem confirmação verificada | Resposta composta a partir de `AppointmentActionResult.status`; validador pós-LLM bloqueia texto que afirma reserva sem `confirmed` no turno ([agent-runtime](agent-runtime.md#composição-da-resposta)) |
-| 2 | LLM só muta estado por tools tipadas e políticas determinísticas | Tools com schema Pydantic; `PolicyDecisionService` antes de cada execução. O LLM não tem acesso ao banco; só o tool executor muta estado, via casos de uso |
+| 1 | Agente não afirma agendamento sem confirmação verificada | Resposta composta a partir de `AppointmentActionResult.status`; validador pós-LLM bloqueia texto que afirma reserva sem `confirmed` no turno ([agent-runtime](agent-runtime.md#composição-da-resposta)); na voz, o áudio só renderiza o texto validado; na ligação, "agendado" só com `confirmed` e confirmação por texto depois (proposta, ADR 0026, ADR 0027) |
+| 2 | LLM só muta estado por tools tipadas e políticas determinísticas | Tools com schema Pydantic; `PolicyDecisionService` antes de cada execução. O LLM não tem acesso ao banco; só o tool executor muta estado, via casos de uso; na ligação, as tools executam no `worker` (proposta) |
 | 3 | Nenhuma informação de saúde vinculada a pessoa vai para ads | Adapter de CAPI só aceita payload de allowlist; marketing recebe agregados ([integrações](integracoes.md#meta-conversions-api)) |
 | 4 | Tudo pertence a exatamente um `tenant_id` | RLS com `set_config('app.tenant_id', :tenant_id, true)` por transação + filtro no repositório + testes cross-tenant ([dados](dados-e-tenancy.md#rls)) |
-| 5 | Dedup e idempotência em evento externo e mutação crítica | `provider_event_dedup`, `Idempotency-Key`, `consumer_dedup` por consumidor, `agent_turns.trigger_key` por turno; nome de task só no curto prazo ([backend](backend-e-modulos.md#idempotência)) |
+| 5 | Dedup e idempotência em evento externo e mutação crítica | `provider_event_dedup`, `Idempotency-Key`, `consumer_dedup` por consumidor, `agent_turns.trigger_key` por turno; nome de task só no curto prazo ([backend](backend-e-modulos.md#idempotência)); evento pós-chamada deduplicado por `(provider, provider_call_id, event)` (proposta) |
 | 6 | Marketing propõe, mas não publica ou gasta fora da política | Aprovação de revisão imutável com hash; `BudgetGuard` no executor (P1) |
 | 7 | `appointment.confirmed` não prova comparecimento | `attended`/`no_show` exigem `attendance_source` confiável |
-| 8 | Consentimento e elegibilidade validados antes do envio | Checagem no `message-send`, no instante do envio, não no momento do agendamento do job |
+| 8 | Consentimento e elegibilidade validados antes do envio | Checagem no `message-send`, no instante do envio, não no momento do agendamento do job; ligação: elegibilidade checada a cada fala e, na ligação ativa (M6), permissão de ligação vigente |
 
 ### Princípios de construção
 
 - **Do zero, com a v0 como referência.** Modelo, nomes, estados e telas nascem do PRD e do [catálogo](../02-requisitos/catalogo-de-features.md). Capacidades da v0 são insumo do catálogo, não piso. Sem migração de dados ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md), [ADR 0021](../adr/0021-sem-migracao-da-v0.md)).
 - **Monolito modular primeiro.** Um pacote Python, módulos por contexto do PRD, sem chamadas de rede entre módulos ([ADR-0003](../adr/0003-modular-monolith-fastapi.md)).
 - **Postgres é a fonte de verdade.** Fila, cache e provider externo nunca são o único registro de estado crítico. Redis não entra no P0.
-- **Efeito externo só pelo worker.** `api` e `webhooks` gravam e enfileiram. Quem fala com Google, Meta, Asaas, Autentique e LLM é o `worker`. Única exceção: a `api` troca o código do callback OAuth (Google, Meta) por tokens e grava a credencial cifrada, sem decifrar nenhuma ([ADR-0011](../adr/0011-segredos-kms-e-secret-manager.md)). O copilot também roda no `worker`, como task, com resultado por SSE. No console, disponibilidade lê a projeção `calendar_busy_blocks`; reservar, remarcar e cancelar viram task com resposta 202 e resultado por SSE. Por isso a `api` não decifra credencial de integração ([segurança](seguranca-e-lgpd.md#segredos-e-credenciais)).
+- **Efeito externo só pelo worker.** `api` e `webhooks` gravam e enfileiram. Quem fala com Google, Meta, Asaas, Autentique e LLM é o `worker`. Única exceção aceita: a `api` troca o código do callback OAuth (Google, Meta) por tokens e grava a credencial cifrada, sem decifrar nenhuma ([ADR-0011](../adr/0011-segredos-kms-e-secret-manager.md)). Segunda exceção, proposta ([ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md), ACE-27): o serviço `voice` chama o LLM de forma síncrona durante uma ligação e grava o estado da chamada; as tools continuam no `worker`. O copilot também roda no `worker`, como task, com resultado por SSE. No console, disponibilidade lê a projeção `calendar_busy_blocks`; reservar, remarcar e cancelar viram task com resposta 202 e resultado por SSE. Por isso a `api` não decifra credencial de integração ([segurança](seguranca-e-lgpd.md#segredos-e-credenciais)).
 - **At least once + idempotência.** Nenhuma etapa depende de entrega única de webhook ou de fila.
 - **Regra crítica no servidor, não no prompt.** Lição L21 de [operação e lições](../01-estado-atual/operacao-e-licoes.md).
 - **Configuração por tenant, código único.** Nada de um fluxo por clínica. Diferenças entre clínicas são releases de configuração publicados ([Configurações](configuracoes.md)).

@@ -91,7 +91,7 @@ flowchart LR
 
 | Superfície | O que é | Situação |
 |---|---|---|
-| Agente no WhatsApp | Atendimento, qualificação, agendamento, handoff, reengajamento de lead e follow-ups. Texto, áudio, imagem e PDF | v0 em produção: conversa e ferramentas no n8n; reengajamento, follow-ups e aviso de handoff em edge functions + pg_cron. Novo: desenhado do zero no backend. Ver [Agent runtime](../03-arquitetura/agent-runtime.md) |
+| Agente no WhatsApp | Atendimento, qualificação, agendamento, handoff, reengajamento de lead e follow-ups. Texto, áudio, imagem e PDF. Proposta: responde por nota de voz e atende ligações (fases em DEC-55; [ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md), [ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md)) | v0 em produção: conversa e ferramentas no n8n; reengajamento, follow-ups e aviso de handoff em edge functions + pg_cron. Novo: desenhado do zero no backend. Ver [Agent runtime](../03-arquitetura/agent-runtime.md) |
 | Chat web | Sandbox para a clínica testar o agente e, depois, widget para o site da clínica | Não existe hoje. Proposta no PRD |
 | Console da clínica | Operar: Hoje, Conversas, Agenda, Funil, Contatos. Gerir: Resultados, Marketing, Agente, Configurações | v0 em produção (Lovable), com outra organização de telas. Novo: arquitetura de informação e design system do zero em Next.js. Ver [UX e interface](../03-arquitetura/ux-e-interface.md) e [Frontend](../03-arquitetura/frontend.md) |
 | Admin da plataforma | Clínicas, saúde operacional, acessos de suporte, pagamentos, evals | v0 em produção (projeto Lovable separado). Novo: área do mesmo app `web` |

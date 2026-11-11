@@ -43,6 +43,9 @@ Convenções:
 | Conexões: WhatsApp | `channel_accounts` + `integration_credentials` (`credential_ref`) | `whatsapp_instances` | Token em texto puro na v0. No novo, cifrado com KMS ([ADR 0011](../adr/0011-segredos-kms-e-secret-manager.md)) |
 | Templates | `message_templates`; finalidade em `channels.template_bindings` | `message_templates` | Nome vem da Meta, lido pela sincronização com a Meta |
 | (ferramentas do agente) | Tools tipadas do PRD 6.4 (`get_availability`, `book_appointment` etc.), registradas em `tool_calls` | Ferramentas do workflow n8n (`consultar_horarios`, `salvar_nome`, `mover_pipeline`, `passar_humano` e outras) | Executadas só via `PolicyDecisionService` |
+| Voz do agente | Seção `agent.voice` do release; vozes prontas no `platform_bundle`; clones em `voice_clones` | — | Proposta ([ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md)). Vale para nota de voz e ligação |
+| Voz pronta | `agent.voice.voice_ref = preset:<key>` | — | Criada pela plataforma, a mesma para todas as clínicas |
+| Clone de voz | `voice_clones` e `voice_clone_consents` (`voice_ref = clone:<id>`) | — | Só a própria voz de alguém da equipe, com consentimento revogável |
 
 ## Atendimento
 
@@ -59,6 +62,9 @@ Convenções:
 | (agrupamento de mensagens) | `agent.policy.inbound_debounce_s` no agent runtime | Redis + espera no workflow n8n | Agrupa mensagens em sequência antes de responder |
 | Possível robô | Budget por conversa (SYS-AI-08); `handoffs.reason_code = automated_sender_loop` | Freio na `inbox-ingest`, `bot_loop_detected` | |
 | Hoje (fila de trabalho) | `work_items` | `operator_tasks` (tarefas D-1) | Fila única do que pede ação humana (F-ATD-16) |
+| Nota de voz | `messages.content_type = audio`, com o texto falado em `message_contents.body`, enviada com `voice: true` | Áudio gravado pela equipe (F-ATD-06) | O texto é a fonte; o áudio é renderização |
+| Ligação | `call_sessions` e mensagem `content_type = call` na conversa | — | Proposta ([ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md)), pelo WhatsApp Calling |
+| Permissão de ligação | `call_permissions` | — | Regra da Meta para a empresa ligar (P2) |
 
 ## Contatos, agenda e CRM
 
@@ -111,7 +117,7 @@ Convenções:
 | `PolicyDecisionService` | Componente que autoriza ou nega cada tool call, independente do modelo |
 | Tool | Ação tipada que o agente pode propor (consultar horários, reservar, handoff). Execução determinística |
 | Sandbox | Modo de simulação: não envia mensagem nem cria reserva ou anúncio reais. Na interface, "Simulador" |
-| Kill switch | Pausa por escopo (`global`, `tenant`, `channel_account`, `campaign`) e alvo (`agent`, `automations`, `all_outbound`, `marketing`). Novo inbound vira handoff. Pausa de uma conversa é `conversations.ai_mode`, não kill switch |
+| Kill switch | Pausa por escopo (`global`, `tenant`, `channel_account`, `campaign`) e alvo (`agent`, `automations`, `all_outbound`, `marketing`; `voice` e `calls`, proposta). Novo inbound vira handoff. Pausa de uma conversa é `conversations.ai_mode`, não kill switch |
 | Outbox | Tabela onde eventos são gravados na mesma transação da mudança de negócio. Um processo separado entrega depois via Cloud Tasks ([ADR 0008](../adr/0008-filas-outbox-cloud-tasks.md)) |
 | `provider_event_dedup` | Dedup de eventos recebidos de providers por `(provider, channel_account_id, provider_event_id)`; no WhatsApp, o id do evento é o `wamid`. Status de entrega é aplicado de forma monotônica, sem rebaixar |
 | `consumer_dedup` | Registro `(consumer, event_id)` de eventos já processados por cada consumidor do outbox. É o `inbox_dedup` do PRD 5.2, renomeado |
@@ -129,6 +135,11 @@ Convenções:
 | CAPI | Meta Conversions API |
 | `ctwa_clid` | Identificador de clique em anúncio click-to-WhatsApp |
 | Clínica piloto | Primeira clínica (estética) na plataforma nova. Entra por onboarding normal, configurada do zero, sem dados da v0 (M3b, [ADR 0021](../adr/0021-sem-migracao-da-v0.md)) |
+| TTS | Texto em fala. Provider proposto: ElevenLabs ([ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md)) |
+| WhatsApp Calling | Ligações de voz pela Cloud API, ligadas por número; a Meta entrega a chamada por SIP ao provider de voz ([ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md)) |
+| SIP | Protocolo de sinalização de chamada usado entre a Meta e o provider de voz |
+| Custom LLM | Modo do agente de voz em que o provider chama o nosso serviço `voice` a cada fala; cérebro e tools ficam no `autosales` |
+| IVC | Instant Voice Clone: clone a partir de 1 a 2 minutos de áudio |
 
 ## Nomes
 

@@ -119,6 +119,7 @@ Onde a equipe acompanha e assume conversas. Resolve PB-1 e PB-3.
 | F-ATD-14 | Lido e "digitando" | O paciente vê a mensagem como lida e o indicador de digitação enquanto o agente ou a equipe prepara a resposta | Sistema | P0 técnico | — | Sim |
 | F-ATD-15 | Prioridade do lead | Ver e ordenar conversas pela chance de conversão do lead, calculada no servidor com regra documentada | Dono, Equipe | P0 lançamento | — | Sim |
 | F-ATD-16 | Fila de trabalho | Uma lista única do que precisa de ação humana: confirmações do dia seguinte (com link de vídeo e atalho para a conversa), handoffs abertos, agendamentos em reconciliação, conversas sem resposta. Marcar como feito e registrar o resultado. Substitui o painel D-1 da v0 | Dono, Equipe | P0 técnico | SYS-SCH-07, SYS-AI-06 | Sim |
+| F-ATD-17 | Voz e ligações na conversa | Ver na conversa as notas de voz do agente, com o texto falado, e as ligações atendidas pelo agente, com duração, resumo, transcrito e motivo do handoff. Ver no topo quando as ligações estão pausadas | Dono, Equipe, Leitura | P0 lançamento para notas; P1 para ligações (proposta, DEC-55) | SYS-VOZ-02, SYS-VOZ-08 | Novo |
 
 ## Agente de IA (IAG)
 
@@ -140,6 +141,9 @@ O agente que atende o paciente no WhatsApp. Resolve PB-1 e PB-2. Desenho em [Age
 | F-IAG-12 | Pausar o agente | Pausar o agente numa conversa, num canal ou na clínica inteira (kill switch). Inbound novo vira handoff | Dono, Operação | P0 técnico | SYS-CFG-05 | Parcial |
 | F-IAG-14 | Controles de ativação | Pausar todas as automações da clínica sem pausar o agente. Restringir o agente a uma lista de números de teste (allowlist) antes de abrir para todos os pacientes | Dono, Operação | P0 técnico (DEC-46) | SYS-CFG-05 | Novo |
 | F-IAG-13 | Chat web no site da clínica | O paciente conversa com o agente num widget no site da clínica, com as mesmas regras do WhatsApp | Paciente, Sistema | P2 (sob demanda) | PRD 1.2, PRD 12.1 | Novo |
+| F-IAG-15 | Responder por voz | O paciente que manda áudio recebe a resposta em nota de voz, na voz escolhida pela clínica. Horários, valores, endereço e links também vão em texto. Se a voz falhar, a resposta sai em texto | Paciente, Sistema | P0 lançamento (proposta, DEC-55) | SYS-VOZ-02 a SYS-VOZ-04 | Novo |
+| F-IAG-16 | Atender ligação no WhatsApp | O paciente liga pelo WhatsApp e o agente atende com a voz da clínica: diz que é assistente virtual e que a ligação é transcrita, tira dúvidas, oferece horários verificados e agenda. A confirmação chega também por mensagem. Pedido de humano encerra a ligação e abre handoff | Paciente, Sistema | P1 (proposta, DEC-55) | SYS-VOZ-06 a SYS-VOZ-09 | Novo |
+| F-IAG-17 | Ligar para o paciente | O agente liga para confirmar ou remarcar um agendamento, ou para retornar uma ligação pedida, só com permissão de ligação vigente do paciente. Nunca para marketing | Paciente, Sistema | P2 (proposta, DEC-55) | SYS-VOZ-10 | Novo |
 
 ## Agenda (AGN)
 
@@ -243,6 +247,8 @@ Tudo o que o agente e as automações usam. Rascunho, publicação e versão val
 | F-CFG-11 | Conexões | Ver e gerenciar WhatsApp, Google Calendar e Meta: estado, conta, reconexão, desconexão. Credenciais cifradas. Conexão quebrada gera alerta | Dono, Operação | P0 técnico | SYS-CFG-02, SYS-MKT-04, PRD 10.1 | Sim |
 | F-CFG-12 | Templates | Criar template, enviar para análise da Meta, acompanhar status sincronizado sozinho e indicar a finalidade de cada um (handoff, follow-up, lembrete, aniversário) | Dono | P0 técnico | SYS-CH-04 | Sim |
 | F-CFG-13 | Várias unidades | Gerir várias unidades como produto: configuração e relatórios por unidade | Dono | P2 | PRD 1.2 | Novo |
+| F-CFG-14 | Voz do agente | Escolher uma voz pronta da plataforma ou um clone pronto da equipe, ouvir a prévia, ajustar a velocidade e definir quando o agente responde por voz. Com ligações, editar a saudação e a duração máxima | Dono, Equipe, Operação | P0 lançamento (proposta, DEC-55; ligações no P1) | SYS-VOZ-01, SYS-VOZ-04 | Novo |
+| F-CFG-15 | Clone de voz da equipe | Uma pessoa da equipe, maior de 18 anos, com o próprio login, aceita o termo, grava a frase de consentimento e as amostras e cria o clone da própria voz. Ela ou o dono revogam a qualquer momento; a voz pronta volta na hora | Dono, Equipe | P1 (proposta, DEC-55) | SYS-VOZ-05 | Novo |
 
 ## Equipe e acesso (EQP)
 
@@ -314,6 +320,7 @@ Regras que valem para todo envio e todo dado. Resolve PB-6. Detalhe em [Seguran�
 | F-PRV-05 | Pedidos do titular | Atender pedido de acesso, correção, exportação e exclusão de um contato, com registro | Dono, Operação | P0 técnico (mínimo pela operação) / P0 lançamento (fluxo no console) | PRD 10.2 | Novo |
 | F-PRV-06 | Retenção | Dados apagados ou anonimizados por tipo e prazo, inclusive após o fim do contrato | Sistema | P0 técnico (mecanismo; expurgo só em relatório até os prazos, fixados antes do go-live da clínica piloto, ADR 0019) | PRD 10.2, [ADR 0019](../adr/0019-retencao-e-dados-sensiveis.md) | Novo |
 | F-PRV-07 | Termo de consentimento do procedimento | Contrato prévio clínica ↔ paciente: ao agendar serviço com termo, o paciente recebe pelo WhatsApp o link de assinatura eletrônica (Autentique, DEC-51, [ADR 0023](../adr/0023-autentique-para-termo-de-consentimento.md)); a equipe vê o estado no agendamento e o PDF assinado. Base legal, classe de dado (saúde) e retenção em JUR-22 | Dono, Equipe, Paciente | P0 lançamento (DEC-37, 10/11/2026; depende de JUR-22) | SYS-REL-04 | Novo |
+| F-PRV-08 | Consentimento de voz e aviso de transcrição | Registrar o termo e a gravação de consentimento de quem cede a voz, com revogação e apagamento no provider. Avisar o paciente, no início da ligação, que fala com assistente virtual e que a ligação é transcrita | Dono, Equipe, Paciente, Sistema | P1 (proposta, DEC-55) | SYS-VOZ-05, SYS-VOZ-06 | Novo |
 
 ## Administração da plataforma (OPS)
 
@@ -405,9 +412,10 @@ Requisitos funcionais da seção 3 do PRD e onde estão.
 | SYS-OPS-01 a SYS-OPS-03 | F-OPS-01 a F-OPS-06 |
 | SYS-DOC-01 a SYS-DOC-06 | F-DOC-01 a F-DOC-06 |
 | SYS-PAY-01 a SYS-PAY-08 | F-FIN-01 a F-FIN-08 (um para um) |
+| SYS-VOZ-01 a SYS-VOZ-10 | F-IAG-15 a F-IAG-17, F-CFG-14, F-CFG-15, F-ATD-17, F-PRV-08 |
 
-Widget de chat web para o site da clínica (PRD 1.2 e 12.1): F-IAG-13, P2 sob demanda ([Escopo e fases](../00-visao/escopo-e-fases.md#p2-otimização-limitada-roadmap-m6--prd-m5), EP-64). Itens do backlog da v0 fora do PRD (tempo médio de resposta humana, alerta de lead quente e outros) estão em [Escopo e fases, backlog](../00-visao/escopo-e-fases.md#backlog-do-glow-hub) e entram aqui quando priorizados.
+Widget de chat web para o site da clínica (PRD 1.2 e 12.1): F-IAG-13, P2 sob demanda ([Escopo e fases](../00-visao/escopo-e-fases.md#p2-otimização-limitada-roadmap-m6--prd-m5), EP-64). Itens do backlog da v0 fora do PRD (tempo médio de resposta humana, alerta de lead quente e outros) estão em [Escopo e fases, backlog](../00-visao/escopo-e-fases.md#backlog-do-glow-hub) e entram aqui quando priorizados. O consumo de voz (caracteres de TTS e minutos de ligação) entra na medição de uso (F-COB-04) e no custo de mensagens (F-ANL-06), sem feature própria (proposta, DEC-58).
 
 ## Referência da v0
 
-As capacidades da v0 estão em [Funcionalidades atuais](../01-estado-atual/funcionalidades-atuais.md). Servem de insumo para este catálogo, sem piso nem gate ([ADR 0021](../adr/0021-sem-migracao-da-v0.md)). Capacidades da v0 sem feature aqui: desenho de agente no n8n e infraestrutura Supabase, sem capacidade própria para o usuário ([ADR 0018](../adr/0018-substituicao-do-n8n.md), [ADR 0001](../adr/0001-migracao-total-para-gcp.md)); WhatsApp por QR code, que contradiz "só API oficial" ([Visão, princípios](../00-visao/visao-da-plataforma.md#princípios-de-produto)). O simulador financeiro da v0 ficou fora ([F-ANL-08](#analytics-anl), DEC-54). A geração de prompt da v0 é coberta pela publicação ([F-CFG-10](#configuração-da-clínica-cfg)) e o painel D-1 pela fila de trabalho ([F-ATD-16](#atendimento-atd)). CPF, RG e endereço ficam fora do schema (JUR-05, [F-CRM-02](#contatos-e-crm-crm)).
+As capacidades da v0 estão em [Funcionalidades atuais](../01-estado-atual/funcionalidades-atuais.md). Servem de insumo para este catálogo, sem piso nem gate ([ADR 0021](../adr/0021-sem-migracao-da-v0.md)). Capacidades da v0 sem feature aqui: desenho de agente no n8n e infraestrutura Supabase, sem capacidade própria para o usuário ([ADR 0018](../adr/0018-substituicao-do-n8n.md), [ADR 0001](../adr/0001-migracao-total-para-gcp.md)); WhatsApp por QR code, que contradiz "só API oficial" ([Visão, princípios](../00-visao/visao-da-plataforma.md#princípios-de-produto)). O simulador financeiro da v0 ficou fora ([F-ANL-08](#analytics-anl), DEC-54). A geração de prompt da v0 é coberta pela publicação ([F-CFG-10](#configuração-da-clínica-cfg)) e o painel D-1 pela fila de trabalho ([F-ATD-16](#atendimento-atd)). CPF, RG e endereço ficam fora do schema (JUR-05, [F-CRM-02](#contatos-e-crm-crm)). A v0 não tem resposta por voz do agente, clone de voz nem ligação.

@@ -1,0 +1,97 @@
+# 0026. Voz do agente: provider, nota de voz, vozes prontas e clone
+
+- **Status:** Proposta (provider em DEC-56; fases em DEC-55)
+- **Data:** 11/11/2026
+- **Relacionadas:** [0002](0002-regiao-e-residencia-de-dados.md), [0011](0011-segredos-kms-e-secret-manager.md), [0012](0012-provider-de-llm.md), [0013](0013-whatsapp-cloud-api-direta-e-tech-provider.md), [0019](0019-retencao-e-dados-sensiveis.md), [0027](0027-ligacoes-do-agente-pelo-whatsapp.md), PRD seção 3.13
+
+## Contexto
+
+- Até 10/11/2026 o plano cobria só a entrada de áudio (transcrição por `LLMProvider.transcribe`, SYS-AI-09, F-IAG-02) e o áudio gravado pela equipe (F-ATD-06). O agente não fala: não responde em nota de voz, não tem voz própria e não atende ligação. A v0 também não tem nada disso.
+- Pedido do dono (11/11/2026): o agente usa mensagens de voz e ligações, com opção de clone de voz ou de vozes prontas (presets) na plataforma. ElevenLabs foi sugerida; outra opção vale se for melhor.
+- Restrições do desenho: efeito externo só pelo `worker`; todo texto do agente passa pelo validador de saída (invariante 1); configuração só por release publicado; dados em `southamerica-east1`, com exceções registradas ([0002](0002-regiao-e-residencia-de-dados.md)); sem PII em log.
+- Levantamento de 11/11/2026 (fontes no fim):
+  - **Nenhum provider de voz processa no Brasil.** ElevenLabs: EUA por padrão; UE, Índia e Singapura só no Enterprise. Google Cloud TTS: endpoints global, us, eu e algumas regiões da Ásia e da Europa. Cartesia: não informa.
+  - **O clone fica preso ao provider.** Um `voice_id` de um provider não funciona em outro.
+  - **ElevenLabs, TTS:** `eleven_v4_turbo` e `eleven_flash_v2_5` a US$ 0,04 por mil caracteres; `eleven_v4` e `eleven_multilingual_v2` a US$ 0,08. Saída `opus_48000_*`. `language_code` força o idioma e a normalização. Só o Multilingual v2 nomeia "Portuguese (Brazil, Portugal)"; os demais listam `pt`, sem avaliação independente de sotaque pt-BR (não confirmado).
+  - **ElevenLabs, clone:**
+    - IVC: 1 a 2 min de áudio, a partir do plano Starter, com declaração de direito e consentimento; a API devolve `requires_verification`.
+    - PVC: só a própria voz do dono da conta, verificada por captcha falado.
+    - Slots de voz: Pro 160, Scale 660, Business 2.200.
+    - Voice Library: o dono da voz pode retirá-la; sem aviso prévio, a remoção é imediata.
+    - Voice Design: cria uma voz própria do workspace a partir de uma descrição.
+  - **ElevenLabs, termos:**
+    - A Use Policy (09/10/2026) exige consentimento explícito e informado para clonar pessoa viva, proíbe gravação de menores de 18 anos, exige revelar que é IA quando a omissão enganaria e exige acordo prévio por escrito para dado de saúde (PHI).
+    - A política de privacidade (09/10/2026) permite usar entradas, saídas e voz para treino, com opt-out que só vale dali para frente. Guarda dado de voz até 3 anos após a última interação.
+    - O Zero Retention Mode é só do Enterprise e não cobre IVC nem PVC.
+  - **Cartesia Sonic-3.6 (27/08/2026):** venceu o Eleven v3 em pt-BR por 67% a 27% no teste cego do próprio Cartesia (dado de concorrente). Clone instantâneo a partir do plano de US$ 5/mês.
+  - **Google Chirp 3 HD:** pt-BR GA, vozes prontas, cerca de US$ 30 por milhão de caracteres. Instant Custom Voice só por allowlist e em v1beta1.
+  - **Outros:** OpenAI custom voices e Azure Personal Voice exigem aprovação de acesso. Deepgram Aura-2 não tem pt-BR no TTS. PlayHT encerrou em 31/12/2025.
+  - **WhatsApp:** nota de voz exige `.ogg` com Opus e `voice: true`. A doc da ElevenLabs não diz se a saída `opus_*` vem em container Ogg.
+- A voz de pessoa identificada usada para clone é dado biométrico, portanto sensível (LGPD art. 5º II e art. 11). A CF (art. 5º XXVIII) protege a reprodução da voz.
+
+## Decisão
+
+1. **Requisito do dono, não pendência.** O agente fala com uma voz escolhida pela clínica entre **vozes prontas da plataforma** e **clone da voz de alguém da equipe**, com consentimento. Os dois modos fazem parte do plano. A fase de cada um está no DEC-55.
+2. **Provider único de voz: ElevenLabs**, para nota de voz, clone e ligação ([0027](0027-ligacoes-do-agente-pelo-whatsapp.md)). É um só porque o clone não migra entre providers, e a nota e a ligação precisam sair com a mesma voz. A escolha é confirmada pelo eval VAL-44, com JUR-27 eliminatório, como o DEC-29 fez com o LLM.
+3. **Interface `SpeechProvider` em `integrations`**, com implementação ElevenLabs e um fake para testes e Simulador. Métodos `synthesize`, `create_clone` e `delete_voice`; os métodos de ligação estão na [0027](0027-ligacoes-do-agente-pelo-whatsapp.md). O cliente do provider só é importado em `integrations` (regra no import-linter). A transcrição de entrada continua no `LLMProvider.transcribe` ([0012](0012-provider-de-llm.md)).
+4. **A nota de voz sai do texto validado.** O áudio só renderiza o texto que já passou pelo validador de saída. Horários ofertados, valores, endereço, links e confirmação de agendamento vão sempre também em texto, compostos por código. Números, valores, datas e horas são normalizados em pt-BR por código antes do TTS. Erro, 8 s sem áudio, kill switch `voice` ou teto diário de voz: o mesmo texto sai como texto, nunca silêncio. O render roda no `worker`, dentro da task `message-send`.
+5. **Vozes prontas da plataforma:** 4 a 6 vozes pt-BR criadas por Voice Design no workspace da plataforma, para não depender de terceiro que pode retirá-las. Voz da Voice Library só entra com aviso prévio de remoção de pelo menos 1 ano e com o webhook de remoção monitorado. Ficam no `platform_bundle` com o ID por provider (só o do provider ativo é obrigatório), para fallback ou troca sem ação da clínica.
+6. **Clone só por Instant Voice Clone (IVC):**
+   - só a própria voz;
+   - de usuário da clínica maior de 18 anos;
+   - com termo de consentimento separado do contrato de trabalho, gravação da frase de consentimento e step-up de MFA;
+   - amostras apagadas do nosso bucket quando o clone fica pronto (teto de 7 dias);
+   - revogação pelo locutor, pelo `owner` ou automática na desativação do usuário: vale na hora, a voz cai para a voz pronta padrão e o `worker` apaga a voz no provider.
+
+   PVC fica fora, porque só aceita a voz do dono da conta. `requires_verification = true` deixa o clone em `needs_verification`, sem contorno.
+7. **Conta:** um workspace ElevenLabs da plataforma. Chave no Secret Manager, usada só pelo `worker`. `voice_id` no nosso Postgres sob RLS. Opt-out de uso para treino ligado antes do primeiro uso (VER-61). Plano inicial Pro; Scale ou acima ao passar de cerca de 120 clones ou da concorrência de ligações.
+8. **Modelos:**
+   - padrão: `eleven_v4_turbo` (ou `eleven_flash_v2_5`), com `language_code=pt` e saída `opus_48000_64`;
+   - `eleven_v4` se o eval pedir;
+   - a escolha do modelo vive no `platform_bundle`.
+9. **Plano B, atrás da mesma interface:**
+   - Cartesia (Sonic-3.6 e clone instantâneo), se perder no VAL-44 ou no custo;
+   - Google Chirp 3 HD, só para vozes prontas, se o JUR-27 eliminar os outros;
+   - trocar de provider exige regravar o clone, e o termo avisa isso.
+
+Chaves em [Configurações › Voz do agente](../03-arquitetura/configuracoes.md#voz-do-agente-agentvoice), tabelas em [Modelo de dados](../03-arquitetura/modelo-de-dados.md#voice_clones), fluxo em [Agent runtime › Voz](../03-arquitetura/agent-runtime.md#voz), requisitos em PRD 3.13.
+
+## Alternativas consideradas
+
+| Alternativa | Por que não |
+|---|---|
+| ElevenLabs só para TTS e outro provider para ligação | O clone fica preso a um provider: voz diferente na ligação e gravação dupla |
+| Cartesia como principal | Qualidade pt-BR só no benchmark do próprio Cartesia; maturidade e biblioteca menores. Fica no eval e como plano B |
+| Google Chirp 3 HD ou Gemini TTS como principal | Mais barato e no contrato GCP, mas sem clone em GA (Instant Custom Voice em allowlist e beta). Também processa fora do Brasil |
+| OpenAI custom voices, Azure Personal Voice | Acesso só por aprovação |
+| Deepgram, Fish Audio, MiniMax, Hume, PlayHT | Sem pt-BR no TTS (Deepgram); compliance incerto (Fish, MiniMax); pt-BR pouco testado (Hume); encerrado (PlayHT) |
+| TTS open source em GPU própria em São Paulo (ex.: Chatterbox) | Única opção com residência total, mas exige GPU e operação de ML. Fica como saída se o JUR-27 exigir residência |
+| PVC da ElevenLabs | Só a voz do dono da conta, com captcha; não serve para a voz da funcionária na conta da plataforma |
+| Vozes da Voice Library sem voz própria | O dono pode retirar a voz na hora e o release perde a voz |
+| Áudio gerado direto pelo modelo (speech-to-speech) | O áudio não passa pelo validador de saída (invariante 1) |
+
+## Consequências
+
+**Positivas**
+- A nota de voz entra no M4 sem infra nova: um passo no `message-send`, um segredo e um prefixo no bucket.
+- O invariante 1 continua valendo: o áudio nunca diz nada fora do texto validado.
+- As vozes prontas são da plataforma, e trocar de provider custa um adapter.
+
+**Negativas**
+- A voz é processada nos EUA: exceção de residência a registrar (JUR-27).
+- O provider pode reter dado de voz por até 3 anos e treinar com ele até o opt-out. A cláusula de PHI pode exigir acordo escrito ou Enterprise.
+- O clone fica preso ao provider, e o plano do provider tem teto de slots.
+- Custo variável novo, fora do orçamento GCP da ACE-24 ([custos](../04-infra/custos.md#5-voz)).
+
+## Pontos a validar
+
+Status consolidado em [Pendências](../pendencias/README.md).
+
+- [ ] Eval cego de TTS pt-BR entre ElevenLabs, Cartesia e Chirp 3 HD (VAL-44).
+- [ ] Saída `opus_48000_*` aceita como nota de voz ou remux para Ogg (VAL-45).
+- [ ] Itens não confirmados da ElevenLabs: Ogg, opt-out de treino, efeito do delete, termos do IVC em conta de plataforma, PVC no Enterprise, Voice Design em pt-BR (VER-61).
+- [ ] Parecer sobre voz como dado biométrico e termo do locutor (JUR-26).
+- [ ] Parecer sobre transferência internacional, treino, retenção e PHI no provider de voz (JUR-27).
+- [ ] Fase (DEC-55), planos e franquias (DEC-58), declaração de IA na voz (DEC-57).
+
+Fontes, lidas em 11/11/2026: elevenlabs.io/docs/models; elevenlabs.io/docs/api-reference/text-to-speech/convert; elevenlabs.io/docs/product-guides/voices/voice-library; elevenlabs.io/docs/product-guides/voices/voice-cloning/instant-voice-cloning; elevenlabs.io/docs/product-guides/voices/voice-cloning/professional-voice-cloning; elevenlabs.io/pricing; elevenlabs.io/pricing/api; elevenlabs.io/use-policy; elevenlabs.io/privacy-policy; elevenlabs.io/docs/overview/administration/data-residency; elevenlabs.io/docs/developers/resources/zero-retention-mode; cartesia.ai/blog/sonic-3.6; cartesia.ai/pricing; docs.cloud.google.com/text-to-speech/docs/chirp3-hd; docs.cloud.google.com/text-to-speech/docs/chirp3-instant-custom-voice; docs.cloud.google.com/text-to-speech/docs/endpoints; developers.openai.com/api/docs/guides/custom-voices; learn.microsoft.com/en-us/legal/cognitive-services/speech-service/text-to-speech/limited-access; developers.deepgram.com/docs/tts-models; developers.facebook.com/documentation/business-messaging/whatsapp/messages/audio-messages; gov.br/participamaisbrasil/ts-dados-biometricos.

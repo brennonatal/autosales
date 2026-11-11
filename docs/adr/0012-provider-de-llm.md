@@ -91,3 +91,4 @@ Status consolidado em [Pendências](../pendencias/README.md).
 - [ ] Termos de retenção, treino e DPA de cada provider.
 - [ ] Provider de transcrição de áudio em pt-BR (qualidade em áudio de WhatsApp).
 - [ ] Parecer jurídico sobre envio de conteúdo de conversa para processamento fora do Brasil (JUR-13, eliminatório na escolha).
+- [ ] Voz (TTS, clone e ligação) fica fora desta interface, em `SpeechProvider` (proposta, [ADR 0026](0026-voz-do-agente-provider-nota-de-voz-e-clone.md)); a transcrição de áudio recebido continua aqui.

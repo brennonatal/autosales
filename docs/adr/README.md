@@ -87,6 +87,8 @@ Status consolidado em [Pendências](../pendencias/README.md). Os aceites de 10/1
 | [0023](0023-autentique-para-termo-de-consentimento.md) | Autentique para assinatura do termo de consentimento | Aceita (DEC-51; VER-58 e JUR-22 podem reabrir) |
 | [0024](0024-documentos-do-paciente-e-prontuario.md) | Documentos do paciente e prontuário | Aceita (DEC-52, DEC-38; JUR-24, JUR-25, VER-59 e VAL-43 podem reabrir) |
 | [0025](0025-gestao-financeira-so-com-o-que-passa-pela-plataforma.md) | Gestão financeira só com o que passa pela plataforma | Aceita (DEC-54; plano em DEC-50) |
+| [0026](0026-voz-do-agente-provider-nota-de-voz-e-clone.md) | Voz do agente: provider, nota de voz, vozes prontas e clone | Proposta (DEC-56; fases em DEC-55) |
+| [0027](0027-ligacoes-do-agente-pelo-whatsapp.md) | Ligações do agente pelo WhatsApp e serviço `voice` | Proposta (ACE-27; handoff em DEC-59) |
 
 ## Mapeamento do backlog de ADRs do PRD
 

@@ -83,6 +83,8 @@ No alvo:
 - Chaves de entitlement em [Configurações, entitlements por plano](configuracoes.md#entitlements-por-plano) (F-COB-03 no [catálogo](../02-requisitos/catalogo-de-features.md)); que área cada chave tranca em [UX, navegação](ux-e-interface.md#navegação). Valores por plano em aberto (F-COB-02).
 - Estados da conta e rotas liberadas em cada um: [padrões de estado](ux-e-interface.md#padrões-de-estado).
 
+Com voz (proposta), `GET /api/v1/me` também expõe `module.voice`, `module.voice_clone` e `module.voice_calls`.
+
 ## Cliente de API
 
 - `packages/api-client`: tipos gerados por `openapi-typescript` a partir do `openapi.json` da `api` e cliente `openapi-fetch` ([backend](backend-e-modulos.md#openapi-e-cliente-typescript)).
@@ -103,10 +105,12 @@ Atualização em tempo real de Hoje, Conversas, Agenda, Funil, barra superior e 
 | `appointment.updated` | Agenda, Agendamento, Hoje |
 | `work_item.created`, `work_item.updated` | Fila e contador de Hoje; `created` também dispara a notificação do navegador conforme as regras (F-BAS-02) |
 | `connection.updated` | Barra superior ("Agenda desconectada", "Agente sem WhatsApp"), Conexões |
-| `agent_status.updated` | Barra superior (kill switch, pausa por canal), Agente |
+| `agent_status.updated` | Barra superior (kill switch, pausa por canal; voz e ligações pausadas, proposta), Agente |
 | `config_draft.updated`, `config_deployment.updated` | Barra de rascunho, Agente (publicação, canary, rollback) |
 | `message_template.updated` | Templates (status sincronizado da Meta) |
 | `campaign.updated` (P1) | Campanha |
+| `call.updated` (proposta, P1) | Conversa, Hoje |
+| `voice_clone.updated` (proposta, P1) | Voz do agente |
 
 - Métricas de Resultados e Uso não usam SSE: refetch ao abrir a tela e ao voltar o foco da aba.
 - O cliente invalida a query correspondente do TanStack Query. O dado vem da API, com RBAC.
@@ -120,6 +124,8 @@ Envio otimista e âncora de novas mensagens: [fluxo de atendimento](ux-e-interfa
 - Exibição: `GET /api/v1/media/{id}` responde com redirect para URL assinada do Cloud Storage, curta (1 h, ACE-18, 10/11/2026; o bastante para uma sessão de atendimento e curta o suficiente para limitar o dano de um link vazado; o console pede uma nova ao expirar).
 - Upload (imagem, PDF, áudio gravado): a `api` devolve URL assinada de upload; o navegador envia direto ao bucket; depois chama o envio da mensagem com o `media_object_id`.
 - Gravação de voz em ogg/opus no navegador, para chegar como mensagem de voz no WhatsApp. Biblioteca a escolher no EP-30 (a v0 usa `opus-recorder`).
+- Nota de voz do agente (proposta): player pelo mesmo `GET /api/v1/media/{id}`, com o texto falado ao lado.
+- Clone (P1, proposta): a mesma biblioteca de gravação grava a frase de consentimento e as amostras; o upload vai por URL assinada para os prefixos `voice-consent/` e `voice-samples/` do bucket de mídia.
 
 ## Convenções
 
