@@ -1430,7 +1430,7 @@ erDiagram
 
 ### Pagamento do paciente (P1, proposta)
 
-Proposta do [ADR 0022](../adr/0022-asaas-como-provider-de-pagamentos.md) (DEC-45, DEC-47). Módulo `payments` (proposto). Colunas, estados e a reserva que espera pagamento fecham no desenho do EP-56 (VAL-42); classe de dado e retenção em JUR-23.
+Decidido no [ADR 0022](../adr/0022-asaas-como-provider-de-pagamentos.md) (DEC-45, DEC-47, 10/11/2026; o provider é decisão "a princípio", VER-56 e JUR-23 podem reabrir). Módulo `payments` (proposto no ADR). Colunas, estados e a reserva que espera pagamento fecham no desenho do EP-56 (VAL-42); classe de dado e retenção em JUR-23.
 
 | Tabela | Propósito | Colunas principais | Constraints e índices |
 |---|---|---|---|
@@ -1441,7 +1441,7 @@ Cortesia é `subscriptions.billing_mode = 'courtesy'`, fora das métricas de rec
 
 ## Documentos e prontuário
 
-Proposta do [ADR 0024](../adr/0024-documentos-do-paciente-e-prontuario.md) (DEC-52, DEC-38, 10/11/2026). Módulo `records`. Classe de dado e retenção em JUR-25 (documentos) e JUR-24 (evolução).
+Decidido no [ADR 0024](../adr/0024-documentos-do-paciente-e-prontuario.md) (DEC-52, DEC-38, 10/11/2026). Módulo `records`. Classe de dado e retenção em JUR-25 (documentos) e JUR-24 (evolução).
 
 ```mermaid
 erDiagram

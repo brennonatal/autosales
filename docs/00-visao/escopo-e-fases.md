@@ -42,7 +42,7 @@ Roadmap M1, M2 e M3a (PRD-M1 e PRD-M2). Traz o WhatsApp para cá.
 | Tenant, usuários, RBAC, convites | PRD | Onboarding assistido pela operação até o P0 lançamento |
 | Serviços, profissionais, disponibilidade, conhecimento e policy em release versionado | PRD | Modelo novo em [Configurações](../03-arquitetura/configuracoes.md). A clínica configura do zero no console. Unidades vão para o P0 lançamento, salvo se a clínica piloto tiver mais de uma (VER-55; DEC-46) |
 | Policy packs CFM, CFO e CFBM | PRD ADR-011 | Os três no P0 técnico (DEC-14, 10/11/2026). Revisão jurídica dos três antes do piloto (JUR-07, [R-26](../06-planejamento/riscos.md#registro)) |
-| Persona por clínica como configuração versionada | Proposta | A persona é escrita nas seções do release; prompts da v0 são só referência, não convertidos. Ver [Agent runtime](../03-arquitetura/agent-runtime.md) |
+| Persona por clínica como configuração versionada | Novo (ACE-09) | A persona é escrita nas seções do release; prompts da v0 são só referência, não convertidos. Ver [Agent runtime](../03-arquitetura/agent-runtime.md) |
 | Sandbox do agente (chat web interno) | PRD | Usado para validar cada clínica antes do go-live |
 | **WhatsApp Cloud API** (inbound, outbound, mídia, templates, status, janela de 24h) | PRD P0 lançamento → **P0 técnico** | A clínica piloto opera no WhatsApp |
 | Áudio transcrito, imagem descrita, PDF | v0 (referência) | Já em produção na v0 |
@@ -163,10 +163,6 @@ União do PRD (seção 1.2) com o fora de escopo e as decisões de produto tomad
 
 ## Em aberto
 
-Status consolidado em [Pendências](../pendencias.md).
+Status consolidado em [Pendências](../pendencias.md). Pontos em que o PRD e as decisões da v0 divergem são resolvidos na [Revisão do PRD](../02-requisitos/revisao-do-prd.md).
 
-Pontos em que o PRD e as decisões da v0 divergem. Resolução em [Revisão do PRD](../02-requisitos/revisao-do-prd.md).
-
-Nenhum ponto em aberto hoje.
-
-Resolvidos na revisão: onboarding self-service (C6, ver P0 lançamento) e funis configuráveis (C5, ver P0 técnico). Resolvidos em 10/11/2026: termo de consentimento (DEC-37, P0 lançamento, depende de JUR-22), importação do site (DEC-34, fora), Meta CAPI (DEC-13, P0 lançamento, depende de JUR-11) e prontuário (DEC-38: evolução por atendimento no P1, depende de JUR-24; anamnese e vertical cirúrgico fora).
+Nada em aberto. Itens resolvidos: [Pendências resolvidas](../pendencias-resolvidas.md).

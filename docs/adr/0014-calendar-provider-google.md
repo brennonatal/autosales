@@ -65,4 +65,3 @@ Status consolidado em [Pendências](../pendencias.md).
 - [ ] Scope mínimo que permite ler eventos (`events.list`), criar eventos e criar Meet.
 - [ ] Verificação de domínio para o endpoint de watch no serviço `webhooks`.
 - [ ] Limite de 3 horários por oferta e janela do agente como configuração da policy da clínica.
-- [x] Fonte de ocupado: `events.list` filtrado, porque `freeBusy` não distingue evento de dia inteiro (VAL-21 e DEC-18, 10/11/2026; [integrações](../03-arquitetura/integracoes.md#comportamento)).

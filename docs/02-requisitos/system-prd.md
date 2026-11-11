@@ -519,7 +519,7 @@ Fonte do schema: [Modelo de dados](../03-arquitetura/modelo-de-dados.md) (ACE-03
 | `outbox` / `consumer_dedup` | delivery state, `event_id`, unique delivery key, retries, last error code |
 | `subscriptions` / `usage_records` | `tenant_id`, `plan_id`, `status`, `current_period_start`, `current_period_end`; `meter`, `quantity`, `unit`, `source_event_id` |
 
-Persona fica no release de configuração, sem tabela. A entidade do termo de consentimento do procedimento é `procedure_consents` (proposta, [ADR 0023](../adr/0023-autentique-para-termo-de-consentimento.md)); campos de retenção dependem de JUR-22. Documentos do paciente ficam em `patient_documents` (M4) e a evolução clínica em `clinical_notes` e `clinical_note_addenda` (P1), no módulo `records` ([ADR 0024](../adr/0024-documentos-do-paciente-e-prontuario.md)).
+Persona fica no release de configuração, sem tabela. A entidade do termo de consentimento do procedimento é `procedure_consents` (DEC-51, [ADR 0023](../adr/0023-autentique-para-termo-de-consentimento.md)); campos de retenção dependem de JUR-22. Documentos do paciente ficam em `patient_documents` (M4) e a evolução clínica em `clinical_notes` e `clinical_note_addenda` (P1), no módulo `records` ([ADR 0024](../adr/0024-documentos-do-paciente-e-prontuario.md)).
 
 ### 5.3 Entidades de marketing (P0 foundations / P1 activation)
 
@@ -791,7 +791,7 @@ Regras:
 
 ### 8.2 Reserva e falha parcial
 
-1. `appointment_intent` idempotente e lock transacional/advisory por calendário e intervalo.
+1. `appointment_intent` idempotente e barreira de exclusividade no banco: `EXCLUDE` gist em `appointments` por profissional e intervalo, sem advisory lock (ACE-03, 10/11/2026; [Modelo de dados](../03-arquitetura/modelo-de-dados.md#appointments)).
 2. Revalidar no Google Calendar/adapter; se indisponível, devolver `retryable`/exceção.
 3. Gravar `pending_provider` e *command ID*.
 4. Fazer mutação com identificador de correlação persistido; evitar retry cego em timeout.
@@ -905,7 +905,7 @@ Metas abaixo são **targets iniciais de engenharia**, sujeitas a piloto e orçam
 | NFR-15 | Versionamento | Contract tests dos providers, schemas de evento versionados, feature flags e rollback |
 | NFR-16 | Agente silencioso | Alerta quando inbound elegível fica sem resposta além de um limiar |
 
-**RTO/RPO (DEC-28, 10/11/2026):** RPO 5 min (PITR) e RTO 1 h, registrados no [ADR 0007](../adr/0007-cloud-sql-postgres-e-rls.md). Restore testado antes do go-live da clínica piloto. Prod começa sem HA e na menor instância do Cloud SQL; HA regional a partir do go-live da clínica piloto (DEC-05, 10/11/2026). Backup só em `southamerica-east1` até o M4; reavaliar no M4 (DEC-35, 10/11/2026).
+**RTO/RPO (DEC-28, 10/11/2026):** RPO 5 min (PITR) e RTO 1 h, registrados no [ADR 0007](../adr/0007-cloud-sql-postgres-e-rls.md). O DEC-28 não fixou SLA. Restore testado antes do go-live da clínica piloto. Prod começa sem HA e na menor instância do Cloud SQL; HA regional a partir do go-live da clínica piloto (DEC-05, 10/11/2026). Backup só em `southamerica-east1` até o M4; reavaliar no M4 (DEC-35, 10/11/2026).
 
 ---
 
@@ -1050,25 +1050,16 @@ Milestones conforme o [Roadmap](../06-planejamento/roadmap.md), que é a referê
 
 ## 15. Decisões em aberto / ADR backlog
 
-Status consolidado em [Pendências](../pendencias.md). Destino de cada item em [ADRs, mapeamento do backlog do PRD](../adr/README.md#mapeamento-do-backlog-de-adrs-do-prd). Estado em 10/11/2026:
+Status consolidado em [Pendências](../pendencias.md). Destino de cada item em [ADRs, mapeamento do backlog do PRD](../adr/README.md#mapeamento-do-backlog-de-adrs-do-prd). Estado em 10/11/2026: ficam aqui só os itens com parte em aberto. Os decididos (ADR-001 a ADR-007, ADR-010 e ADR-015) estão nesse mapeamento e em [Pendências resolvidas](../pendencias-resolvidas.md).
 
 | ADR | Decisão a registrar | Status |
 |---|---|---|
-| ADR-001 | Infra cloud e regiões de dados | Decidido: GCP em `southamerica-east1` ([0001](../adr/0001-migracao-total-para-gcp.md), [0002](../adr/0002-regiao-e-residencia-de-dados.md); ACE-02). Backup só na região até o M4, reavaliar no M4 (DEC-35) |
-| ADR-002 | Fila durável: SQS, Cloud Tasks/PubSub ou outra | Decidido: outbox + Cloud Tasks ([0008](../adr/0008-filas-outbox-cloud-tasks.md); ACE-02) |
-| ADR-003 | Identity provider | Decidido: Identity Platform ([0009](../adr/0009-identity-platform.md); ACE-02, ACE-17) |
-| ADR-004 | Contrato CalendarProvider / autoridade sobre agenda | Decidido: Google Calendar direto no P0 ([0014](../adr/0014-calendar-provider-google.md); ACE-19) |
-| ADR-005 | Garantia de exclusividade com agenda externa | Decidido: best effort + reconciliação ([0014](../adr/0014-calendar-provider-google.md); ACE-19) |
-| ADR-006 | WhatsApp Cloud API direta vs BSP | Decidido: Cloud API direta; piloto com app por clínica (ACE-19); clínicas novas por Tech Provider + Embedded Signup, pedido no M1 (DEC-31) ([0013](../adr/0013-whatsapp-cloud-api-direta-e-tech-provider.md)) |
-| ADR-007 | Engine de workflows duráveis | Decidido: jobs no Postgres + Cloud Tasks; Temporal fora do P0 ([0008](../adr/0008-filas-outbox-cloud-tasks.md), [0018](../adr/0018-substituicao-do-n8n.md)) |
-| ADR-008 | Provedor/modelo de LLM e políticas de retenção | Decidido o critério: eval no M1 entre OpenAI, Claude e Gemini (via Vertex); JUR-13 eliminatório (DEC-29; [0012](../adr/0012-provider-de-llm.md)). Escolha em VAL-16 |
+| ADR-008 | Provedor/modelo de LLM e políticas de retenção | Aberto: escolha do provider em VAL-16. Critério decidido no DEC-29: eval no M1 entre OpenAI, Claude e Gemini (via Vertex); JUR-13 eliminatório ([0012](../adr/0012-provider-de-llm.md)) |
 | ADR-009 | Configuração de consentimento e bases legais | Aberto (JUR-01, JUR-10) |
-| ADR-010 | Faixas de SLA, RPO e RTO | RPO 5 min (PITR) e RTO 1 h decididos; faixa de SLA não definida ([0007](../adr/0007-cloud-sql-postgres-e-rls.md); DEC-28). HA regional a partir do go-live da clínica piloto (DEC-05) |
 | ADR-011 | Primeiro segmento de estética e policy pack | Decidido: três policy packs (CFM, CFO, CFBM) no P0 técnico (DEC-14). Revisão jurídica e aprovador de material publicitário em aberto (JUR-07) |
 | ADR-012 | Ferramenta para tracking de campanhas por WhatsApp | Aberto (DEC-41) |
 | ADR-013 | Critérios de promoção L1→L2→L3 de anúncios | Aberto (DEC-42) |
 | ADR-014 | Retenção de mensagens e isolamento de dados de saúde | Aberto ([0019](../adr/0019-retencao-e-dados-sensiveis.md); prazos em JUR-12). CPF, RG e endereço fora do schema (JUR-05, decidido) |
-| ADR-015 | Necessidade de depósitos/pré-pagamento de avaliações | Decidido (DEC-45, 10/11/2026): link de pagamento pelo chat no P1 ([0022](../adr/0022-asaas-como-provider-de-pagamentos.md), seção 3.11) |
 
 ---
 

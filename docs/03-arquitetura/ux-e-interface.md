@@ -21,7 +21,7 @@ Fronteiras com outros docs:
 | U1 | Tarefas da recepção primeiro | A tela inicial é uma fila do que precisa de ação humana agora. Indicadores ficam em Resultados |
 | U2 | Mobile-first no atendimento | Hoje, Conversas e Agenda são desenhadas a partir de 360px e depois ampliadas. Configuração e Resultados são desktop-first e funcionam no celular |
 | U3 | Estado de verificação explícito | Agendamento mostra a fonte do estado: "Confirmado pelo calendário" só com verificação do provedor; antes disso, "Verificando na agenda"; divergência vira "Precisa de conferência". Nunca verde antes de confirmado (PRD invariante 1) |
-| U4 | IA sempre identificável | Mensagem do agente, sugestão de resposta e texto de marketing gerado levam marca de IA. A persona não oferece opção abaixo do piso de declaração de IA (`when_asked`, DEC-15). No widget, a identificação aparece quando a policy exige |
+| U4 | IA sempre identificável | Mensagem do agente, sugestão de resposta e texto de marketing gerado levam marca de IA. A persona não oferece opção abaixo do piso de declaração de IA (`when_asked`, DEC-15, decisão do Dono sujeita a aval jurídico). No widget, a identificação aparece quando a policy exige |
 | U5 | Dado defasado é marcado | Toda projeção e todo número externo mostram "Atualizado às HH:MM", a partir de `data_freshness_at` (PRD 5.4). O limite de defasagem é de cada projeção e vem da `api` junto com o dado (`stale_after_s`, ACE-07); a UI compara e marca. Sem origem é "Desconhecido", não zero (AT-17) |
 | U6 | Um lugar para cada fato | Horário de funcionamento, disponibilidade e serviços são editados em um lugar só. O editor do agente linka para eles; não existe campo de texto livre para horário (lição L10) |
 | U7 | Bloqueio com motivo | Toda ação negada diz por quê (papel, plano, janela de 24h, opt-out, consentimento) e o que fazer. O motivo vem do `error.code` da `api` |
@@ -722,4 +722,5 @@ Status consolidado em [Pendências](../pendencias.md).
 | Tema | Decisão pendente |
 |---|---|
 | Marca (DEC-03) | Nome, logotipo, cor, tipografia e tom de voz do produto novo (dono). Prazo: início do piloto em staging (M3b). Até lá, tema neutro provisório |
-| Aval jurídico do piso de declaração de IA (DEC-15) | `when_asked` decidido pelo Dono, sujeito a aval jurídico |
+
+Itens resolvidos: [Pendências resolvidas](../pendencias-resolvidas.md).

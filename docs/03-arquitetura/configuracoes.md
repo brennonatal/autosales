@@ -787,7 +787,7 @@ Status consolidado em [Pendências](../pendencias.md).
 | Default de `inbound_debounce_s` para tenant novo (VAL-17) | Eval |
 | Valores de entitlement por plano (DEC-19) | Decisão comercial (F-COB-02) |
 | Definição de conversa não faturada para o excedente (DEC-36) | Antes do M4 |
-| Aval jurídico do piso `when_asked` (DEC-15) e revisão dos três policy packs (JUR-07) | Jurídico |
+| Aval jurídico do piso `when_asked`, já decidido pelo Dono (DEC-15), e revisão dos três policy packs (JUR-07) | Jurídico |
 | Parecer sobre Meta CAPI (JUR-11) | Jurídico, antes do M4 |
 | Base legal dos documentos do paciente (JUR-25) e template com cabeçalho de documento (VER-59) | Antes do M4 |
 | Regras do prontuário para o modo `generated` (JUR-24) | Antes do P1 |

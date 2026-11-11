@@ -2,7 +2,7 @@
 
 Catálogo funcional da plataforma nova (`autosales`). Diz o que cada ator consegue fazer, em que fase, quais requisitos do [System PRD](system-prd.md) a feature cobre e se a v0 (Glow Hub), usada como referência, já tem a capacidade.
 
-Estado: **oficial** (ACE-08, 10/11/2026), com as fases ajustadas pelo DEC-46 ([Pendências](../pendencias.md)). Base: [ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md) e [ADR 0021](../adr/0021-sem-migracao-da-v0.md).
+Estado: **oficial** (ACE-08, 10/11/2026), com as fases ajustadas pelo DEC-46 ([Pendências resolvidas](../pendencias-resolvidas.md)). Base: [ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md) e [ADR 0021](../adr/0021-sem-migracao-da-v0.md).
 
 ## Como ler
 
@@ -113,7 +113,7 @@ Onde a equipe acompanha e assume conversas. Resolve PB-1 e PB-3.
 | F-ATD-08 | Enviar template | Escolher um template aprovado, preencher variáveis, ver a prévia e enviar | Dono, Equipe | P0 técnico | SYS-CH-04 | Sim |
 | F-ATD-09 | Iniciar conversa | Começar conversa com número novo, com contato existente ou a partir de uma oportunidade, por template. Exige registrar a base legal do contato ativo (D3). Se a conversa já existe, abre a existente | Dono, Equipe | P0 técnico (D3) | SYS-CH-04 | Sim |
 | F-ATD-10 | Etiquetas | Aplicar e remover etiquetas livres da clínica e filtrar por elas. Etiqueta livre é separada da classificação de desfecho feita pelo agente | Dono, Equipe | P0 técnico | — | Sim |
-| F-ATD-11 | Status de entrega | Ver por mensagem se foi enviada, entregue, lida ou falhou, com o motivo da falha. O status nunca regride | Dono, Equipe, Leitura | P0 técnico | SYS-CH-07 (estende com `read`, E10 da revisão) | Sim |
+| F-ATD-11 | Status de entrega | Ver por mensagem se foi enviada, entregue, lida ou falhou, com o motivo da falha. O status nunca regride | Dono, Equipe, Leitura | P0 técnico | SYS-CH-07 | Sim |
 | F-ATD-12 | Sugestão de resposta | Pedir à IA um rascunho de resposta com base na conversa e na configuração publicada. Nada é enviado sem a pessoa | Dono, Equipe | P0 lançamento (DEC-46) | SYS-AI-14 | Sim |
 | F-ATD-13 | Painel do contato na conversa | Ao lado da conversa: dados do contato, oportunidade, consultas e ações rápidas (agendar, remarcar, mudar etapa, etiquetar) sem sair da conversa. No P0 técnico: dados do contato, próximos agendamentos e atalho Agendar. Remarcar, mudar etapa, etiquetar e opt-out no painel: P0 lançamento ([UX](../03-arquitetura/ux-e-interface.md)). Motivo da divisão (DEC-46): a equipe assume conversas no piloto e precisa ver quem é o contato e agendar sem sair da conversa; o restante tem caminho em outras telas | Dono, Equipe | P0 técnico (contato, agendamentos, atalho Agendar); P0 lançamento (restante) | SYS-CRM-03 | Sim |
 | F-ATD-14 | Lido e "digitando" | O paciente vê a mensagem como lida e o indicador de digitação enquanto o agente ou a equipe prepara a resposta | Sistema | P0 técnico | — | Sim |
@@ -151,7 +151,7 @@ Agenda da clínica, ligada ao Google Calendar. Resolve PB-2 e PB-3.
 | F-AGN-02 | Agendar manualmente | Escolher serviço, profissional e horário verificado; buscar ou cadastrar o contato na hora. A reserva passa pelas mesmas regras do agente | Dono, Equipe | P0 técnico | SYS-SCH-01 a SYS-SCH-04 | Sim |
 | F-AGN-03 | Remarcar e cancelar | Remarcar sem perder o horário antigo se o novo falhar. Cancelar com motivo. Não existe exclusão: cancelamento fica auditado | Dono, Equipe | P0 técnico | SYS-SCH-05, SYS-SCH-06 | Sim |
 | F-AGN-04 | Editar agendamento | Editar observações e campos sem efeito na agenda. Mudar profissional, duração ou unidade passa pelo fluxo de remarcação ([F-AGN-03](#agenda-agn)), com nova verificação de disponibilidade | Dono, Equipe | P0 técnico | SYS-SCH-02, SYS-SCH-05, PRD 4.5 | Sim |
-| F-AGN-05 | Confirmação de presença | Registrar que o paciente confirmou que vem, separado do estado da reserva | Dono, Equipe, Sistema | P0 técnico | — (C3 da revisão; conflito com PRD 4.3) | Sim |
+| F-AGN-05 | Confirmação de presença | Registrar que o paciente confirmou que vem, separado do estado da reserva | Dono, Equipe, Sistema | P0 técnico | SYS-SCH-11 | Sim |
 | F-AGN-06 | Comparecimento | Marcar compareceu ou faltou. Só fonte confiável gera comparecimento; confirmação por mensagem não gera | Dono, Equipe | P0 técnico | SYS-SCH-08 | Sim |
 | F-AGN-07 | Detalhe do agendamento | Ver contato, histórico de consultas, primeiro contato e resumo da conversa que originou o agendamento | Dono, Equipe, Leitura | P0 técnico | SYS-CRM-03 | Sim |
 | F-AGN-08 | Google Calendar | Conectar a agenda de cada profissional. Eventos criados, alterados e cancelados no Google, com link de vídeo para avaliação online. Ocupação externa respeitada na disponibilidade: evento de dia inteiro ou bloqueio conta como ocupado, lido por `events.list` filtrado (DEC-18, VAL-21, 10/11/2026; [ADR 0014](../adr/0014-calendar-provider-google.md)) | Dono, Sistema | P0 técnico | SYS-SCH-01, SYS-SCH-02, SYS-SCH-07 | Sim |

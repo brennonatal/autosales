@@ -64,6 +64,7 @@ Mapa de substituição:
 **Negativas**
 - Reescrita de backend e frontend. Funcionalidades que hoje vêm prontas do Supabase (Auth, Realtime, Storage com RLS) precisam ser construídas ou configuradas.
 - Custo fixo maior que o plano atual do Supabase no início (Cloud SQL HA, Load Balancer, instâncias mínimas). Ver [custos](../04-infra/custos.md).
+
 ## Pontos a validar
 
 Status consolidado em [Pendências](../pendencias.md).

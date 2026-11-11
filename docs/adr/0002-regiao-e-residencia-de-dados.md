@@ -29,9 +29,9 @@
 3. **Alta disponibilidade:** dentro da região, via HA regional do Cloud SQL (duas zonas, a partir do go-live da clínica piloto, DEC-05) e Cloud Run regional.
 4. **Cópia fora da região:** opção A, só `southamerica-east1`, até o M4 (DEC-35, 10/11/2026). Ver abaixo.
 
-### Cópia de backup fora da região (em aberto)
+### Cópia de backup fora da região
 
-Status consolidado em [Pendências](../pendencias.md) (DEC-35).
+Decidido no DEC-35 (10/11/2026): opção A até o M4 (ver **Decisão** abaixo; histórico em [Pendências resolvidas](../pendencias-resolvidas.md)). A tabela fica como base da reavaliação no M4.
 
 | Opção | Protege contra | Transferência internacional | Custo/complexidade |
 |---|---|---|---|
@@ -74,5 +74,4 @@ Status consolidado em [Pendências](../pendencias.md).
 - [ ] Existe Organization GCP (Cloud Identity ou Workspace) para aplicar org policies e local padrão de logs. Sem ela, vale o fallback da Decisão.
 - [ ] Bucket Lock no bucket de backup impede apagar o projeto de prod enquanto houver objeto retido (lien).
 - [ ] Parecer jurídico sobre transferência internacional para backup e para LLM.
-- [x] RPO/RTO alvo (PRD ADR-010): RPO 5 min, RTO 1 h (DEC-28, 10/11/2026, em [0007](0007-cloud-sql-postgres-e-rls.md)).
 - [ ] Reavaliar a cópia fora da região (opção B) no M4 (DEC-35).

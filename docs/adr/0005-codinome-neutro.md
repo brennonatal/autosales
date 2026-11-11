@@ -46,6 +46,5 @@
 Status consolidado em [Pendências](../pendencias.md).
 
 - [ ] Disponibilidade dos IDs de projeto `autosales-*` no GCP (IDs são globais). Se ocupados, usar sufixo curto e registrar aqui.
-- [x] Domínio: provisório neutro, congelado até depois do M3 (DEC-04, 10/11/2026).
 - [ ] Nome do domínio provisório neutro (VER-54).
 - [ ] Marca do produto novo (nome, logotipo, cor, tipografia, tom de voz), com prazo no início do piloto em staging (M3b). Decisão do dono (DEC-03).

@@ -46,5 +46,4 @@ Status consolidado em [Pendências](../pendencias.md).
 
 - [ ] Configuração da clínica piloto aprovada pela clínica e eval rodado antes do go-live.
 - [ ] Conta Google da clínica piloto liberada para o app e quem autoriza o OAuth.
-- [x] Fase dos itens cuja justificativa era a migração ou a paridade revista (DEC-46, 10/11/2026).
 - [ ] A clínica piloto tem mais de uma unidade (VER-55)? Define a fase das unidades.

@@ -6,8 +6,8 @@ Os termos do produto novo vêm do [Catálogo de features](../02-requisitos/catal
 
 Convenções:
 
-- **Termo**: rótulo na interface nova (proposta). "(interno)" quando não aparece na interface.
-- **Modelo novo**: tabela, coluna ou enum do [Modelo de dados](../03-arquitetura/modelo-de-dados.md), ou seção do release em [Configurações](../03-arquitetura/configuracoes.md). Tudo nesta coluna é proposta, salvo o que vem do PRD (seções 4 a 6).
+- **Termo**: rótulo na interface nova (base oficial aceita no ACE-06). "(interno)" quando não aparece na interface.
+- **Modelo novo**: tabela, coluna ou enum do [Modelo de dados](../03-arquitetura/modelo-de-dados.md) (aceito como fonte do schema no ACE-03), ou seção do release em [Configurações](../03-arquitetura/configuracoes.md) (modelo aceito no ACE-05).
 - **v0 (referência)**: tabela, campo ou mecanismo da v0 (repositório privado `glow-hub-docs`, `docs/02-arquitetura/banco-de-dados.md`, e [Dados atuais](../01-estado-atual/dados-atuais.md)). "—" quando a v0 não tem.
 
 ## Conta e acesso
@@ -64,7 +64,7 @@ Convenções:
 
 | Termo | Modelo novo | v0 (referência) | Nota |
 |---|---|---|---|
-| Contato | `contacts` + `contact_channel_identities` | `patients` | Telefone deixa de ser identificador primário. CPF e RG: [ADR 0019](../adr/0019-retencao-e-dados-sensiveis.md). Campos opcionais dependem da D1 |
+| Contato | `contacts` + `contact_channel_identities` | `patients` | Telefone deixa de ser identificador primário. CPF e RG: [ADR 0019](../adr/0019-retencao-e-dados-sensiveis.md). Campo opcional só por clínica, em `privacy.contact_optional_fields`, com base legal (DEC-10) |
 | Nota | `notes` (sujeito: contato, agendamento ou oportunidade) | Observações do paciente | |
 | Profissional | `professionals` | `doctors` | |
 | Serviço | `services`; duração e intervalos em `services[]` do release | `procedure_durations`, `agent_configs.services` | Buffers não existem na v0 |
@@ -79,7 +79,7 @@ Convenções:
 | Reengajamento na janela | `automations.reengagement_in_window`; `scheduled_jobs` | `send-nudges` (pg_cron) | F-AUT-01. O painel da v0 chama de "lembrete" |
 | Reengajamento fora da janela | `automations.reengagement_after_window`; `scheduled_jobs` | `send-followups` (pg_cron) | F-AUT-02, por template |
 | Lembrete de consulta | `scheduled_jobs` (SYS-AUT-01/02) | — (confirmação manual no D-1) | Novo. P0 lançamento (M4), desligado por padrão (DEC-17, 10/11/2026) |
-| Aniversários, reativação | Segmentos de Contatos + `automations` | `patients`, `appointments` | F-AUT-07 (D1), F-AUT-08 |
+| Aniversários, reativação | Segmentos de Contatos + `automations` | `patients`, `appointments` | F-AUT-07 (data de nascimento como campo opcional, DEC-10), F-AUT-08 |
 | Pesquisa de satisfação | `survey_responses` | `nps_responses` | F-AUT-09. P0 lançamento, desligada por padrão (DEC-23, 10/11/2026) |
 
 ## Marketing

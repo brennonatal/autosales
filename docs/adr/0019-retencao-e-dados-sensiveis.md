@@ -81,6 +81,5 @@ Status consolidado em [Pendências](../pendencias.md).
 - [ ] Papéis controlador/operador entre plataforma e clínica, e cláusulas no contrato.
 - [ ] Bases legais por finalidade (atendimento, agendamento, marketing) (PRD ADR-009).
 - [ ] Prazos de retenção por classe.
-- [x] CPF, RG e endereço: fora do schema; só por ADR própria com finalidade e campo cifrado (JUR-05, 10/11/2026).
 - [ ] Se alguma clínica usa CPF/RG hoje e para quê (VER-12; insumo de uma eventual ADR própria).
 - [ ] Registro de operações de tratamento e lista de subprocessadores (Google Cloud, provider de LLM, Meta).

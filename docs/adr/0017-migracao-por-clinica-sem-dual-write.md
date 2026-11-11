@@ -51,11 +51,4 @@ Mantida como histórico. A migração saiu do plano ([0021](0021-sem-migracao-da
 
 ## Pontos a validar
 
-Status consolidado em [Pendências](../pendencias.md).
-
-- [ ] Lista de perdas da importação aceita por clínica.
-- [ ] Duração aceitável da janela para cada clínica e horário de menor volume.
-- [ ] Se o histórico de memória do n8n precisa ser migrado ou se `messages` basta como contexto do agente.
-- [ ] Período de observação antes do desligamento.
-- [ ] Acesso de leitura ao Supabase para o ETL sem expor service role fora do Secret Manager.
-- [ ] Rollback ensaiado em staging (F2): editar a URL não basta; conferir que a republicação do workflow restaura a inscrição de webhook para o n8n.
+Nada em aberto. Os pontos desta ADR perderam o sentido com a [0021](0021-sem-migracao-da-v0.md) e estão como `Obsoleto` em [Pendências resolvidas](../pendencias-resolvidas.md).
