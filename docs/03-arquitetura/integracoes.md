@@ -1,6 +1,6 @@
 # Integrações
 
-Cada provider externo no alvo: contrato do adapter, como entra e sai do sistema e quais lições da v0 o desenho trata. Adapters vivem em `autosales.modules.integrations` (ou no módulo dono, quando só ele usa) e mapeiam erros para códigos estáveis ([backend](backend-e-modulos.md#convenção-de-erros)). Conexões, credenciais e estados estão no [Modelo de dados](modelo-de-dados.md#integrações); o que a configuração aponta, em [Configurações, integrações](configuracoes.md#integrações).
+Cada provider externo no alvo: contrato do adapter, como entra e sai do sistema e quais lições da v0 o desenho trata. Adapters vivem em `autosales.modules.integrations` (ou no módulo dono, quando só ele usa) e mapeiam erros para códigos estáveis ([backend](backend-e-modulos.md#convenção-de-erros)). Conexões, credenciais e estados estão no [Modelo de dados](modelo-de-dados/integracoes.md); o que a configuração aponta, em [Configurações, integrações](configuracoes.md#integrações).
 
 Como a v0 integra hoje está em [arquitetura atual](../01-estado-atual/arquitetura-atual.md); serve de lição, não de desenho ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md)).
 
@@ -36,13 +36,13 @@ Ligações (proposta, ADR 0027): `update_call_settings(phone_number_id, calling,
 
 ### Webhooks
 
-- A resolução do tenant depende do `channel_accounts.onboarding_mode` ([Modelo de dados](modelo-de-dados.md#channel_accounts), [ADR-0013](../adr/0013-whatsapp-cloud-api-direta-e-tech-provider.md)):
+- A resolução do tenant depende do `channel_accounts.onboarding_mode` ([Modelo de dados](modelo-de-dados/canais-e-conversas.md#channel_accounts), [ADR-0013](../adr/0013-whatsapp-cloud-api-direta-e-tech-provider.md)):
   - `own_app` (app Meta da clínica): `POST /webhooks/whatsapp/{channel_account_id}`, com `GET` para o desafio (`hub.verify_token`). O ID na URL diz qual App Secret usar **antes** de interpretar o corpo; `X-Hub-Signature-256` é validado sobre o corpo bruto.
   - `tech_provider` (app da plataforma): uma URL e um App Secret da plataforma. Depois da assinatura, cada `change` é roteado por `metadata.phone_number_id`.
 - Requisito (lição L4): o tenant vem só dessa resolução, nunca de valor configurado em fluxo.
 - Eventos tratados: mensagem recebida, status de entrega, atualização de status de template.
 - O `webhooks` só grava o evento bruto e enfileira `inbound-process`; contato, conversa e mensagem são resolvidos no `worker` ([backend](backend-e-modulos.md#regras-de-dependência)).
-- `delivery_state` é monotônico: `accepted` < `sent` < `delivered` < `read`; transição para trás é ignorada; `failed` só a partir de `accepted` ou `sent`, com o código Meta mapeado em `delivery_error_code` ([Modelo de dados](modelo-de-dados.md#canais-e-mensagens)).
+- `delivery_state` é monotônico: `accepted` < `sent` < `delivered` < `read`; transição para trás é ignorada; `failed` só a partir de `accepted` ou `sent`, com o código Meta mapeado em `delivery_error_code` ([Modelo de dados](modelo-de-dados/estados-e-enums.md#canais-e-mensagens)).
 - Status pode chegar antes de o `wamid` ser gravado. Status com `wamid` desconhecido vai para `pending_delivery_status` e é aplicado quando o envio gravar o `wamid`.
 
 ### Envio sem idempotência no provider
@@ -157,10 +157,10 @@ Provider único de pagamentos ([ADR 0022](../adr/0022-asaas-como-provider-de-pag
 ### Assinatura da plataforma (M4)
 
 - Planos e preços do produto novo estão em aberto (F-COB-02, DEC-19). Referência da v0: Start R$ 449, Pro R$ 647, Clínica R$ 997, Enterprise sob consulta, sem trial.
-- Alvo: módulo `billing` ([Modelo de dados, billing](modelo-de-dados.md#billing)).
+- Alvo: módulo `billing` ([Modelo de dados, billing](modelo-de-dados/billing.md)).
   - Assinatura recorrente na conta Asaas da plataforma. Cliente Asaas em `billing_customers`. Assinar, trocar plano e ver faturas em `/settings/billing`, tela própria; o pagamento acontece na página hospedada do Asaas (Pix, boleto ou cartão). NFS-e da assinatura emitida pela conta da plataforma a cada cobrança paga (VER-57).
   - Webhook em `POST /webhooks/asaas`, autenticado pelo token do cabeçalho `asaas-access-token` (comparação em tempo constante) e deduplicado pelo ID do evento em `provider_event_dedup`. O token não protege contra replay: antes de qualquer efeito, o `worker` reconsulta a cobrança na API.
-  - `subscriptions.status` vem dos eventos de cobrança e de assinatura. `tenants.status` sai de `onboarding` para `active` com WhatsApp conectado e pagamento; não há trial (DEC-07, 10/11/2026); `past_due` leva a `restricted` ([estados](modelo-de-dados.md#identity-billing-e-plataforma)).
+  - `subscriptions.status` vem dos eventos de cobrança e de assinatura. `tenants.status` sai de `onboarding` para `active` com WhatsApp conectado e pagamento; não há trial (DEC-07, 10/11/2026); `past_due` leva a `restricted` ([estados](modelo-de-dados/estados-e-enums.md#identity-billing-e-plataforma)).
   - Cortesia é `subscriptions.billing_mode = courtesy`, fora do Asaas e das métricas de receita.
 - Uso medido (`usage_records`) fica pronto para franquias. Acima de `quota.conversations_month`, cobrança de excedente por conversa (DEC-33, 10/11/2026); a definição de conversa não faturada segue em DEC-36. Créditos pré-pagos no lugar do excedente estão em DEC-48.
 
@@ -181,7 +181,7 @@ Assinatura eletrônica do termo de consentimento do procedimento (F-PRV-07, [ADR
 - Adapter `SignatureProvider` no módulo `integrations`, chamado só no `worker`: `create_document` (devolve o link de assinatura), `get_document`, `cancel_document`, `download_signed`. Chave de idempotência derivada de `procedure_consents.id`.
 - `appointment.booked` de serviço com `services[].consent_term` → task `consent-term-send`: grava `procedure_consents`, gera o PDF do texto publicado, cria o documento e envia o link pelo WhatsApp, com a elegibilidade de envio de sempre (SYS-CH-04). Signatário por nome e telefone; sem CPF no nosso banco (JUR-05).
 - Webhook em `POST /webhooks/autentique`, autenticado conforme VER-58 e deduplicado em `provider_event_dedup`. O `worker` (task `consent-term-sync`) reconsulta o documento antes de mudar o estado e guarda o PDF assinado em `autosales-{env}-documents`.
-- O agente lê o estado e reenvia o link (tool `get_consent_term_status`, proposta, ACE-25; [tools tipadas](agent-runtime.md#tools-tipadas)); não marca termo como assinado. Na véspera, termo não assinado abre item na fila de trabalho (job `consent_term_check` → item `consent_term_pending`, proposta, ACE-26; [modelo](modelo-de-dados.md#crm-1)).
+- O agente lê o estado e reenvia o link (tool `get_consent_term_status`, proposta, ACE-25; [tools tipadas](agent-runtime.md#tools-tipadas)); não marca termo como assinado. Na véspera, termo não assinado abre item na fila de trabalho (job `consent_term_check` → item `consent_term_pending`, proposta, ACE-26; [modelo](modelo-de-dados/estados-e-enums.md#crm)).
 - Tenant do webhook resolvido por `provider_document_id` em `procedure_consents` (`UNIQUE (provider, provider_document_id)`). A função de resolução ([operações cross-tenant](dados-e-tenancy.md#operações-cross-tenant)) é definida depois que VER-58 confirmar o formato do evento.
 
 ## E-mail transacional

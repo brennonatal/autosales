@@ -37,7 +37,7 @@ Papéis do PRD 10.1, guardados em `memberships` (tenant) e `platform_roles` (pla
 | Transcrito e resumo de ligação (proposta) | ✅ | ✅ | ✅ | Concessão `content_read` com `include_health_content` |
 | Metadados operacionais (filas, erros, status de integração) | | | | ✅ |
 
-Edição por seção da configuração segue [Configurações, quem edita](configuracoes.md#quem-edita); o `PATCH` do rascunho recusa com 403 a seção que o papel não edita. Os papéis de plataforma `platform_billing` e `platform_admin` (ACE-10, 10/11/2026) cuidam de cobrança e de planos e entitlements, também sem acesso a conteúdo ([Modelo de dados](modelo-de-dados.md#platform_roles-global)).
+Edição por seção da configuração segue [Configurações, quem edita](configuracoes.md#quem-edita); o `PATCH` do rascunho recusa com 403 a seção que o papel não edita. Os papéis de plataforma `platform_billing` e `platform_admin` (ACE-10, 10/11/2026) cuidam de cobrança e de planos e entitlements, também sem acesso a conteúdo ([Modelo de dados](modelo-de-dados/identity-e-tenancy.md#platform_roles-global)).
 
 - Não existe papel com acesso irrestrito a conteúdo (requisito da S13 da v0, admin com acesso amplo).
 - Conteúdo de conversa e dados de contato de um tenant exigem `support_grants`: escopo (`config`, `content_read`, `content_write`), motivo, quem aprovou, expiração curta. Conteúdo de saúde (notas, texto de mensagem) só com `include_health_content`. Todo acesso com concessão gera `audit_logs`.
@@ -127,7 +127,7 @@ Voz (proposta, ADR 0026): o Google Cloud TTS (M4) é chamado pela identidade do 
 
 ## CPF, RG e dados de cadastro
 
-Requisito: coleta mínima (PRD 10.2, DEC-10, 10/11/2026). `contacts` não tem CPF, RG, endereço nem campo clínico estruturado; campos extras só por tenant em `privacy.contact_optional_fields`, com base legal ([Modelo de dados, `contacts`](modelo-de-dados.md#contacts)).
+Requisito: coleta mínima (PRD 10.2, DEC-10, 10/11/2026). `contacts` não tem CPF, RG, endereço nem campo clínico estruturado; campos extras só por tenant em `privacy.contact_optional_fields`, com base legal ([Modelo de dados, `contacts`](modelo-de-dados/crm.md#contacts)).
 
 Na v0, o cadastro de pacientes guarda CPF, RG, data de nascimento e observações em texto livre. Tratamento no modelo novo (DEC-10 e JUR-05, 10/11/2026; fecha esse ponto do [ADR-0019](../adr/0019-retencao-e-dados-sensiveis.md)):
 

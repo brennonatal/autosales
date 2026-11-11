@@ -39,8 +39,8 @@ As classes técnicas `JOURNAL`, `PROJEÇÃO`, `OPERACIONAL`, `HORAS` e `CREDENCI
 
 2. **Job de expurgo** por classe e tenant (Cloud Scheduler + worker), auditado.
 3. **Pedido do titular** (acesso, correção, exclusão): fluxo no console da clínica e no admin, com registro em auditoria. Exclusão apaga conteúdo e mídia e anonimiza agregados.
-4. **CPF, RG e endereço ficam fora do schema** (JUR-05, 10/11/2026). Entram só por ADR própria, com finalidade documentada e campo cifrado ([modelo de dados](../03-arquitetura/modelo-de-dados.md#contacts)).
-5. **Identificadores de contato** (telefone) com hash para busca e dedup ([`contact_channel_identities.external_id_hash`](../03-arquitetura/modelo-de-dados.md#contact_channel_identities), HMAC; `external_user_id_hash` no PRD 5.2); valor em claro só onde o envio exige.
+4. **CPF, RG e endereço ficam fora do schema** (JUR-05, 10/11/2026). Entram só por ADR própria, com finalidade documentada e campo cifrado ([modelo de dados](../03-arquitetura/modelo-de-dados/crm.md#contacts)).
+5. **Identificadores de contato** (telefone) com hash para busca e dedup ([`contact_channel_identities.external_id_hash`](../03-arquitetura/modelo-de-dados/crm.md#contact_channel_identities), HMAC; `external_user_id_hash` no PRD 5.2); valor em claro só onde o envio exige.
 6. **Logs sem PII:** sem conteúdo de mensagem, telefone, e-mail ou token. `tenant_hash` e IDs para correlação.
 7. **Provider de LLM:** preferir opções sem retenção e sem uso para treino; isso entra nos critérios de [0012](0012-provider-de-llm.md). Para o provider de voz a regra é obrigatória: só provider que não guarda e não treina ([0026](0026-voz-do-agente-provider-nota-de-voz-e-clone.md) item 10, JUR-27, decidido em 11/11/2026).
 

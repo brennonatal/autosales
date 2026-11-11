@@ -1,0 +1,218 @@
+# Estados e enums
+
+Parte do [Modelo de dados](../modelo-de-dados.md), que traz princípios, convenções de coluna, classificação de dados e classes de retenção.
+
+Valores de `CHECK`. Onde o PRD 4 define a state machine, os nomes são os dele; desvios marcados.
+
+## Conversa
+
+`conversation_state` (PRD 4.1). Vale para o episódio corrente da thread.
+
+```mermaid
+stateDiagram-v2
+  [*] --> open: inbound novo
+  open --> understanding: turno começou
+  understanding --> action_pending: tool com efeito em curso
+  understanding --> active: respondeu
+  action_pending --> active: resultado
+  active --> understanding: nova mensagem
+  active --> resolved: desfecho ou inatividade
+  resolved --> open: inbound novo
+  open --> waiting_human: handoff
+  understanding --> waiting_human: handoff
+  active --> waiting_human: handoff
+  action_pending --> waiting_human: handoff
+  understanding --> failed_safe: falha, loop, budget
+  action_pending --> failed_safe: falha
+  failed_safe --> waiting_human: handoff aberto
+  waiting_human --> active: devolvida ao agente
+  waiting_human --> resolved: resolvida pela equipe
+  suspended_opt_out --> open: contato escreve de novo
+```
+
+Opt-out leva qualquer estado a `suspended_opt_out` (omitido no diagrama). `failed_safe` é transitório: dura até o handoff abrir, na mesma transação do turno que falhou. A interface mostra a falha por `handoffs.reason_code` (`safe_failure`, `automated_sender_loop`), não pelo estado.
+
+| Enum | Valores |
+|---|---|
+| `conversation_state` | `open`, `understanding`, `action_pending`, `active`, `resolved`, `waiting_human`, `suspended_opt_out`, `failed_safe` |
+| `ai_mode` | `auto`, `paused`, `handoff` |
+| `handoff_status` | `open` (sem responsável), `assigned`, `closed` |
+| `handoff_reason` | `contact_requested`, `clinical_question`, `urgent`, `complaint`, `price_negotiation`, `custom_topic`, `no_progress`, `automated_sender_loop`, `budget_exceeded`, `kill_switch`, `provider_error`, `safe_failure`, `staff_takeover`, `change_needs_human`, `call_handoff` (proposta) |
+
+`ai_mode` e `state` são independentes: `ai_mode` diz quem responde; `state` diz em que ponto está o atendimento. Handoff tem precedência sobre automação: com `ai_mode <> 'auto'`, jobs da conversa ficam suspensos.
+
+## Oportunidade
+
+`opportunity_state` (PRD 4.2, com desvios aceitos em ACE-04).
+
+```mermaid
+stateDiagram-v2
+  [*] --> new
+  new --> engaged: houve troca
+  engaged --> qualified: qualificado (agente ou equipe)
+  engaged --> scheduling: pediu ou recebeu horários
+  qualified --> scheduling: pediu ou recebeu horários
+  scheduling --> booked: reserva verificada
+  new --> booked: reserva direta
+  engaged --> booked: reserva direta
+  qualified --> booked: reserva direta
+  booked --> attendance_confirmed: presença confirmada
+  booked --> attended
+  attendance_confirmed --> attended: comparecimento verificado
+  booked --> no_show
+  attendance_confirmed --> no_show
+  booked --> cancelled: reserva cancelada
+  attendance_confirmed --> cancelled
+  cancelled --> scheduling: nova tentativa
+  no_show --> scheduling: nova tentativa
+  attended --> won: fechou tratamento (manual)
+  new --> lost
+  engaged --> lost
+  qualified --> lost
+  scheduling --> lost
+  cancelled --> lost
+  no_show --> lost
+  attended --> lost
+  won --> [*]
+  lost --> [*]
+```
+
+| Enum | Valores |
+|---|---|
+| `opportunity_state` | `new`, `engaged`, `qualified`, `scheduling`, `booked`, `attendance_confirmed`, `attended`, `no_show`, `cancelled`, `won`, `lost` |
+| `lost_reason` | `no_response`, `not_interested`, `price`, `chose_competitor`, `not_a_patient`, `unreachable`, `no_conversion_after_visit`, `other` |
+
+Desvios do PRD 4.2 (aceitos em ACE-04, 10/11/2026):
+
+- `booked` = reserva verificada (`appointments.status = confirmed`). `attendance_confirmed` = paciente confirmou presença (`attendance_confirmed_at`). Resolve C3 sem estado duplicado. O nome `confirmed` existe só em `appointment_status`, para query, evento e log não confundirem os dois fatos.
+- `qualified` novo: lead qualificado pela tool de funil do agente ou pela equipe. Grava `qualified_at` e o evento `opportunity.qualified`. Fonte do marco de F-ANL-05. Reserva direta pula o estado, mas grava `qualified_at`.
+- `won` novo: venda do tratamento após a avaliação. Cobre o registro de venda que as clínicas fazem no funil da v0. Só a partir de `attended` (DEC-06).
+- `needs_human` removido: handoff é da conversa (`ai_mode`, `handoffs`). Ter o mesmo fato na oportunidade criaria duas fontes.
+- Terminais: `won`, `lost`. Contato que volta depois de terminal abre oportunidade nova.
+- Estados de agenda (`booked`, `attendance_confirmed`, `attended`, `no_show`, `cancelled`) e `current_appointment_id` são projeção eventual de `appointments` ([princípio 3](../modelo-de-dados.md#princípios)): só mudam pelo consumidor de `appointment.*`, idempotente, e o rebuild por janela reconcilia a partir de `appointments`. O quadro não aceita arraste para eles (F-CRM-04).
+
+## Agenda
+
+`appointment_status`: igual ao PRD 4.3, sem desvio. Diagrama no [PRD](../../02-requisitos/system-prd.md#43-agendamento).
+
+| Enum | Valores |
+|---|---|
+| `appointment_status` | `requested`, `pending_provider`, `confirmed`, `reschedule_pending`, `cancel_pending`, `needs_reconciliation`, `failed`, `cancelled`, `attended`, `no_show` |
+| `intent_status` | `pending`, `succeeded`, `failed`, `needs_reconciliation`, `expired` |
+| `attendance_source` | `manual_verified`, `check_in`, `trusted_provider` |
+| `attendance_confirmation_source` | `staff`, `contact_reply` |
+| `appointment_mode` | `in_person`, `online` |
+
+## Canais e mensagens
+
+```mermaid
+stateDiagram-v2
+  [*] --> queued
+  queued --> blocked: elegibilidade negada
+  queued --> sending
+  sending --> sent: wamid gravado
+  sending --> failed: erro definitivo
+  sending --> ambiguous: retry sem wamid
+  ambiguous --> sending: reenvio manual
+```
+
+| Enum | Valores |
+|---|---|
+| `send_state` | `queued`, `sending`, `sent`, `ambiguous`, `failed`, `blocked` |
+| `delivery_state` | `accepted`, `sent`, `delivered`, `read`, `failed`. Ordem `accepted` < `sent` < `delivered` < `read`; transição para trás é ignorada; `failed` aceito só a partir de `accepted` ou `sent` e terminal (ACE-04) |
+| `message_content_type` | `text`, `image`, `audio`, `video`, `document`, `sticker`, `location`, `contacts`, `template`, `interactive`, `reaction`, `unsupported`, `call` (proposta, ADR 0027) |
+| `template_status` | `draft`, `submitted`, `approved`, `rejected`, `paused`, `disabled` |
+| `pricing_category` | `marketing`, `utility`, `authentication`, `service`, `referral_conversion` |
+| `call_status` | `queued` (M6), `ringing` (M6), `in_progress`, `completed`, `missed` (M6), `rejected`, `failed` (proposta, ADR 0027) |
+| `call_direction` | `inbound`, `outbound` (M6) |
+| `calling_status` | `disabled`, `enabling`, `enabled`, `restricted` (restrição da Meta), `disabling` |
+| `call_permission_status` | `granted`, `expired`, `revoked` (M6) |
+
+## Agente
+
+| Enum | Valores |
+|---|---|
+| `turn_phase` | `planning`, `effects_committed`, `composed`, `done`, `failed` |
+| `turn_outcome` | `replied`, `handed_off`, `safe_failure`, `skipped`, `blocked` |
+| `tool_call_status` | `requested`, `denied`, `succeeded`, `failed`, `needs_reconciliation` |
+
+## CRM
+
+| Enum | Valores |
+|---|---|
+| `contact_type` | `prospect`, `non_patient`, `test` |
+| `work_item_kind` | `handoff_open`, `appointment_reconciliation`, `attendance_confirmation`, `unanswered_conversation`, `connection_broken`, `send_ambiguous`, `data_subject_request`, `patient_document` (envio bloqueado no M4; rascunho aguardando aprovação no P1), `consent_term_pending` (termo não assinado na véspera; M4, proposta, ACE-26) |
+| `work_item_status` | `open`, `done`, `dismissed`, `expired` |
+
+## Documentos e prontuário
+
+| Enum | Valores |
+|---|---|
+| `patient_document_status` | `draft` (P1), `scheduled`, `sent`, `blocked`, `cancelled` |
+
+## Automação e entrega
+
+| Enum | Valores |
+|---|---|
+| `job_kind` | `reengagement_in_window`, `reengagement_after_window`, `appointment_reminder`, `attendance_confirmation_due`, `inactivity_close`, `birthday`, `satisfaction_survey`, `reactivation`, `handoff_auto_return`, `kpi_alert_evaluation`, `post_care_document` (M4), `consent_term_check` (M4, proposta, ACE-26), `call_session_timeout` (M5), `outbound_call` (M6) (proposta) |
+| `job_status` | `pending`, `enqueued`, `done`, `skipped` (condição mudou), `cancelled`, `failed` |
+| `outbox_status` | `pending`, `enqueued`, `done`, `dead` |
+
+## Marketing
+
+| Enum | Valores |
+|---|---|
+| `brief_status` | `draft`, `pending_approval`, `approved`, `approval_invalidated`, `archived` |
+| `campaign_status` | `publishing`, `active`, `paused`, `provider_rejected`, `ended`, `failed` |
+| `autonomy_level` | `L0`, `L1`, `L2`, `L3` (L4 não existe) |
+| `content_item_status` (P3, proposta) | `draft`, `pending_approval`, `approved`, `approval_invalidated`, `archived` |
+| `publication_status` (P3, proposta) | `scheduled`, `publishing`, `published`, `provider_rejected`, `failed`, `deleted` |
+| `generation_status` (P3, proposta) | `queued`, `running`, `needs_review`, `succeeded`, `failed`, `cancelled` |
+| `avatar_status` (P3, proposta) | `processing`, `needs_verification`, `ready`, `failed`, `revoked`, `deleted` |
+
+## Analytics
+
+| Enum | Valores |
+|---|---|
+| `touch_source` | `meta_ads`, `google_ads`, `website`, `organic`, `outbound`, `referral`, `unknown` |
+| `capture_method` | `ctwa_referral`, `utm`, `message_text`, `staff_action`, `default` |
+| `confidence` | `high`, `medium`, `low` |
+
+## Privacidade
+
+| Enum | Valores |
+|---|---|
+| `consent_purpose` | `service`, `relationship`, `marketing` |
+| `legal_basis` | `consent`, `contract`, `legitimate_interest`, `health_protection`, `legal_obligation`. Lista final depende de revisão jurídica (ADR-009 do PRD, D3) |
+
+## Registro e conexões
+
+| Enum | Valores |
+|---|---|
+| `registry_status` | `active`, `archived` |
+| `connection_status` | `pending`, `connected`, `needs_attention`, `broken`, `disconnected`, `archived` |
+| `voice_clone_status` | `processing`, `needs_verification`, `ready`, `failed`, `revoked`, `deleted` (proposta, ADR 0026) |
+
+## Identity, billing e plataforma
+
+```mermaid
+stateDiagram-v2
+  [*] --> onboarding
+  onboarding --> active: WhatsApp conectado + pagamento (DEC-07)
+  active --> restricted: assinatura past_due
+  restricted --> active: pagamento regularizado
+  active --> suspended: operação
+  restricted --> suspended: operação
+  suspended --> active: operação
+  active --> closed: assinatura cancelled
+  restricted --> closed
+  suspended --> closed
+  closed --> erased: prazo contratual
+```
+
+| Enum | Valores |
+|---|---|
+| `tenant_status` | `onboarding`, `active`, `restricted`, `suspended`, `closed`, `erased`. Estado de acesso, decidido por `identity` a partir de eventos de `billing` e do checklist. A API aplica o bloqueio (F-COB-01) |
+| `subscription_status` | Derivado das cobranças da assinatura no Asaas (ADR 0022; mapeamento exato em VER-56). `incomplete`: criada, primeira cobrança não paga; existe para a conta não operar sem pagamento. `active`: em dia (também cortesia e fatura manual). `past_due`: cobrança vencida; leva o tenant a `restricted`. `cancelled`: assinatura encerrada; a linha fica como histórico. Sem `trialing`: não há trial (DEC-07, 10/11/2026). O Simulador funciona em `onboarding` sem ser trial |
+| `membership_role` | `owner`, `staff`, `read_only` |
+| `platform_role` | `platform_support_scoped`, `platform_billing`, `platform_admin` |

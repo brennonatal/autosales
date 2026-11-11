@@ -14,7 +14,7 @@ Convenções:
 
 | Termo | Modelo novo | v0 (referência) | Nota |
 |---|---|---|---|
-| Clínica | `tenants` (organização) + `locations`; perfil na seção `clinic` do release | `clinics` | Não há tabela `clinics` no novo ([Modelo de dados](../03-arquitetura/modelo-de-dados.md#tenants)) |
+| Clínica | `tenants` (organização) + `locations`; perfil na seção `clinic` do release | `clinics` | Não há tabela `clinics` no novo ([Modelo de dados](../03-arquitetura/modelo-de-dados/identity-e-tenancy.md#tenants)) |
 | (interno) | `tenant_id` | `clinic_id` | Chave de isolamento. RLS com `SELECT set_config('app.tenant_id', :tenant_id, true)` no início de cada transação (escopo da transação, com bind) + filtro no backend ([Dados e tenancy](../03-arquitetura/dados-e-tenancy.md#rls), [ADR 0007](../adr/0007-cloud-sql-postgres-e-rls.md)) |
 | Unidade | `locations`; horário em `locations[].opening_hours` | `clinics.city`, `agent_configs.business_hours` | Uma unidade por padrão. A v0 não tem cadastro de unidades: o atendimento presencial por unidade fica só no prompt e na agenda. Fase: P0 lançamento, salvo VER-55 (DEC-46) |
 | Equipe | `users` + `memberships` | `profiles` | Papéis: `owner`, `staff`, `read_only` |
@@ -51,9 +51,9 @@ Convenções:
 
 | Termo | Modelo novo | v0 (referência) | Nota |
 |---|---|---|---|
-| Conversa | `conversations` (`state`, `ai_mode`) | `conversations` (uma por telefone) | Estados: enum `conversation_state` em `conversations.state` ([Modelo de dados](../03-arquitetura/modelo-de-dados.md#conversa)) |
+| Conversa | `conversations` (`state`, `ai_mode`) | `conversations` (uma por telefone) | Estados: enum `conversation_state` em `conversations.state` ([Modelo de dados](../03-arquitetura/modelo-de-dados/estados-e-enums.md#conversa)) |
 | Estado da conversa | `conversations.state` (enum `conversation_state`) + `ai_mode`; desfecho em `opportunities.state` | `conversations.status` (valores em português) | A v0 mistura atendimento e funil num campo só. No novo são separados |
-| Mensagem | `messages` (metadado) + `message_contents` (texto) | `messages` | Só outbound tem estado: `messages.send_state` e `messages.delivery_state` (monotônico) ([valores](../03-arquitetura/modelo-de-dados.md#canais-e-mensagens)). Inbound não tem estado: o turno do agente o consome via `turn_id` |
+| Mensagem | `messages` (metadado) + `message_contents` (texto) | `messages` | Só outbound tem estado: `messages.send_state` e `messages.delivery_state` (monotônico) ([valores](../03-arquitetura/modelo-de-dados/estados-e-enums.md#canais-e-mensagens)). Inbound não tem estado: o turno do agente o consome via `turn_id` |
 | Não lidas | `conversation_read_cursors` | `conversation_reads` | Por usuário |
 | Etiquetas | `tags` + `contact_tags` | `conversations.tags` | Etiqueta é do contato. Não-paciente e teste viram `contacts.contact_type`. Etiquetas automáticas de status viram estado |
 | Aguardando equipe, Com {nome} | `handoffs` (`reason_code`, `status`, `assigned_user_id`) + `conversations.ai_mode = 'handoff'` | `conversations.ai_paused = true` | Histórico de ciclos append-only. A v0 tem só um booleano |
@@ -79,8 +79,8 @@ Convenções:
 | Conexões: Google Agenda | `calendar_connections`, `calendar_mappings`, `CalendarProvider` | Webhook n8n por clínica | OAuth da plataforma, feito pela clínica |
 | Presença confirmada | `appointments.attendance_confirmed_at`; `opportunities.state = 'attendance_confirmed'` | Status "confirmado" do agendamento | Selo separado do estado da reserva |
 | Compareceu, Faltou | `appointments.status` `attended`, `no_show` + `attendance_source` | `appointments.status = 'concluido'` | Só com fonte confiável |
-| Funil, etapa | `funnels`, `funnel_stages` (`canonical_state`) | `pipelines`, `pipeline_stages` (até 3 funis, limite só na tela) | Cada etapa mapeia para um estado canônico ([Modelo de dados](../03-arquitetura/modelo-de-dados.md#funnels-e-funnel_stages)) |
-| Oportunidade | `opportunities` (`opportunity_state`) | `opportunities` (movida por triggers) | Estados: `new`, `engaged`, `qualified`, `scheduling`, `booked`, `attendance_confirmed`, `attended`, `no_show`, `cancelled`, `won`, `lost` ([Modelo de dados](../03-arquitetura/modelo-de-dados.md#oportunidade)) |
+| Funil, etapa | `funnels`, `funnel_stages` (`canonical_state`) | `pipelines`, `pipeline_stages` (até 3 funis, limite só na tela) | Cada etapa mapeia para um estado canônico ([Modelo de dados](../03-arquitetura/modelo-de-dados/crm.md#funnels-e-funnel_stages)) |
+| Oportunidade | `opportunities` (`opportunity_state`) | `opportunities` (movida por triggers) | Estados: `new`, `engaged`, `qualified`, `scheduling`, `booked`, `attendance_confirmed`, `attended`, `no_show`, `cancelled`, `won`, `lost` ([Modelo de dados](../03-arquitetura/modelo-de-dados/estados-e-enums.md#oportunidade)) |
 | Origem | `attribution_touches` (enum `touch_source`); `opportunities.origin_touch_id` | `conversations.lead_source`, `ctwa_clid` | Sem origem observada: `unknown`, exibido como "Desconhecido" |
 | Reengajamento na janela | `automations.reengagement_in_window`; `scheduled_jobs` | `send-nudges` (pg_cron) | F-AUT-01. O painel da v0 chama de "lembrete" |
 | Reengajamento fora da janela | `automations.reengagement_after_window`; `scheduled_jobs` | `send-followups` (pg_cron) | F-AUT-02, por template |
@@ -131,7 +131,7 @@ Convenções:
 | `CalendarProvider` | Contrato de agenda. Google Calendar é a primeira implementação ([ADR 0014](../adr/0014-calendar-provider-google.md)) |
 | `credential_ref` | Referência a credencial cifrada em `integration_credentials` (envelope com Cloud KMS, [ADR 0011](../adr/0011-segredos-kms-e-secret-manager.md)) |
 | `domain_events` | Journal auditável de mudanças selecionadas. Não é event sourcing completo |
-| Memória curta | Tabela `agent_memory` do módulo Agente: JSON com etapa, nome informado, slots ofertados e resumo ([Modelo de dados](../03-arquitetura/modelo-de-dados.md#agent_memory)). Não confundir com o enum `conversation_state`, que é o estado da conversa |
+| Memória curta | Tabela `agent_memory` do módulo Agente: JSON com etapa, nome informado, slots ofertados e resumo ([Modelo de dados](../03-arquitetura/modelo-de-dados/agente.md#agent_memory)). Não confundir com o enum `conversation_state`, que é o estado da conversa |
 | Projeção | Tabela derivada e reconstruível (ex.: `appointment_funnel_daily`) |
 | Opt-out | Pedido do contato para não receber mensagens. Cancela jobs futuros |
 | WABA | WhatsApp Business Account. Na v0 cada clínica tem app Meta e WABA próprios |

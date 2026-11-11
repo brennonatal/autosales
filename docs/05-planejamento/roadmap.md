@@ -240,7 +240,7 @@ Tem duas partes. M3a pode começar durante o M1, com agentes de IA em paralelo (
 
 - Toda feature de fase P0 técnico do [catálogo](../02-requisitos/catalogo-de-features.md) funciona no console novo, desktop e celular. O teste de aceite compara o resultado da tarefa, não a tela.
 - Antes do go-live, uma pessoa da clínica piloto testou o tenant de demonstração e a equipe foi treinada por papel. Depois do go-live, atender, assumir e devolver, agendar e remarcar, mover no funil e confirmar presença feitos sem ajuda.
-- Estado do tenant (`onboarding`, `active`, `restricted`, `suspended`; [`tenant_status`](../03-arquitetura/modelo-de-dados.md#identity-billing-e-plataforma)) aplicado na API e cortesia fora das métricas. Sem estado `trialing` (DEC-07, 10/11/2026). Checkout de assinatura (Asaas, DEC-47) fica no M4 (DEC-46, 10/11/2026).
+- Estado do tenant (`onboarding`, `active`, `restricted`, `suspended`; [`tenant_status`](../03-arquitetura/modelo-de-dados/estados-e-enums.md#identity-billing-e-plataforma)) aplicado na API e cortesia fora das métricas. Sem estado `trialing` (DEC-07, 10/11/2026). Checkout de assinatura (Asaas, DEC-47) fica no M4 (DEC-46, 10/11/2026).
 - Controles de ativação no sistema novo: pausa de automações por tenant e allowlist de teste do agente (F-IAG-14, P0 técnico; DEC-46).
 - Inbox atualiza em tempo real via SSE ([ADR-0010](../adr/0010-realtime-sse-listen-notify.md)).
 - Piloto em staging com número de teste: login, conversa, agendamento, handoff.

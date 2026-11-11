@@ -25,7 +25,7 @@ Aceita em 10/11/2026 (ACE-19). Modelo da clínica piloto (DEC-31).
 
 - Manter Cloud API direta com o app de cada clínica.
 - O serviço `webhooks` recebe em `/webhooks/whatsapp/{channel_account_id}`, com ID opaco por conta de canal. O ID no caminho seleciona o app secret da clínica para validar `X-Hub-Signature-256` **antes** de interpretar o corpo, e o verify token do desafio `GET`.
-- Depois de validar: dedup por `(provider, channel_account_id, provider_event_id)` em [`provider_event_dedup`](../03-arquitetura/modelo-de-dados.md#provider_event_dedup) (`{wamid}` para mensagem, `{wamid}:{status}` para status), persistência, enqueue e resposta 200.
+- Depois de validar: dedup por `(provider, channel_account_id, provider_event_id)` em [`provider_event_dedup`](../03-arquitetura/modelo-de-dados/canais-e-conversas.md#provider_event_dedup) (`{wamid}` para mensagem, `{wamid}:{status}` para status), persistência, enqueue e resposta 200.
 - O Channel Gateway modela `channel_accounts` com `onboarding_mode` (`own_app`, `tech_provider`) e `credential_ref`, para suportar os dois modelos.
 
 ### Parte 2: modelo para novas clínicas

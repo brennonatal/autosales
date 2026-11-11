@@ -189,7 +189,7 @@ Lições da v0 que este fluxo trata por design ([Operação e lições](../01-es
 
 | Lição | Requisito de desenho | Mecanismo |
 |---|---|---|
-| L4: mensagem caiu em outra clínica | O tenant é resolvido antes de qualquer leitura de negócio e nunca vem de valor copiado em fluxo | `webhooks` resolve a conta de canal por função estreita e valida a assinatura com o segredo dela ([Modelo de dados](modelo-de-dados.md#channel_accounts)) |
+| L4: mensagem caiu em outra clínica | O tenant é resolvido antes de qualquer leitura de negócio e nunca vem de valor copiado em fluxo | `webhooks` resolve a conta de canal por função estreita e valida a assinatura com o segredo dela ([Modelo de dados](modelo-de-dados/canais-e-conversas.md#channel_accounts)) |
 | L3: resposta só à última mensagem, uma resposta por vídeo | Um turno responde ao lote inteiro de mensagens pendentes | Debounce com task agendada e lease por conversa; o turno marca `messages.turn_id` ([agent runtime](agent-runtime.md#debounce-de-mensagens)) |
 | L5, L6: correção que não chega a todas as clínicas; histórico preso a chave de sessão | Um runtime para todos os tenants; histórico é dado da conversa | Configuração por release ([Configurações](configuracoes.md)); contexto lido de `messages` e `conversation_state` |
 | L21: o modelo nem sempre obedece ao prompt | Regra crítica fica fora do modelo | Tools tipadas, `PolicyDecisionService` e validador de saída. Cada fase em transação curta; chamada externa fora de transação ([agent runtime](agent-runtime.md#transações-do-turno)) |

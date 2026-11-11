@@ -1,6 +1,6 @@
 # Agent runtime
 
-Como o agente de atendimento roda na plataforma `autosales`: um runtime único para todos os tenants, que lê só configuração publicada e muta estado só por tools tipadas. Implementa o pipeline do PRD 7.1 com os requisitos SYS-AI-01 a 08 e as features F-IAG do [catálogo](../02-requisitos/catalogo-de-features.md#agente-de-ia-iag). Vive no módulo `conversations` ([backend](backend-e-modulos.md)). Tabelas em [Modelo de dados, Agente](modelo-de-dados.md#agente).
+Como o agente de atendimento roda na plataforma `autosales`: um runtime único para todos os tenants, que lê só configuração publicada e muta estado só por tools tipadas. Implementa o pipeline do PRD 7.1 com os requisitos SYS-AI-01 a 08 e as features F-IAG do [catálogo](../02-requisitos/catalogo-de-features.md#agente-de-ia-iag). Vive no módulo `conversations` ([backend](backend-e-modulos.md)). Tabelas em [Modelo de dados, Agente](modelo-de-dados/agente.md).
 
 Desenhado do zero ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md), [ADR 0021](../adr/0021-sem-migracao-da-v0.md)). Persona, policy e conhecimento vêm do [modelo de configuração](configuracoes.md). Os workflows n8n e prompts da v0 não são portados: servem como referência de capacidade e como fonte de lições ([Operação e lições](../01-estado-atual/operacao-e-licoes.md)). Prompts e regras comerciais das clínicas ficam no repositório privado glow-hub-docs e não são copiados para cá.
 
@@ -92,10 +92,10 @@ Com o intent `pending` commitado antes da chamada, um timeout do provider vira `
 O Cloud Tasks entrega pelo menos uma vez e reentrega após timeout, crash ou 5xx. Num retry o LLM devolveria outro plano. Para não gerar segunda reserva nem segunda resposta:
 
 - `agent_turns.trigger_key` é derivado da task e tem chave única por tenant; `id` é UUIDv7. O retry encontra o mesmo turno.
-- `agent_turns.phase` ([`turn_phase`](modelo-de-dados.md#agente-1)) e `tool_calls` por `(turn_id, seq)` com argumentos e resultado ficam gravados.
+- `agent_turns.phase` ([`turn_phase`](modelo-de-dados/estados-e-enums.md#agente)) e `tool_calls` por `(turn_id, seq)` com argumentos e resultado ficam gravados.
 - Retry com `phase = planning` e nenhuma tool com efeito: replaneja do zero (não houve efeito).
 - Retry com efeito commitado ou mensagens de saída já gravadas: **não replaneja**. Retoma a composição a partir dos resultados persistidos, ou encerra se a fase final já ocorreu.
-- A chave do intent é determinística por ação ([`appointment_intents`](modelo-de-dados.md#appointment_intents)): `book:{contact_id}:{verified_slot_id}`, `reschedule:{appointment_id}:{version}:{verified_slot_id}`, `cancel:{appointment_id}:{version}`.
+- A chave do intent é determinística por ação ([`appointment_intents`](modelo-de-dados/agenda.md#appointment_intents)): `book:{contact_id}:{verified_slot_id}`, `reschedule:{appointment_id}:{version}:{verified_slot_id}`, `cancel:{appointment_id}:{version}`.
 - A linha de `tool_calls` é commitada junto com o intent (fase (a)). Um retry depois disso vê o efeito e não replaneja, então não escolhe outro slot.
 - Um índice parcial admite um só `book` não resolvido (`pending`, `needs_reconciliation`) por contato e serviço, o que barra uma segunda reserva concorrente em outro slot. Agendamento futuro do mesmo serviço já existente: a tool devolve o existente e o agente oferece remarcar (aceito em ACE-16, 10/11/2026).
 
@@ -198,7 +198,7 @@ Ao detectar: handoff com `reason_code = automated_sender_loop`. `conversations.s
 
 ## Handoff
 
-- Gatilhos e motivo ([`handoff_reason`](modelo-de-dados.md#conversa)): pedido explícito, conteúdo clínico e urgência são fixos do bundle (`contact_requested`, `clinical_question`, `urgent`); reclamação, negociação de preço, assuntos da clínica e falta de progresso vêm de `handoff` no release (`complaint`, `price_negotiation`, `custom_topic`, `no_progress`); os demais vêm do runtime (`automated_sender_loop`, `budget_exceeded`, `kill_switch`, `provider_error`, `safe_failure`, `change_needs_human`; `call_handoff` na ligação, proposta) ou da equipe (`staff_takeover`).
+- Gatilhos e motivo ([`handoff_reason`](modelo-de-dados/estados-e-enums.md#conversa)): pedido explícito, conteúdo clínico e urgência são fixos do bundle (`contact_requested`, `clinical_question`, `urgent`); reclamação, negociação de preço, assuntos da clínica e falta de progresso vêm de `handoff` no release (`complaint`, `price_negotiation`, `custom_topic`, `no_progress`); os demais vêm do runtime (`automated_sender_loop`, `budget_exceeded`, `kill_switch`, `provider_error`, `safe_failure`, `change_needs_human`; `call_handoff` na ligação, proposta) ou da equipe (`staff_takeover`).
 - Efeito, numa transação: `conversations.ai_mode = handoff`, ciclo novo em `handoffs` com `reason_code` e `summary`, `conversations.state = waiting_human`, evento `handoff_opened`. O contato recebe `handoff.contact_message` (ou `outside_team_hours_message` fora de `handoff.team_hours`). A equipe é avisada conforme `notification_rules` ([Configurações, notificações](configuracoes.md#notificações-da-equipe-notifications)).
 - A equipe assume e devolve pelo console. Devolver fecha o ciclo (`close_reason = returned_to_agent`) sem apagar quem assumiu; o histórico de ciclos é append-only (ACE-11). Com `handoff.auto_return_after_h`, o job `handoff_auto_return` devolve sozinho (`auto_returned`).
 - Handoff tem precedência sobre automação: com `ai_mode <> 'auto'`, os `scheduled_jobs` da conversa ficam suspensos.
@@ -236,7 +236,7 @@ Proposta ([ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md), ACE-27; f
 
 ## Controles de ativação
 
-Aceitos em ACE-16 (10/11/2026). Pausa de automações por tenant e allowlist de teste do agente têm feature própria no catálogo, F-IAG-14, P0 técnico (DEC-46). O kill switch entra no M1. Usados no go-live da clínica piloto e de cada clínica nova. Checados na pré-checagem do turno (passo 4 do pipeline), no handler de `scheduled_jobs` e no `message-send`. Tabelas em [Modelo de dados](modelo-de-dados.md#kill_switches).
+Aceitos em ACE-16 (10/11/2026). Pausa de automações por tenant e allowlist de teste do agente têm feature própria no catálogo, F-IAG-14, P0 técnico (DEC-46). O kill switch entra no M1. Usados no go-live da clínica piloto e de cada clínica nova. Checados na pré-checagem do turno (passo 4 do pipeline), no handler de `scheduled_jobs` e no `message-send`. Tabelas em [Modelo de dados](modelo-de-dados/configuracao-da-clinica.md#kill_switches).
 
 | Controle | Escopo | Efeito |
 |---|---|---|

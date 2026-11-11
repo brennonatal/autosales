@@ -30,7 +30,7 @@ O PRD pede tokens de integração criptografados, acesso por serviço, rotação
 - Montados como variável ou volume na revisão do Cloud Run; nunca no repositório nem em `.env` versionado.
 
 **Credenciais por tenant** (token de System User do WhatsApp, app secret e verify token do app Meta de cada clínica no modelo `own_app`, refresh token do Google, token CAPI/Marketing da Meta):
-- Tabela `integration_credentials` (`id`, `tenant_id`, `provider`, `kind`, `ciphertext`, `wrapped_dek`, `kms_key_version`, `created_at`, `rotated_at`, `revoked_at`; colunas exatas em [modelo de dados](../03-arquitetura/modelo-de-dados.md#integrações)). Entidades de integração guardam só `credential_ref`.
+- Tabela `integration_credentials` (`id`, `tenant_id`, `provider`, `kind`, `ciphertext`, `wrapped_dek`, `kms_key_version`, `created_at`, `rotated_at`, `revoked_at`; colunas exatas em [modelo de dados](../03-arquitetura/modelo-de-dados/integracoes.md)). Entidades de integração guardam só `credential_ref`.
 - Criptografia envelope: DEK aleatória por credencial, AES-256-GCM local, DEK cifrada pela chave KMS `tenant-credentials` do keyring `autosales` (`southamerica-east1`, rotação automática; ver [gcp-topologia](../04-infra/gcp-topologia.md#cloud-kms)).
 - AAD = `tenant_id` + `kind` + `credential_id`, para que um ciphertext copiado para outro tenant não decifre.
 - Separação de papéis: `api` tem só `encrypter` (grava token no callback OAuth). `webhooks` tem `decrypter` porque decifra o app secret da clínica para validar `X-Hub-Signature-256` e o verify token do desafio. `worker` tem `decrypter` para chamar providers. Cada decrypt fica nos Data Access logs do KMS.

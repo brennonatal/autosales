@@ -18,7 +18,7 @@ O PRD pede outbox na mesma transação, entrega at-least-once com dedup, retries
 
 **Outbox transacional + Cloud Tasks + sweeper.**
 
-1. Toda mudança de negócio que gera efeito assíncrono grava uma linha em `outbox` na mesma transação (`id`, `tenant_id`, `kind`, `payload`, `dedup_key`, `enqueue_generation`, `status`, `attempts`, `schedule_at`, `enqueued_at`, `last_error_code`; colunas em [modelo de dados](../03-arquitetura/modelo-de-dados.md#outbox), mecanismo em [backend e módulos](../03-arquitetura/backend-e-modulos.md#outbox-e-filas)).
+1. Toda mudança de negócio que gera efeito assíncrono grava uma linha em `outbox` na mesma transação (`id`, `tenant_id`, `kind`, `payload`, `dedup_key`, `enqueue_generation`, `status`, `attempts`, `schedule_at`, `enqueued_at`, `last_error_code`; colunas em [modelo de dados](../03-arquitetura/modelo-de-dados/auditoria-eventos-e-entrega.md#outbox), mecanismo em [backend e módulos](../03-arquitetura/backend-e-modulos.md#outbox-e-filas)).
 2. Depois do commit, o processo tenta criar a task no Cloud Tasks com **nome = hash(`dedup_key` + ':' + `enqueue_generation`)**. Hash evita nomes sequenciais, que a documentação do Cloud Tasks indica como causa de latência. `ALREADY_EXISTS` conta como sucesso: a task daquela geração já existe (falha entre o create e o update de status).
 3. **Sweeper:** Cloud Scheduler chama o `worker` a cada minuto. Ele:
    - reenfileira outbox `pending` antiga (falha entre commit e enqueue) com a **mesma** `enqueue_generation`. Se o create anterior tinha dado certo e só o update de status falhou, o `ALREADY_EXISTS` evita a task duplicada;

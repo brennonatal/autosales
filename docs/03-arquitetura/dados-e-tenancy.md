@@ -53,7 +53,7 @@ O que precisa enxergar mais de um tenant vira função `SECURITY DEFINER` perten
 | Função | Papel | Devolve |
 |---|---|---|
 | `resolve_channel_account(channel_account_id)` | `autosales_ingress` | `tenant_id`, `verify_token_hash` e o App Secret cifrado do `app_secret_ref` (`ciphertext`, `wrapped_dek`, `kms_key_version` e o ID da credencial, para o AAD). Só contas `own_app` ativas |
-| `resolve_whatsapp_number(phone_number_id)` | `autosales_ingress` | `tenant_id`, `channel_account_id`, `waba_id`. Só contas `tech_provider`, chamada depois de validar a assinatura com o app secret da plataforma ([Modelo de dados](modelo-de-dados.md#channel_accounts)) |
+| `resolve_whatsapp_number(phone_number_id)` | `autosales_ingress` | `tenant_id`, `channel_account_id`, `waba_id`. Só contas `tech_provider`, chamada depois de validar a assinatura com o app secret da plataforma ([Modelo de dados](modelo-de-dados/canais-e-conversas.md#channel_accounts)) |
 | `resolve_watch_channel(watch_channel_id)` | `autosales_ingress` | `tenant_id`, `calendar_mapping_id`, `watch_token_hash` |
 | `resolve_billing_customer(customer_id)` | `autosales_ingress` | `tenant_id`, por `billing_customers` |
 | `resolve_payment_account(provider_account_id)` | `autosales_ingress` | `tenant_id` e o hash do token do webhook da subconta, por `payment_accounts`. Só contas `active` (P1, [Integrações](integracoes.md#asaas)) |
@@ -86,7 +86,7 @@ A barreira de quem pode chamar as funções `platform_*` é o RBAC da `api` mais
 ### Tabelas sem tenant
 
 - `plans`, `plan_entitlements`, `feature_flags`, `whatsapp_rate_cards`, `platform_roles`: só leitura para `autosales_app`; escrita por função `platform_*` auditada.
-- `kill_switches`, `outbox` e `audit_logs` aceitam `tenant_id` nulo para escopo de plataforma. A policy de leitura de `kill_switches` inclui `tenant_id IS NULL`; linhas sem tenant só são escritas por função `platform_*` ([Modelo de dados](modelo-de-dados.md#kill_switches)). Policy packs vivem no `platform_bundle` (Git), não no banco ([Configurações](configuracoes.md#escopos-e-precedência)).
+- `kill_switches`, `outbox` e `audit_logs` aceitam `tenant_id` nulo para escopo de plataforma. A policy de leitura de `kill_switches` inclui `tenant_id IS NULL`; linhas sem tenant só são escritas por função `platform_*` ([Modelo de dados](modelo-de-dados/configuracao-da-clinica.md#kill_switches)). Policy packs vivem no `platform_bundle` (Git), não no banco ([Configurações](configuracoes.md#escopos-e-precedência)).
 - `users`: RLS própria. Leitura do próprio usuário (`app.user_id`) e de membros do tenant da transação. `INSERT` e `UPDATE` só pelos casos de uso de `identity` (cadastro, aceite de convite, perfil), com `app.user_id` fixado. Um bug numa rota de tenant não lista e-mail de usuário de outro tenant.
 - `user_preferences`: mesma regra de `users`. Leitura e escrita só do próprio usuário (`app.user_id`), pelos casos de uso de `identity`.
 
@@ -114,7 +114,7 @@ Lista de tabelas, colunas, enums de estado, constraints, índices obrigatórios 
 | `channel_metrics_daily` | `messages`, `whatsapp_rate_cards` | F-ANL-06 |
 | `campaign_attribution_daily` (P1) | `attribution_touches`, `campaign_metric_snapshots` | F-MKT-09 |
 
-Grão e colunas em [Modelo de dados, projeções](modelo-de-dados.md#projeções).
+Grão e colunas em [Modelo de dados, projeções](modelo-de-dados/analytics-e-projecoes.md#projeções).
 
 - Idempotentes e reconstruíveis por janela (`projections-rebuild`). Rebuild gera as mesmas contagens (SYS-AUT-03).
 - Toda projeção tem `data_freshness_at` por tenant (`projection_checkpoints`); o dashboard mostra o atraso.
@@ -158,7 +158,7 @@ Outros casos:
 |---|---|
 | CPF, RG | Não existem no modelo novo ([segurança](seguranca-e-lgpd.md#cpf-rg-e-dados-de-cadastro)) |
 | Data de nascimento e cidade do contato | Só com base legal (DEC-10); retenção `TRANSACIONAL` |
-| Pedido de eliminação do titular | Anonimização do contato ([Modelo de dados, `contacts`](modelo-de-dados.md#contacts)) |
+| Pedido de eliminação do titular | Anonimização do contato ([Modelo de dados, `contacts`](modelo-de-dados/crm.md#contacts)) |
 | Tenant encerrado | Exportação + eliminação após prazo contratual (`tenants.erasure_due_at`). Job de eliminação com auditoria |
 | Transcrito de ligação | `CONTEÚDO`, em `message_contents` da mensagem `call`. Áudio da ligação não é gravado, nem no provider (JUR-28, decidido em 11/11/2026) |
 | Gravação da frase de consentimento do clone | `BIOMETRIA`, apagada junto com a voz. A prova que fica é `voice_clone_consents` (versão e hash do termo, SHA-256 da gravação) e `audit_logs`, classe `LEGAL` (prazo no JUR-12) |

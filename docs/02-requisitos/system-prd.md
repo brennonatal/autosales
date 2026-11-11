@@ -124,7 +124,7 @@ O sistema pode identificar intenção administrativa (informações, serviço, p
 | `Messaging Automation` | Lembretes e confirmação (transacionais); follow-up e cutucões (comerciais, com base legal e opt-out próprios); dedup/envio | Marketing sem base/permissão de envio |
 | `Marketing` | Briefing, rascunhos, aprovação, campaigns, budgets, sync de métricas | Inserir PII de pacientes em ads |
 | `Attribution & Analytics` | Agregar dados, funis, confiança na atribuição, comparecimento verificado | Inferir presença, receita ou origem inexistente |
-| `Billing & Usage` | Planos, ativação sem trial (DEC-07), limites, cobrança, quota e excedente por conversa (DEC-33); estado de acesso do tenant separado do estado da assinatura (valores no [Modelo de dados](../03-arquitetura/modelo-de-dados.md#identity-billing-e-plataforma)); conta cortesia, cupom e indicação entre clínicas; contabilidade de consumo | Cobrar por reentrega de webhook |
+| `Billing & Usage` | Planos, ativação sem trial (DEC-07), limites, cobrança, quota e excedente por conversa (DEC-33); estado de acesso do tenant separado do estado da assinatura (valores no [Modelo de dados](../03-arquitetura/modelo-de-dados/estados-e-enums.md#identity-billing-e-plataforma)); conta cortesia, cupom e indicação entre clínicas; contabilidade de consumo | Cobrar por reentrega de webhook |
 | `Policy & Compliance` | Decisões autorizadas, versões de políticas, kill switches, trilha; consentimento de clone de voz (proposta) | Depender só do prompt do LLM |
 | `Integrations` | OAuth, tokens, adapters, sincronização, mapeamento de erros; adapter de voz `SpeechProvider` (proposta, ADR 0026) | Guardar tokens em logs |
 | `Clinical Records` (M4, [ADR 0024](../adr/0024-documentos-do-paciente-e-prontuario.md)) | Documentos do paciente a partir de modelos, PDF, evolução clínica (P1), rascunho por LLM (P1) | Enviar documento redigido por LLM sem aprovação do profissional; expor evolução ou rascunho ao agente de conversa |
@@ -411,7 +411,7 @@ Proposta em [ADR 0028](../adr/0028-estudio-de-conteudo-e-estrategista-de-campanh
 
 ### 4.2 Oportunidade
 
-`new → engaged → qualified → scheduling → booked → attendance_confirmed → attended → won` e alternativas `lost`, `no_show`, `cancelled`. Terminais: `won` e `lost`. `booked` = reserva verificada (`appointments.status = confirmed`); `attendance_confirmed` = paciente confirmou presença. O nome `confirmed` fica só em `appointment_status`. Handoff é da conversa, não da oportunidade (sem `needs_human`). Estados de agenda na oportunidade são projeção de `appointments`; a oportunidade não deve ser usada como única fonte de verdade para status de agenda. Diagrama e transições no [Modelo de dados](../03-arquitetura/modelo-de-dados.md#oportunidade) (ACE-04, 10/11/2026).
+`new → engaged → qualified → scheduling → booked → attendance_confirmed → attended → won` e alternativas `lost`, `no_show`, `cancelled`. Terminais: `won` e `lost`. `booked` = reserva verificada (`appointments.status = confirmed`); `attendance_confirmed` = paciente confirmou presença. O nome `confirmed` fica só em `appointment_status`. Handoff é da conversa, não da oportunidade (sem `needs_human`). Estados de agenda na oportunidade são projeção de `appointments`; a oportunidade não deve ser usada como única fonte de verdade para status de agenda. Diagrama e transições no [Modelo de dados](../03-arquitetura/modelo-de-dados/estados-e-enums.md#oportunidade) (ACE-04, 10/11/2026).
 
 ### 4.3 Agendamento
 
@@ -841,7 +841,7 @@ Regras:
 
 ### 8.2 Reserva e falha parcial
 
-1. `appointment_intent` idempotente e barreira de exclusividade no banco: `EXCLUDE` gist em `appointments` por profissional e intervalo, sem advisory lock (ACE-03, 10/11/2026; [Modelo de dados](../03-arquitetura/modelo-de-dados.md#appointments)).
+1. `appointment_intent` idempotente e barreira de exclusividade no banco: `EXCLUDE` gist em `appointments` por profissional e intervalo, sem advisory lock (ACE-03, 10/11/2026; [Modelo de dados](../03-arquitetura/modelo-de-dados/agenda.md#appointments)).
 2. Revalidar no Google Calendar/adapter; se indisponível, devolver `retryable`/exceção.
 3. Gravar `pending_provider` e *command ID*.
 4. Fazer mutação com identificador de correlação persistido; evitar retry cego em timeout.
