@@ -10,10 +10,10 @@ O app é escrito do zero ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-
 |---|---|
 | Framework | Next.js 16 (App Router), TypeScript. Versão exata no lockfile |
 | Build | `output: "standalone"`, imagem no Cloud Run (serviço `web`) |
-| Estilo | Tailwind v4 com tokens em CSS; primitivas Radix via shadcn/ui gerado no repositório ([design system](ux-e-interface.md#design-system)) |
+| Estilo | Tailwind v4 com tokens em CSS; primitivas Radix via shadcn/ui gerado no repositório ([design system](ux-e-interface/design-system.md)) |
 | Dados no cliente | TanStack Query sobre cliente gerado do OpenAPI |
 | Formulários | react-hook-form + zod |
-| Textos | Catálogo de mensagens ICU (proposta: `next-intl`), ver [i18n](ux-e-interface.md#i18n-e-textos) |
+| Textos | Catálogo de mensagens ICU (proposta: `next-intl`), ver [i18n](ux-e-interface/acessibilidade-e-i18n.md#i18n-e-textos) |
 | Gráficos | recharts |
 | Animação | Transições CSS; biblioteca só se um caso exigir |
 | Datas | `Intl` e date-fns |
@@ -21,7 +21,7 @@ O app é escrito do zero ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-
 
 ## Organização
 
-Rotas e slugs em [UX e interface, mapa de rotas](ux-e-interface.md#mapa-de-rotas). Cada área é um route group:
+Rotas e slugs em [UX e interface, mapa de rotas](ux-e-interface/mapa-de-rotas.md). Cada área é um route group:
 
 ```text
 apps/web/src/
@@ -79,9 +79,9 @@ No alvo:
 
 - Entitlements por tenant vêm do módulo `billing` (plano e estado da conta separados, nomes no [Modelo de dados](modelo-de-dados.md)) e chegam ao `web` em `GET /api/v1/me`.
 - A `api` aplica o bloqueio: rota de recurso fora do plano responde 403 com código estável (`PLAN_FEATURE_LOCKED`, `PLAN_INACTIVE`).
-- A UI só mostra o estado: item de menu com cadeado, tela de upgrade e bloqueio de conta inativa ([padrões de estado](ux-e-interface.md#padrões-de-estado)). Esconder na UI não é controle de acesso.
-- Chaves de entitlement em [Configurações, entitlements por plano](configuracoes/entitlements-e-feature-flags.md#entitlements-por-plano) (F-COB-03 no [catálogo](../02-requisitos/catalogo-de-features.md)); que área cada chave tranca em [UX, navegação](ux-e-interface.md#navegação). Valores por plano em aberto (F-COB-02).
-- Estados da conta e rotas liberadas em cada um: [padrões de estado](ux-e-interface.md#padrões-de-estado).
+- A UI só mostra o estado: item de menu com cadeado, tela de upgrade e bloqueio de conta inativa ([padrões de estado](ux-e-interface/padroes-de-estado.md)). Esconder na UI não é controle de acesso.
+- Chaves de entitlement em [Configurações, entitlements por plano](configuracoes/entitlements-e-feature-flags.md#entitlements-por-plano) (F-COB-03 no [catálogo](../02-requisitos/catalogo-de-features.md)); que área cada chave tranca em [UX, navegação](ux-e-interface/arquitetura-de-informacao.md#navegação). Valores por plano em aberto (F-COB-02).
+- Estados da conta e rotas liberadas em cada um: [padrões de estado](ux-e-interface/padroes-de-estado.md).
 
 Com voz (proposta), `GET /api/v1/me` também expõe `module.voice`, `module.voice_clone` e `module.voice_calls`.
 
@@ -117,7 +117,7 @@ Atualização em tempo real de Hoje, Conversas, Agenda, Funil, barra superior e 
 - Reconexão automática do `EventSource`; após reconectar, refetch da lista visível. Não há replay de eventos ([ADR-0010](../adr/0010-realtime-sse-listen-notify.md)); o servidor não usa `Last-Event-ID`.
 - Uma conexão SSE por aba, compartilhada por todas as telas.
 
-Envio otimista e âncora de novas mensagens: [fluxo de atendimento](ux-e-interface.md#2-atendimento-com-handoff-e-devolução-ao-agente).
+Envio otimista e âncora de novas mensagens: [fluxo de atendimento](ux-e-interface/fluxos-criticos.md#2-atendimento-com-handoff-e-devolução-ao-agente).
 
 ## Mídia no console
 
@@ -133,13 +133,13 @@ Regras técnicas vindas de [operação e lições](../01-estado-atual/operacao-e
 
 - `<html lang="pt-BR" translate="no">` e `<meta name="google" content="notranslate">` no layout raiz. O Google Tradutor reescreve o DOM e derruba o React.
 - `min-w-0` em filhos de layouts flex com conteúdo largo. Sem isso a tela estoura na horizontal no celular.
-- Cor sempre por token. Lint de CSS barra cor literal fora de `styles/tokens.css`; um script no CI verifica o contraste dos pares de token ([fundações](ux-e-interface.md#fundações)).
+- Cor sempre por token. Lint de CSS barra cor literal fora de `styles/tokens.css`; um script no CI verifica o contraste dos pares de token ([fundações](ux-e-interface/design-system.md#fundações)).
 - Fontes por `next/font`, auto-hospedadas, sem requisição externa em runtime.
-- axe nos testes de ponta a ponta das telas principais ([acessibilidade](ux-e-interface.md#acessibilidade)).
+- axe nos testes de ponta a ponta das telas principais ([acessibilidade](ux-e-interface/acessibilidade-e-i18n.md#acessibilidade)).
 
 ## Área admin
 
-`/admin/*` no mesmo app, protegido por papel de plataforma. Telas e rotas em [UX e interface, admin](ux-e-interface.md#admin-da-plataforma).
+`/admin/*` no mesmo app, protegido por papel de plataforma. Telas e rotas em [UX e interface, admin](ux-e-interface/mapa-de-rotas.md#admin-da-plataforma).
 
 Operação da plataforma vê metadados. Conteúdo de conversa de um tenant só com concessão explícita, com motivo e prazo, registrada em auditoria ([segurança](seguranca-e-lgpd.md#rbac)). Com concessão, o operador usa as rotas do console em modo suporte; a `api` aplica o escopo ([dados e tenancy](dados-e-tenancy.md#acesso-de-plataforma)).
 

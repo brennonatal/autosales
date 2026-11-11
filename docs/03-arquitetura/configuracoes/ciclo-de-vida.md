@@ -57,7 +57,7 @@ Lição da v0 que este ciclo resolve: correção salva e não publicada ficou du
 
 ## Quem edita
 
-Cada seção declara `x-edit-roles` no schema. O `PATCH` do rascunho recusa com 403 a seção que o papel não edita. Alinhado ao [RBAC](../seguranca-e-lgpd.md#rbac) e à [visibilidade por papel](../ux-e-interface.md#visibilidade-por-papel).
+Cada seção declara `x-edit-roles` no schema. O `PATCH` do rascunho recusa com 403 a seção que o papel não edita. Alinhado ao [RBAC](../seguranca-e-lgpd.md#rbac) e à [visibilidade por papel](../ux-e-interface/arquitetura-de-informacao.md#visibilidade-por-papel).
 
 | Seção | Edita rascunho | Publica | Tela |
 |---|---|---|---|

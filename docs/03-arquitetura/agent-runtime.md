@@ -194,7 +194,7 @@ Requisito (F-IAG-08, lição L14): dois sistemas automáticos conversando não p
 - padrão de resposta automática;
 - turnos do agente por hora acima de `agent.policy.max_turns_per_conversation_hour`.
 
-Ao detectar: handoff com `reason_code = automated_sender_loop`. `conversations.state` passa por `failed_safe` e fica em `waiting_human`. O inbox mostra o motivo a partir de `handoffs.reason_code` ([UX, vocabulário de estados](ux-e-interface.md#vocabulário-de-estados)).
+Ao detectar: handoff com `reason_code = automated_sender_loop`. `conversations.state` passa por `failed_safe` e fica em `waiting_human`. O inbox mostra o motivo a partir de `handoffs.reason_code` ([UX, vocabulário de estados](ux-e-interface/vocabulario-de-estados.md)).
 
 ## Handoff
 
@@ -300,7 +300,7 @@ Implementações: Google Cloud TTS (M4, só `synthesize`), ElevenLabs (M5) e um 
 
 ## Sandbox
 
-O Simulador do console (F-IAG-09, [UX](ux-e-interface.md#gerir)) roda o mesmo runtime com `agent_turns.kind = sandbox` e adapters simulados (`FakeCalendar`, `FakeChannel`). A sessão (`sandbox_sessions`) escolhe rascunho, candidato ou release ativo e mostra as tools que seriam chamadas. Nunca usa credencial de produção do tenant e nunca vira `conversations`, para não entrar em métrica (lição L19). Os evals usam o mesmo caminho. Prévia de voz (proposta): o Simulador renderiza a resposta simulada em áudio com a chave da plataforma, até 20 prévias por dia por tenant, sem envio. Ligação simulada fica fora; a suíte de ligação roda em texto pelo mesmo `call_turn` do `voice`.
+O Simulador do console (F-IAG-09, [UX](ux-e-interface/inventario-de-telas.md#gerir)) roda o mesmo runtime com `agent_turns.kind = sandbox` e adapters simulados (`FakeCalendar`, `FakeChannel`). A sessão (`sandbox_sessions`) escolhe rascunho, candidato ou release ativo e mostra as tools que seriam chamadas. Nunca usa credencial de produção do tenant e nunca vira `conversations`, para não entrar em métrica (lição L19). Os evals usam o mesmo caminho. Prévia de voz (proposta): o Simulador renderiza a resposta simulada em áudio com a chave da plataforma, até 20 prévias por dia por tenant, sem envio. Ligação simulada fica fora; a suíte de ligação roda em texto pelo mesmo `call_turn` do `voice`.
 
 ## Evals e promotion gates
 

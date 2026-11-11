@@ -60,6 +60,7 @@ Plataforma SaaS para clínicas de estética. Um agente de IA atende o paciente n
 - [Configurações](03-arquitetura/configuracoes.md)
   - Escopos, armazenamento, [ciclo de vida](03-arquitetura/configuracoes/ciclo-de-vida.md), validação e catálogo por seção em `03-arquitetura/configuracoes/`
 - [UX e interface](03-arquitetura/ux-e-interface.md)
+  - Arquitetura de informação, [mapa de rotas](03-arquitetura/ux-e-interface/mapa-de-rotas.md), telas, estados, fluxos, design system e acessibilidade em `03-arquitetura/ux-e-interface/`
 
 **04 Infra**
 - [Topologia no GCP](04-infra/gcp-topologia.md)

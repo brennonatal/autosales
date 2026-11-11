@@ -189,7 +189,7 @@ Módulo `crm` · Dados — (`resolution_note` em SAÚDE) · Retenção TRANSACIO
 |---|---|---|---|---|
 | `kind` | text | N | | [`work_item_kind`](estados-e-enums.md#crm) |
 | `status` | text | N | `'open'` | `open`, `done`, `dismissed`, `expired` |
-| `priority` | smallint | N | | Derivada do tipo ([UX, Operar](../ux-e-interface.md#operar)) |
+| `priority` | smallint | N | | Derivada do tipo ([UX, Operar](../ux-e-interface/inventario-de-telas.md#operar)) |
 | `dedup_key` | text | N | | Ex.: `attendance_confirmation:{appointment_id}` |
 | `contact_id` | uuid | S | | → `contacts` |
 | `conversation_id` | uuid | S | | → `conversations` |

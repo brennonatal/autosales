@@ -98,13 +98,13 @@ flowchart LR
 | Marketing supervisionado | Métricas de anúncios, sugestões, briefing, aprovação e publicação com teto de verba | Parcial: Gestão de Tráfego existe, sem sync agendado. Ver [Escopo e fases](escopo-e-fases.md) |
 | Estúdio de conteúdo (P3, proposta) | Agente estrategista que propõe campanhas a partir das métricas, geração de imagem e de vídeo com a mídia própria da clínica, avatar do profissional com consentimento e posts em Instagram e Facebook, sempre com aprovação | Não existe na v0. [ADR 0028](../adr/0028-estudio-de-conteudo-e-estrategista-de-campanhas.md), [ADR 0029](../adr/0029-geracao-de-midia-por-api-de-fornecedor.md); fase em DEC-62 |
 
-Telas do produto novo: [UX e interface](../03-arquitetura/ux-e-interface.md#inventário-de-telas). Telas e funções da v0, só como referência: [Funcionalidades atuais](../01-estado-atual/funcionalidades-atuais.md).
+Telas do produto novo: [UX e interface](../03-arquitetura/ux-e-interface/inventario-de-telas.md). Telas e funções da v0, só como referência: [Funcionalidades atuais](../01-estado-atual/funcionalidades-atuais.md).
 
 ## Marca e codinome
 
 | Nome | Onde aparece | Observação |
 |---|---|---|
-| Marca do produto novo | UI, site, contratos | Em aberto (DEC-03). Prazo: início do piloto em staging (M3b); até lá, tema neutro provisório. Domínio provisório neutro, congelado até depois do M3 (DEC-04, 10/11/2026; nome em VER-54). O design system recebe a marca por um arquivo de tema ([UX e interface](../03-arquitetura/ux-e-interface.md#identidade-visual)) |
+| Marca do produto novo | UI, site, contratos | Em aberto (DEC-03). Prazo: início do piloto em staging (M3b); até lá, tema neutro provisório. Domínio provisório neutro, congelado até depois do M3 (DEC-04, 10/11/2026; nome em VER-54). O design system recebe a marca por um arquivo de tema ([UX e interface](../03-arquitetura/ux-e-interface/design-system.md#identidade-visual)) |
 | Glow Hub | UI, site e contratos da v0 | Marca da v0. Nasceu como white-label da Clara Atende; por isso a v0 usa `patients` e `doctors`. Não é reusado na marca nova (DEC-03, 10/11/2026) |
 | `autosales` | Código, pacotes, serviços, recursos GCP | Codinome neutro, independente da marca. Ver [ADR 0005](../adr/0005-codinome-neutro.md) |
 | Clinic Autopilot | Título do rascunho do PRD | Nome antigo do documento. Não usar |

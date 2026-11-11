@@ -1,0 +1,152 @@
+# Fluxos críticos
+
+Parte de [UX e interface](../ux-e-interface.md), que traz princípios, personas, fronteiras com outros docs, lições da v0 e pendências.
+
+## 1. Cadastro self-service até a primeira conversa no Simulador
+
+Meta: o dono conversa com o próprio agente antes de pagar ou conectar o WhatsApp. O Simulador funciona com a conta ainda inativa porque não envia mensagem nem reserva horário. Não é trial: não há trial nem estado `trialing`, e o tenant vai a `active` só com WhatsApp conectado e pagamento (DEC-07, 10/11/2026; F-COB-01).
+
+```mermaid
+flowchart LR
+  A[/signup/] --> B[Verificar e-mail]
+  B --> C[Dados da clínica]
+  C --> D[Serviços]
+  D --> E[Profissionais e disponibilidade]
+  E --> F[Persona e regras<br/>a partir de um ponto de partida]
+  F --> G[Simulador com o rascunho]
+  G --> H{Gostou?}
+  H -- ajustar --> F
+  H -- sim --> I[WhatsApp, agenda Google, templates, plano]
+  I --> J[Revisar e publicar]
+  J --> K[Go-live: agente ativo]
+```
+
+1. `/signup`: nome, e-mail, senha, nome da clínica, código de indicação opcional. Cria clínica e dono (F-ONB-01).
+2. Verificação de e-mail pelo `/auth/action`. Dono cadastra MFA no primeiro acesso ao console (F-EQP-01).
+3. `/setup/clinic`: cidade, fuso (sugerido pela cidade), endereço e horário de funcionamento da unidade principal (gravados na unidade, U6).
+4. `/setup/services`: pelo menos um serviço. Importar dados do site como rascunho de configuração fica fora (DEC-34, 10/11/2026).
+5. `/setup/professionals`: pelo menos um profissional com grade. Conectar o Google é opcional neste ponto; sem agenda conectada o checklist avisa que o agente não agenda sozinho (F-ONB-02).
+6. `/setup/agent`: escolher ponto de partida (ex.: "agenda avaliações", "só qualifica"), nome e tom. O formulário mostra o piso de declaração de IA (`when_asked`, DEC-15).
+7. `/setup/try`: Simulador abre com a mensagem "Oi, quanto custa?" sugerida. Rótulo "Simulação: nada é enviado nem reservado". Ferramentas chamadas aparecem ao lado.
+8. O checklist mostra o restante: WhatsApp (com a verificação do negócio na Meta antes, L20), Google por profissional, templates obrigatórios, plano. Cada item diz se bloqueia o go-live e de qual item depende.
+9. `/setup/go-live`: revisão, publicação (step-up) e ativação. Se faltar pagamento ou WhatsApp, o botão fica desabilitado com o motivo (F-COB-01).
+
+Até o P0 lançamento, os passos 1 e 2 são da operação (`/admin/tenants/new`) e o dono entra por convite. Os passos 3 em diante são iguais, feitos pelo dono ou pela operação em modo suporte.
+
+## 2. Atendimento com handoff e devolução ao agente
+
+```mermaid
+sequenceDiagram
+  participant P as Paciente
+  participant AG as Agente
+  participant UI as Console
+  participant R as Recepção
+  P->>AG: pergunta clínica
+  AG->>UI: handoff (motivo, resumo)
+  UI-->>R: notificação + item em Hoje + filtro "Aguardando equipe"
+  R->>UI: abre a conversa, lê o cartão de handoff
+  R->>UI: Assumir
+  UI-->>R: "Com você", agente não responde nesta conversa
+  R->>P: resposta (texto na janela ou template fora dela)
+  R->>UI: agenda pelo painel do contato
+  R->>UI: Devolver ao agente (nota opcional)
+  UI-->>AG: conversa volta ao agente com a nota como contexto
+```
+
+1. O agente transfere e registra motivo e resumo (F-IAG-07). A conversa vai para "Aguardando equipe".
+2. Avisos: notificação do navegador para quem está online, WhatsApp para o contato de plantão, item em Hoje, contador em Conversas (F-BAS-02, F-ATD-16).
+3. A recepção abre a conversa. O cartão de handoff no topo mostra motivo, resumo e há quanto tempo espera.
+4. "Assumir" grava quem e quando. Se outra pessoa assumiu antes, a `api` recusa e a UI mostra "Assumida por {nome} às HH:MM" sem perder o texto digitado.
+5. O composer mostra o tempo restante da janela de 24h. Fora da janela, o campo de texto vira seletor de template com prévia (F-ATD-05, F-ATD-08). Mensagem enviada aparece como "Enviando" e só depois ganha o status do provedor.
+6. "Sugerir resposta" preenche o composer com um rascunho marcado "Sugestão da IA"; nada sai sem a pessoa enviar (F-ATD-12).
+7. Ações no painel do contato (agendar, remarcar, mudar etapa) seguem o fluxo 3 sem sair da conversa.
+8. "Devolver ao agente" pede nota opcional, que vai como contexto. O histórico de handoffs é append-only e aparece na linha do tempo (F-ATD-04).
+9. Mensagens novas chegam por SSE. Com a conversa rolada para cima, aparece a âncora "N novas mensagens" em vez de pular a rolagem.
+
+## 3. Agendar, remarcar e cancelar
+
+Mutações respondem 202 e o resultado chega por SSE ([Frontend](../frontend.md#inbox-em-tempo-real-sse)).
+
+**Agendar**
+
+1. Escolher serviço; a lista de profissionais e unidades filtra pelo serviço.
+2. Horários vêm da disponibilidade verificada, com "Disponibilidade de HH:MM". Horário escrito à mão não existe.
+3. Buscar contato por nome ou telefone, ou cadastrar com o mínimo (F-CRM-02).
+4. "Reservar" gera `Idempotency-Key`. O cartão vira "Verificando na agenda".
+5. Resultado:
+   - `confirmed`: "Confirmado pelo calendário · verificado às HH:MM". Só aqui a UI oferece "Enviar confirmação ao paciente".
+   - Horário tomado na revalidação: "Esse horário acabou de ser ocupado", com a grade atualizada.
+   - `failed`: motivo e o que fazer (ex.: "Agenda de {profissional} desconectada. Reconectar").
+   - `needs_reconciliation`: "Precisa de conferência", item em Hoje, ações "Conferir de novo no calendário" e "Abrir no Google Calendar". A UI não sugere reservar de novo, para não duplicar evento.
+
+**Remarcar**
+
+1. No agendamento, "Remarcar" abre a mesma escolha de horário.
+2. Durante `reschedule_pending`, o cartão mostra os dois horários: o antigo como "Mantido até a confirmação", o novo como "Verificando".
+3. Confirmado: o antigo some e a linha do tempo registra a troca. Falhou: "Remarcação não feita. O horário anterior continua valendo". Ambíguo: `needs_reconciliation` como acima.
+
+**Cancelar**
+
+1. "Cancelar" pede motivo (obrigatório) e confirmação. Não existe "excluir".
+2. `cancel_pending` até o provedor confirmar; depois "Cancelado". Lembretes futuros do agendamento somem da lista de próximos envios.
+
+Mudar profissional, duração ou unidade passa por Remarcar (F-AGN-04).
+
+## 4. Editar e publicar a configuração do agente
+
+Estados e papéis seguem o [ciclo de vida](../configuracoes/ciclo-de-vida.md): `draft`, `candidate`, `approved` e `rejected` são do release; ativo, canary e substituído vêm de `config_deployments`.
+
+```mermaid
+flowchart LR
+  D[draft<br/>salva por seção] --> S[Simulador com rascunho]
+  S --> CA[candidate<br/>Revisar e publicar:<br/>diff + verificações]
+  D --> CA
+  CA -->|validação ou eval falhou| RJ[rejected<br/>volta a editar o draft]
+  CA -->|validação + eval ok| AP[approved]
+  AP -->|owner publica, step-up se o gate pede| AC[active vN]
+  AP -->|operação inicia canary, opcional| CN[canary<br/>parte das conversas novas]
+  CN -->|operação promove, step-up| AC
+  CN -->|operação aborta| SU[superseded]
+  AC -->|voltar versão, step-up| RB[active vN-1]
+```
+
+1. Toda tela com campo versionado (ver [Onde cada configuração é editada](inventario-de-telas.md#onde-cada-configuração-é-editada)) edita o rascunho único da clínica. O salvamento é por seção: ao sair de um campo, a seção inteira é enviada com a versão da seção que a tela leu. A tela mostra "Salvo" ou o erro (U10). Os blocos versionados levam o selo "Entra na próxima publicação".
+2. Com rascunho aberto, uma barra fixa no rodapé do console mostra "N mudanças não publicadas · há X dias · Testar · Revisar e publicar" para quem pode editar (U9).
+3. Duas pessoas no mesmo rascunho: edição em seções diferentes não conflita. Se a mesma seção mudou desde a leitura, a `api` responde 409 com o valor atual e o autor da mudança; a UI mostra os dois lados e pede escolha, sem perder o que foi digitado.
+4. Simulador com "Rascunho" selecionado. Trocar para "Publicada" compara comportamento.
+5. `/agent/review` gera o candidato a partir das seções do diff que quem publica escolhe ([Candidato](../configuracoes/ciclo-de-vida.md)); as demais ficam no rascunho. A tela mostra diff por seção, resultado das verificações automáticas ([evals](../agent-runtime.md#evals-e-promotion-gates)) e lista das conversas de Simulador feitas sobre este rascunho ou candidato. Verificação reprovada bloqueia publicar e mostra o caso que falhou. Quando o gate de Simulador se aplica (primeira publicação, mudança em `agent.persona` ou `agent.policy`), Publicar fica desabilitado até existir uma conversa de Simulador sobre este rascunho ou candidato.
+6. Publicar pede nota e, quando o gate da seção pede, step-up de MFA (`owner`, ou operação com concessão).
+7. Canary é decisão da operação, a partir de um candidato aprovado e antes de publicar. Durante o canary, `/agent` mostra "Em teste em parte das conversas novas" com handoff e erros comparados, só leitura para a clínica. Promover (com step-up) e abortar ficam na aba Agente do admin. O kill switch da clínica continua valendo.
+8. Versões: cada uma com autor, nota e diff. "Voltar para esta versão" pede step-up; a `api` revalida as referências e pode recusar com o motivo (profissional arquivado, template reprovado). O rascunho não muda e a tela avisa que ele parte de outra versão.
+
+## 5. Aprovar campanha (P1)
+
+1. `/marketing/campaigns/new`: objetivo, região, serviço elegível, teto. Ao lado, capacidade livre de agenda do serviço, agregada (F-MKT-10). Salvar não gasta nada.
+2. "Gerar textos": variantes marcadas "Rascunho gerado por IA", só com fatos aprovados. Termos barrados pelo pacote do conselho aparecem sublinhados com a regra (F-MKT-06, F-CFG-09).
+3. Revisão: prévia do anúncio, verba e envelope de gasto, checagem de limites (F-MKT-03). Problema de limite bloqueia aprovar e diz qual limite.
+4. "Aprovar revisão N" com step-up. A aprovação fica ligada a essa revisão exata (F-MKT-07).
+5. Editar texto, verba, região ou público depois de aprovar invalida a aprovação: selo "Aprovação invalidada por edição" e volta ao passo 3.
+6. "Publicar": estado "Publicando" até o provedor responder. Falha de conta, permissão ou política não publica e mostra o motivo (fail closed).
+7. Ativa: métricas com "Sincronizado às HH:MM" e marca de defasado; agendamentos e comparecimentos internos em coluna separada do reportado pela Meta (F-MKT-09).
+8. "Pausar" na campanha e kill switch geral em Limites de verba.
+
+## 6. Criar clone de voz com consentimento (P1, proposta)
+
+1. `/agent/voice/clone`, com o próprio login de quem cede a voz (maior de 18 anos). O `owner` não grava pela pessoa.
+2. Termo de consentimento separado do contrato de trabalho, com finalidade, revogação sem prejuízo, provider nos EUA e aviso de que o agente sempre se declara IA (JUR-26; texto final no JUR-18). Aceite com step-up.
+3. Gravar a frase de consentimento (nome, data e finalidade) e depois 1 a 2 minutos de roteiro com números, preços e nomes de procedimento.
+4. Estado "Processando" até o provider responder; "Precisa de verificação" ou "Falhou" mostram o motivo.
+5. Pronto: prévia em Voz do agente. O `owner` escolhe o clone e publica (step-up).
+6. Revogar (a pessoa ou o `owner`), ou a saída da pessoa da equipe: a voz pronta padrão vale na hora e a tela pede para escolher outra voz.
+
+## 7. Do plano da IA ao post publicado (P3, proposta)
+
+1. `/marketing/strategy`: o plano do período, com a hora da última sincronização das métricas. Cada item mostra por que foi proposto e com que números. Com métrica defasada, o plano avisa e não traz aumento de verba.
+2. "Aceitar" num item de post abre o rascunho em `/marketing/content/[itemId]`; num item de campanha, abre o briefing do fluxo 5. Recusar pede motivo.
+3. Texto e roteiro marcados "Rascunho gerado por IA", só com fatos aprovados. Termo barrado pelo conselho aparece sublinhado com a regra e bloqueia gerar.
+4. "Gerar imagem" ou "Gerar vídeo": escolher mídia da biblioteca como referência. A tela mostra o custo estimado e o saldo da franquia antes de confirmar. Estado "Gerando (etapa N de M)".
+5. Revisão: prévia no formato do destino. "Refazer" age só na cena ou na legenda escolhida.
+6. "Aprovar revisão N". Com avatar, a pessoa retratada recebe o pedido de aceite em `/marketing/avatar`; sem o aceite, o item fica "Aguardando aceite de {nome}".
+7. Editar texto, mídia ou destino depois de aprovar invalida a aprovação e volta ao passo 5.
+8. "Publicar agora" ou "Agendar". Falha de conta, permissão ou política não publica e mostra o motivo.
+9. Publicado: alcance e engajamento com "Sincronizado às HH:MM". "Apagar post" remove no provedor.

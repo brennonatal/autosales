@@ -11,7 +11,7 @@ Fora daqui:
 | Convenções gerais, RLS, papéis de banco, funções cross-tenant, realtime, política de retenção | [Dados e tenancy](dados-e-tenancy.md) |
 | Conteúdo e validação do documento de configuração (JSONB do release) | [Configurações](configuracoes.md) |
 | Módulos e regras de dependência | [Backend e módulos](backend-e-modulos.md) |
-| Rótulo e tom de cada estado na interface | [UX e interface](ux-e-interface.md#vocabulário-de-estados) |
+| Rótulo e tom de cada estado na interface | [UX e interface](ux-e-interface/vocabulario-de-estados.md) |
 
 ## Princípios
 

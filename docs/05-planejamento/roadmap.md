@@ -141,7 +141,7 @@ Começa junto com o M0 e não espera o fim dele. Cada parte tem um gate próprio
 - Confirmado se a clínica piloto tem mais de uma unidade (VER-55). Se tiver, unidades (F-AGN-10) voltam ao P0 técnico.
 - [Catálogo](../02-requisitos/catalogo-de-features.md) (ACE-08, com as fases do DEC-46), [Modelo de dados](../03-arquitetura/modelo-de-dados.md) (ACE-03, com os desvios de estado do PRD 5.2) e [Configurações](../03-arquitetura/configuracoes.md) (ACE-05) aceitos em 10/11/2026.
 - [UX e interface](../03-arquitetura/ux-e-interface.md) aceita como base (ACE-06, ACE-07, 10/11/2026); o dono ajusta tela a tela no M0d e no M3a, sem novo aceite formal.
-- Protótipos dos fluxos críticos 2, 3 e 4 de [UX e interface](../03-arquitetura/ux-e-interface.md#fluxos-críticos) testados com a equipe de cada clínica. O fluxo 1 (cadastro self-service) é testado no M4.
+- Protótipos dos fluxos críticos 2, 3 e 4 de [UX e interface](../03-arquitetura/ux-e-interface/fluxos-criticos.md) testados com a equipe de cada clínica. O fluxo 1 (cadastro self-service) é testado no M4.
 - Design system com fundações (tokens, tipografia, espaçamento, estados) e tema neutro provisório, só claro (DEC-39). Domínio provisório neutro registrado (DEC-04, VER-54).
 
 **Critério de pronto (b), por área, com gate no M3a:**

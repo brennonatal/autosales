@@ -20,7 +20,7 @@ A regra central é **um assunto, um dono**: cada fato mora em um documento só, 
 | Tabelas, colunas, estados, índices | `docs/03-arquitetura/modelo-de-dados.md` (índice, convenções) e `docs/03-arquitetura/modelo-de-dados/` (um arquivo por contexto, mais `estados-e-enums.md`) |
 | O que a clínica configura, release e publicação | `docs/03-arquitetura/configuracoes.md` (índice, princípios, legenda do catálogo) e `docs/03-arquitetura/configuracoes/` (escopos, armazenamento, ciclo de vida, validação, catálogo por seção, exemplo de release) |
 | Módulos do backend e dependências permitidas entre eles | `docs/03-arquitetura/backend-e-modulos.md` |
-| Telas, rotas e fluxos de UX | `docs/03-arquitetura/ux-e-interface.md` |
+| Telas, rotas e fluxos de UX | `docs/03-arquitetura/ux-e-interface.md` (índice, princípios, personas) e `docs/03-arquitetura/ux-e-interface/` (rotas, telas, estados, fluxos, design system, acessibilidade) |
 | Recursos GCP: filas, crons, buckets, service accounts | `docs/04-infra/gcp-topologia.md` |
 | Escopo de cada fase | `docs/00-visao/escopo-e-fases.md` |
 | Ordem, milestones (M0d a M7) e épicos (`EP-*`) | `docs/05-planejamento/roadmap.md`, `epicos.md` |
