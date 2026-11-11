@@ -292,7 +292,7 @@ Keyring por projeto de ambiente, em `southamerica-east1`, proteção `SOFTWARE`.
 
 Nos dois ambientes. Cloud Armor só em prod.
 
-`<dominio>` é um domínio provisório neutro, congelado até depois do M3 (DEC-04, 10/11/2026). O nome ainda não foi registrado: VER-54 ([pendencias.md](../pendencias.md)).
+`<dominio>` é um domínio provisório neutro, congelado até depois do M3 (DEC-04, 10/11/2026). O nome ainda não foi registrado: VER-54 ([Pendências](../pendencias/verificacoes.md)).
 
 | Item | Configuração |
 |---|---|

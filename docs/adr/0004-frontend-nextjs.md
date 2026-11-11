@@ -52,7 +52,7 @@ Detalhes em [frontend](../03-arquitetura/frontend.md).
 
 ## Pontos a validar
 
-Status consolidado em [Pendências](../pendencias.md).
+Status consolidado em [Pendências](../pendencias/README.md).
 
 - [ ] Sessão por cookie HttpOnly emitido pela `api`, com SSE e rewrite de `/api` no Load Balancer, testada em staging.
 - [ ] Gerador do cliente OpenAPI (ex.: `openapi-typescript` + `openapi-fetch`).

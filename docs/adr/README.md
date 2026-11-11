@@ -58,7 +58,7 @@ O que foi decidido, com escopo e limites.
 
 ## Índice
 
-Status consolidado em [Pendências](../pendencias.md). Os aceites de 10/11/2026 (ACE-02, ACE-19, DEC-29, DEC-31) não fecham as VAL-* das ADRs: elas seguem abertas e podem reabrir uma ADR.
+Status consolidado em [Pendências](../pendencias/README.md). Os aceites de 10/11/2026 (ACE-02, ACE-19, DEC-29, DEC-31) não fecham as VAL-* das ADRs: elas seguem abertas e podem reabrir uma ADR.
 
 | ADR | Título | Status |
 |---|---|---|
@@ -90,9 +90,9 @@ Status consolidado em [Pendências](../pendencias.md). Os aceites de 10/11/2026 
 
 ## Mapeamento do backlog de ADRs do PRD
 
-Status consolidado em [Pendências](../pendencias.md).
+Status consolidado em [Pendências](../pendencias/README.md).
 
-O [System PRD](../02-requisitos/system-prd.md), seção 15, listava ADR-001 a ADR-015. A tabela abaixo mostra onde cada um foi tratado. ADR-011 foi decidido sem ADR própria (DEC-14). ADR-009, ADR-012 e ADR-013 seguem em aberto, com o ID de [Pendências](../pendencias.md) na coluna Destino. Riscos ligados ficam no [registro de riscos](../05-planejamento/riscos.md) e na [revisão do PRD](../02-requisitos/revisao-do-prd.md).
+O [System PRD](../02-requisitos/system-prd.md), seção 15, listava ADR-001 a ADR-015. A tabela abaixo mostra onde cada um foi tratado. ADR-011 foi decidido sem ADR própria (DEC-14). ADR-009, ADR-012 e ADR-013 seguem em aberto, com o ID de [Pendências](../pendencias/README.md) na coluna Destino. Riscos ligados ficam no [registro de riscos](../05-planejamento/riscos.md).
 
 | PRD | Tema | Destino | Nota |
 |---|---|---|---|

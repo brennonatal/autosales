@@ -45,7 +45,7 @@ O PRD pede OIDC gerenciado, sessões curtas, MFA para owner em operações sens�
 
 ## Pontos a validar
 
-Status consolidado em [Pendências](../pendencias.md).
+Status consolidado em [Pendências](../pendencias/README.md).
 
 - [ ] Suporte e preço de TOTP e SMS para MFA no Identity Platform.
 - [ ] Localização de armazenamento dos dados de usuário no Identity Platform.

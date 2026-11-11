@@ -185,7 +185,7 @@ Ao detectar: handoff com `reason_code = automated_sender_loop`. `conversations.s
 
 - Gatilhos e motivo ([`handoff_reason`](modelo-de-dados.md#conversa)): pedido explícito, conteúdo clínico e urgência são fixos do bundle (`contact_requested`, `clinical_question`, `urgent`); reclamação, negociação de preço, assuntos da clínica e falta de progresso vêm de `handoff` no release (`complaint`, `price_negotiation`, `custom_topic`, `no_progress`); os demais vêm do runtime (`automated_sender_loop`, `budget_exceeded`, `kill_switch`, `provider_error`, `safe_failure`, `change_needs_human`) ou da equipe (`staff_takeover`).
 - Efeito, numa transação: `conversations.ai_mode = handoff`, ciclo novo em `handoffs` com `reason_code` e `summary`, `conversations.state = waiting_human`, evento `handoff_opened`. O contato recebe `handoff.contact_message` (ou `outside_team_hours_message` fora de `handoff.team_hours`). A equipe é avisada conforme `notification_rules` ([Configurações, notificações](configuracoes.md#notificações-da-equipe-notifications)).
-- A equipe assume e devolve pelo console. Devolver fecha o ciclo (`close_reason = returned_to_agent`) sem apagar quem assumiu; o histórico de ciclos é append-only (E13 da [revisão](../02-requisitos/revisao-do-prd.md)). Com `handoff.auto_return_after_h`, o job `handoff_auto_return` devolve sozinho (`auto_returned`).
+- A equipe assume e devolve pelo console. Devolver fecha o ciclo (`close_reason = returned_to_agent`) sem apagar quem assumiu; o histórico de ciclos é append-only (ACE-11). Com `handoff.auto_return_after_h`, o job `handoff_auto_return` devolve sozinho (`auto_returned`).
 - Handoff tem precedência sobre automação: com `ai_mode <> 'auto'`, os `scheduled_jobs` da conversa ficam suspensos.
 
 ## Controles de ativação

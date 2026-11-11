@@ -31,7 +31,7 @@
 
 ### Cópia de backup fora da região
 
-Decidido no DEC-35 (10/11/2026): opção A até o M4 (ver **Decisão** abaixo; histórico em [Pendências resolvidas](../pendencias-resolvidas.md)). A tabela fica como base da reavaliação no M4.
+Decidido no DEC-35 (10/11/2026): opção A até o M4 (ver **Decisão** abaixo; histórico em [decisões resolvidas](../pendencias/decisoes.md#resolvidas)). A tabela fica como base da reavaliação no M4.
 
 | Opção | Protege contra | Transferência internacional | Custo/complexidade |
 |---|---|---|---|
@@ -66,7 +66,7 @@ Critérios: RPO/RTO acordados (RPO 5 min, RTO 1 h, DEC-28, em [0007](0007-cloud-
 
 ## Pontos a validar
 
-Status consolidado em [Pendências](../pendencias.md).
+Status consolidado em [Pendências](../pendencias/README.md).
 
 - [ ] Default atual de backup do Cloud SQL para instâncias em `southamerica-east1` (a documentação não é explícita; configurar o local de qualquer forma).
 - [ ] Onde o Identity Platform armazena dados de usuários (e-mail, hash de senha, fatores de MFA).

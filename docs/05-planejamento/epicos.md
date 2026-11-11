@@ -121,7 +121,7 @@ EP-39 (recursos da v0 fora do PRD) foi para o [M4](#m4-lançamento-público-self
 
 ## Cobertura do PRD
 
-Requisitos sem épico, para revisar em [revisao-do-prd.md](../02-requisitos/revisao-do-prd.md):
+Requisitos sem épico:
 
 | Requisito | Situação |
 |---|---|

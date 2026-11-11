@@ -50,7 +50,7 @@
 
 ## Pontos a validar
 
-Status consolidado em [Pendências](../pendencias.md).
+Status consolidado em [Pendências](../pendencias/README.md).
 
 - [ ] Marca do produto novo e identidade visual (DEC-03; prazo no início do piloto em staging, M3b).
 - [ ] Clínica piloto com mais de uma unidade (VER-55). Se sim, unidades (F-AGN-10, EP-44, parte de unidades do EP-10) voltam ao P0 técnico; se não, ficam no M4.

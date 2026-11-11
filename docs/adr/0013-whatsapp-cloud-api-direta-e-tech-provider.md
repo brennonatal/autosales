@@ -30,7 +30,7 @@ Aceita em 10/11/2026 (ACE-19). Modelo da clínica piloto (DEC-31).
 
 ### Parte 2: modelo para novas clínicas
 
-Decidida em 10/11/2026 (DEC-31; registro em [Pendências resolvidas](../pendencias-resolvidas.md)).
+Decidida em 10/11/2026 (DEC-31; registro em [decisões resolvidas](../pendencias/decisoes.md#resolvidas)).
 
 | Opção | Como funciona | Prós | Contras |
 |---|---|---|---|
@@ -62,7 +62,7 @@ Critérios: tempo de onboarding, viabilidade de self-service e trial (PRD 17, it
 
 ## Pontos a validar
 
-Status consolidado em [Pendências](../pendencias.md).
+Status consolidado em [Pendências](../pendencias/README.md).
 
 - [ ] Requisitos e prazo vigentes do programa Tech Provider e do Embedded Signup para WhatsApp.
 - [ ] Permissões e revisão de app necessárias (gestão e mensagens do WhatsApp Business).

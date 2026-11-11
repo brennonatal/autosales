@@ -58,7 +58,7 @@ Detalhes em [backend e módulos](../03-arquitetura/backend-e-modulos.md).
 
 ## Pontos a validar
 
-Status consolidado em [Pendências](../pendencias.md).
+Status consolidado em [Pendências](../pendencias/README.md).
 
 - [ ] Ferramenta para checar imports entre módulos no CI. Proposta: `import-linter` ([backend e módulos](../03-arquitetura/backend-e-modulos.md#regras-de-dependência)).
 - [ ] SQLAlchemy async ou sync com threadpool. Medir com o driver escolhido antes de padronizar.

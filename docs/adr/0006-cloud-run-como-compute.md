@@ -53,7 +53,7 @@ Cloud Run (região `southamerica-east1`) para todo o compute:
 
 ## Pontos a validar
 
-Status consolidado em [Pendências](../pendencias.md).
+Status consolidado em [Pendências](../pendencias/README.md).
 
 - [ ] `min-instances` e concorrência de cada serviço, medidos em staging com carga simulada.
 - [ ] Cobrança por instância (CPU sempre alocada) para a `api` se o custo das conexões SSE abertas for menor assim.

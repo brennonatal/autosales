@@ -37,7 +37,7 @@ A plataforma é desenhada do zero ([ADR-0020](../adr/0020-plataforma-do-zero-com
 
 O PRD v1.1 (10/11/2026, E30) já usa a numeração deste roadmap.
 
-O PRD coloca briefing de campanha e rascunho de copy (SYS-MKT-01, SYS-MKT-02) no P0. Aqui ficam no M5, porque a clínica piloto e o lançamento não precisam deles (mantido no DEC-46, 10/11/2026). Ver [revisao-do-prd.md](../02-requisitos/revisao-do-prd.md).
+O PRD coloca briefing de campanha e rascunho de copy (SYS-MKT-01, SYS-MKT-02) no P0. Aqui ficam no M5, porque a clínica piloto e o lançamento não precisam deles (mantido no DEC-46, 10/11/2026).
 
 ## Visão geral
 
@@ -124,7 +124,7 @@ Começa junto com o M0 e não espera o fim dele. Cada parte tem um gate próprio
 
 | Parte | Épico | Bloqueia | Gate |
 |---|---|---|---|
-| Discovery com as clínicas atuais | EP-90 | Produto e UX, modelo de dados | Antes do fim do M0, junto com o fechamento da [revisão do PRD](../02-requisitos/revisao-do-prd.md) (R-13) |
+| Discovery com as clínicas atuais | EP-90 | Produto e UX, modelo de dados | Antes do fim do M0 (R-13) |
 | Decisão de marca | EP-91 | Tema do design system e nome do produto. Domínio e nome do app OAuth não esperam a marca: domínio provisório neutro, congelado até depois do M3 (DEC-04, 10/11/2026; nome em VER-54) | Marca definitiva (nome, logotipo, cor, tipografia, tom de voz) até o início do piloto em staging (M3b) (DEC-03, aberto); sem ela, o piloto segue com o tema neutro (R-24). Domínio provisório registrado antes do load balancer do M0 e da verificação do Google no M1 (VER-54) |
 | Produto e UX | EP-92 | Telas do M3a | Fluxos e telas de uma área prontos antes de o M3a construí-la |
 | Design system e identidade visual | EP-93 | EP-30, EP-31 | Fundações e especificação dos componentes base antes do EP-30. A implementação em código é esforço de dev no M3a (EP-30) |

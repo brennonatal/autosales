@@ -89,4 +89,3 @@ Itens que não esperam o sistema novo:
 
 - [Operação e lições](operacao-e-licoes.md)
 - [Segurança e LGPD no alvo](../03-arquitetura/seguranca-e-lgpd.md)
-- [Revisão do PRD](../02-requisitos/revisao-do-prd.md)

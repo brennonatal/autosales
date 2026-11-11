@@ -42,7 +42,7 @@
 
 ## Pontos a validar
 
-Status consolidado em [Pendências](../pendencias.md).
+Status consolidado em [Pendências](../pendencias/README.md).
 
 - [ ] Configuração da clínica piloto aprovada pela clínica e eval rodado antes do go-live.
 - [ ] Conta Google da clínica piloto liberada para o app e quem autoriza o OAuth.

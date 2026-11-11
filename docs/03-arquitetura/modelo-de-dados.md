@@ -714,7 +714,7 @@ Módulo `conversations` · Dados — · Retenção TRANSACIONAL · PK `(tenant_i
 
 ### `handoffs`
 
-Cada ciclo de transferência para humano. Append-only por ciclo: devolver fecha o ciclo, não apaga quem assumiu (lição da v0, E13 da [revisão](../02-requisitos/revisao-do-prd.md)). Base de F-ANL-04.
+Cada ciclo de transferência para humano. Append-only por ciclo: devolver fecha o ciclo, não apaga quem assumiu (lição da v0, ACE-11). Base de F-ANL-04.
 
 Módulo `conversations` · Dados SAÚDE (`summary`) · Retenção TRANSACIONAL (`summary` em CONTEÚDO)
 
@@ -964,7 +964,7 @@ Constraints: `UNIQUE (tenant_id, idempotency_key)`; `UNIQUE (tenant_id, contact_
 
 ### `appointments`
 
-Reserva na agenda. A state machine é a do PRD 4.3. Confirmação de presença e comparecimento são colunas separadas do estado da reserva (C3 da [revisão](../02-requisitos/revisao-do-prd.md#contradições-com-a-realidade)).
+Reserva na agenda. A state machine é a do PRD 4.3. Confirmação de presença e comparecimento são colunas separadas do estado da reserva (ACE-04).
 
 Módulo `scheduling` · Dados — · Retenção TRANSACIONAL
 
@@ -1774,7 +1774,7 @@ stateDiagram-v2
 | `opportunity_state` | `new`, `engaged`, `qualified`, `scheduling`, `booked`, `attendance_confirmed`, `attended`, `no_show`, `cancelled`, `won`, `lost` |
 | `lost_reason` | `no_response`, `not_interested`, `price`, `chose_competitor`, `not_a_patient`, `unreachable`, `no_conversion_after_visit`, `other` |
 
-Desvios do PRD 4.2 (aceitos em ACE-04, 10/11/2026; registrados em E35 da [revisão](../02-requisitos/revisao-do-prd.md#edições-recomendadas-ao-prd)):
+Desvios do PRD 4.2 (aceitos em ACE-04, 10/11/2026):
 
 - `booked` = reserva verificada (`appointments.status = confirmed`). `attendance_confirmed` = paciente confirmou presença (`attendance_confirmed_at`). Resolve C3 sem estado duplicado. O nome `confirmed` existe só em `appointment_status`, para query, evento e log não confundirem os dois fatos.
 - `qualified` novo: lead qualificado pela tool de funil do agente ou pela equipe. Grava `qualified_at` e o evento `opportunity.qualified`. Fonte do marco de F-ANL-05. Reserva direta pula o estado, mas grava `qualified_at`.
@@ -1811,7 +1811,7 @@ stateDiagram-v2
 | Enum | Valores |
 |---|---|
 | `send_state` | `queued`, `sending`, `sent`, `ambiguous`, `failed`, `blocked` |
-| `delivery_state` | `accepted`, `sent`, `delivered`, `read`, `failed`. Ordem `accepted` < `sent` < `delivered` < `read`; transição para trás é ignorada; `failed` aceito só a partir de `accepted` ou `sent` e terminal (E10 da [revisão](../02-requisitos/revisao-do-prd.md)) |
+| `delivery_state` | `accepted`, `sent`, `delivered`, `read`, `failed`. Ordem `accepted` < `sent` < `delivered` < `read`; transição para trás é ignorada; `failed` aceito só a partir de `accepted` ou `sent` e terminal (ACE-04) |
 | `message_content_type` | `text`, `image`, `audio`, `video`, `document`, `sticker`, `location`, `contacts`, `template`, `interactive`, `reaction`, `unsupported` |
 | `template_status` | `draft`, `submitted`, `approved`, `rejected`, `paused`, `disabled` |
 | `pricing_category` | `marketing`, `utility`, `authentication`, `service`, `referral_conversion` |
@@ -1938,11 +1938,11 @@ Regra para toda nova unique em tabela candidata a partição: ou inclui `id`, ou
 | — | `verified_slots`, `contact_consents`, `data_subject_requests`, `retention_runs`, `notification_rules`, `notification_deliveries`, `kpi_alert_rules`, `test_allowlist_entries`, `reply_suggestions`, `sandbox_*`, `eval_runs`, `payments`, `whatsapp_rate_cards`, `projection_checkpoints`, `appointment_volume_daily`, `staff_performance_daily`, `oauth_states`, `campaign_brief_revisions`, `campaign_budget_changes`, `conversion_events` | Features do catálogo sem tabela antes |
 | PRD 5.2 `clinics`, `service_professionals`, `availability_policies`, `budget_policies` | Não existem. Perfil, vínculos, grade e verba no release | [Configurações](configuracoes.md#documentos-afetados) |
 
-Documentos alinhados a este modelo nesta rodada: [Glossário](../00-visao/glossario.md) e [Revisão do PRD](../02-requisitos/revisao-do-prd.md) (E22, E34 a E39).
+Documentos alinhados a este modelo nesta rodada: [Glossário](../00-visao/glossario.md).
 
 ## Em aberto
 
-Status consolidado em [Pendências](../pendencias.md).
+Status consolidado em [Pendências](../pendencias/README.md).
 
 | Tema | Dependência |
 |---|---|

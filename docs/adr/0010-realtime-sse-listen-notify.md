@@ -58,7 +58,7 @@ Restrições do alvo:
 
 ## Pontos a validar
 
-Status consolidado em [Pendências](../pendencias.md).
+Status consolidado em [Pendências](../pendencias/README.md).
 
 - [ ] Timeout do backend no HTTPS Load Balancer para conexões SSE longas com Cloud Run.
 - [ ] Comportamento de buffering de proxies (desligar compressão e buffering na rota de stream).

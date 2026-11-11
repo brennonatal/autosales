@@ -27,7 +27,7 @@ O PRD define contrato `CalendarProvider`, Google no P0, best effort + reconcilia
   2. Transação curta: revalida e grava `pending_provider` (a constraint rejeita sobreposição). Commit.
   3. Fora de transação: criação no Google com ID de correlação e leitura de confirmação.
   4. Transação curta: marca `confirmed` e só então emite `appointment.booked`.
-  Link do Meet via `conferenceData` quando o serviço for online. O desvio do texto do PRD entra na [revisão do PRD](../02-requisitos/revisao-do-prd.md).
+  Link do Meet via `conferenceData` quando o serviço for online.
 - **Exclusividade (PRD ADR-005):** garantida só entre reservas feitas pelo SaaS. Conflitos criados direto no Google são detectados na reconciliação. O agendamento fica `confirmed` (o PRD 4.3 não tem `confirmed → needs_reconciliation`, e o [modelo de dados](../03-arquitetura/modelo-de-dados.md#appointments) segue o PRD sem desvio) e a reconciliação abre um `work_items` de kind `appointment_reconciliation` para a equipe decidir. `needs_reconciliation` fica para resposta ambígua do provider numa mutação nossa.
 - **Sync:** watch channel do Google apontando para o serviço `webhooks` + sync incremental por `syncToken`; `410` dispara full sync sem apagar estado de negócio (AT-15). Reconciliação periódica por Cloud Scheduler, porque o watch não é garantia.
 - **Saúde da conexão:** refresh falhando ou token revogado marca a conexão como `broken` (`calendar_connections.status`, enum `connection_status`), alerta a equipe da clínica e a operação, e bloqueia oferta de horários.
@@ -59,7 +59,7 @@ O PRD define contrato `CalendarProvider`, Google no P0, best effort + reconcilia
 
 ## Pontos a validar
 
-Status consolidado em [Pendências](../pendencias.md).
+Status consolidado em [Pendências](../pendencias/README.md).
 
 - [ ] Prazo e requisitos da verificação do app OAuth para scopes de Calendar.
 - [ ] Scope mínimo que permite ler eventos (`events.list`), criar eventos e criar Meet.

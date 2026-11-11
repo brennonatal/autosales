@@ -43,7 +43,7 @@
 
 ## Pontos a validar
 
-Status consolidado em [Pendências](../pendencias.md).
+Status consolidado em [Pendências](../pendencias/README.md).
 
 - [ ] Disponibilidade dos IDs de projeto `autosales-*` no GCP (IDs são globais). Se ocupados, usar sufixo curto e registrar aqui.
 - [ ] Nome do domínio provisório neutro (VER-54).
