@@ -199,19 +199,27 @@ Interface, roteamento por capacidade, budgets e evals em [agent runtime](agent-r
 - Transcrição e descrição de imagem pela mesma interface (`transcribe`, `describe_image`); voz (TTS, clone e ligação) é outra interface, `SpeechProvider` ([provider de voz](#provider-de-voz-elevenlabs-proposta)).
 - Tokens e custo por turno em `agent_turns`, base de NFR-12 e `usage_records`.
 
+## Nota de voz no M4 (Google Cloud TTS, proposta)
+
+Decidido no DEC-56 (11/11/2026), [ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md). Itens não confirmados em VER-63.
+
+- **Conta:** API do Cloud TTS ligada no projeto do ambiente, chamada pela identidade do `worker`. Sem segredo. Endpoint regional (`us` ou `eu`), nunca `global`.
+- **TTS:** vozes Chirp 3 HD `pt-BR` do `platform_bundle`, saída `OGG_OPUS` (VAL-45).
+- **Sem clone nem ligação:** isso é da ElevenLabs, a partir do M5.
+
 ## Provider de voz (ElevenLabs, proposta)
 
 Proposta em [ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md) e [ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md); escolha final em DEC-56. Fonte: elevenlabs.io/docs e elevenlabs.io/pricing, lidos em 11/11/2026. Itens não confirmados em VER-61.
 
-- **Conta:** um workspace da plataforma. Segredo `elevenlabs-api-key` (só `worker`) e `elevenlabs-webhook-secret` (só `webhooks`). Nenhuma chave por tenant. Opt-out de uso para treino ligado antes do primeiro uso.
+- **Conta (M5):** um workspace Enterprise da plataforma, com Zero Retention Mode imposto no workspace e opt-out de treino ligados antes do primeiro uso (DEC-56, JUR-27). Segredo `elevenlabs-api-key` (só `worker`) e `elevenlabs-webhook-secret` (só `webhooks`). Nenhuma chave por tenant.
 - **TTS:** `eleven_v4_turbo` (ou `eleven_flash_v2_5`) por padrão; `eleven_v4` se o eval pedir. `language_code=pt`, saída `opus_48000_64`, `voice_settings.speed` de `agent.voice.speed`.
-- **Vozes prontas:** criadas por Voice Design no workspace da plataforma. Voz da Voice Library só com aviso prévio de remoção de pelo menos 1 ano; `disable_at_unix` e o webhook de remoção abrem alerta.
+- **Vozes prontas:** equivalentes às do Google, criadas por Voice Design no workspace da plataforma. Voz da Voice Library só com aviso prévio de remoção de pelo menos 1 ano; `disable_at_unix` e o webhook de remoção abrem alerta.
 - **Clone:** IVC com `remove_background_noise`, 1 a 2 min de áudio. `requires_verification = true` → `needs_verification`. Delete da voz com evidência gravada em `voice_clones`. Teto de vozes do plano (Pro: 160) com alerta em 80%.
 - **Ligações:**
   - Um agente por número (`voice_agent_ref`), em Custom LLM apontando para `https://voice.<dominio>/v1/llm/chat/completions`; o token vai como chave do LLM (enviada como `Authorization: Bearer`, VER-61).
   - Número no SIP trunk `sip.rtc.elevenlabs.io` (porta 5061, TLS).
   - Soft timeout de 1,5 s com frase fixa; `max_duration` do release.
-  - Análise e avaliação do provider desligadas; retenção de áudio e transcrito no mínimo configurável.
+  - Análise e avaliação do provider desligadas; com ZRM, o provider não guarda áudio nem transcrito.
   - Webhook pós-chamada com HMAC em `/webhooks/voice/elevenlabs`; depois do `call-ended`, a conversa é apagada no provider.
 - **Concorrência:** por plano (Pro: 20 simultâneas; acima disso, burst até 3× a US$ 0,16/min), controlada por `limit.concurrent_calls`.
 - **Não usar:**

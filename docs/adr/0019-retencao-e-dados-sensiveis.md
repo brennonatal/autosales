@@ -26,8 +26,8 @@ Prazos e bases legais estão **em aberto** até parecer jurídico. Fica decidido
 |---|---|---|---|
 | Conteúdo de mensagem | `CONTEÚDO` | Texto, transcrição, descrição de imagem | Configurável por tenant; propor 24 meses após a última interação |
 | Mídia | `MÍDIA` | Áudio, imagem, PDF | Mais curto que texto; propor 12 meses |
-| Voz para clone | `BIOMETRIA` | Amostras de voz e o modelo de voz no provider (proposta, [0026](0026-voz-do-agente-provider-nota-de-voz-e-clone.md)) | Amostras apagadas quando o clone fica pronto, em até 7 dias; modelo apagado na revogação, na saída da pessoa ou no fim do contrato (JUR-26) |
-| Transcrito de ligação | `CONTEÚDO` | Transcrito e resumo da ligação atendida pelo agente (proposta, [0027](0027-ligacoes-do-agente-pelo-whatsapp.md)) | Igual ao conteúdo de mensagem. Áudio da ligação não é gravado (JUR-28) |
+| Voz para clone | `BIOMETRIA` | Amostras de voz e o modelo de voz no provider (proposta, [0026](0026-voz-do-agente-provider-nota-de-voz-e-clone.md)) | Amostras: lifecycle de 7 dias no bucket de voz e delete quando o clone fica pronto. Gravação do consentimento e modelo no provider: apagados na revogação, na saída da pessoa ou no fim do contrato; a prova fica em `voice_clone_consents` (JUR-26, decidido em 11/11/2026) |
+| Transcrito de ligação | `CONTEÚDO` | Transcrito e resumo da ligação atendida pelo agente (proposta, [0027](0027-ligacoes-do-agente-pelo-whatsapp.md)) | Igual ao conteúdo de mensagem. Áudio da ligação não é gravado (JUR-28, decidido em 11/11/2026) |
 | Cadastro e CRM | `TRANSACIONAL` | Nome, telefone, status, oportunidade | Enquanto houver relação com a clínica + prazo legal |
 | Agenda | `TRANSACIONAL` | Agendamentos, comparecimento | Enquanto houver relação + prazo legal |
 | Auditoria | `LEGAL` | `audit_logs`, decisões de policy | Prazo fixo da plataforma; sem conteúdo de mensagem |
@@ -42,7 +42,7 @@ As classes técnicas `JOURNAL`, `PROJEÇÃO`, `OPERACIONAL`, `HORAS` e `CREDENCI
 4. **CPF, RG e endereço ficam fora do schema** (JUR-05, 10/11/2026). Entram só por ADR própria, com finalidade documentada e campo cifrado ([modelo de dados](../03-arquitetura/modelo-de-dados.md#contacts)).
 5. **Identificadores de contato** (telefone) com hash para busca e dedup ([`contact_channel_identities.external_id_hash`](../03-arquitetura/modelo-de-dados.md#contact_channel_identities), HMAC; `external_user_id_hash` no PRD 5.2); valor em claro só onde o envio exige.
 6. **Logs sem PII:** sem conteúdo de mensagem, telefone, e-mail ou token. `tenant_hash` e IDs para correlação.
-7. **Provider de LLM:** preferir opções sem retenção e sem uso para treino; isso entra nos critérios de [0012](0012-provider-de-llm.md). Vale também para o provider de voz: opt-out de treino, retenção mínima e exclusão depois da ligação (JUR-27).
+7. **Provider de LLM:** preferir opções sem retenção e sem uso para treino; isso entra nos critérios de [0012](0012-provider-de-llm.md). Para o provider de voz a regra é obrigatória: só provider que não guarda e não treina ([0026](0026-voz-do-agente-provider-nota-de-voz-e-clone.md) item 10, JUR-27, decidido em 11/11/2026).
 
 ### Critérios
 
@@ -85,4 +85,4 @@ Status consolidado em [Pendências](../pendencias/README.md).
 - [ ] Prazos de retenção por classe.
 - [ ] Se alguma clínica usa CPF/RG hoje e para quê (VER-12; insumo de uma eventual ADR própria).
 - [ ] Registro de operações de tratamento e lista de subprocessadores (Google Cloud, provider de LLM, provider de voz, Meta).
-- [ ] Base legal e prazos da classe `BIOMETRIA` (JUR-26) e do transcrito de ligação (JUR-28).
+- [x] Base legal e prazos da classe `BIOMETRIA` (JUR-26) e do transcrito de ligação (JUR-28): decididos em 11/11/2026. O prazo de guarda da prova de consentimento segue no JUR-12.

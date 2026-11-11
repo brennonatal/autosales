@@ -284,7 +284,7 @@ class SpeechProvider(Protocol):
     async def start_outbound_call(self, agent_ref: str, to: str, purpose: str) -> str: ...  # M6
 ```
 
-Implementações: ElevenLabs e um fake para testes e Simulador. Escolha por eval (VAL-44).
+Implementações: Google Cloud TTS (M4, só `synthesize`), ElevenLabs (M5) e um fake para testes e Simulador. Provider por fase no DEC-56; vozes e modelos por eval (VAL-44).
 
 ## Sandbox
 

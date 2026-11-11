@@ -81,18 +81,19 @@ Hoje o onboarding cadastra forma de pagamento na WABA de cada clínica, e envio 
 
 ### 5. Voz
 
-Proposta ([ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md), [ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md)). Preços públicos da ElevenLabs lidos em 11/11/2026 (elevenlabs.io/pricing e elevenlabs.io/pricing/api, sem data na página). Estimativas por nota, minuto e clínica são cálculo nosso.
+Proposta ([ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md), [ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md)). Provider por fase no DEC-56: Google Cloud TTS no M4, ElevenLabs Enterprise no M5. Preços públicos lidos em 11/11/2026 (elevenlabs.io/pricing, elevenlabs.io/pricing/api e a doc do Chirp 3 HD, sem data na página). Estimativas por nota, minuto e clínica são cálculo nosso.
 
 | Item | Preço | Estimativa |
 |---|---|---|
+| TTS Google Chirp 3 HD (M4) | ~US$ 30 por milhão de caracteres (VER-63) | Nota de ~300 caracteres: US$ 0,009 |
 | TTS `eleven_v4_turbo` ou Flash | US$ 0,04 por mil caracteres | Nota de ~300 caracteres: US$ 0,012 |
 | TTS `eleven_v4` ou Multilingual v2 | US$ 0,08 por mil caracteres | Nota de ~300 caracteres: US$ 0,024 |
 | Clone IVC | Incluído no plano; ocupa 1 slot de voz | — |
 | Agente em ligação | US$ 0,08 por minuto; acima da concorrência do plano, US$ 0,16 | Com o nosso LLM (~US$ 0,01 a 0,03/min, hipótese): ~US$ 0,10/min |
 | WhatsApp Calling | Ligação do usuário grátis; ligação da empresa por minuto em pulsos de 6 s | +55: ~US$ 0,013/min segundo terceiro, não confirmado (VER-60) |
-| Plano do provider | Pro US$ 99/mês: 160 vozes, 20 ligações simultâneas, 2,48 milhões de caracteres Flash/Turbo incluídos | Scale (US$ 299) ou Business (US$ 990) ao passar de ~120 clones ou da concorrência |
+| Plano do provider (M5) | Enterprise, exigido pelo Zero Retention Mode (DEC-56). Preço sob contrato, não público (VER-61). Referência dos planos públicos: Pro US$ 99/mês, Scale US$ 299, Business US$ 990 | Custo fixo que entra antes da receita de clone e ligações |
 
-Exemplo (hipótese): clínica com 300 notas e 100 ligações de 3 min por mês: US$ 3,60 a 7,20 de notas + ~US$ 30 de ligações ≈ US$ 34 a 37 por mês. Entra no preço do plano e na franquia (DEC-58).
+Exemplo (hipótese): clínica com 300 notas por mês no Google (M4): ~US$ 2,70. A mesma clínica no M5, com clone e 100 ligações de 3 min por mês: US$ 3,60 a 7,20 de notas + ~US$ 30 de ligações ≈ US$ 34 a 37 por mês, mais a parte dela no contrato Enterprise. Entra no preço do plano e na franquia (DEC-58).
 
 Gatilho: acima de ~4.000 a 5.000 min/mês na plataforma, um media plane próprio pode custar cerca de metade do variável, sem contar operação (estimativa; VM em São Paulo não cotada) ([ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md)).
 

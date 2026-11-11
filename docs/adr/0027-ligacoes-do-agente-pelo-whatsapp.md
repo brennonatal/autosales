@@ -19,7 +19,7 @@
   - Faz ASR, TTS, turn-taking e interrupção.
   - SIP trunk em `sip.rtc.elevenlabs.io` (TLS 1.2+, SRTP, G.711 e G.722; ICE, DTLS e Opus não documentados).
   - Custom LLM: endpoint nosso compatível com OpenAI, `/v1/chat/completions` com SSE.
-  - Recursos usados: soft timeout com frase de espera, `end_call`, webhook pós-chamada, retenção configurável.
+  - Recursos usados: soft timeout com frase de espera, `end_call`, webhook pós-chamada, Zero Retention Mode por agente (Enterprise).
   - Preço: US$ 0,08 por minuto; concorrência por plano (Pro: 20, com burst até 3× a US$ 0,16 por minuto).
   - A integração WhatsApp nativa importa a WABA e exige que o número não esteja registrado em outro provider. Conflita com a [0013](0013-whatsapp-cloud-api-direta-e-tech-provider.md).
   - O FAQ diz que o WhatsApp Business Calling suporta SIP e que uma configuração só de voz pode ser possível. A combinação SIP da Meta ↔ SIP da ElevenLabs não está confirmada.
@@ -34,7 +34,7 @@
    - a primeira fala composta por código (declaração de IA e aviso de transcrição, `agent.voice.calls.greeting`);
    - a duração máxima;
    - uma frase de espera fixa no soft timeout de 1,5 s;
-   - retenção mínima no provider e análise do provider desligada;
+   - ZRM ligado (imposto no workspace, [0026](0026-voz-do-agente-provider-nota-de-voz-e-clone.md) item 10) e análise do provider desligada;
    - o Custom LLM apontando para o serviço `voice`.
 
    A mesma task configura calling e SIP na Meta, e roda de novo quando um release muda `agent.voice`. A ElevenLabs não executa tool, não usa LLM próprio nem base de conhecimento.
@@ -53,11 +53,16 @@
    - registra o uso;
    - manda em texto a confirmação de cada reserva `confirmed` (mensagem livre na janela ou template utility);
    - abre handoff, quando houver;
-   - apaga a conversa no provider.
+   - apaga a conversa no provider (redundante com o ZRM; fica como defesa).
 
    Rede de segurança: o job `call_session_timeout`, em `max_duration_s` mais 10 min.
 7. **Handoff sem transferência ao vivo** (proposta, DEC-59). O agente avisa, encerra com `end_call` e abre handoff `call_handoff` com resumo. A equipe responde por mensagem.
-8. **Gravação:** só transcrito, na mensagem `call` (classe CONTEÚDO). O áudio não é guardado nem por nós nem pelo provider. Áudio só depois do JUR-28.
+8. **Gravação e LGPD (JUR-28, decidido em 11/11/2026):**
+   - a primeira fala, composta por código, avisa que a ligação é transcrita (transparência, LGPD art. 9). A declaração de IA na mesma fala é o DEC-57;
+   - só transcrito, recebido pelo webhook pós-chamada e guardado na mensagem `call` (classe CONTEÚDO), com a retenção e o RLS da conversa. Base legal: a do atendimento por mensagem (JUR-01);
+   - o áudio não é guardado nem por nós nem pelo provider (ZRM). Gravar áudio exige ADR nova;
+   - o agente só fala de agendamento quando o caller id bate com a identidade do contato;
+   - demais controles em [0026](0026-voz-do-agente-provider-nota-de-voz-e-clone.md) item 10.
 9. **Ligação feita pelo agente** (M6):
    - só para confirmar, remarcar ou retornar ligação pedida;
    - só com permissão de ligação vigente (`call_permissions`), checada no instante pelo job `outbound_call` do `worker`;
@@ -97,7 +102,7 @@
 - Dependência do SIP direto Meta ↔ ElevenLabs, não confirmado.
 - Sem transferência ao vivo.
 - Custo por minuto e concorrência do plano do provider compartilhada pela plataforma.
-- Dados de ligação processados nos EUA (JUR-27).
+- Dados de ligação processados nos EUA, sob ZRM e DPA com as cláusulas da ANPD ([0026](0026-voz-do-agente-provider-nota-de-voz-e-clone.md) item 10).
 
 ## Pontos a validar
 
@@ -105,8 +110,9 @@ Status consolidado em [Pendências](../pendencias/README.md).
 
 - [ ] SIP da Meta direto no SIP trunk da ElevenLabs, Custom LLM no Cloud Run e NFR-17 (VAL-46).
 - [ ] WhatsApp Calling no Brasil: tarifa em BRL, permissões no Embedded Signup, janela de 24 h, correio de voz (VER-60).
-- [ ] Autenticação do Custom LLM, caller id e WACID, webhook de início, retenção mínima e delete de conversa na ElevenLabs (VER-61).
-- [ ] Transcrição e aviso na ligação (JUR-28); ligação feita pelo agente (JUR-29, VAL-47).
+- [ ] Autenticação do Custom LLM, caller id e WACID, webhook de início, ZRM com SIP e Custom LLM e delete de conversa na ElevenLabs (VER-61).
+- [x] Transcrição e aviso na ligação (JUR-28, decidido em 11/11/2026, item 8).
+- [ ] Ligação feita pelo agente e Decreto do SAC (JUR-29, VAL-47).
 - [ ] Handoff sem transferência (DEC-59); declaração de IA (DEC-57).
 
 Fontes, lidas em 11/11/2026: developers.facebook.com/docs/whatsapp/cloud-api/calling; developers.facebook.com/documentation/business-messaging/whatsapp/calling/sip; developers.facebook.com/documentation/business-messaging/whatsapp/calling/user-call-permissions/; developers.facebook.com/documentation/business-messaging/whatsapp/calling/pricing/; developers.facebook.com/documentation/business-messaging/whatsapp/calling/integration-patterns; elevenlabs.io/docs/agents-platform/overview; elevenlabs.io/docs/agents-platform/customization/llm/custom-llm; elevenlabs.io/docs/agents-platform/phone-numbers/sip-trunking; elevenlabs.io/docs/eleven-agents/whatsapp; elevenlabs.io/docs/eleven-agents/whatsapp/troubleshooting.md; elevenlabs.io/docs/eleven-agents/customization/conversation-flow.md; elevenlabs.io/pricing/agents; docs.livekit.io/telephony/connectors/whatsapp/; docs.pipecat.ai/pipecat/features/whatsapp; docs.cloud.google.com/run/docs/triggering/websockets.

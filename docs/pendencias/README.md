@@ -42,8 +42,8 @@ Estado: 11/11/2026. Em ordem de quando trava o plano. Comece pela primeira linha
 | M2: agenda e CRM | VAL-19, VAL-20, VAL-22 |
 | M3a: console | JUR-10 |
 | Go-live da clínica piloto (M3b) | DEC-03 (marca até o início do piloto em staging), DEC-16, ACE-23, JUR-03, JUR-07, JUR-12, JUR-13, JUR-14, JUR-16, JUR-20, JUR-21, VER-40 a VER-43, VAL-28, VAL-31, VAL-32, VAL-33 |
-| Lançamento público (M4) | DEC-19, DEC-36, DEC-48, JUR-11, JUR-15, JUR-17, JUR-18, JUR-22, JUR-25, VER-18, VER-22, VER-44, VER-45, VER-46, VER-52, VER-56, VER-57, VER-58, VER-59, VAL-34, VAL-43, DEC-53, ACE-25, ACE-26, DEC-55, DEC-56, DEC-58, ACE-28, JUR-27, VER-61, VAL-44, VAL-45 |
-| P1 (M5) e depois | DEC-41, DEC-42, DEC-44, DEC-49, DEC-50, DEC-53, JUR-19, JUR-23, JUR-24, VER-47, VER-57, VAL-36, VAL-42, DEC-57, DEC-59, ACE-27, JUR-26, JUR-28, JUR-29, VER-60, VER-62, VAL-46, VAL-47 |
+| Lançamento público (M4) | DEC-19, DEC-36, DEC-48, JUR-11, JUR-15, JUR-17, JUR-18, JUR-22, JUR-25, VER-18, VER-22, VER-44, VER-45, VER-46, VER-52, VER-56, VER-57, VER-58, VER-59, VAL-34, VAL-43, DEC-53, ACE-25, ACE-26, DEC-55, DEC-58, DEC-60, ACE-28, VER-63, VAL-44, VAL-45 |
+| P1 (M5) e depois | DEC-41, DEC-42, DEC-44, DEC-49, DEC-50, DEC-53, JUR-19, JUR-23, JUR-24, VER-47, VER-57, VAL-36, VAL-42, DEC-57, DEC-59, ACE-27, JUR-29, VER-60, VER-61, VER-62, VAL-46, VAL-47 |
 | Sem bloqueio direto | DEC-30 (fora do plano), DEC-43, VER-06, VER-08, VER-12, VER-14, VER-27, VER-34, VER-35, VER-36, VER-38, VER-49 a VER-51, VAL-24, VAL-35, VAL-37 a VAL-39 |
 
 Itens `Decidido` ou `Obsoleto` saem do resumo.

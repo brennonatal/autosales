@@ -88,7 +88,7 @@ Abrir a plataforma para clínicas novas.
 | Pesquisa NPS (F-AUT-09) | DEC-23, 10/11/2026. Desligada por padrão. O simulador financeiro da v0 (F-ANL-08) saiu do plano (DEC-54) |
 | Termo de consentimento do procedimento (F-PRV-07) | DEC-37, 10/11/2026. Assinatura pelo Autentique (DEC-51, [ADR 0023](../adr/0023-autentique-para-termo-de-consentimento.md)). Base legal, classe de dado (saúde) e retenção em JUR-22, que bloqueia a feature |
 | Documentos do paciente (F-DOC-01 a F-DOC-04) | DEC-52, 10/11/2026, [ADR 0024](../adr/0024-documentos-do-paciente-e-prontuario.md). Modelos por serviço só com variáveis, PDF enviado pelo WhatsApp depois de `attended`, reenvio pela equipe, agente lê só os documentos enviados. Base legal e retenção em JUR-25 |
-| Nota de voz do agente com voz pronta (F-IAG-15, F-CFG-14) | Proposta (DEC-55, [ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md)). Desligada por padrão (`agent.voice.reply_mode = never`). ElevenLabs é o provider proposto (DEC-56); JUR-27 antes de ligar |
+| Nota de voz do agente com voz pronta (F-IAG-15, F-CFG-14) | Proposta (DEC-55, [ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md)). Desligada por padrão (`agent.voice.reply_mode = never`). Google Cloud TTS com vozes Chirp 3 HD (DEC-56, 11/11/2026) |
 
 Dois itens P0 do PRD saem desta fase (mantido no DEC-46, 10/11/2026): briefing de campanha e rascunho de textos (SYS-MKT-01, SYS-MKT-02) vão para o P1, e o widget de chat web para o site da clínica vai para o P2, sob demanda. Ver [Roadmap](../05-planejamento/roadmap.md#mudanças-em-relação-ao-prd).
 
@@ -109,7 +109,7 @@ Pronto quando: itens 1 a 10 da Definition of Done do PRD (seção 17), exceto a 
 | Validação de pagamento pelo sistema (F-FIN-07) | O sistema valida contra o Asaas; o agente só lê o estado. Comprovante não confirma; pagamento fora do link vai para a equipe |
 | Prontuário mínimo e documento redigido por IA (F-DOC-05, F-DOC-06) | DEC-38 e DEC-52, 10/11/2026, [ADR 0024](../adr/0024-documentos-do-paciente-e-prontuario.md). Evolução clínica por atendimento, escrita por quem atendeu; o LLM redige o documento a partir dela e o profissional aprova antes do envio. O agente de conversa não lê a evolução. Regras legais em JUR-24 |
 | Gestão financeira (F-FIN-06) e nota fiscal ao paciente (F-FIN-08) | Recebimentos, a receber, estornos e saldo, só do que passa pela plataforma ([ADR 0025](../adr/0025-gestao-financeira-so-com-o-que-passa-pela-plataforma.md)), liberada por plano (DEC-50). NFS-e pela subconta da clínica (VER-57) |
-| Clone de voz da equipe e ligações recebidas no WhatsApp (F-CFG-15, F-IAG-16, F-ATD-17, F-PRV-08) | Proposta (DEC-55, [ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md)). WhatsApp Calling com mídia na ElevenLabs e cérebro no runtime único; sem transferência ao vivo (DEC-59); só transcrito |
+| Clone de voz da equipe e ligações recebidas no WhatsApp (F-CFG-15, F-IAG-16, F-ATD-17, F-PRV-08) | Proposta (DEC-55, [ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md)). WhatsApp Calling com mídia na ElevenLabs Enterprise, com retenção zero (DEC-56), e cérebro no runtime único; sem transferência ao vivo (DEC-59); só transcrito |
 
 Pronto quando: gate do Marketing P1 do PRD (seção 17).
 
@@ -167,7 +167,7 @@ União do PRD (seção 1.2) com o fora de escopo e as decisões de produto tomad
 | Clone de voz de paciente, de terceiro ou de figura pública; clone da voz de outra pessoa da equipe | [ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md) |
 | Ligação ativa de marketing ou discagem em massa | [ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md) |
 | Transferir a ligação do WhatsApp para telefone fixo ou celular | Termos da Meta (nenhuma perna em PSTN); [ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md) |
-| Gravação do áudio da ligação | Até o JUR-28 |
+| Gravação do áudio da ligação | Fora; exige ADR nova (JUR-28) |
 
 ## Em aberto
 

@@ -27,7 +27,7 @@
 | CRM | Projeções transacionais e eventos de domínio | Histórico auditável com leitura eficiente |
 | Agendamento P0 | Google Calendar direto, sem intermediário; contrato `CalendarProvider` ([ADR 0014](../adr/0014-calendar-provider-google.md)) | Evitar acoplamento com um software de clínica |
 | Mensageria P0 | WhatsApp Cloud API oficial; chat web como sandbox interno. Piloto com app por clínica; clínicas novas por Tech Provider + Embedded Signup, pedido no M1; sem aprovação, conexão assistida (DEC-31, 10/11/2026; [ADR 0013](../adr/0013-whatsapp-cloud-api-direta-e-tech-provider.md)) | A operação é WhatsApp-first; a clínica piloto precisa do canal |
-| Voz e ligações | Nota de voz com voz pronta ou clone da equipe e ligações pelo WhatsApp Calling. ElevenLabs como provider único de voz (proposta, [ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md), DEC-56). Cérebro no runtime único por Custom LLM e serviço `voice` (proposta, [ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md), ACE-27). Fases em DEC-55 | A voz só fala texto validado; tools continuam no worker com o `PolicyDecisionService` |
+| Voz e ligações | Nota de voz com voz pronta ou clone da equipe e ligações pelo WhatsApp Calling. Google Cloud TTS para a nota com voz pronta no M4 e ElevenLabs Enterprise com retenção zero para clone e ligações no M5 (DEC-56, 11/11/2026, [ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md)). Cérebro no runtime único por Custom LLM e serviço `voice` (proposta, [ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md), ACE-27). Fases em DEC-55 | A voz só fala texto validado; tools continuam no worker com o `PolicyDecisionService` |
 | Campanhas | Planejamento/atribuição no P0; Meta Ads supervisionado P1; Google Ads P2 | Controle progressivo do risco financeiro e regulatório |
 | Arquivos e assets | Object storage privado, URLs assinadas e versionamento de criativos | Segurança e rastreabilidade |
 | Auth | OIDC compatível + sessões curtas e RBAC | Self-service sem reinventar identidade |
@@ -905,7 +905,7 @@ Aumentos de limite, troca de região/segmentação sensível, mudança substanci
 - Contratos e DPA com modelos/infraestrutura; avaliação de processamento internacional e subprocessadores.
 - Incidentes: playbook, responsável, rotas de notificação, evidências e requisitos da ANPD aplicáveis.
 - Materiais publicitários para profissões regulamentadas exigem políticas específicas e aprovação do responsável, não apenas um filtro do LLM. Policy packs por conselho (CFM, CFO, CFBM) valem também para o texto do agente (DEC-14); quem aprova o material está pendente em JUR-07.
-- Voz (proposta, ADR 0026, ADR 0027): amostra e modelo de voz para clone são dado biométrico (sensível), com consentimento específico do locutor (JUR-26); o transcrito de ligação pode ter dado de saúde (JUR-28); o provider de voz processa fora do Brasil (JUR-27).
+- Voz (proposta, ADR 0026, ADR 0027): amostra e modelo de voz para clone são dado biométrico (sensível), com consentimento específico do locutor; o transcrito de ligação pode ter dado de saúde; o provider de voz processa fora do Brasil, só sem retenção e sem treino. Controles decididos em 11/11/2026 (JUR-26, JUR-27, JUR-28; ADR 0026 item 10).
 
 ### 10.3 Modelo de ameaças obrigatório
 

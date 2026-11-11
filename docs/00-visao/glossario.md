@@ -135,7 +135,7 @@ Convenções:
 | CAPI | Meta Conversions API |
 | `ctwa_clid` | Identificador de clique em anúncio click-to-WhatsApp |
 | Clínica piloto | Primeira clínica (estética) na plataforma nova. Entra por onboarding normal, configurada do zero, sem dados da v0 (M3b, [ADR 0021](../adr/0021-sem-migracao-da-v0.md)) |
-| TTS | Texto em fala. Provider proposto: ElevenLabs ([ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md)) |
+| TTS | Texto em fala. Google Cloud TTS no M4 e ElevenLabs no M5 (DEC-56, [ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md)) |
 | WhatsApp Calling | Ligações de voz pela Cloud API, ligadas por número; a Meta entrega a chamada por SIP ao provider de voz ([ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md)) |
 | SIP | Protocolo de sinalização de chamada usado entre a Meta e o provider de voz |
 | Custom LLM | Modo do agente de voz em que o provider chama o nosso serviço `voice` a cada fala; cérebro e tools ficam no `autosales` |

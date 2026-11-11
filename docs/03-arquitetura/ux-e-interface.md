@@ -553,7 +553,7 @@ flowchart LR
 ### 6. Criar clone de voz com consentimento (P1, proposta)
 
 1. `/agent/voice/clone`, com o próprio login de quem cede a voz (maior de 18 anos). O `owner` não grava pela pessoa.
-2. Termo de consentimento separado do contrato de trabalho, com finalidade, revogação sem prejuízo, provider nos EUA e aviso de que o agente sempre se declara IA (JUR-26). Aceite com step-up.
+2. Termo de consentimento separado do contrato de trabalho, com finalidade, revogação sem prejuízo, provider nos EUA e aviso de que o agente sempre se declara IA (JUR-26; texto final no JUR-18). Aceite com step-up.
 3. Gravar a frase de consentimento (nome, data e finalidade) e depois 1 a 2 minutos de roteiro com números, preços e nomes de procedimento.
 4. Estado "Processando" até o provider responder; "Precisa de verificação" ou "Falhou" mostram o motivo.
 5. Pronto: prévia em Voz do agente. O `owner` escolhe o clone e publica (step-up).

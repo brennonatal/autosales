@@ -141,7 +141,7 @@ Cada tabela do [Modelo de dados](modelo-de-dados.md) declara uma classe:
 |---|---|---|---|
 | `CONTEÚDO` | Texto de mensagem, transcrição e descrição (`message_contents`), notas, `agent_memory`, argumentos e resultados de tools (têm PII, ex.: nome em `save_contact_name`), sugestões de resposta, textos livres marcados nas tabelas | Configurável por tenant (`privacy.retention.message_content_days`), com teto da plataforma | `retention-purge`: `DELETE` em `message_contents` e `notes`, `UPDATE` para nulo nas colunas de conteúdo. Metadados ficam |
 | `MÍDIA` | Arquivos no GCS (`media_objects`) | Configurável, menor ou igual ao conteúdo | Lifecycle do bucket + `media_objects.retention_until` |
-| `BIOMETRIA` | Amostras de voz para clone (`media_objects.origin = voice_sample`) e o modelo de voz no provider (proposta, [ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md)) | Amostras: apagadas quando o clone fica `ready` ou `failed`, teto de 7 dias. Modelo: apagado na revogação, na desativação do locutor ou no fim do contrato (JUR-26) | Lifecycle de 7 dias no prefixo `voice-samples/`; task `voice-clone-delete` no provider |
+| `BIOMETRIA` | Amostras de voz para clone (`media_objects.origin = voice_sample`), gravação da frase de consentimento (`voice_consent`) e o modelo de voz no provider (proposta, [ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md)) | Amostras: apagadas quando o clone fica `ready` ou `failed`, teto de 7 dias. Gravação do consentimento e modelo: apagados na revogação, na desativação do locutor ou no fim do contrato (JUR-26, decidido em 11/11/2026) | Bucket `autosales-{env}-voice` com lifecycle de 7 dias em `samples/` e soft delete desligado; task `voice-clone-delete` apaga a gravação e a voz no provider; cron `voice-orphan-sweep` apaga voz sem clone ativo |
 | `TRANSACIONAL` | Metadados de conversa, mensagem, agenda, CRM, registro, configuração | Enquanto o tenant estiver ativo | Eliminação do tenant |
 | `LEGAL` | `audit_logs`, `consent_records`, `agent_turns`, aprovações, dados fiscais | Prazo legal ou de auditoria (ADR-0019) | Append-only. Exportação para GCS antes do expurgo |
 | `JOURNAL` | `domain_events` | 25 meses (proposta), cobrindo o rebuild de projeções | Descarte por partição quando particionada |
@@ -159,8 +159,8 @@ Outros casos:
 | Data de nascimento e cidade do contato | Só com base legal (DEC-10); retenção `TRANSACIONAL` |
 | Pedido de eliminação do titular | Anonimização do contato ([Modelo de dados, `contacts`](modelo-de-dados.md#contacts)) |
 | Tenant encerrado | Exportação + eliminação após prazo contratual (`tenants.erasure_due_at`). Job de eliminação com auditoria |
-| Transcrito de ligação | `CONTEÚDO`, em `message_contents` da mensagem `call`. Áudio da ligação não é gravado (JUR-28) |
-| Gravação da frase de consentimento do clone | `LEGAL`, enquanto existir o registro em `voice_clone_consents` |
+| Transcrito de ligação | `CONTEÚDO`, em `message_contents` da mensagem `call`. Áudio da ligação não é gravado, nem no provider (JUR-28, decidido em 11/11/2026) |
+| Gravação da frase de consentimento do clone | `BIOMETRIA`, apagada junto com a voz. A prova que fica é `voice_clone_consents` (versão e hash do termo, SHA-256 da gravação) e `audit_logs`, classe `LEGAL` (prazo no JUR-12) |
 
 Até os prazos do ADR-0019 serem fixados, o expurgo roda em modo relatório (`retention_runs.mode = report_only`).
 

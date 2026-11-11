@@ -75,4 +75,4 @@ Status consolidado em [Pendências](../pendencias/README.md).
 - [ ] Bucket Lock no bucket de backup impede apagar o projeto de prod enquanto houver objeto retido (lien).
 - [ ] Parecer jurídico sobre transferência internacional para backup e para LLM.
 - [ ] Reavaliar a cópia fora da região (opção B) no M4 (DEC-35).
-- [ ] Provider de voz (TTS, clone e ligação) processa nos EUA, sem região no Brasil: registrar como exceção, como o LLM (proposta, [ADR 0026](0026-voz-do-agente-provider-nota-de-voz-e-clone.md), JUR-27).
+- [x] Provider de voz processa fora do Brasil: exceção aceita com salvaguardas, sem retenção e sem treino (Google Cloud TTS em endpoint regional no M4; ElevenLabs nos EUA com ZRM e DPA no M5) ([ADR 0026](0026-voz-do-agente-provider-nota-de-voz-e-clone.md) item 10, JUR-27, 11/11/2026).

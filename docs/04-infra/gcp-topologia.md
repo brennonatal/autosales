@@ -27,7 +27,7 @@ Exceções conhecidas:
 | Cloud Logging: `_Default` | O bucket `_Default` nasce em `global` com o projeto e a localização de um bucket não muda depois | O Terraform cria por projeto um bucket de logs `autosales-logs` em `southamerica-east1` e redireciona o sink `_Default` para ele (equivalente a `gcloud logging sinks update _Default`). O bucket `_Default` original fica sem gravação. Alternativa: definir a localização padrão de storage na organização ou pasta **antes** de criar os projetos, o que exige uma GCP Organization (passo de bootstrap) |
 | Cloud Logging: `_Required` | Fica na localização original (`global`) | **Exceção**: logs de auditoria de atividade de admin e de eventos de sistema. Não contêm conteúdo de conversa. Registrar em [ADR-0002](../adr/0002-regiao-e-residencia-de-dados.md) |
 | Provedores de LLM | Depende do provider | Ver [ADR-0012](../adr/0012-provider-de-llm.md) |
-| Provider de voz (proposta, [ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md)) | EUA (padrão da ElevenLabs); UE, Índia e Singapura só no Enterprise; sem Brasil | Exceção a registrar no [ADR-0002](../adr/0002-regiao-e-residencia-de-dados.md#pontos-a-validar); JUR-27 |
+| Provider de voz (proposta, [ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md)) | M4: Google Cloud TTS em endpoint regional (`us` ou `eu`; sem Brasil). M5: ElevenLabs nos EUA | **Exceção** aceita com salvaguardas: sem retenção e sem treino (ZRM no Enterprise), DPA com as cláusulas da ANPD (JUR-27, decidido em 11/11/2026; [ADR-0002](../adr/0002-regiao-e-residencia-de-dados.md#pontos-a-validar)) |
 
 Backup só em `southamerica-east1` até o M4 (DEC-35, opção A, 10/11/2026); reavaliar no M4. Cópia em outra região só depois da análise de transferência internacional ([ADR-0002](../adr/0002-regiao-e-residencia-de-dados.md)).
 
@@ -241,6 +241,7 @@ Todos chamam `/cron/{name}` do `worker` com OIDC de `sa-tasks-invoker`. Cron em 
 | `projections-rebuild` | `0 7 * * *` | Reprocessa projeções de funil e relatórios | SQL manual do relatório semanal |
 | `retention-purge` | `0 6 * * *` | Retenção de mensagens, mídia e `inbound_events.payload` ([ADR-0019](../adr/0019-retencao-e-dados-sensiveis.md)) | — |
 | `dedup-cleanup` | `30 6 * * *` | Limpa `outbox`, `provider_event_dedup`, `consumer_dedup`, `idempotency_keys`, `pending_delivery_status` ([retenção](../03-arquitetura/dados-e-tenancy.md#retenção)) | — |
+| `voice-orphan-sweep` (M5, proposta) | `0 8 * * *` | Lista as vozes do workspace do provider de voz e apaga a que não tem clone ativo no banco ([ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md) item 10) | — |
 | `ads-sync` (P1) | `0 */6 * * *` | Sync de gasto e métricas Meta Ads | `meta-ads-sync` (nunca agendado) |
 
 ### Cloud Storage
@@ -249,7 +250,8 @@ Todos com uniform bucket-level access, public access prevention e acesso só por
 
 | Bucket | Conteúdo | Lifecycle | Projeto |
 |---|---|---|---|
-| `autosales-{env}-media` | Mídia do WhatsApp (entrada e saída); nota de voz do agente (`outbound_tts`); amostras de clone em `voice-samples/` (lifecycle de 7 dias, BIOMETRIA) e gravação de consentimento em `voice-consent/` (LEGAL) (proposta) | Exclusão conforme retenção ([ADR-0019](../adr/0019-retencao-e-dados-sensiveis.md)) | staging, prod |
+| `autosales-{env}-media` | Mídia do WhatsApp (entrada e saída); nota de voz do agente (`outbound_tts`, proposta) | Exclusão conforme retenção ([ADR-0019](../adr/0019-retencao-e-dados-sensiveis.md)) | staging, prod |
+| `autosales-{env}-voice` (proposta, [ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md) item 10) | Só BIOMETRIA: amostras de clone em `samples/` e gravação da frase de consentimento em `consent/`. Soft delete desligado; Data Access audit logs ligados; upload do navegador por URL assinada de escrita; leitura e delete só pelo `sa-worker` | `samples/` apagado em 7 dias pelo lifecycle; `consent/` apagado pelo `worker` junto com a voz | staging, prod (criar no M5) |
 | `autosales-{env}-assets` | Assets de campanha, com versionamento | Versões antigas apagadas após 90 dias | staging, prod (criar no M5) |
 | `autosales-{env}-documents` | Termos de consentimento assinados (PDF do Autentique, [ADR 0023](../adr/0023-autentique-para-termo-de-consentimento.md)) e documentos do paciente gerados pelo `worker` ([ADR 0024](../adr/0024-documentos-do-paciente-e-prontuario.md)) | Exclusão conforme retenção (JUR-22, JUR-25) | staging, prod (criar no M4) |
 | `autosales-{env}-exports` | Exportações LGPD e relatórios | Apagar após 7 dias | staging, prod |
@@ -272,7 +274,7 @@ Uma revisão do Cloud Run que monta segredo sem versão falha no deploy. Por iss
 | `asaas-webhook-token` | `webhooks` (quando o billing entrar) |
 | `autentique-api-token`, `autentique-webhook-secret` | `worker`, `webhooks` (M4, [ADR 0023](../adr/0023-autentique-para-termo-de-consentimento.md)) |
 | `resend-api-key` | `worker` |
-| `elevenlabs-api-key` (proposta, [ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md)) | `worker` |
+| `elevenlabs-api-key` (proposta, M5, [ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md)). O Google Cloud TTS do M4 não tem segredo: usa a identidade do `worker` | `worker` |
 | `elevenlabs-webhook-secret` (proposta, M5) | `webhooks` |
 
 Tokens por tenant não vão para o Secret Manager. Ficam no banco, cifrados com KMS.
@@ -331,7 +333,7 @@ Uma SA por serviço, papéis mínimos. Papéis de Cloud SQL valem para o papel d
 | `sa-web` | `logging.logWriter`, `monitoring.metricWriter`, `cloudtrace.agent` |
 | `sa-api` | Os três acima; `cloudsql.client`, `cloudsql.instanceUser`; `secretmanager.secretAccessor` nos segredos listados para a `api`; `cloudkms.cryptoKeyEncrypter` em `tenant-credentials` e `cryptoKeyEncrypterDecrypter` em `pii-fields`; `storage.objectAdmin` em `media` e `exports`; `storage.objectViewer` em `documents` (M4, quando existir; URL assinada de download); `iam.serviceAccountTokenCreator` em si mesma (URL assinada); `cloudtasks.enqueuer`; `iam.serviceAccountUser` em `sa-tasks-invoker`; papel mínimo do Identity Platform para `createSessionCookie` e `revokeRefreshTokens` (candidato `roles/firebaseauth.admin`; confirmar o mínimo no M0) |
 | `sa-webhooks` | Os três de telemetria; `cloudsql.client`, `cloudsql.instanceUser`; `secretmanager.secretAccessor` em `meta-app-secret`, `asaas-webhook-token`, `autentique-webhook-secret` (M4) e `elevenlabs-webhook-secret` (M5, proposta), quando existirem; `cloudkms.cryptoKeyDecrypter` só em `tenant-credentials` (app secret por clínica); `cloudtasks.enqueuer`; `iam.serviceAccountUser` em `sa-tasks-invoker` |
-| `sa-worker` | Os três de telemetria; `cloudsql.client`, `cloudsql.instanceUser`; `secretmanager.secretAccessor` nos segredos do worker; `cloudkms.cryptoKeyEncrypterDecrypter` em `tenant-credentials` e `pii-fields`; `storage.objectAdmin` em `media`, `assets`, `exports` e `documents` (M4, quando existir); `iam.serviceAccountTokenCreator` em si mesma; `cloudtasks.enqueuer`; `iam.serviceAccountUser` em `sa-tasks-invoker` |
+| `sa-worker` | Os três de telemetria; `cloudsql.client`, `cloudsql.instanceUser`; `secretmanager.secretAccessor` nos segredos do worker; `cloudkms.cryptoKeyEncrypterDecrypter` em `tenant-credentials` e `pii-fields`; `storage.objectAdmin` em `media`, `assets`, `exports`, `documents` (M4) e `voice` (M5, proposta), quando existirem; `iam.serviceAccountTokenCreator` em si mesma; `cloudtasks.enqueuer`; `iam.serviceAccountUser` em `sa-tasks-invoker` |
 | `sa-voice` (proposta, M5) | Os três de telemetria; `cloudsql.client`, `cloudsql.instanceUser`; `secretmanager.secretAccessor` no segredo do LLM; `cloudtasks.enqueuer`; `iam.serviceAccountUser` em `sa-tasks-invoker`. Sem KMS e sem Storage: não decifra credencial de tenant |
 | `sa-tasks-invoker` | `run.invoker` só no serviço `worker`. Identidade dos tokens OIDC do Cloud Tasks e do Cloud Scheduler |
 | `sa-migrator` | `cloudsql.client`, `cloudsql.instanceUser` (papel `autosales_migrator`) |

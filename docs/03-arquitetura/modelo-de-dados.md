@@ -435,7 +435,7 @@ Rollout de código ([Configurações](configuracoes.md#feature-flags)). Módulo 
 
 Clone da voz de alguém da equipe, criado no provider de voz (proposta, [ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md), ACE-28, M5). É registro: o release aponta para ele em `agent.voice.voice_ref = clone:<id>`. Vozes prontas não têm linha: ficam no `platform_bundle`.
 
-Módulo `clinic_config` · Dados BIOMETRIA (`provider_voice_ref` identifica o modelo da voz) e PII · Retenção TRANSACIONAL (a linha). O modelo no provider é apagado na revogação, na desativação do locutor ou no fim do contrato ([retenção BIOMETRIA](dados-e-tenancy.md#retenção), JUR-26).
+Módulo `clinic_config` · Dados BIOMETRIA (`provider_voice_ref` identifica o modelo da voz) e PII · Retenção TRANSACIONAL (a linha). O modelo no provider é apagado na revogação, na desativação do locutor ou no fim do contrato ([retenção BIOMETRIA](dados-e-tenancy.md#retenção), JUR-26, decidido em 11/11/2026).
 
 | Coluna | Tipo | Nulo | Default | Nota |
 |---|---|---|---|---|
@@ -622,7 +622,7 @@ Módulo `channels` · Dados SAÚDE (o arquivo pode ter) · Retenção MÍDIA
 
 Índice `(retention_until) WHERE purged_at IS NULL`.
 
-Retenção por origem (proposta): `voice_sample` é BIOMETRIA (apagada quando o clone fica `ready` ou `failed`, teto de 7 dias); `voice_consent` é LEGAL, enquanto existir o registro em `voice_clone_consents`.
+Retenção por origem (proposta): `voice_sample` e `voice_consent` ficam no bucket `autosales-{env}-voice` e são BIOMETRIA. `voice_sample` é apagada quando o clone fica `ready` ou `failed`, teto de 7 dias; `voice_consent` é apagada junto com a voz (JUR-26).
 
 ### `whatsapp_rate_cards` (global)
 
@@ -1611,13 +1611,14 @@ Módulo `policy` · Dados PII · Retenção LEGAL
 | `action` | text | N | | `grant`, `revoke` |
 | `term_version` | text | S | | Exigido em `grant` |
 | `term_sha256` | bytea | S | | Hash do texto aceito. Exigido em `grant` |
-| `consent_media_id` | uuid | S | | → `media_objects` (`origin = voice_consent`): gravação da frase de consentimento. `ON DELETE SET NULL (consent_media_id)` |
+| `consent_media_id` | uuid | S | | → `media_objects` (`origin = voice_consent`): gravação da frase de consentimento, apagada junto com a voz. `ON DELETE SET NULL (consent_media_id)` |
+| `consent_media_sha256` | bytea | S | | Hash da gravação. Exigido em `grant`; fica como prova depois que a gravação é apagada |
 | `reason` | text | S | | Em `revoke`: `speaker`, `owner`, `user_deactivated` |
 | `recorded_by_user_id` | uuid | N | | → `users` |
 | `mfa_verified_at` | timestamptz | S | | Step-up do `grant` |
 | `occurred_at` | timestamptz | N | now() | |
 
-Constraints: `CHECK (action <> 'grant' OR recorded_by_user_id = speaker_user_id)` (só o próprio locutor consente); `grant` exige `term_version`, `term_sha256` e `consent_media_id`. Índice `(tenant_id, voice_clone_id, occurred_at DESC)`. Consentimento vigente = último evento do clone é `grant`.
+Constraints: `CHECK (action <> 'grant' OR recorded_by_user_id = speaker_user_id)` (só o próprio locutor consente); `grant` exige `term_version`, `term_sha256`, `consent_media_id` e `consent_media_sha256`. Índice `(tenant_id, voice_clone_id, occurred_at DESC)`. Consentimento vigente = último evento do clone é `grant`.
 
 ### `data_subject_requests`
 
@@ -2040,6 +2041,5 @@ Status consolidado em [Pendências](../pendencias/README.md).
 | Retenção de `procedure_consents` e do PDF assinado (DEC-37, DEC-51) | JUR-22: base legal, classe SAÚDE e retenção. Feature no M4 |
 | Base legal e retenção de `patient_documents` e do PDF (DEC-52) | JUR-25. Feature no M4 |
 | Guarda, acesso e autoria de `clinical_notes` (DEC-38) | JUR-24. Feature no P1 |
-| Classe BIOMETRIA, base legal e prazo das amostras e do modelo de voz | JUR-26 |
-| Retenção do transcrito de ligação; gravação de áudio | JUR-28 |
+| Prazo de guarda da prova de consentimento do clone (`voice_clone_consents`) | JUR-12 |
 | Tabelas, colunas e enums de voz (proposta) | ACE-28 |

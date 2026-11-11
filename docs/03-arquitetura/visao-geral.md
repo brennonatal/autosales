@@ -38,7 +38,7 @@ flowchart LR
   STR[Asaas]
   AUT[Autentique<br/>M4]
   EM[E-mail transacional]
-  VOZ[Provider de voz<br/>ElevenLabs, proposta]
+  VOZ[Provider de voz<br/>Google TTS e ElevenLabs, proposta]
   IDP[Identity Platform]
 
   OW -->|console| AS

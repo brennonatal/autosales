@@ -305,7 +305,7 @@ footer{margin-top:56px;font-size:12px;color:var(--muted)}
     <tr><td>Job <code>migrate</code></td><td>—</td><td>Antes de cada deploy (Alembic)</td></tr></table></div></div>
   <div class="card"><h3>Dados e segredos</h3><ul class="tight small">
     <li><b>Cloud SQL</b> PostgreSQL 16, só IP privado, login por IAM. Papéis de banco: <code>autosales_app</code>, <code>autosales_ingress</code> (webhooks, restrito), <code>autosales_migrator</code>, <code>autosales_readonly</code></li>
-    <li><b>Buckets</b> privados, URL assinada de 15 min, caminho <code>tenants/{tenant_id}/…</code>: <code>media</code>, <code>exports</code>, <code>documents</code> (M4), <code>assets</code> (M5); prefixos <code>voice-samples/</code> (7 dias) e <code>voice-consent/</code> no <code>media</code> (proposta)</li>
+    <li><b>Buckets</b> privados, URL assinada de 15 min, caminho <code>tenants/{tenant_id}/…</code>: <code>media</code>, <code>exports</code>, <code>documents</code> (M4), <code>assets</code> (M5), <code>voice</code> (M5, proposta: só biometria, amostras apagadas em 7 dias, soft delete desligado)</li>
     <li><b>KMS</b>: chave <code>tenant-credentials</code> (tokens por clínica) e <code>pii-fields</code> (telefone, e-mail)</li>
     <li><b>Secret Manager</b>: só segredos da plataforma (LLM, OAuth Google, Meta, Asaas, Autentique, e-mail, provider de voz (proposta))</li>
     <li><b>Não criar agora</b>: Pub/Sub, Redis, Cloud NAT, GKE, CMEK, Temporal</li></ul></div>
@@ -354,7 +354,7 @@ $('#ctx-ext').innerHTML = [
   ['Asaas', 'Assinatura (M4); pagamento do paciente por subconta (P1)', 'p0l p1'],
   ['Meta Conversions e Marketing API', 'Conversões (M4), campanhas (P1)', 'p0l p1'],
   ['Autentique', 'Assinatura do termo de consentimento (M4)', 'p0l'],
-  ['Provider de voz (ElevenLabs, proposta)', 'Nota de voz, clone, ligações pelo WhatsApp (SIP da Meta)', 'p0l p1'],
+  ['Provider de voz (Google TTS no M4, ElevenLabs no M5, proposta)', 'Nota de voz (M4); clone e ligações pelo WhatsApp (SIP da Meta, M5). Sem retenção e sem treino', 'p0l p1'],
 ].map(([t, s, p]) => `<div class="box" data-phase="${p}"><b>${t}</b><span class="small">${s}</span></div>`).join('');
 
 /* diagrama de arquitetura */
@@ -390,7 +390,7 @@ const N = {
   voice:{x:430,y:372,w:115,h:56,k:'run',t:'voice',s:['agente em ligação','(proposta, M5)'],
     d:'Endpoint do agente em ligação. O provider de voz chama a cada fala (Custom LLM). Chama o LLM, enfileira as tools para o worker e devolve a resposta validada.',
     i:['Token por agente no header; só o hash no banco','Elegibilidade a cada fala: kill switch, ai_mode, plano, teto, simultâneas','Tools sempre no worker (task call-tool); espera até 8 s','Não chama Google, Meta nem provider de voz; não decifra credencial'],l:'adr/0027-ligacoes-do-agente-pelo-whatsapp.md'},
-  voz:{x:1010,y:492,w:150,h:56,k:'ext',t:'Provider de voz',s:['TTS, clone, agente','(ElevenLabs, proposta)']},
+  voz:{x:1010,y:492,w:150,h:56,k:'ext',t:'Provider de voz',s:['TTS, clone, agente','(Google TTS e ElevenLabs)']},
   idp:{x:212,y:572,w:150,h:68,k:'data',t:'Identity Platform',s:['login e-mail e senha','MFA TOTP'],
     d:'Provedor de identidade. Só autentica; tenant e papel ficam no Postgres (memberships).',i:['TOTP obrigatório para owner','Uma instância por ambiente','E-mails de verificação e redefinição de senha saem daqui'],l:'adr/0009-identity-platform.md'},
   sql:{x:375,y:572,w:162,h:68,k:'data',t:'Cloud SQL',s:['PostgreSQL 16 · RLS','outbox · scheduled_jobs'],
@@ -415,7 +415,7 @@ const EXT_NOTE = {
   sign:['Chamado só pelo worker: cria o documento e baixa o PDF assinado.','Webhook em /webhooks/autentique; o worker reconsulta antes de marcar assinado','Conta da plataforma, sem CPF no nosso banco (ADR 0023)'],
   ads:['Conversions API no M4: opt-in por clínica, sem dado de saúde.','Marketing API no P1: campanha só com aprovação e BudgetGuard'],
   voz_in:['O provider de voz chama o serviço voice a cada fala do paciente (Custom LLM, proposta).','A Meta entrega a ligação do WhatsApp por SIP ao provider; as mensagens seguem na nossa Cloud API','Sem a integração WhatsApp nativa do provider (ADR 0013)'],
-  voz:['Chamado só pelo worker: nota de voz (TTS), clone, criação do agente por número e exclusão de dados (proposta, ADR 0026).','Áudio só do texto validado; falha vira texto','Dados nos EUA: JUR-27'],
+  voz:['Chamado só pelo worker: nota de voz (TTS), clone, criação do agente por número e exclusão de dados (proposta, ADR 0026).','Áudio só do texto validado; falha vira texto','Só provider sem retenção e sem treino: Google TTS (M4), ElevenLabs Enterprise com ZRM (M5)','Clone: amostras em bucket próprio, apagadas em 7 dias'],
 };
 const E = [
   [170,90,215,90],[170,180,215,180],[170,270,215,270],[170,360,215,360],
@@ -585,7 +585,7 @@ $('#integ').innerHTML = [
   ['Meta Conversions API', 'p0l', 'Opt-in por clínica, desligada por padrão. Payload por allowlist: nunca procedimento nem dado de saúde.'],
   ['Meta Marketing API', 'p1', 'Publicar, pausar e medir campanhas na conta da clínica. Só com aprovação de revisão imutável e teto de verba.'],
   ['Google Ads', 'p2', 'Segundo canal de mídia, mais ajustes automáticos dentro de envelope aprovado.'],
-  ['Provider de voz (ElevenLabs, proposta)', 'p0l', 'Nota de voz com voz pronta da plataforma (M4) e clone da equipe com consentimento (P1). Só renderiza texto validado. Nas ligações, o agente do provider chama o serviço voice (Custom LLM). Dados nos EUA: JUR-27 (ADR 0026, ADR 0027).'],
+  ['Provider de voz (Google TTS no M4, ElevenLabs no M5, proposta)', 'p0l', 'Nota de voz com voz pronta da plataforma pelo Google Cloud TTS (M4) e clone da equipe com consentimento pela ElevenLabs Enterprise (P1). Só renderiza texto validado. Nas ligações, o agente do provider chama o serviço voice (Custom LLM). Nenhum provider guarda conteúdo de paciente (DEC-56, JUR-27; ADR 0026, ADR 0027).'],
   ['WhatsApp Calling (proposta)', 'p1', 'O paciente liga pelo WhatsApp; a Meta entrega a chamada por SIP ao provider de voz e as mensagens seguem na nossa Cloud API. Ligação do usuário é grátis; ligação da empresa (P2) só com permissão. Sem transferência para fixo (ADR 0027).'],
 ].map(([t, p, d]) => `<div class="card" data-phase="${p}"><h3>${t} ${tag(p)}</h3><span class="small">${d}</span></div>`).join('');
 
@@ -601,6 +601,7 @@ $('#crons').innerHTML = '<tr><th>Cron</th><th>Quando</th><th>O que faz</th></tr>
   ['automation-planner', 'diário', 'Cria jobs por data: aniversário, reativação, alerta de indicador'], ['calendar-watch-renew', 'diário', 'Renova canais de watch do Google'],
   ['projections-rebuild', 'diário', 'Reprocessa projeções de funil e relatórios'], ['retention-purge', 'diário', 'Retenção de mensagens e mídia'],
   ['dedup-cleanup', 'diário', 'Limpa outbox e tabelas de dedup'], ['ads-sync', '6 h', 'Gasto e métricas de Meta Ads', 'p1'],
+  ['voice-orphan-sweep', 'diário', 'Apaga no provider de voz a voz sem clone ativo (proposta)', 'p1'],
 ].map(r => `<tr ${r[3] ? `data-phase="${r[3]}"` : ''}><td><code>${r[0]}</code> ${r[3] ? tag(r[3]) : ''}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
 
 /* roadmap */

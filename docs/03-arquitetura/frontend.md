@@ -125,7 +125,7 @@ Envio otimista e âncora de novas mensagens: [fluxo de atendimento](ux-e-interfa
 - Upload (imagem, PDF, áudio gravado): a `api` devolve URL assinada de upload; o navegador envia direto ao bucket; depois chama o envio da mensagem com o `media_object_id`.
 - Gravação de voz em ogg/opus no navegador, para chegar como mensagem de voz no WhatsApp. Biblioteca a escolher no EP-30 (a v0 usa `opus-recorder`).
 - Nota de voz do agente (proposta): player pelo mesmo `GET /api/v1/media/{id}`, com o texto falado ao lado.
-- Clone (P1, proposta): a mesma biblioteca de gravação grava a frase de consentimento e as amostras; o upload vai por URL assinada para os prefixos `voice-consent/` e `voice-samples/` do bucket de mídia.
+- Clone (P1, proposta): a mesma biblioteca de gravação grava a frase de consentimento e as amostras; o upload vai por URL assinada de escrita para os prefixos `consent/` e `samples/` do bucket `autosales-{env}-voice` ([ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md) item 10).
 
 ## Convenções
 

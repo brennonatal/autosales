@@ -111,7 +111,7 @@ Duas chaves KMS por ambiente, com papéis diferentes:
 
 Lição da v0 (S3): tokens de WhatsApp, de conversões da Meta e o segredo de sincronização de agenda ficavam em texto puro, protegidos só por RLS, e um deles chegava ao navegador. Por design, o schema de configuração não tem campo de segredo e a API nunca devolve credencial ([Configurações, segredos](configuracoes.md#segredos)). Nenhuma credencial da v0 é reaproveitada: a clínica conecta WhatsApp, Google e Meta no onboarding, com token novo.
 
-Chave do provider de voz da plataforma no Secret Manager, usada só pelo `worker`; nenhuma chave de voz por tenant (proposta, ADR 0026).
+Voz (proposta, ADR 0026): o Google Cloud TTS (M4) é chamado pela identidade do `worker`, sem chave. A chave da ElevenLabs (M5) fica no Secret Manager, usada só pelo `worker`. Nenhuma chave de voz por tenant.
 
 ## Logs sem PII
 
@@ -147,9 +147,9 @@ Na v0, o cadastro de pacientes guarda CPF, RG, data de nascimento e observaçõe
 | Subprocessadores e transferência internacional | Dados e compute em `southamerica-east1`; provider de LLM avaliado por residência e retenção ([ADR-0002](../adr/0002-regiao-e-residencia-de-dados.md), [ADR-0012](../adr/0012-provider-de-llm.md)) | Lista de subprocessadores, avaliação de transferência |
 | Incidentes | Auditoria, logs sem PII, runbook "isolamento entre tenants / vazamento" | Responsável, notificação à ANPD |
 | Publicidade de profissão regulamentada | Policy pack por conselho e aprovação humana de criativo | Revisão por profissional responsável |
-| Voz usada para clone é dado biométrico (proposta, [ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md)) | Só a própria voz, termo separado do contrato de trabalho, gravação do consentimento, revogação imediata, amostras apagadas em até 7 dias, voz apagada no provider; classe BIOMETRIA | JUR-26 |
-| Transcrito de ligação (proposta, [ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md)) | Aviso de IA e de transcrição na primeira fala; só transcrito, sem áudio; classe CONTEÚDO | JUR-28 |
-| Provider de voz fora do Brasil (proposta) | Opt-out de treino, retenção mínima e exclusão depois da ligação; DPA | JUR-27 |
+| Voz usada para clone é dado biométrico (proposta, [ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md) item 10) | Só a própria voz, consentimento do locutor separado do contrato de trabalho, gravação do consentimento, revogação imediata. Bucket só de voz: lifecycle de 7 dias nas amostras, soft delete desligado, Data Access audit logs. Gravação do consentimento apagada com a voz, prova por hash. Voz apagada no provider, mais o cron `voice-orphan-sweep`. Classe BIOMETRIA (JUR-26, decidido em 11/11/2026) | Texto do termo do locutor (JUR-18) |
+| Transcrito de ligação (proposta, [ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md) item 8) | Aviso de transcrição na primeira fala, composta por código; só transcrito, recebido pelo webhook; nenhum áudio, nem no provider (ZRM); classe CONTEÚDO (JUR-28, decidido em 11/11/2026) | Base legal do atendimento (JUR-01) |
+| Provider de voz fora do Brasil (proposta, [ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md) item 10) | Só provider que não guarda e não treina: Google Cloud TTS (M4) e ElevenLabs Enterprise com ZRM (M5). DPA com as cláusulas da ANPD, acordo para dado de saúde, exclusão a pedido. Provider recebe só o texto a falar e IDs opacos (JUR-27, decidido em 11/11/2026) | Lista de subprocessadores (JUR-15) |
 
 Consentimento: `consent_records` (eventos, append-only) e `contact_consents` (estado atual por finalidade), finalidades em `privacy.purposes_enabled`; checagem no instante do envio (invariante 8). Opt-out (`privacy.opt_out.keywords` e classificador de intenção) é regra do router, não decisão do modelo: revoga as finalidades para envio automático e cancela jobs futuros (AT-07).
 
