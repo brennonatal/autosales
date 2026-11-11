@@ -92,11 +92,12 @@ Plataforma SaaS para clínicas de estética. Um agente de IA atende o paciente n
 - [0017. Migração por clínica, sem dual-write](adr/0017-migracao-por-clinica-sem-dual-write.md) (substituída por 0021)
 - [0018. Substituição do n8n pelo agent runtime](adr/0018-substituicao-do-n8n.md)
 - [0019. Retenção e dados sensíveis](adr/0019-retencao-e-dados-sensiveis.md)
-- [0020. Plataforma do zero com piso de features](adr/0020-plataforma-do-zero-com-piso-de-features.md) (revista em parte por 0021: piso vira referência)
+- [0020. Plataforma do zero com piso de features](adr/0020-plataforma-do-zero-com-piso-de-features.md) (revista em parte por 0021 e 0025: piso vira referência; simulador financeiro retirado)
 - [0021. Sem migração da v0](adr/0021-sem-migracao-da-v0.md)
-- [0022. Asaas como provider de pagamentos](adr/0022-asaas-como-provider-de-pagamentos.md)
+- [0022. Asaas como provider de pagamentos](adr/0022-asaas-como-provider-de-pagamentos.md) (gestão financeira revista em parte por 0025)
 - [0023. Autentique para assinatura do termo de consentimento](adr/0023-autentique-para-termo-de-consentimento.md)
 - [0024. Documentos do paciente e prontuário](adr/0024-documentos-do-paciente-e-prontuario.md)
+- [0025. Gestão financeira só com o que passa pela plataforma](adr/0025-gestao-financeira-so-com-o-que-passa-pela-plataforma.md)
 
 ## Regras deste repositório de docs
 

@@ -80,7 +80,7 @@ flowchart LR
 
 Em relação ao plano anterior (porte da v0), o desenho do zero acrescenta o M0d e sobe o M3a de 5 a 7 para 6 a 9 semanas (design system e telas novos em vez de componentes portados). Sem a migração ([ADR 0021](../adr/0021-sem-migracao-da-v0.md)), saem ETL, import de usuários, cutover com seu relógio fixo e o M3c; o esforço do M3b e o caminho crítico ficam a reestimar. Hipótese, como o resto.
 
-O DEC-46 (10/11/2026) tira do M1 ao M3 os itens `*`, o checkout de assinatura (Asaas, DEC-47) e as unidades (salvo VER-55) e os põe no M4, junto com Meta CAPI, lembrete de consulta, NPS, simulador financeiro, documentos do paciente (DEC-52) e termo de consentimento (DEC-13, DEC-17, DEC-23, DEC-37). As faixas de M2, M3a e M4 acima são as de antes dessa mudança; reestimar em VAL-41.
+O DEC-46 (10/11/2026) tira do M1 ao M3 os itens `*`, o checkout de assinatura (Asaas, DEC-47) e as unidades (salvo VER-55) e os põe no M4, junto com Meta CAPI, lembrete de consulta, NPS, documentos do paciente (DEC-52) e termo de consentimento (DEC-13, DEC-17, DEC-23, DEC-37). As faixas de M2, M3a e M4 acima são as de antes dessa mudança; reestimar em VAL-41.
 
 Caminho crítico em semanas de relógio, com a reserva de 20% aplicada ao esforço:
 
@@ -265,7 +265,7 @@ Detalhe: [frontend.md](../03-arquitetura/frontend.md).
 - Número conectado por Embedded Signup, sem criação manual de token (modelo B, DEC-31). Sem aprovação da Meta a tempo, conexão assistida.
 - Planos do produto novo (nomes e valores em DEC-19; F-COB-02, F-COB-03) cobrados por checkout de assinatura (Asaas, DEC-47) self-service, com cupom e quotas medidas. Excedente de `quota.conversations_month` cobrado por conversa (DEC-33, 10/11/2026), com DEC-36 fechado.
 - Features de fase P0 lançamento do [catálogo](../02-requisitos/catalogo-de-features.md) entregues (EP-40 a EP-46, EP-25, EP-26, EP-39), incluindo os itens `*` e as unidades (salvo VER-55) que saíram do P0 técnico (DEC-46).
-- Meta CAPI opt-in por clínica e desligada por padrão (DEC-13), com parecer JUR-11. Lembrete de consulta (DEC-17) e pesquisa NPS (DEC-23) desligados por padrão. Simulador financeiro como na v0 (F-ANL-08, DEC-23). Termo de consentimento (F-PRV-07, EP-45) assinado no Autentique (DEC-51), com JUR-22 fechado (DEC-37). Documento de pós-procedimento gerado do modelo do serviço e enviado depois de `attended`; o agente responde pelo documento enviado e passa o resto para a equipe (F-DOC-01 a F-DOC-04, EP-46, [ADR 0024](../adr/0024-documentos-do-paciente-e-prontuario.md)), com JUR-25 fechado. AT-24 passa.
+- Meta CAPI opt-in por clínica e desligada por padrão (DEC-13), com parecer JUR-11. Lembrete de consulta (DEC-17) e pesquisa NPS (DEC-23) desligados por padrão. Termo de consentimento (F-PRV-07, EP-45) assinado no Autentique (DEC-51), com JUR-22 fechado (DEC-37). Documento de pós-procedimento gerado do modelo do serviço e enviado depois de `attended`; o agente responde pelo documento enviado e passa o resto para a equipe (F-DOC-01 a F-DOC-04, EP-46, [ADR 0024](../adr/0024-documentos-do-paciente-e-prontuario.md)), com JUR-25 fechado. AT-24 passa.
 - Testes do modelo de ameaças (PRD 10.3) no CI. Pedido do titular (acesso, exclusão) atendido por fluxo auditado no console. O mecanismo, o expurgo em modo relatório e o atendimento mínimo pela operação vêm do P0 técnico ([ADR-0019](../adr/0019-retencao-e-dados-sensiveis.md)).
 - Critério de liberação do PRD 13.1 cumprido.
 

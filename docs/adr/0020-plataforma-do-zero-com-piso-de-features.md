@@ -1,8 +1,8 @@
 # 0020. Plataforma do zero com piso de features
 
-- **Status:** Aceita (revista em parte por [0021](0021-sem-migracao-da-v0.md); critério de fase por DEC-46, 10/11/2026)
+- **Status:** Aceita (revista em parte por [0021](0021-sem-migracao-da-v0.md) e [0025](0025-gestao-financeira-so-com-o-que-passa-pela-plataforma.md); critério de fase por DEC-46, 10/11/2026)
 - **Data:** 08/11/2026
-- **Relacionadas:** [0021](0021-sem-migracao-da-v0.md), [0001](0001-migracao-total-para-gcp.md), [0003](0003-modular-monolith-fastapi.md), [0004](0004-frontend-nextjs.md), [0005](0005-codinome-neutro.md), [0009](0009-identity-platform.md), [0014](0014-calendar-provider-google.md), [0017](0017-migracao-por-clinica-sem-dual-write.md), [0018](0018-substituicao-do-n8n.md), [0019](0019-retencao-e-dados-sensiveis.md)
+- **Relacionadas:** [0021](0021-sem-migracao-da-v0.md), [0025](0025-gestao-financeira-so-com-o-que-passa-pela-plataforma.md), [0001](0001-migracao-total-para-gcp.md), [0003](0003-modular-monolith-fastapi.md), [0004](0004-frontend-nextjs.md), [0005](0005-codinome-neutro.md), [0009](0009-identity-platform.md), [0014](0014-calendar-provider-google.md), [0017](0017-migracao-por-clinica-sem-dual-write.md), [0018](0018-substituicao-do-n8n.md), [0019](0019-retencao-e-dados-sensiveis.md)
 
 ## Contexto
 
@@ -28,7 +28,7 @@
 6. Continua valendo: plataforma toda no GCP em `southamerica-east1` e a stack dos ADRs 0001 a 0019, exceto o [0017](0017-migracao-por-clinica-sem-dual-write.md), substituído por [0021](0021-sem-migracao-da-v0.md).
 7. Onde um ADR anterior conflita com esta decisão, vale esta. Trechos revistos: [0004](0004-frontend-nextjs.md) (v0 só referência de capacidade), [0005](0005-codinome-neutro.md) (marca em aberto), [0018](0018-substituicao-do-n8n.md) (persona e policy como seções do release de configuração), [0014](0014-calendar-provider-google.md) (nomes e estados seguem o [modelo de dados](../03-arquitetura/modelo-de-dados.md)).
 8. **Critério de fase (DEC-46, 10/11/2026):** P0 técnico é o mínimo para a clínica piloto operar (canal, agente, agenda, CRM básico, inbox, configuração mínima). Feature de origem v0 não tem precedência por ser da v0. O [catálogo de features](../02-requisitos/catalogo-de-features.md) é o oficial, com as fases ajustadas por esse critério (ACE-08, 10/11/2026).
-9. Gestão Financeira (simulador, como na v0) e pesquisa NPS entram no P0 lançamento (M4); NPS desligada por padrão (DEC-23, 10/11/2026).
+9. Pesquisa NPS entra no P0 lançamento (M4), desligada por padrão (DEC-23, 10/11/2026). A Gestão Financeira (simulador, como na v0) também entrava pelo DEC-23; foi retirada pelo [0025](0025-gestao-financeira-so-com-o-que-passa-pela-plataforma.md) (DEC-54).
 
 ## Alternativas consideradas
 
