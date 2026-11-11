@@ -15,6 +15,7 @@ Hoje não há alerta automático de falha do agente. Houve silêncio do agente d
 | Alertas | Cloud Monitoring alert policies, criadas pelo Terraform (`modules/monitoring`) |
 | Disponibilidade externa | Uptime checks do Cloud Monitoring |
 | Custo de LLM | Métrica própria por tenant e por conversa (NFR-12) |
+| Clínica no limite de turnos | `agent_turn_throttle_wait_ms` p95 de um tenant > 10 s por 10 min (`limit.concurrent_agent_turns`, DEC-61; limiar inicial, VAL-48) | P2 | R4 |
 
 ## Traces
 
@@ -61,7 +62,7 @@ Métricas customizadas, com rótulos de baixa cardinalidade. `tenant_hash` só n
 | Filas | `outbox_pending_total`, `outbox_pending_oldest_age_s`, `outbox_dead_total`, `outbox_enqueued_stale_total` (linha `enqueued` além da duração máxima de retry da fila; ver [gcp-topologia.md](gcp-topologia.md#cloud-tasks)) | kind |
 | Filas | `scheduled_jobs_overdue_total` | kind |
 | Filas | `sweeper_heartbeat` | |
-| Agente | `agent_turn_latency_ms`, `agent_tool_call_total{status}`, `agent_handoff_total{reason}`, `agent_safety_block_total`, `agent_llm_tokens_total`, `agent_llm_cost_usd`, `agent_llm_error_total` | tenant_hash, model, provider |
+| Agente | `agent_turn_latency_ms`, `agent_tool_call_total{status}`, `agent_handoff_total{reason}`, `agent_safety_block_total`, `agent_llm_tokens_total`, `agent_llm_cost_usd`, `agent_llm_error_total`, `agent_turn_throttled_total`, `agent_turn_throttle_wait_ms` (DEC-61) | tenant_hash, model, provider |
 | Agenda | `appointment_status_total{status}`, `appointment_slot_conflict_total`, `appointments_needs_reconciliation`, `appointments_pending_provider_oldest_age_s`, `calendar_sync_lag_s`, `calendar_provider_error_total{code}`, `calendar_connection_broken` | tenant_hash |
 | Mensageria | `message_send_total{status}`, `message_policy_blocked_total{reason}`, `opt_out_total`, `template_status{status}` | tenant_hash |
 | Marketing (P1) | `ads_publish_failure_total`, `ads_approval_expired_total`, `ads_spend_sync_lag_s`, `ads_cap_threshold_reached_total`, `ad_account_disconnected` | tenant_hash |

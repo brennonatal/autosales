@@ -229,7 +229,7 @@ footer{margin-top:56px;font-size:12px;color:var(--muted)}
       <li><b>ai_mode</b> da conversa: <code>auto</code>, <code>paused</code>, <code>handoff</code>. Única fonte de quem responde</li>
       <li><b>Allowlist de teste</b>: números que passam pelo agente mesmo com kill switch ligado</li>
       <li><b>Anti-loop</b>: robô falando com robô vira handoff</li>
-      <li><b>Budgets</b>: até 8 tool calls por turno, turnos por hora, teto diário de custo de LLM por clínica e de voz (proposta)</li>
+      <li><b>Budgets</b>: até 8 tool calls por turno, turnos por hora, teto diário de custo de LLM por clínica e de voz (proposta), turnos simultâneos por clínica pelo plano (<code>limit.concurrent_agent_turns</code>)</li>
       <li><b>Validador de saída</b>: bloqueia reserva não confirmada, horário não verificado, preço divergente</li></ul></div>
     <div class="card"><h3>Mesmo runtime, outros usos</h3><ul class="tight small">
       <li><b>Simulador (sandbox)</b>: adapters falsos, sem envio nem reserva real</li>
@@ -373,7 +373,7 @@ const N = {
   webhooks:{x:395,y:270,w:150,h:70,k:'run',t:'webhooks',s:['verifica, grava,','enfileira, responde'],
     d:'Ingress de WhatsApp, Google, Meta, Asaas e Autentique. Faz o mínimo para responder em menos de 2 s.',i:['Valida a assinatura antes de qualquer leitura de negócio','Resolve o tenant pela conta de canal (função estreita no banco)','Deduplica, grava o evento bruto e a outbox, cria a task','Não lê conversa, não chama LLM','Papel de banco restrito: autosales_ingress'],l:'03-arquitetura/seguranca-e-lgpd.md'},
   tasks:{x:610,y:165,w:150,h:90,k:'async',t:'Cloud Tasks',s:['6 filas por tipo','retry com backoff','entrega ≥ 1 vez'],
-    d:'Filas que levam trabalho ao worker por HTTP com token OIDC.',i:['agent-turns, messages, scheduling, automation, default, marketing (P1)','Taxa máxima por fila protege cada provider','Atraso curto por schedule_time (debounce do agente)','Sem DLQ nativa: na última tentativa o handler marca dead na outbox'],l:'adr/0008-filas-outbox-cloud-tasks.md'},
+    d:'Filas que levam trabalho ao worker por HTTP com token OIDC.',i:['agent-turns, messages, scheduling, automation, default, marketing (P1)','Taxa máxima por fila protege cada provider','Sem limite por clínica na fila: o turno checa limit.concurrent_agent_turns do plano e se reagenda','Atraso curto por schedule_time (debounce do agente)','Sem DLQ nativa: na última tentativa o handler marca dead na outbox'],l:'adr/0008-filas-outbox-cloud-tasks.md'},
   sched:{x:610,y:290,w:150,h:70,k:'async',t:'Cloud Scheduler',s:['10 crons','chama /cron/*'],
     d:'Relógio do sistema. Chama handlers /cron/{name} do worker.',i:['outbox-sweep e scheduled-jobs-sweep a cada minuto','Lembretes e follow-ups ficam em scheduled_jobs no Postgres e só viram task quando vencem','Lista completa na seção Infra']},
   job:{x:610,y:385,w:150,h:55,k:'run',t:'Job migrate',s:['Alembic, antes do deploy'],
@@ -494,7 +494,7 @@ $('#steps').innerHTML = [
   ['webhooks → Cloud Tasks', 'Cria a task <code>inbound-process</code> e responde 200 à Meta (alvo p95 abaixo de 2 s).'],
   ['worker · inbound-process', 'Uma transação: contato, conversa, janela de 24h, origem do lead, mensagem. O NOTIFY do Postgres vira SSE e o inbox do console atualiza na hora.'],
   ['Cloud Tasks · debounce', 'Agenda <code>agent-turn</code> com atraso curto. Mensagem nova no intervalo gera task nova e a anterior vira no-op: um turno responde ao lote inteiro. Áudio, imagem e PDF são preparados em paralelo (<code>media-prepare</code>).'],
-  ['worker · agent-turn', 'Toma a lease da conversa e roda as pré-checagens em código: kill switch, <code>ai_mode</code>, handoff aberto, anti-loop. Se alguma barrar, nenhuma chamada de LLM acontece.'],
+  ['worker · agent-turn', 'Toma a lease da conversa (se a clínica já está no limite de turnos simultâneos do plano, se reagenda) e roda as pré-checagens em código: kill switch, <code>ai_mode</code>, handoff aberto, anti-loop. Se alguma barrar, nenhuma chamada de LLM acontece.'],
   ['worker → LLM', 'Com contexto mínimo e a configuração publicada, o modelo devolve um plano estruturado com propostas de tools. Fora de transação.'],
   ['PolicyDecisionService', 'Autoriza ou nega cada tool. Negado: auditoria e resposta segura ou handoff.'],
   ['worker → Cloud SQL → Google Calendar', 'Para agendar: grava a intenção e a reserva provisória (o banco segura o horário), chama o Google, grava o resultado. Timeout vira <code>needs_reconciliation</code>, não efeito perdido.'],

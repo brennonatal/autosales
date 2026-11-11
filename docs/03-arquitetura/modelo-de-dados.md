@@ -668,7 +668,7 @@ Módulo `conversations` · Dados — · Retenção TRANSACIONAL
 | `version` | int | N | 1 | |
 
 Constraints: `UNIQUE (tenant_id, channel_account_id, contact_identity_id)`; `CHECK ((ai_mode = 'handoff') OR assignee_user_id IS NULL)`.
-Índices: `(tenant_id, last_message_at DESC)` (lista do inbox); `(tenant_id, assignee_user_id) WHERE ai_mode = 'handoff'`; `(tenant_id, awaiting_reply_since) WHERE awaiting_reply_since IS NOT NULL`; `(tenant_id, contact_id)`.
+Índices: `(tenant_id, last_message_at DESC)` (lista do inbox); `(tenant_id, assignee_user_id) WHERE ai_mode = 'handoff'`; `(tenant_id, awaiting_reply_since) WHERE awaiting_reply_since IS NOT NULL`; `(tenant_id, contact_id)`; `(tenant_id, turn_lease_until) WHERE turn_lease_until IS NOT NULL` (contagem de turnos simultâneos da clínica, DEC-61).
 
 Etiquetas não ficam na conversa: são do contato (`contact_tags`). Classificação de desfecho fica na oportunidade.
 

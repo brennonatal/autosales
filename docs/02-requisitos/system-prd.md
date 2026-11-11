@@ -930,7 +930,7 @@ Metas abaixo são **targets iniciais de engenharia**, sujeitas a piloto e orçam
 | NFR-07 | Auditabilidade | 100% das mutações de agenda, consentimento e campanhas com actor, correlation ID e policy version |
 | NFR-08 | Resiliência | Retries exponenciais com jitter, DLQ, replay controlado, circuit breakers e fallback |
 | NFR-09 | Recuperação | Backups automáticos e restore testado; RPO 5 min (PITR) e RTO 1 h (DEC-28, 10/11/2026; [ADR 0007](../adr/0007-cloud-sql-postgres-e-rls.md)) |
-| NFR-10 | Escalabilidade | Escalar workers independentemente da API, com limites por tenant/canal/modelo |
+| NFR-10 | Escalabilidade | Escalar workers independentemente da API, com limites por tenant/canal/modelo. Limite por tenant: turnos simultâneos do agente pelo entitlement `limit.concurrent_agent_turns` (DEC-61, [Agent runtime](../03-arquitetura/agent-runtime.md#limite-de-turnos-simultâneos-por-clínica)) |
 | NFR-11 | Observabilidade | Traces agregando `tenant_hash`, event IDs, request IDs; alertas de backlog, sync, gastos e falhas |
 | NFR-12 | Custo | Instrumentar custo por conversa, agendamento e tenant; limites automáticos de uso |
 | NFR-13 | Acessibilidade | UI com navegação por teclado e estados acessíveis, alvo WCAG 2.2 AA nas telas principais. Referência de interface: [UX e interface](../03-arquitetura/ux-e-interface.md). Princípios de tela: estado de verificação explícito (invariante 1), dado defasado marcado (5.4), bloqueio com motivo, simulação nunca toca dado real |

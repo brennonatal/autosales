@@ -62,6 +62,17 @@ Requisito (F-IAG-03, lição L3): o paciente que manda várias mensagens seguida
 
 A dedup permanente do turno é `agent_turns.trigger_key` (único por tenant), nunca o nome da task, que o Cloud Tasks só recusa por um período curto.
 
+### Limite de turnos simultâneos por clínica
+
+Decidido em DEC-61 (11/11/2026). Atende o "limite por tenant" do NFR-10: uma clínica em rajada atrasa só a si mesma, não as outras.
+
+- Na transação da lease (passo 3), antes do `UPDATE`, o worker conta as leases vigentes do tenant (`turn_lease_until > now()`). Se a contagem já está em `limit.concurrent_agent_turns`, a task se reagenda por alguns segundos, como na lease ocupada: responde 2xx, não segura conexão nem slot do worker.
+- O limite é um entitlement do plano, com exceção por clínica em `entitlement_overrides` ([Configurações](configuracoes.md#entitlements-por-plano)). No início é proteção interna: mesmo valor em todos os planos (proposta 5). Diferenciar por plano fica para depois do teste de carga (VAL-48).
+- O turno nunca é descartado: ele espera. A espera aparece em `agent_turn_throttled_total` e `agent_turn_throttle_wait_ms`, com alerta por tenant ([Observabilidade](../04-infra/observabilidade.md#alertas)); o alerta de agente silencioso (NFR-16) segue valendo.
+- O limite é aproximado: duas tasks que contam no mesmo instante podem passar juntas. Aceito, porque é proteção e não cota faturada.
+- Lease de ligação (`kind = call`, proposta) não entra na conta: ligação tem `limit.concurrent_calls`. Copilot e Simulador não tomam lease de conversa.
+- Sem fila nem `worker` dedicado por plano ou por clínica, e sem limite por taxa. A divisão por fila continua possível por configuração ([topologia](../04-infra/gcp-topologia.md#cloud-run-serviços)).
+
 ## Transações do turno
 
 O turno não tem transação aberta durante chamada externa (LLM, transcrição, Google). Cada fase é uma transação curta:
@@ -247,6 +258,7 @@ Kill switch ativo em qualquer escopo vence qualquer configuração. O release n�
 | Turno | `max_tool_calls_per_turn` (teto 8, PRD 7.2), chamadas de LLM, tokens de saída, tempo total (alvo p95 < 15s, NFR-03) | Resposta segura + handoff |
 | Conversa | `max_turns_per_conversation_hour`, custo acumulado | Handoff + evento |
 | Tenant | `daily_llm_cost_cap_micros` (teto `limit.llm_cost_daily_micros` do plano), em micros de USD | Alerta; acima do teto, agente só faz handoff (`budget_exceeded`) |
+| Tenant, capacidade | `limit.concurrent_agent_turns` do plano (DEC-61), sem chave em `agent.policy` | O turno espera e se reagenda ([limite por clínica](#limite-de-turnos-simultâneos-por-clínica)) |
 | Ligação (proposta) | `agent.voice.calls.max_duration_s`, até 2 frases por resposta, `max_tool_calls_per_turn` por fala, espera de tool de 8 s | Despedida fixa e handoff; tool sem resultado vira frase fixa |
 | Tenant, voz (proposta) | `daily_voice_cost_cap_micros` (teto `limit.voice_cost_daily_micros`) e `limit.concurrent_calls` | Nota sai em texto; ligação recebe `call_unavailable` |
 | Provider | Circuit breaker por provider e modelo | Fallback para modelo secundário do `model_profile`, se houver; senão resposta segura |
