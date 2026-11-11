@@ -56,7 +56,7 @@ Detalhes em [monorepo](../04-infra/monorepo.md).
 
 ## Pontos a validar
 
-Status consolidado em [Pendências](../pendencias.md).
+Status consolidado em [Pendências](../pendencias/README.md).
 
 - [ ] `evals/` como membro do workspace uv ou projeto separado (depende de compartilhar código com `autosales`).
 - [ ] Gerador do cliente OpenAPI ([0004](0004-frontend-nextjs.md)).

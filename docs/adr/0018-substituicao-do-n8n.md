@@ -75,7 +75,7 @@ Detalhes em [agent runtime](../03-arquitetura/agent-runtime.md).
 
 ## Pontos a validar
 
-Status consolidado em [Pendências](../pendencias.md).
+Status consolidado em [Pendências](../pendencias/README.md).
 
 - [ ] Em qual seção do release (`agent.policy`, `services[]`, `handoff`, `knowledge` ou `agent.persona`) cabe cada tipo de regra dos prompts da v0, como referência do modelo de configuração (levantamento no repositório privado).
 - [ ] Detector de loop com outros robôs equivalente ao freio atual da `inbox-ingest`.

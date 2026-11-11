@@ -1,8 +1,8 @@
 # Arquitetura alvo: visão geral
 
-Como a plataforma `autosales` se organiza no GCP. Os ADRs da fundação foram aceitos em ACE-02 (10/11/2026); as VAL-* seguem abertas e podem reabrir um ADR ([Pendências](../pendencias.md)). A plataforma é desenhada do zero ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md), [ADR 0021](../adr/0021-sem-migracao-da-v0.md)): o Glow Hub (v0) entra como referência de capacidades e fonte de lições, sem prender schema, nome, tela ou fluxo. Não há migração de dados da v0. O que a v0 faz hoje está em [01-estado-atual](../01-estado-atual/arquitetura-atual.md).
+Como a plataforma `autosales` se organiza no GCP. Os ADRs da fundação foram aceitos em ACE-02 (10/11/2026); as VAL-* seguem abertas e podem reabrir um ADR ([Pendências](../pendencias/README.md)). A plataforma é desenhada do zero ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md), [ADR 0021](../adr/0021-sem-migracao-da-v0.md)): o Glow Hub (v0) entra como referência de capacidades e fonte de lições, sem prender schema, nome, tela ou fluxo. Não há migração de dados da v0. O que a v0 faz hoje está em [01-estado-atual](../01-estado-atual/arquitetura-atual.md).
 
-Os requisitos vêm do [System PRD](../02-requisitos/system-prd.md) e do [Catálogo de features](../02-requisitos/catalogo-de-features.md). Pontos do PRD revisados estão na [revisão do PRD](../02-requisitos/revisao-do-prd.md).
+Os requisitos vêm do [System PRD](../02-requisitos/system-prd.md) e do [Catálogo de features](../02-requisitos/catalogo-de-features.md).
 
 ## Documentos deste grupo
 

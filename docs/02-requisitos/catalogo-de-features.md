@@ -2,7 +2,7 @@
 
 Catálogo funcional da plataforma nova (`autosales`). Diz o que cada ator consegue fazer, em que fase, quais requisitos do [System PRD](system-prd.md) a feature cobre e se a v0 (Glow Hub), usada como referência, já tem a capacidade.
 
-Estado: **oficial** (ACE-08, 10/11/2026), com as fases ajustadas pelo DEC-46 ([Pendências resolvidas](../pendencias-resolvidas.md)). Base: [ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md) e [ADR 0021](../adr/0021-sem-migracao-da-v0.md).
+Estado: **oficial** (ACE-08, 10/11/2026), com as fases ajustadas pelo DEC-46 ([decisões resolvidas](../pendencias/decisoes.md#resolvidas)). Base: [ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md) e [ADR 0021](../adr/0021-sem-migracao-da-v0.md).
 
 ## Como ler
 
@@ -11,7 +11,7 @@ O produto é desenhado do zero a partir dos problemas das clínicas ([Visão](..
 | Papel da v0 | Onde aparece aqui |
 |---|---|
 | Referência de features | Coluna "v0" e a [referência da v0](#referência-da-v0). As capacidades da v0 são insumo do catálogo, não piso nem gate. Tela, nome e schema da v0 não são copiados |
-| Lições | Requisitos embutidos nas features (ex.: teto no buffer, histórico de handoff append-only, sync de templates). Fonte: [Operação e lições](../01-estado-atual/operacao-e-licoes.md) e [Revisão do PRD](revisao-do-prd.md) |
+| Lições | Requisitos embutidos nas features (ex.: teto no buffer, histórico de handoff append-only, sync de templates). Fonte: [Operação e lições](../01-estado-atual/operacao-e-licoes.md) |
 
 Onde cada feature vive:
 
@@ -48,9 +48,9 @@ Onde cada feature vive:
 | P1 | M5 |
 | P2 | M6 |
 
-Critério de fase (DEC-46, 10/11/2026): P0 técnico é o mínimo para a clínica piloto operar (canal, agente, agenda, CRM básico, inbox, configuração mínima). O resto vai para P0 lançamento ou depois. Ter a capacidade na v0 não define fase nem bloqueia o go-live. O marcador `*` (uso a confirmar na v0, VER-06) deixou de ser usado: esses itens foram para P0 lançamento. `Dn` aponta a decisão em [Decisões pendentes](revisao-do-prd.md#decisões-pendentes-do-dono-do-produto); o status vale o de [Pendências](../pendencias.md).
+Critério de fase (DEC-46, 10/11/2026): P0 técnico é o mínimo para a clínica piloto operar (canal, agente, agenda, CRM básico, inbox, configuração mínima). O resto vai para P0 lançamento ou depois. Ter a capacidade na v0 não define fase nem bloqueia o go-live. O marcador `*` (uso a confirmar na v0, VER-06) deixou de ser usado: esses itens foram para P0 lançamento. Os IDs `DEC-*`, `ACE-*`, `JUR-*`, `VER-*` e `VAL-*` estão em [Pendências](../pendencias/README.md), que vale para o status.
 
-**PRD:** IDs `SYS-*`, `NFR-*` ou seção. "—" quando o PRD não cobre (lacuna registrada na [revisão](revisao-do-prd.md#edições-recomendadas-ao-prd)).
+**PRD:** IDs `SYS-*`, `NFR-*` ou seção. "—" quando o PRD não cobre.
 
 **v0:** "Sim" quando a v0 tem a capacidade, "Parcial" quando tem em parte, "Novo" quando não tem. É só referência: não é gate de paridade nem bloqueia o go-live (DEC-46). Descrição em [Funcionalidades atuais](../01-estado-atual/funcionalidades-atuais.md).
 
@@ -111,7 +111,7 @@ Onde a equipe acompanha e assume conversas. Resolve PB-1 e PB-3.
 | F-ATD-06 | Enviar mídia | Gravar e enviar áudio como mensagem de voz, enviar imagem e documento com legenda. Tipo e tamanho validados antes do envio, com erro claro | Dono, Equipe | P0 técnico | — | Sim |
 | F-ATD-07 | Ver mídia recebida | Ouvir, ver e baixar áudio, imagem, vídeo e documento do paciente. Ver a transcrição ou descrição usada pelo agente | Dono, Equipe, Leitura | P0 técnico | PRD 5.1 | Sim |
 | F-ATD-08 | Enviar template | Escolher um template aprovado, preencher variáveis, ver a prévia e enviar | Dono, Equipe | P0 técnico | SYS-CH-04 | Sim |
-| F-ATD-09 | Iniciar conversa | Começar conversa com número novo, com contato existente ou a partir de uma oportunidade, por template. Exige registrar a base legal do contato ativo (D3). Se a conversa já existe, abre a existente | Dono, Equipe | P0 técnico (D3) | SYS-CH-04 | Sim |
+| F-ATD-09 | Iniciar conversa | Começar conversa com número novo, com contato existente ou a partir de uma oportunidade, por template. Exige registrar a base legal do contato ativo (JUR-10). Se a conversa já existe, abre a existente | Dono, Equipe | P0 técnico (JUR-10) | SYS-CH-04 | Sim |
 | F-ATD-10 | Etiquetas | Aplicar e remover etiquetas livres da clínica e filtrar por elas. Etiqueta livre é separada da classificação de desfecho feita pelo agente | Dono, Equipe | P0 técnico | — | Sim |
 | F-ATD-11 | Status de entrega | Ver por mensagem se foi enviada, entregue, lida ou falhou, com o motivo da falha. O status nunca regride | Dono, Equipe, Leitura | P0 técnico | SYS-CH-07 | Sim |
 | F-ATD-12 | Sugestão de resposta | Pedir à IA um rascunho de resposta com base na conversa e na configuração publicada. Nada é enviado sem a pessoa | Dono, Equipe | P0 lançamento (DEC-46) | SYS-AI-14 | Sim |
@@ -309,7 +309,7 @@ Regras que valem para todo envio e todo dado. Resolve PB-6. Detalhe em [Seguran�
 |---|---|---|---|---|---|---|
 | F-PRV-01 | Elegibilidade de envio | Todo envio (agente, equipe, automação) é checado no instante do envio: janela, template, opt-out, consentimento, estado do agendamento. Bloqueio vem com motivo legível | Sistema | P0 técnico | SYS-CH-04, SYS-AUT-02, PRD invariante 8 | Novo |
 | F-PRV-02 | Opt-out | O paciente pede para parar e para de receber automações; a equipe também registra. Jobs futuros são cancelados. O contato mostra o estado | Paciente, Dono, Equipe | P0 técnico | SYS-CH-05 | Novo |
-| F-PRV-03 | Consentimento por finalidade | Registrar e consultar base legal por finalidade (atendimento, relacionamento, marketing), com origem e data. Inclui o contato ativo (D3) | Dono, Equipe, Sistema | P0 lançamento (mínimo no P0 técnico) | SYS-CH-04, PRD 10.2 | Parcial |
+| F-PRV-03 | Consentimento por finalidade | Registrar e consultar base legal por finalidade (atendimento, relacionamento, marketing), com origem e data. Inclui o contato ativo (JUR-10) | Dono, Equipe, Sistema | P0 lançamento (mínimo no P0 técnico) | SYS-CH-04, PRD 10.2 | Parcial |
 | F-PRV-04 | Auditoria | Consultar quem fez o quê em agenda, consentimento, configuração, papéis e acesso de suporte, com horário e motivo | Dono, Operação | P0 técnico (mecanismo no M0, EP-05) | NFR-07, SYS-ID-02 | Novo |
 | F-PRV-05 | Pedidos do titular | Atender pedido de acesso, correção, exportação e exclusão de um contato, com registro | Dono, Operação | P0 técnico (mínimo pela operação) / P0 lançamento (fluxo no console) | PRD 10.2 | Novo |
 | F-PRV-06 | Retenção | Dados apagados ou anonimizados por tipo e prazo, inclusive após o fim do contrato | Sistema | P0 técnico (mecanismo; expurgo só em relatório até os prazos, fixados antes do go-live da clínica piloto, ADR 0019) | PRD 10.2, [ADR 0019](../adr/0019-retencao-e-dados-sensiveis.md) | Novo |

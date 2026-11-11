@@ -67,7 +67,7 @@ Mapa de substituição:
 
 ## Pontos a validar
 
-Status consolidado em [Pendências](../pendencias.md).
+Status consolidado em [Pendências](../pendencias/README.md).
 
 - [ ] Elegibilidade a créditos do Google for Startups Cloud Program.
 - [ ] Aceite do Cloud Data Processing Addendum do Google Cloud na conta de faturamento.

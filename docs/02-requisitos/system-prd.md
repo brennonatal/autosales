@@ -1,8 +1,8 @@
 # SYSTEM PRD — `autosales`
 
 **Technical Product Requirements / System Requirements Specification**  
-**Produto:** nome pendente (DEC-03, em [Pendências](../pendencias.md)). Codinome `autosales` para código e infra ([ADR 0005](../adr/0005-codinome-neutro.md)). Glow Hub é a marca da v0 e não é reusada  
-**Versão:** 1.1 (v1.0 de 07/11/2026; edições da [Revisão do PRD](revisao-do-prd.md) aplicadas em 10/11/2026)  
+**Produto:** nome pendente (DEC-03, em [Pendências](../pendencias/README.md)). Codinome `autosales` para código e infra ([ADR 0005](../adr/0005-codinome-neutro.md)). Glow Hub é a marca da v0 e não é reusada  
+**Versão:** 1.1 (v1.0 de 07/11/2026; edições da revisão do PRD aplicadas em 10/11/2026, ACE-01)  
 **Data:** 10/11/2026  
 **Status:** Draft técnico, documento vivo. Desenho do zero com a v0 como referência ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md), [ADR 0021](../adr/0021-sem-migracao-da-v0.md))  
 **Idioma:** Português (identificadores de código em inglês)  
@@ -1049,7 +1049,7 @@ Milestones conforme o [Roadmap](../05-planejamento/roadmap.md), que é a referê
 
 ## 15. Decisões em aberto / ADR backlog
 
-Status consolidado em [Pendências](../pendencias.md). Destino de cada item em [ADRs, mapeamento do backlog do PRD](../adr/README.md#mapeamento-do-backlog-de-adrs-do-prd). Estado em 10/11/2026: ficam aqui só os itens com parte em aberto. Os decididos (ADR-001 a ADR-007, ADR-010 e ADR-015) estão nesse mapeamento e em [Pendências resolvidas](../pendencias-resolvidas.md).
+Status consolidado em [Pendências](../pendencias/README.md). Destino de cada item em [ADRs, mapeamento do backlog do PRD](../adr/README.md#mapeamento-do-backlog-de-adrs-do-prd). Estado em 10/11/2026: ficam aqui só os itens com parte em aberto. Os decididos (ADR-001 a ADR-007, ADR-010 e ADR-015) estão nesse mapeamento e em [decisões resolvidas](../pendencias/decisoes.md#resolvidas).
 
 | ADR | Decisão a registrar | Status |
 |---|---|---|

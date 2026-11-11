@@ -14,8 +14,7 @@ A regra central é **um assunto, um dono**: cada fato mora em um documento só, 
 
 | Assunto | Dono |
 |---|---|
-| Status de toda decisão, aceite, verificação e validação em aberto | `docs/pendencias.md` |
-| Itens já decididos ou obsoletos (arquivo) | `docs/pendencias-resolvidas.md` |
+| Status de toda decisão, aceite, verificação e validação (abertas e resolvidas) | `docs/pendencias/` (um arquivo por tipo; regras e resumo no `README.md`) |
 | Comportamento do sistema (requisitos, regras, fluxos) | `docs/02-requisitos/system-prd.md` (documento vivo, editado direto) |
 | O que o produto faz, por ator e fase (IDs `F-*`) | `docs/02-requisitos/catalogo-de-features.md` |
 | Tabelas, colunas, estados, índices | `docs/03-arquitetura/modelo-de-dados.md` |
@@ -33,7 +32,8 @@ A regra central é **um assunto, um dono**: cada fato mora em um documento só, 
 
 Os docs se referenciam por IDs estáveis. Nunca renumere nem apague um ID; item resolvido muda de status.
 
-- `DEC-*` decisões do dono, `ACE-*` aceites, `JUR-*` jurídico, `VER-*` verificações, `VAL-*` validações técnicas: abertos em `pendencias.md`, resolvidos em `pendencias-resolvidas.md`.
+- `DEC-*` decisões do dono, `ACE-*` aceites, `JUR-*` jurídico, `VER-*` verificações, `VAL-*` validações técnicas: um arquivo por prefixo em `docs/pendencias/` (`decisoes.md`, `aceites.md`, `juridico.md`, `verificacoes.md`, `validacoes.md`), cada um com as seções Em aberto e Resolvidas.
+- `D*`, `C*` e `E*` são IDs da revisão do PRD v1.0, já fechada (ACE-01); só sobrevivem na coluna Ref. das pendências.
 - `F-<área>-NN` features, `EP-NN` épicos, `SYS-*` e `NFR-*` requisitos do PRD, `AT-NN` testes de aceite, `R-NN` riscos, `L*` lições da v0.
 
 ### Três nomenclaturas de fase
@@ -44,9 +44,9 @@ Os docs usam fases (Fundação, P0 técnico, Piloto, P0 lançamento, P1, P2), mi
 
 - **Mudança de plano se propaga.** Uma decisão costuma tocar vários docs (ex.: mover uma feature de fase afeta catálogo, escopo, roadmap, épicos, rotas de UX e pendências). Procure o ID ou o termo com grep em `docs/` e ajuste todos os pontos.
 - **Mapa visual.** `docs/mapa-do-sistema.html` é um resumo visual de todos os componentes, escrito à mão a partir dos Markdown. Sempre que o plano mudar em componentes, módulos, fluxo, agente, configuração, telas, integrações, infra, fases ou roadmap, atualize o mapa na mesma tarefa. Os dados ficam em objetos JS no fim do arquivo (`N` nós do diagrama, `M` módulos, `AREAS` telas, tabelas de filas e crons, roadmap) e nos contadores do topo. Em divergência, vale o Markdown.
-- **Pendência nova entra primeiro em `pendencias.md`**, com ID novo na seção certa; o doc de origem cita o ID. Ao decidir, registre no ADR ou doc de origem, mude o status para `Decidido (dd/mm/aaaa)` com link e mova a linha para `pendencias-resolvidas.md`; tire o item das seções "em aberto" dos docs de origem. Mantenha o resumo "o que bloqueia o quê" coerente.
+- **Pendência nova entra primeiro em `docs/pendencias/<tipo>.md`**, seção Em aberto, com o próximo ID livre; o doc de origem cita o ID. Ao decidir, registre no ADR ou doc de origem, mude o status para `Decidido (dd/mm/aaaa)` com link e mova a linha para a seção Resolvidas do mesmo arquivo; tire o item das seções "em aberto" dos docs de origem. Mantenha o resumo "o que bloqueia o quê" coerente.
 - **ADR aceita não é reescrita para mudar a decisão.** Crie uma nova (próximo número livre, template em `docs/adr/README.md`) e marque a antiga como `Substituída por NNNN` ou `Aceita (revista em parte por NNNN)`. Correção de texto e links pode ser feita na própria ADR.
-- **Marque a procedência.** Tudo que descreve a v0 cita a fonte (repositórios `glow-hub-docs` ou `glow-hub-frontend`). Tudo que é alvo está marcado como proposta ou aceito, com o ID de `pendencias.md`.
+- **Marque a procedência.** Tudo que descreve a v0 cita a fonte (repositórios `glow-hub-docs` ou `glow-hub-frontend`). Tudo que é alvo está marcado como proposta ou aceito, com o ID de `docs/pendencias/`.
 - **Idioma.** Português do Brasil no texto; identificadores de código em inglês. Codinome técnico `autosales` (ADR 0005); "Glow Hub" é a marca da v0.
 - **Datas absolutas** no formato `dd/mm/aaaa`.
 

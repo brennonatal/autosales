@@ -83,7 +83,7 @@ Duas decisões, em momentos diferentes:
 
 ## Pontos a validar
 
-Status consolidado em [Pendências](../pendencias.md).
+Status consolidado em [Pendências](../pendencias/README.md).
 
 - [ ] Eval comparativo dos candidatos no M1 (VAL-16, prazo antecipado por DEC-29).
 - [ ] Disponibilidade regional de Claude no Vertex AI em `southamerica-east1`.

@@ -717,10 +717,10 @@ Fontes das lições: [Operação e lições](../01-estado-atual/operacao-e-licoe
 
 ## Em aberto
 
-Status consolidado em [Pendências](../pendencias.md).
+Status consolidado em [Pendências](../pendencias/README.md).
 
 | Tema | Decisão pendente |
 |---|---|
 | Marca (DEC-03) | Nome, logotipo, cor, tipografia e tom de voz do produto novo (dono). Prazo: início do piloto em staging (M3b). Até lá, tema neutro provisório |
 
-Itens resolvidos: [Pendências resolvidas](../pendencias-resolvidas.md).
+Itens resolvidos: seções Resolvidas de [Pendências](../pendencias/README.md).

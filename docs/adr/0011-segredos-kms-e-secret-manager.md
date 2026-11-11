@@ -61,7 +61,7 @@ O PRD pede tokens de integração criptografados, acesso por serviço, rotação
 
 ## Pontos a validar
 
-Status consolidado em [Pendências](../pendencias.md).
+Status consolidado em [Pendências](../pendencias/README.md).
 
 - [ ] Cotas de requests do Cloud KMS para o volume de envios de WhatsApp (cada envio decifra o token, ou cache curto em memória).
 - [ ] Biblioteca: Tink (com KMS) ou `cryptography` + cliente KMS.

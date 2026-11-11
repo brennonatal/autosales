@@ -64,7 +64,7 @@ infra/terraform/
 
 ## Pontos a validar
 
-Status consolidado em [Pendências](../pendencias.md).
+Status consolidado em [Pendências](../pendencias/README.md).
 
 - [ ] Versão de Terraform e provider `google` fixadas.
 - [ ] Gestão de feature flags (tabela no Postgres por tenant ou serviço externo). Começar por tabela.

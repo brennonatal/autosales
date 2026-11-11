@@ -778,7 +778,7 @@ document:
 
 ## Em aberto
 
-Status consolidado em [Pendências](../pendencias.md).
+Status consolidado em [Pendências](../pendencias/README.md).
 
 | Tema | Dependência |
 |---|---|

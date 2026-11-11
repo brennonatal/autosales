@@ -66,7 +66,7 @@ Detalhes em [dados e tenancy](../03-arquitetura/dados-e-tenancy.md).
 
 ## Pontos a validar
 
-Status consolidado em [Pendências](../pendencias.md).
+Status consolidado em [Pendências](../pendencias/README.md).
 
 - [ ] Tamanho de instância e edição (Enterprise vs Enterprise Plus) após medir volume.
 - [ ] Necessidade de pooler (pooling gerenciado do Cloud SQL ou PgBouncer) quando o número de instâncias crescer. A conexão de `LISTEN` do realtime ([0010](0010-realtime-sse-listen-notify.md)) fica fora do pooler em modo transação.

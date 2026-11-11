@@ -30,7 +30,7 @@ Estimativa mensal aproximada da infra GCP em dois portes: atual (2 clínicas) e 
 
 No porte de ~50 clínicas a infra fica na faixa de US$ 12 a 27 por clínica por mês, pequena perto do plano Start (R$ 449). Em 2 clínicas o custo fixo de prod domina.
 
-Ao passar de `quota.conversations_month`, a clínica paga excedente por conversa (DEC-33, 10/11/2026). O critério de "conversa não faturada" segue em aberto em DEC-36 e precisa fechar antes do M4 ([pendencias.md](../pendencias.md)).
+Ao passar de `quota.conversations_month`, a clínica paga excedente por conversa (DEC-33, 10/11/2026). O critério de "conversa não faturada" segue em aberto em DEC-36 e precisa fechar antes do M4 ([Pendências](../pendencias/decisoes.md)).
 
 ## Maiores direcionadores
 

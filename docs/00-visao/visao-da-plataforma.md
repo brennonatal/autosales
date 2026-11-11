@@ -63,13 +63,13 @@ Vêm das invariantes do PRD (seção 0) e das decisões de produto já tomadas n
 | Comparecimento só com fonte confiável | PRD, invariante 7 |
 | Só WhatsApp Cloud API oficial, sem QR code | Glow Hub |
 | Publicidade em saúde: sem promessa de resultado, sem "promoção", "desconto" ou "oferta", sem antes e depois por IA | Glow Hub, regras dos conselhos profissionais |
-| Declarar-se assistente virtual quando perguntado: piso global `when_asked`, em modo restrict (a clínica só aperta). Decisão do dono sujeita a aval jurídico (DEC-15, 10/11/2026) | Glow Hub (decisão vale para uma das clínicas; a outra tem configuração diferente). D4 da [Revisão do PRD](../02-requisitos/revisao-do-prd.md#decisões-pendentes-do-dono-do-produto) |
+| Declarar-se assistente virtual quando perguntado: piso global `when_asked`, em modo restrict (a clínica só aperta). Decisão do dono sujeita a aval jurídico (DEC-15, 10/11/2026) | Glow Hub (decisão vale para uma das clínicas; a outra tem configuração diferente). D4, hoje DEC-15 |
 | Marketing com autonomia progressiva: começa em L0, só sugestões (`marketing.autonomy_level`), e sobe até L3 por política. L4 proibido | Glow Hub e PRD, seção 9.2 |
 | Instruções do agente sob controle direto, sem base de conhecimento por upload | Glow Hub |
 | Web responsiva, sem app nativo. Assinatura pela web | Glow Hub |
 | Vender por fases, uma coisa de cada vez | Glow Hub, benchmarks |
 
-Conflitos entre o PRD e as decisões do Glow Hub estão listados em [Revisão do PRD](../02-requisitos/revisao-do-prd.md).
+Os conflitos entre o PRD v1.0 e as decisões do Glow Hub foram resolvidos no PRD v1.1 (ACE-01); a origem de cada um está na coluna Ref. de [Pendências](../pendencias/README.md).
 
 ## Superfícies
 
