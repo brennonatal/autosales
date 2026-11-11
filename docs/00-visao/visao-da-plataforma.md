@@ -62,7 +62,7 @@ Vêm das invariantes do PRD (seção 0) e das decisões de produto já tomadas n
 | Consentimento, opt-out e janela de 24h são checados no envio, fora do modelo | PRD, invariante 8 |
 | Comparecimento só com fonte confiável | PRD, invariante 7 |
 | Só WhatsApp Cloud API oficial, sem QR code | Glow Hub |
-| Publicidade em saúde: sem promessa de resultado, sem "promoção", "desconto" ou "oferta", sem antes e depois por IA | Glow Hub, regras dos conselhos profissionais |
+| Publicidade em saúde: sem promessa de resultado, sem "promoção", "desconto" ou "oferta", sem antes e depois por IA. Vale para todo conteúdo gerado no P3, que também não usa imagem de paciente | Glow Hub, regras dos conselhos profissionais |
 | Declarar-se assistente virtual quando perguntado: piso global `when_asked`, em modo restrict (a clínica só aperta). Decisão do dono sujeita a aval jurídico (DEC-15, 10/11/2026) | Glow Hub (decisão vale para uma das clínicas; a outra tem configuração diferente). D4, hoje DEC-15 |
 | Marketing com autonomia progressiva: começa em L0, só sugestões (`marketing.autonomy_level`), e sobe até L3 por política. L4 proibido | Glow Hub e PRD, seção 9.2 |
 | Instruções do agente sob controle direto, sem base de conhecimento por upload | Glow Hub |
@@ -96,6 +96,7 @@ flowchart LR
 | Console da clínica | Operar: Hoje, Conversas, Agenda, Funil, Contatos. Gerir: Resultados, Marketing, Agente, Configurações | v0 em produção (Lovable), com outra organização de telas. Novo: arquitetura de informação e design system do zero em Next.js. Ver [UX e interface](../03-arquitetura/ux-e-interface.md) e [Frontend](../03-arquitetura/frontend.md) |
 | Admin da plataforma | Clínicas, saúde operacional, acessos de suporte, pagamentos, evals | v0 em produção (projeto Lovable separado). Novo: área do mesmo app `web` |
 | Marketing supervisionado | Métricas de anúncios, sugestões, briefing, aprovação e publicação com teto de verba | Parcial: Gestão de Tráfego existe, sem sync agendado. Ver [Escopo e fases](escopo-e-fases.md) |
+| Estúdio de conteúdo (P3, proposta) | Agente estrategista que propõe campanhas a partir das métricas, geração de imagem e de vídeo com a mídia própria da clínica, avatar do profissional com consentimento e posts em Instagram e Facebook, sempre com aprovação | Não existe na v0. [ADR 0028](../adr/0028-estudio-de-conteudo-e-estrategista-de-campanhas.md), [ADR 0029](../adr/0029-geracao-de-midia-por-api-de-fornecedor.md); fase em DEC-62 |
 
 Telas do produto novo: [UX e interface](../03-arquitetura/ux-e-interface.md#inventário-de-telas). Telas e funções da v0, só como referência: [Funcionalidades atuais](../01-estado-atual/funcionalidades-atuais.md).
 

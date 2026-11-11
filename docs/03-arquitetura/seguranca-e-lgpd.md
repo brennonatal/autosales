@@ -30,6 +30,8 @@ Papéis do PRD 10.1, guardados em `memberships` (tenant) e `platform_roles` (pla
 | Kill switch do agente (tenant e canal) | ✅ | | | ✅ |
 | Pausar automações e bloquear outbound do tenant (`kill_switches` `automations`, `all_outbound`) | ✅ | | | ✅ |
 | Habilitar ou pausar ligações num número; kill switches `voice` e `calls` (proposta, ADR 0027) | ✅ + MFA | | | ✅ |
+| Conteúdo: biblioteca, kit de marca, gerar mídia, criar, aprovar e publicar post, aceitar item do plano do estrategista, conectar Instagram e Página (P3, proposta, ADR 0028) | ✅ | | | |
+| Criar o próprio avatar e dar o aceite em vídeo com ele; revogar (P3, proposta) | ✅ + MFA, só o próprio | ✅ + MFA, só o próprio | | |
 | Clone de voz: gravar amostras e consentir, só a própria voz (proposta, ADR 0026) | ✅ | ✅ | | |
 | Revogar clone de voz | ✅ | Só o próprio | | |
 | Transcrito e resumo de ligação (proposta) | ✅ | ✅ | ✅ | Concessão `content_read` com `include_health_content` |
@@ -150,6 +152,8 @@ Na v0, o cadastro de pacientes guarda CPF, RG, data de nascimento e observaçõe
 | Voz usada para clone é dado biométrico (proposta, [ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md) item 10) | Só a própria voz, consentimento do locutor separado do contrato de trabalho, gravação do consentimento, revogação imediata. Bucket só de voz: lifecycle de 7 dias nas amostras, soft delete desligado, Data Access audit logs. Gravação do consentimento apagada com a voz, prova por hash. Voz apagada no provider, mais o cron `voice-orphan-sweep`. Classe BIOMETRIA (JUR-26, decidido em 11/11/2026) | Texto do termo do locutor (JUR-18) |
 | Transcrito de ligação (proposta, [ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md) item 8) | Aviso de transcrição na primeira fala, composta por código; só transcrito, recebido pelo webhook; nenhum áudio, nem no provider (ZRM); classe CONTEÚDO (JUR-28, decidido em 11/11/2026) | Base legal do atendimento (JUR-01) |
 | Provider de voz fora do Brasil (proposta, [ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md) item 10) | Só provider que não guarda e não treina: Google Cloud TTS (M4) e ElevenLabs Enterprise com ZRM (M5). DPA com as cláusulas da ANPD, acordo para dado de saúde, exclusão a pedido. Provider recebe só o texto a falar e IDs opacos (JUR-27, decidido em 11/11/2026) | Lista de subprocessadores (JUR-15) |
+| Rosto e voz usados em avatar são dado biométrico (P3, proposta, [ADR 0029](../adr/0029-geracao-de-midia-por-api-de-fornecedor.md) item 9) | Só a própria pessoa, termo separado do contrato de trabalho, gravação do consentimento, aceite dela em cada vídeo, revogação imediata. Gravação de cadastro no bucket de biometria, apagada em até 7 dias. Avatar apagado no fornecedor na revogação, com evidência; cron de órfãos | Termo do retratado, conteúdo já publicado na revogação e guarda da gravação (JUR-30) |
+| Conteúdo gerado e fornecedores de geração (P3, proposta, [ADR 0028](../adr/0028-estudio-de-conteudo-e-estrategista-de-campanhas.md)) | Nenhum dado de paciente no prompt nem na biblioteca; só fatos aprovados; policy pack antes de gerar; marca de IA; conta da plataforma com opt-out de treino; resultado copiado para o nosso bucket | Regras do conselho e rótulo de IA (JUR-31); transferência, treino e termos dos fornecedores (JUR-32) |
 
 Consentimento: `consent_records` (eventos, append-only) e `contact_consents` (estado atual por finalidade), finalidades em `privacy.purposes_enabled`; checagem no instante do envio (invariante 8). Opt-out (`privacy.opt_out.keywords` e classificador de intenção) é regra do router, não decisão do modelo: revoga as finalidades para envio automático e cancela jobs futuros (AT-07).
 
@@ -178,5 +182,9 @@ Documentos do paciente e evolução clínica ([ADR 0024](../adr/0024-documentos-
 | Request forjada ao `voice` (proposta) | Token por agente no header, hash em tempo constante, limite de corpo no Cloud Armor | Fixture com token inválido não gera efeito |
 | Abuso de ligação ativa: custo e restrição da Meta (M6, proposta) | Permissão vigente, finalidade transacional, suspensão depois de 2 não atendidas, teto diário | AT-29 |
 | Instrução falada na ligação (proposta) | Transcrito é dado; histórico vem do nosso log | Suíte adversarial em texto pelo `call_turn` |
+| Dado de paciente ou conteúdo proibido em geração de mídia (P3, proposta) | Lint de PII e policy pack antes da chamada ao fornecedor; biblioteca sem imagem de paciente; entradas do estrategista só com agregados | AT-32 |
+| Avatar usado sem consentimento ou depois da revogação (P3, proposta) | Só o próprio usuário cria, step-up, aceite da pessoa em cada vídeo, revogação bloqueia geração na hora e apaga no fornecedor | AT-31 |
+| Instrução embutida em texto vindo do provider de anúncios (P3, proposta) | O estrategista trata nome de anúncio e texto de post como dado e não tem tool de publicar, gastar ou gerar | AT-33 |
+| Request forjada ao webhook de geração (P3, proposta) | Assinatura do fornecedor verificada antes do parse; dedup; resultado conferido por `get_job` | Fixture com assinatura inválida não gera efeito |
 
 Critério de liberação do PRD 13.1: "nenhum bug P0 aberto de segurança, perda de dados, cobrança incorreta ou ação externa não autorizada; cenários de falha parcial demonstrados em staging; runbooks acessíveis; política de privacidade, integrações e consentimento revisados."

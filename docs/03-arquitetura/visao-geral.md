@@ -15,7 +15,7 @@ Os requisitos vêm do [System PRD](../02-requisitos/system-prd.md) e do [Catálo
 | [configuracoes.md](configuracoes.md) | Modelo de configuração: escopos, release, publicação, `policy_version` |
 | [ux-e-interface.md](ux-e-interface.md) | Arquitetura de informação, telas, fluxos, design system |
 | [frontend.md](frontend.md) | Next.js, auth, SSE, área admin, widget |
-| [integracoes.md](integracoes.md) | WhatsApp, Google Calendar, Meta, Asaas, Autentique (M4), e-mail, LLM, provider de voz (proposta) |
+| [integracoes.md](integracoes.md) | WhatsApp, Google Calendar, Meta, Asaas, Autentique (M4), e-mail, LLM, provider de voz (proposta), geração de mídia e publicação orgânica (P3, proposta) |
 | [seguranca-e-lgpd.md](seguranca-e-lgpd.md) | RBAC, MFA, KMS, LGPD, modelo de ameaças |
 
 Infra (projetos, rede, deploy, custos) fica em [04-infra](../04-infra/gcp-topologia.md).
@@ -39,6 +39,7 @@ flowchart LR
   AUT[Autentique<br/>M4]
   EM[E-mail transacional]
   VOZ[Provider de voz<br/>Google TTS e ElevenLabs, proposta]
+  GEN[Fornecedores de geração de mídia<br/>P3, proposta]
   IDP[Identity Platform]
 
   OW -->|console| AS
@@ -48,7 +49,8 @@ flowchart LR
   PA -.->|widget web, M6| AS
   WA <-->|webhooks / envio| AS
   AS <-->|free/busy, eventos, watch| GC
-  AS -->|conversões, campanhas P1| META
+  AS -->|conversões, campanhas P1,<br/>posts orgânicos P3| META
+  AS <-->|imagem, vídeo, avatar,<br/>webhooks| GEN
   AS -->|geração, transcrição, visão| LLM
   AS <-->|assinatura, webhooks| STR
   AS <-->|termo de consentimento, webhooks| AUT
@@ -212,6 +214,7 @@ Lições da v0 que este fluxo trata por design ([Operação e lições](../01-es
 ### Princípios de construção
 
 - **Do zero, com a v0 como referência.** Modelo, nomes, estados e telas nascem do PRD e do [catálogo](../02-requisitos/catalogo-de-features.md). Capacidades da v0 são insumo do catálogo, não piso. Sem migração de dados ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md), [ADR 0021](../adr/0021-sem-migracao-da-v0.md)).
+- **Estúdio de conteúdo (P3, proposta).** Módulo `content`, estrategista como job do `marketing`, fornecedores de geração atrás de adapter e montagem de vídeo num deploy do `worker` com mais recurso (`worker-media`). Nenhuma exceção nova à regra do `worker` ([ADR 0028](../adr/0028-estudio-de-conteudo-e-estrategista-de-campanhas.md), [ADR 0029](../adr/0029-geracao-de-midia-por-api-de-fornecedor.md)).
 - **Monolito modular primeiro.** Um pacote Python, módulos por contexto do PRD, sem chamadas de rede entre módulos ([ADR-0003](../adr/0003-modular-monolith-fastapi.md)).
 - **Postgres é a fonte de verdade.** Fila, cache e provider externo nunca são o único registro de estado crítico. Redis não entra no P0.
 - **Efeito externo só pelo worker.** `api` e `webhooks` gravam e enfileiram. Quem fala com Google, Meta, Asaas, Autentique e LLM é o `worker`. Única exceção aceita: a `api` troca o código do callback OAuth (Google, Meta) por tokens e grava a credencial cifrada, sem decifrar nenhuma ([ADR-0011](../adr/0011-segredos-kms-e-secret-manager.md)). Segunda exceção, proposta ([ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md), ACE-27): o serviço `voice` chama o LLM de forma síncrona durante uma ligação e grava o estado da chamada; as tools continuam no `worker`. O copilot também roda no `worker`, como task, com resultado por SSE. No console, disponibilidade lê a projeção `calendar_busy_blocks`; reservar, remarcar e cancelar viram task com resposta 202 e resultado por SSE. Por isso a `api` não decifra credencial de integração ([segurança](seguranca-e-lgpd.md#segredos-e-credenciais)).

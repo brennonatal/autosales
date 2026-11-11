@@ -47,6 +47,7 @@ Onde cada feature vive:
 | P0 lançamento | M4 |
 | P1 | M5 |
 | P2 | M6 |
+| P3 | M7 (proposta, DEC-62) |
 
 Critério de fase (DEC-46, 10/11/2026): P0 técnico é o mínimo para a clínica piloto operar (canal, agente, agenda, CRM básico, inbox, configuração mínima). O resto vai para P0 lançamento ou depois. Ter a capacidade na v0 não define fase nem bloqueia o go-live. O marcador `*` (uso a confirmar na v0, VER-06) deixou de ser usado: esses itens foram para P0 lançamento. Os IDs `DEC-*`, `ACE-*`, `JUR-*`, `VER-*` e `VAL-*` estão em [Pendências](../pendencias/README.md), que vale para o status.
 
@@ -69,6 +70,7 @@ Ponto de partida do desenho. Derivado da [Visão](../00-visao/visao-da-plataform
 | PB-7 | Anúncio gasta verba sem controle e pode expor dado de paciente | Marketing |
 | PB-8 | A plataforma precisa operar e cobrar muitas clínicas com pouca gente | Onboarding, Conta e cobrança, Administração |
 | PB-9 | Depois do procedimento, o paciente não recebe a orientação no tempo certo e a equipe responde as mesmas dúvidas toda vez | Documentos e prontuário, Agente de IA |
+| PB-10 | A clínica não tem tempo nem equipe para produzir conteúdo e campanha com regularidade, e depende de agência | Conteúdo, Marketing |
 
 ## Mapa de domínios
 
@@ -84,6 +86,7 @@ flowchart LR
   AGN --> ANL[Analytics]
   CRM --> ANL
   MKT[Marketing] --> CRM
+  CNT[Conteúdo] --> MKT
   PRV[Privacidade e compliance] -.checa.-> AUT
   PRV -.checa.-> ATD
   ONB[Onboarding] --> CFG
@@ -212,6 +215,23 @@ Marketing supervisionado: a IA propõe, a clínica aprova, a plataforma executa 
 | F-MKT-11 | Conversões para a Meta | Opt-in por clínica, desligado por padrão, para enviar evento de conversão à Meta. Gatilho `appointment.booked`, lista fechada de campos, sem procedimento nem dado de saúde, dados pessoais por hash, outbox com `event_id` determinístico (DEC-13, 10/11/2026). Depende do parecer JUR-11 | Dono, Sistema | P0 lançamento (DEC-13, DEC-46) | PRD invariante 3 | Sim |
 | F-MKT-12 | Google Ads | Mesmo ciclo de F-MKT-01 a F-MKT-09 para Google Ads | Dono | P2 | PRD 1.2 | Novo |
 | F-MKT-13 | Otimização dentro de envelope | Testes com amostra mínima e ajustes automáticos só dentro de envelope aprovado (L3) | Dono, Sistema | P2 | SYS-MKT-11, SYS-MKT-12 | Novo |
+| F-MKT-14 | Estrategista de campanhas | Receber, por período ou a pedido, um plano proposto pela IA com campanhas, criativos e posts, cada item com a justificativa e a evidência usada (métricas da Meta, atribuição interna, capacidade livre agregada). Aceitar, editar ou recusar item a item. Item aceito vira briefing ou rascunho de post; nada publica nem gasta sem a aprovação de F-MKT-07 ou F-CNT-07 | Dono, Sistema | P3 (proposta, DEC-62) | SYS-MKT-14 | Novo |
+
+## Conteúdo (CNT)
+
+Estúdio de conteúdo: a clínica produz imagem, vídeo e post com a própria mídia, aprova e publica. Proposta ([ADR 0028](../adr/0028-estudio-de-conteudo-e-estrategista-de-campanhas.md), [ADR 0029](../adr/0029-geracao-de-midia-por-api-de-fornecedor.md)); fase em DEC-62. Resolve PB-10. Segue a mesma política de autonomia do marketing (PRD 9.2): a IA propõe e rascunha, a clínica aprova, a plataforma publica só o aprovado.
+
+| ID | Feature | O que o usuário consegue fazer | Ator | Fase | PRD | v0 |
+|---|---|---|---|---|---|---|
+| F-CNT-01 | Biblioteca de mídia | Enviar fotos e vídeos próprios da clínica (espaço, equipe, equipamento, identidade visual), declarar os direitos e quem aparece, organizar e arquivar. Imagem de paciente não entra | Dono | P3 (proposta, DEC-62) | SYS-CNT-01 | Novo |
+| F-CNT-02 | Kit de marca | Definir logo, cores, fontes, tom e o que evitar. Vale para toda geração e entra por publicação, como o resto da configuração | Dono | P3 (proposta) | SYS-CNT-02 | Novo |
+| F-CNT-03 | Gerar imagem | Pedir uma imagem a partir de um briefing ou de um item do plano, usando a mídia própria como referência e o kit de marca. Ver variantes, com termos barrados pelo conselho apontados antes de gerar | Dono, Sistema | P3 (proposta) | SYS-CNT-03, SYS-CNT-04 | Novo |
+| F-CNT-04 | Gerar vídeo curto | Aprovar o roteiro, gerar as cenas e receber o vídeo montado com legenda. Refazer só a cena ou a legenda que não ficou boa, sem pagar o vídeo inteiro de novo | Dono, Sistema | P3 (proposta) | SYS-CNT-03, SYS-CNT-04 | Novo |
+| F-CNT-05 | Avatar do profissional | Uma pessoa da equipe, maior de 18 anos, com o próprio login, aceita o termo, grava o consentimento e o vídeo de cadastro e cria o próprio avatar. Depois, gera vídeo em que o avatar fala um roteiro aprovado. Ela ou o dono revogam a qualquer momento | Dono, Equipe | P3 (proposta) | SYS-CNT-05 | Novo |
+| F-CNT-06 | Posts e calendário | Criar post com texto e mídia para Instagram e Facebook, ver o calendário da semana e do mês, mover e duplicar | Dono | P3 (proposta) | SYS-CNT-07 | Novo |
+| F-CNT-07 | Aprovar e publicar | Aprovar a revisão exata do post ou do criativo. Edição material invalida a aprovação. Vídeo com avatar pede também o aceite da pessoa retratada. Publicar na hora ou agendar; conteúdo gerado sai marcado como feito com IA | Dono, Equipe, Sistema | P3 (proposta) | SYS-CNT-06, SYS-CNT-07, SYS-CNT-08 | Novo |
+| F-CNT-08 | Conectar Instagram e Facebook | Conectar a conta do Instagram e a Página da clínica e revogar o acesso, em Conexões | Dono | P3 (proposta) | SYS-CNT-07 | Novo |
+| F-CNT-09 | Desempenho e uso do conteúdo | Ver alcance e engajamento de cada post e criativo, como número externo com horário da sincronização, e o consumo de geração contra a franquia e o teto diário | Dono | P3 (proposta) | SYS-CNT-09 | Novo |
 
 ## Analytics (ANL)
 
@@ -321,6 +341,7 @@ Regras que valem para todo envio e todo dado. Resolve PB-6. Detalhe em [Seguran�
 | F-PRV-06 | Retenção | Dados apagados ou anonimizados por tipo e prazo, inclusive após o fim do contrato | Sistema | P0 técnico (mecanismo; expurgo só em relatório até os prazos, fixados antes do go-live da clínica piloto, ADR 0019) | PRD 10.2, [ADR 0019](../adr/0019-retencao-e-dados-sensiveis.md) | Novo |
 | F-PRV-07 | Termo de consentimento do procedimento | Contrato prévio clínica ↔ paciente: ao agendar serviço com termo, o paciente recebe pelo WhatsApp o link de assinatura eletrônica (Autentique, DEC-51, [ADR 0023](../adr/0023-autentique-para-termo-de-consentimento.md)); a equipe vê o estado no agendamento e o PDF assinado. Base legal, classe de dado (saúde) e retenção em JUR-22 | Dono, Equipe, Paciente | P0 lançamento (DEC-37, 10/11/2026; depende de JUR-22) | SYS-REL-04 | Novo |
 | F-PRV-08 | Consentimento de voz e aviso de transcrição | Registrar o termo e a gravação de consentimento de quem cede a voz, com revogação e apagamento no provider. Avisar o paciente, no início da ligação, que fala com assistente virtual e que a ligação é transcrita | Dono, Equipe, Paciente, Sistema | P1 (proposta, DEC-55) | SYS-VOZ-05, SYS-VOZ-06 | Novo |
+| F-PRV-09 | Consentimento de imagem e voz para avatar | Registrar o termo e a gravação de consentimento de quem cede rosto e voz, com revogação que bloqueia nova geração na hora, apaga o avatar no fornecedor e abre tarefa sobre o que já foi publicado | Dono, Equipe, Sistema | P3 (proposta, DEC-62) | SYS-CNT-05 | Novo |
 
 ## Administração da plataforma (OPS)
 
@@ -413,6 +434,8 @@ Requisitos funcionais da seção 3 do PRD e onde estão.
 | SYS-DOC-01 a SYS-DOC-06 | F-DOC-01 a F-DOC-06 |
 | SYS-PAY-01 a SYS-PAY-08 | F-FIN-01 a F-FIN-08 (um para um) |
 | SYS-VOZ-01 a SYS-VOZ-10 | F-IAG-15 a F-IAG-17, F-CFG-14, F-CFG-15, F-ATD-17, F-PRV-08 |
+| SYS-MKT-14 | F-MKT-14 |
+| SYS-CNT-01 a SYS-CNT-09 | F-CNT-01 a F-CNT-09, F-PRV-09 |
 
 Widget de chat web para o site da clínica (PRD 1.2 e 12.1): F-IAG-13, P2 sob demanda ([Escopo e fases](../00-visao/escopo-e-fases.md#p2-otimização-limitada-roadmap-m6--prd-m5), EP-64). Itens do backlog da v0 fora do PRD (tempo médio de resposta humana, alerta de lead quente e outros) estão em [Escopo e fases, backlog](../00-visao/escopo-e-fases.md#backlog-do-glow-hub) e entram aqui quando priorizados. O consumo de voz (caracteres de TTS e minutos de ligação) entra na medição de uso (F-COB-04) e no custo de mensagens (F-ANL-06), sem feature própria (proposta, DEC-58).
 

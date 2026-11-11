@@ -66,7 +66,7 @@ flowchart TB
     end
     subgraph Gerir
       INS[Resultados]
-      MKT[Marketing P1]
+      MKT[Marketing P1<br/>Conteúdo P3, proposta]
       AGT[Agente]
       SET[Configurações]
     end
@@ -100,6 +100,7 @@ Cadeado por entitlement (chaves em [Configurações, entitlements por plano](con
 | `module.relationship` | Automações de aniversário e pesquisa de satisfação; aba Satisfação de Resultados; segmento "Aniversariantes" |
 | `module.advanced_analytics` | Abas Equipe e Origem de Resultados |
 | `module.voice`, `module.voice_clone`, `module.voice_calls` (proposta) | Voz do agente: modo de resposta por voz, Clone de voz e bloco de ligações; ligações por número em Conexões |
+| `module.content`, `module.content_avatar` (P3, proposta) | Conteúdo, Biblioteca, Plano da IA e Avatar em Marketing; Instagram e Página em Conexões |
 | `seats.max`, `locations.max`, `professionals.max`, `channel_accounts.max` | Botão de criar ou convidar, com "Limite do plano: N". A tela continua acessível |
 
 Estado do agente na barra superior: "Agente ativo", "Agente pausado" (kill switch ou canal), "Agente sem WhatsApp", "Agenda desconectada: agente não agenda", "Voz indisponível" (kill switch `voice` ou provider fora) e "Ligações pausadas" (kill switch `calls`) (proposta). Clicar leva à causa.
@@ -113,6 +114,7 @@ Referência para o menu. Quem aplica é a `api` ([RBAC](seguranca-e-lgpd.md#rbac
 | Hoje, Conversas, Agenda, Funil, Contatos | Usa | Usa | Vê |
 | Resultados | Todas as abas | — | Resumo, Funil, Agendamentos, Origem (F-ANL-02, F-ANL-03, F-ANL-05). Equipe, Mensagens, Satisfação e Metas são só do dono (F-ANL-04, F-ANL-06, F-AUT-09, F-ANL-07) |
 | Marketing (P1) | Usa | — | — |
+| Marketing: Avatar (P3, proposta) | Usa, para o próprio avatar | Usa, para o próprio avatar e para dar o aceite em vídeo | — |
 | Agente | Edita rascunho e publica | Edita rascunho e usa o Simulador | — |
 | Configurações | Tudo | Edita rascunho de Serviços, Profissionais e Disponibilidade (seções `services`, `professionals`, `scheduling`; [Quem edita](configuracoes.md#quem-edita)). Cria e remove exceções de agenda (bloqueio, férias, feriado), que valem na hora. Templates, Funis e etiquetas em leitura. Notificações: só as preferências próprias | — |
 
@@ -188,6 +190,11 @@ Depois do go-live, `/setup` redireciona para `/today`. Itens que ficarem pendent
 | `/marketing/campaigns/[campaignId]` | Campanha: textos, revisão, aprovação, publicação, métricas | F-MKT-06, F-MKT-07, F-MKT-08, F-MKT-09 | P1 |
 | `/marketing/suggestions` | Sugestões e histórico de decisões | F-MKT-04, F-MKT-13 | P1 (histórico: P2) |
 | `/marketing/guardrails` | Limites de verba (rascunho da seção `marketing`) e kill switch | F-MKT-03 | P1 |
+| `/marketing/strategy` | Plano da IA: itens propostos pelo estrategista, com justificativa e evidência; aceitar, editar, recusar | F-MKT-14 | P3 (proposta, DEC-62) |
+| `/marketing/content` | Conteúdo: calendário e lista de posts e criativos, com estado | F-CNT-06, F-CNT-09 | P3 (proposta) |
+| `/marketing/content/[itemId]` | Item: texto, mídia, roteiro, geração por etapa, revisão, aprovação, publicação, métricas | F-CNT-03, F-CNT-04, F-CNT-07, F-CNT-09 | P3 (proposta) |
+| `/marketing/library` | Biblioteca de mídia e kit de marca (rascunho da seção `content`) | F-CNT-01, F-CNT-02 | P3 (proposta) |
+| `/marketing/avatar` | Avatar: criar o próprio, estado, revogar; aceites pendentes de vídeo | F-CNT-05, F-PRV-09 | P3 (proposta) |
 | `/agent` | Agente: estado, versão publicada, rascunho, pausa do agente e das automações, allowlist de teste | F-IAG-12, F-IAG-14, F-CFG-10 | P0 técnico |
 | `/agent/persona` | Persona | F-CFG-05 | P0 técnico (DEC-15) |
 | `/agent/knowledge` | Conhecimento aprovado (FAQ e instruções) | F-CFG-06 | P0 técnico |
@@ -288,6 +295,11 @@ Dados e ações principais. A coluna Features liga ao [catálogo](../02-requisit
 | Campanha | Aprovar e acompanhar | Revisão atual dos textos e da verba, alertas de regra do conselho, estado no provedor, métricas | Editar, gerar variantes, aprovar a revisão (step-up), publicar, pausar | F-MKT-06, F-MKT-07, F-MKT-08 |
 | Sugestões | Ver o que a IA propõe | Sugestões com evidência e risco, decisões anteriores | Aceitar, recusar com motivo | F-MKT-04, F-MKT-13 |
 | Limites de verba | Controlar gasto | Custo alvo, custo de alerta, tetos mensal, diário e por campanha, variação máxima, nível de autonomia, região e serviços anunciáveis (seção `marketing`) | Editar no rascunho ("Entra na próxima publicação"); publicar segue o fluxo 4 com `BudgetGuard`, step-up e confirmação explícita de aumento de teto com valor anterior e novo. Kill switch de marketing vale na hora | F-MKT-03 |
+| Plano da IA (P3, proposta) | Decidir o que produzir e anunciar | Plano do período: campanhas, criativos e posts propostos, cada um com justificativa, evidência (métricas da Meta, atribuição interna, capacidade livre) e custo estimado de geração; hora da última sincronização das métricas | Aceitar, editar ou recusar item; pedir novo plano | F-MKT-14 |
+| Conteúdo (P3, proposta) | Ver o que vai sair e quando | Calendário e lista de itens com estado, destino, data e marca de IA | Criar post, mover, duplicar, filtrar | F-CNT-06 |
+| Item de conteúdo (P3, proposta) | Produzir, aprovar e publicar | Texto, mídia, roteiro e etapas da geração com custo; alertas de regra do conselho; revisão atual; aceite da pessoa retratada; estado no provedor; alcance e engajamento | Gerar e refazer etapa, editar, aprovar a revisão, publicar ou agendar, apagar o post | F-CNT-03, F-CNT-04, F-CNT-07, F-CNT-09 |
+| Biblioteca (P3, proposta) | Guardar a mídia própria | Arquivos enviados e gerados, quem aparece, direitos declarados; kit de marca | Enviar com declaração, arquivar, editar o kit no rascunho | F-CNT-01, F-CNT-02 |
+| Avatar (P3, proposta) | Ceder e controlar a própria imagem | Estado do avatar, termo aceito, vídeos aguardando o aceite | Criar com termo e gravação, aceitar ou recusar vídeo, revogar | F-CNT-05, F-PRV-09 |
 | Agente: visão | Saber o que está no ar | Versão publicada e data, rascunho com número de mudanças e idade, resultado das verificações, canary em curso (iniciado pela operação, só leitura para a clínica), estado por canal | Pausar ou retomar (clínica, canal), abrir Simulador, revisar e publicar | F-IAG-12, F-CFG-10 |
 | Persona | Como o agente fala | Nome, tom, idioma, saudação, estilo e quebra de mensagens, resposta a "você é robô?" limitada pelo piso `when_asked` (DEC-15); prévia | Editar rascunho, ver prévia | F-CFG-05, F-IAG-04 |
 | Conhecimento | O que o agente pode afirmar | FAQs e instruções aprovadas | Criar, editar, arquivar | F-CFG-06 |
@@ -419,6 +431,8 @@ Confirmação de presença (F-AGN-05) é um selo separado: "Presença confirmada
 | Conexão | Conectada · Precisa de atenção (ex.: permissão faltando) · Quebrada (ex.: token revogado) · Não conectada |
 | Template | Em análise · Aprovado · Recusado: {motivo} · Pausado pela Meta. Sempre com hora da última sincronização |
 | Campanha (P1) | Rascunho · Aguardando aprovação · Aprovada (revisão N) · Aprovação invalidada por edição · Publicando · Ativa no provedor · Pausada · Recusada pelo provedor |
+| Item de conteúdo (P3, proposta) | Rascunho · Gerando (etapa N de M) · Precisa de revisão · Aguardando aprovação · Aguardando aceite de {nome} · Aprovado (revisão N) · Aprovação invalidada por edição · Agendado para DD/MM HH:MM · Publicando · Publicado · Recusado pelo provedor |
+| Avatar (P3, proposta) | Processando · Precisa de verificação · Pronto · Falhou: {motivo} · Revogado |
 
 ## Fluxos críticos
 
@@ -558,6 +572,18 @@ flowchart LR
 4. Estado "Processando" até o provider responder; "Precisa de verificação" ou "Falhou" mostram o motivo.
 5. Pronto: prévia em Voz do agente. O `owner` escolhe o clone e publica (step-up).
 6. Revogar (a pessoa ou o `owner`), ou a saída da pessoa da equipe: a voz pronta padrão vale na hora e a tela pede para escolher outra voz.
+
+### 7. Do plano da IA ao post publicado (P3, proposta)
+
+1. `/marketing/strategy`: o plano do período, com a hora da última sincronização das métricas. Cada item mostra por que foi proposto e com que números. Com métrica defasada, o plano avisa e não traz aumento de verba.
+2. "Aceitar" num item de post abre o rascunho em `/marketing/content/[itemId]`; num item de campanha, abre o briefing do fluxo 5. Recusar pede motivo.
+3. Texto e roteiro marcados "Rascunho gerado por IA", só com fatos aprovados. Termo barrado pelo conselho aparece sublinhado com a regra e bloqueia gerar.
+4. "Gerar imagem" ou "Gerar vídeo": escolher mídia da biblioteca como referência. A tela mostra o custo estimado e o saldo da franquia antes de confirmar. Estado "Gerando (etapa N de M)".
+5. Revisão: prévia no formato do destino. "Refazer" age só na cena ou na legenda escolhida.
+6. "Aprovar revisão N". Com avatar, a pessoa retratada recebe o pedido de aceite em `/marketing/avatar`; sem o aceite, o item fica "Aguardando aceite de {nome}".
+7. Editar texto, mídia ou destino depois de aprovar invalida a aprovação e volta ao passo 5.
+8. "Publicar agora" ou "Agendar". Falha de conta, permissão ou política não publica e mostra o motivo.
+9. Publicado: alcance e engajamento com "Sincronizado às HH:MM". "Apagar post" remove no provedor.
 
 ## Padrões de estado
 
@@ -741,5 +767,6 @@ Status consolidado em [Pendências](../pendencias/README.md).
 |---|---|
 | Marca (DEC-03) | Nome, logotipo, cor, tipografia e tom de voz do produto novo (dono). Prazo: início do piloto em staging (M3b). Até lá, tema neutro provisório |
 | Voz e ligações (DEC-55, DEC-57) | Fase da voz e das ligações (DEC-55); declaração de IA na voz (DEC-57) (dono) |
+| Estúdio de conteúdo (DEC-62, DEC-66) | Fase e escopo do P3 e autonomia do estrategista (dono). Telas acima são proposta (ACE-29) |
 
 Itens resolvidos: seções Resolvidas de [Pendências](../pendencias/README.md).
