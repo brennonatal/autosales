@@ -226,3 +226,28 @@ Proposta em [ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md
   - integração WhatsApp nativa (importa a WABA; conflita com o [ADR 0013](../adr/0013-whatsapp-cloud-api-direta-e-tech-provider.md));
   - server tools, LLM, base de conhecimento e workflows do agente da ElevenLabs (invariantes 1 e 2);
   - modelos Realtime.
+
+## Geração de mídia (P3, proposta)
+
+Proposta em [ADR 0029](../adr/0029-geracao-de-midia-por-api-de-fornecedor.md); fornecedor por tipo de mídia em DEC-63, depois do piloto VAL-49. Itens não confirmados em VER-64.
+
+- **Contrato:** `MediaGenerationProvider` com `generate_image`, `generate_video`, `create_avatar`, `generate_avatar_video`, `get_job` e `delete_avatar`. Sem decisão no adapter: ele recebe roteiro, áudio e referências já aprovados.
+- **Candidatos:** HeyGen Digital Twin para avatar falante; modelos da Vertex AI ou Higgsfield para imagem e cena sem pessoa identificável. Backend experimental self-hosted (Qwen3-TTS e MuseTalk em GPU) atrás da mesma interface.
+- **Conta:** uma conta da plataforma por fornecedor, com opt-out de treino ligado antes do primeiro uso. Segredos `<fornecedor>-api-key` (só `worker`) e `<fornecedor>-webhook-secret` (só `webhooks`). Nenhuma chave por tenant. A Vertex AI, se escolhida, usa a identidade do `worker`, sem segredo.
+- **Fluxo:** a tentativa é gravada em `generation_attempts` antes do envio; a chave de idempotência do fornecedor é usada quando existir; envio incerto é reconciliado por `get_job` antes de reenviar. O resultado chega por `/webhooks/media/{provider}`, com assinatura verificada, e por consulta de status (job `generation_poll`) como recuperação.
+- **Storage:** o resultado é copiado para o bucket `assets`. Nada é servido pela URL do fornecedor.
+- **O que o fornecedor recebe:** roteiro, áudio e mídia da biblioteca, com IDs opacos. Nunca dado de paciente (lint de PII antes do envio, AT-32).
+- **Avatar:** `delete_avatar` na revogação, com a resposta guardada em `avatar_profiles`; cron de órfãos apaga avatar sem perfil ativo no banco.
+- **Sandbox:** adapter simulado devolve mídia de exemplo, sem custo.
+
+## Publicação orgânica na Meta (P3, proposta)
+
+Proposta em [ADR 0028](../adr/0028-estudio-de-conteudo-e-estrategista-de-campanhas.md). Permissões, formatos, limites e rótulo de IA em VER-65.
+
+- **Contrato:** `SocialPublisher` com `publish`, `delete` e `get_metrics`, para Instagram e Página do Facebook.
+- Conta e credencial por tenant (`social_account_connections`, OAuth da clínica), como em `ad_account_connections`; nunca token global.
+- Publicação só com aprovação da revisão exata (`content_approvals`) e, quando há avatar, com o aceite da pessoa retratada. Idempotente por `correlation_key`. Conta, permissão ou política inválida: não publica.
+- Agendamento em `scheduled_jobs` (`content_publish`), não no agendador do provider: cancelar ou mover é um `UPDATE` nosso.
+- Conteúdo gerado sai com o rótulo de feito com IA quando a API permitir.
+- Métricas de post por cron, respeitando quota; exibidas como "reportado pelo provider", com timestamp.
+- Comentários e mensagens diretas ficam fora: não são lidos nem respondidos.

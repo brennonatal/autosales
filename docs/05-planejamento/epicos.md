@@ -122,6 +122,19 @@ EP-39 (recursos da v0 fora do PRD) foi para o [M4](#m4-lançamento-público-self
 | EP-64 | Widget de chat web | Novo | Bundle isolado para sites das clínicas com token de sessão assinado. Sob demanda | F-IAG-13 | PRD 12.1 (`web-widget`) | EP-13 |
 | EP-65 | Ligação feita pelo agente e telefone comum | Novo | Proposta, sob demanda (DEC-55, [ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md)). `call_permissions` com pedido por template e por callback; job `outbound_call` com checagem no instante; suspensão depois de 2 não atendidas; telefone comum por SIP de operadora só com cliente pedindo | F-IAG-17 | SYS-VOZ-10, AT-29 | EP-59 |
 
+## M7 Estúdio de conteúdo P3
+
+Proposta ([ADR 0028](../adr/0028-estudio-de-conteudo-e-estrategista-de-campanhas.md), [ADR 0029](../adr/0029-geracao-de-midia-por-api-de-fornecedor.md), DEC-62, ACE-29). Depende do M5, não do M6.
+
+| ID | Épico | Tipo | Descrição | Features | Requisitos | Dependências |
+|---|---|---|---|---|---|---|
+| EP-70 | Biblioteca de mídia e kit de marca | Novo | Módulo `content`; envio por URL assinada para o bucket `assets`, declaração de direitos e de quem aparece (`content_assets`); seção `content.brand` no release | F-CNT-01, F-CNT-02 | SYS-CNT-01, SYS-CNT-02 | EP-10 |
+| EP-71 | Pipeline de geração e imagem | Novo | `MediaGenerationProvider` em `integrations` com fake; `generation_jobs`, `generation_steps`, `generation_attempts`; fila `content`; webhook `/webhooks/media/{provider}` e consulta de status; cópia do resultado para o storage próprio; lint de PII e policy pack antes de gerar; teto diário de custo e medição de uso. Geração de imagem com mídia própria como referência. Fornecedor em DEC-63, depois de VAL-49 e VER-64; JUR-32 | F-CNT-03, F-CNT-09 | SYS-CNT-03, SYS-CNT-04, SYS-CNT-09, AT-32 | EP-70, EP-08, EP-42 |
+| EP-72 | Vídeo curto e montagem | Novo | Roteiro aprovado, cenas geradas, montagem com FFmpeg (junção, legenda, áudio, exportação) no deploy `worker-media`; refazer só a etapa que falhou. Tamanho em VAL-50 | F-CNT-04 | SYS-CNT-03, SYS-CNT-04 | EP-71 |
+| EP-73 | Avatar do profissional | Novo | `avatar_profiles` e `likeness_consents`: termo, gravação de consentimento, step-up, vídeo de cadastro no bucket de biometria; vídeo com avatar; revogação com exclusão no fornecedor e tarefa sobre o publicado; cron de órfãos. Voz em DEC-64; JUR-30 bloqueia o épico | F-CNT-05, F-PRV-09 | SYS-CNT-05, AT-31 | EP-72 |
+| EP-74 | Posts orgânicos | Novo | Conexão de Instagram e Página por OAuth da clínica (`social_account_connections`), `SocialPublisher`; itens, revisões imutáveis e aprovação por hash (`content_items`, `content_item_revisions`, `content_approvals`), com aceite da pessoa retratada quando há avatar; calendário; publicação na hora ou agendada (`content_publications`, job `content_publish`); rótulo de IA; sync de métricas de post. Depende de VER-65 e JUR-31 | F-CNT-06, F-CNT-07, F-CNT-08, F-CNT-09 | SYS-CNT-06 a SYS-CNT-09, AT-31 | EP-51, EP-52, EP-70 |
+| EP-75 | Agente estrategista | Novo | Job `strategy_run` no `marketing`: tools de leitura sobre agregados (métricas, atribuição, capacidade, desempenho de conteúdo, fatos aprovados), saída estruturada com evidência por item, `strategy_runs`; aceite do item cria briefing ou rascunho de post; suite de eval própria (sem dado de paciente, sem termo barrado, sem aumento de verba com telemetria defasada, texto do provider como dado). Autonomia em DEC-66 | F-MKT-14 | SYS-MKT-14, AT-33 | EP-13, EP-54, EP-55, EP-74 |
+
 ## Cobertura do PRD
 
 Requisitos sem épico:

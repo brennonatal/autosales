@@ -89,6 +89,8 @@ Status consolidado em [Pendências](../pendencias/README.md). Os aceites de 10/1
 | [0025](0025-gestao-financeira-so-com-o-que-passa-pela-plataforma.md) | Gestão financeira só com o que passa pela plataforma | Aceita (DEC-54; plano em DEC-50) |
 | [0026](0026-voz-do-agente-provider-nota-de-voz-e-clone.md) | Voz do agente: provider, nota de voz, vozes prontas e clone | Proposta (DEC-56; fases em DEC-55) |
 | [0027](0027-ligacoes-do-agente-pelo-whatsapp.md) | Ligações do agente pelo WhatsApp e serviço `voice` | Proposta (ACE-27; handoff em DEC-59) |
+| [0028](0028-estudio-de-conteudo-e-estrategista-de-campanhas.md) | Estúdio de conteúdo e agente estrategista de campanhas | Proposta (DEC-62; arquitetura em ACE-29) |
+| [0029](0029-geracao-de-midia-por-api-de-fornecedor.md) | Geração de imagem, vídeo e avatar por API de fornecedor, atrás de adapter | Proposta (fornecedor em DEC-63, depois do VAL-49) |
 
 ## Mapeamento do backlog de ADRs do PRD
 

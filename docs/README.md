@@ -99,6 +99,8 @@ Plataforma SaaS para clínicas de estética. Um agente de IA atende o paciente n
 - [0025. Gestão financeira só com o que passa pela plataforma](adr/0025-gestao-financeira-so-com-o-que-passa-pela-plataforma.md)
 - [0026. Voz do agente: provider, nota de voz, vozes prontas e clone](adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md) (proposta)
 - [0027. Ligações do agente pelo WhatsApp e serviço `voice`](adr/0027-ligacoes-do-agente-pelo-whatsapp.md) (proposta)
+- [0028. Estúdio de conteúdo e agente estrategista de campanhas](adr/0028-estudio-de-conteudo-e-estrategista-de-campanhas.md) (proposta, P3)
+- [0029. Geração de imagem, vídeo e avatar por API de fornecedor, atrás de adapter](adr/0029-geracao-de-midia-por-api-de-fornecedor.md) (proposta, P3)
 
 ## Regras deste repositório de docs
 

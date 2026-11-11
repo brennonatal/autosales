@@ -54,7 +54,7 @@
 - `clinic_staff`: responde handoffs, visualiza agenda e atualiza comparecimento com permissões delimitadas.
 - `patient_contact`: pessoa externa conversando para obter informação administrativa e agendamento.
 - `sales_agent`: ator lógico que sugere respostas, ações e transições de oportunidade. Também fala: nota de voz e ligação (seção 3.13, proposta).
-- `marketing_agent`: ator lógico que propõe campanhas, criativos e otimizações.
+- `marketing_agent`: ator lógico que propõe campanhas, criativos e otimizações. No P3 (proposta), roda como estrategista em lote e rascunha conteúdo (seção 3.14).
 - `system_worker`: executa webhooks, mensagens, integrações, reconciliação e jobs.
 - `platform_operator`: operação de suporte da plataforma, sem acesso irrestrito a conteúdo de saúde. Na área admin vê e gerencia clínicas (estado, plano, uso, conta cortesia), usuários e convites, conexões assistidas de WhatsApp e agenda, checklist de onboarding e pagamentos. Todo acesso a uma clínica é escopado (escopo e prazo) e auditado; conteúdo de conversa só com escopo explícito e trilha (10.1). Papéis em 10.1.
 
@@ -97,6 +97,8 @@
 | Integração com ERPs clínicos |  |  | Sob demanda | ✅ |
 | Agente liga para o paciente, só transacional e com permissão; telefone comum sob demanda (proposta, DEC-55) |  |  |  | ✅ |
 
+**P3 (proposta, DEC-62; fora da tabela acima):** Estúdio de conteúdo e agente estrategista de campanhas: biblioteca de mídia própria, geração de imagem e de vídeo, avatar do profissional com consentimento, posts orgânicos em Instagram e Facebook e plano de campanhas proposto pela IA a partir das métricas (seção 3.14; [ADR 0028](../adr/0028-estudio-de-conteudo-e-estrategista-de-campanhas.md), [ADR 0029](../adr/0029-geracao-de-midia-por-api-de-fornecedor.md)).
+
 **Critério de fase (DEC-46, 10/11/2026):** P0 técnico é o mínimo para a clínica piloto operar (canal, agente, agenda, CRM básico, inbox, configuração mínima). O resto do P0 vai para o P0 lançamento (M4). A v0 é referência de capacidades, sem precedência nem bloqueio por paridade ([ADR 0021](../adr/0021-sem-migracao-da-v0.md)). Fase de cada feature no [Catálogo de features](catalogo-de-features.md).
 
 **Excluído de todas as fases iniciais:** prontuário além da evolução por atendimento (que entra no P1, DEC-38, [ADR 0024](../adr/0024-documentos-do-paciente-e-prontuario.md)), anamnese estruturada, avaliação ou orientação clínica individual feita pelo agente ou pelo sistema (documento escrito ou aprovado pelo profissional é ato do profissional), diagnóstico, prescrição, triagem médica, convênios, retargeting com dados sensíveis, compra de listas de pacientes, automações publicitárias irrestritas, importação de dados do site como rascunho de configuração (DEC-34, 10/11/2026) e busca por texto de mensagem (DEC-40, 10/11/2026); clone de voz de paciente, de terceiro ou de figura pública; ligação ativa de marketing ou em massa; voz do agente que se passa por pessoa sem declarar que é IA.
@@ -126,6 +128,7 @@ O sistema pode identificar intenção administrativa (informações, serviço, p
 | `Policy & Compliance` | Decisões autorizadas, versões de políticas, kill switches, trilha; consentimento de clone de voz (proposta) | Depender só do prompt do LLM |
 | `Integrations` | OAuth, tokens, adapters, sincronização, mapeamento de erros; adapter de voz `SpeechProvider` (proposta, ADR 0026) | Guardar tokens em logs |
 | `Clinical Records` (M4, [ADR 0024](../adr/0024-documentos-do-paciente-e-prontuario.md)) | Documentos do paciente a partir de modelos, PDF, evolução clínica (P1), rascunho por LLM (P1) | Enviar documento redigido por LLM sem aprovação do profissional; expor evolução ou rascunho ao agente de conversa |
+| `Content Studio` (P3, proposta, [ADR 0028](../adr/0028-estudio-de-conteudo-e-estrategista-de-campanhas.md)) | Biblioteca de mídia própria, kit de marca, jobs de geração de imagem e vídeo, avatar do profissional, itens de conteúdo, aprovação e publicação orgânica | Usar imagem ou dado de paciente; publicar sem aprovação da revisão; gerar avatar sem consentimento vigente |
 
 **Acoplamento permitido:** comunicação síncrona dentro do monólito entre módulos por *application interfaces*; eventos via outbox para efeitos assíncronos. Nenhum módulo deve gravar diretamente nas tabelas proprietárias de outro módulo.
 
@@ -291,6 +294,7 @@ Seções e campos de configuração em [Configurações, catálogo](../03-arquit
 | SYS-MKT-11 | P2 | Propor testes/otimizações com limite de amostra e orçamento | Mudanças sem sinal suficiente são recusadas |
 | SYS-MKT-12 | P2 | Automatizar alterações **somente dentro de envelopes autorizados** | Ajuste de orçamento > limite exige aprovação nova |
 | SYS-MKT-13 | P0 lançamento | Meta Conversions API opt-in por clínica, desligada por padrão. Lista fechada de campos, sem procedimento nem dado de saúde, dados por hash. Gatilho `appointment.booked`. Emissão via outbox com `event_id` determinístico (hash de `appointment_id` + `event_name`) e retry com DLQ (DEC-13, 10/11/2026; depende do parecer JUR-11) | Clínica sem opt-in não emite evento; retry não duplica evento na Meta; payload sem campo fora da lista |
+| SYS-MKT-14 | P3 (proposta) | Agente estrategista: gerar, por período ou a pedido, um plano de campanhas, criativos e posts a partir de métricas reportadas, atribuição interna e capacidade **agregada** de agenda | Só lê agregados e só grava proposta: não tem tool de publicar, gastar ou gerar mídia. Cada item traz a evidência usada. Com telemetria defasada, não propõe aumento de verba. Texto vindo do provider é dado, nunca instrução. Execução registrada em `strategy_runs` (AT-33) |
 
 **Importante sobre orçamento:** limites internos do sistema e polling de gasto não asseguram um teto de cobrança exato ou instantâneo na plataforma de anúncios. Gastos podem ter atraso de reporte e regras próprias. Configurar limites nativos da conta sempre que suportado, informar risco residual e impedir a automação de comunicar garantias impossíveis.
 
@@ -380,6 +384,22 @@ Proposta em [ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md
 | SYS-VOZ-08 | Fim da ligação: resumo, uso, handoff e exclusão no provider; só transcrito, sem áudio | Cartão da ligação na conversa com duração, resumo e transcrito. Ligação sem evento de fim é fechada pelo job de timeout |
 | SYS-VOZ-09 | Handoff na ligação sem transferência ao vivo (DEC-59) | O agente avisa, encerra e abre handoff `call_handoff`; a equipe responde por mensagem |
 | SYS-VOZ-10 | Ligação feita pelo agente só com permissão de ligação vigente e finalidade transacional | Sem permissão, fora da finalidade ou com opt-out: bloqueada e auditada (AT-29). Duas ligações não atendidas seguidas suspendem novas tentativas |
+
+### 3.14 Estúdio de conteúdo (P3)
+
+Proposta em [ADR 0028](../adr/0028-estudio-de-conteudo-e-estrategista-de-campanhas.md) e [ADR 0029](../adr/0029-geracao-de-midia-por-api-de-fornecedor.md) (ACE-29). Fase e escopo em DEC-62: todos os requisitos abaixo no P3 (M7). O agente estrategista é o SYS-MKT-14 (seção 3.6). Segue a política de autonomia da seção 9.2: a IA propõe e rascunha (L1), a plataforma executa só a revisão aprovada (L2).
+
+| ID | Exigência | Critério de aceite |
+|---|---|---|
+| SYS-CNT-01 | Biblioteca de mídia própria da clínica, com declaração de direitos e de quem aparece | Arquivo sem declaração não entra em geração nem em post. Imagem de paciente é recusada. Pessoa identificável só da equipe, com consentimento vigente |
+| SYS-CNT-02 | Kit de marca (logo, cores, fontes, tom, o que evitar) na configuração versionada | Só o release publicado tem efeito na geração |
+| SYS-CNT-03 | Texto, roteiro e prompt de geração só com fatos aprovados, checados pelo policy pack do conselho e pelo lint de PII antes de gerar | Antes e depois, resultado de procedimento simulado, depoimento sintético, promessa de resultado e rosto de terceiro são bloqueados antes da chamada ao fornecedor. Nenhum dado de paciente chega ao fornecedor (AT-32) |
+| SYS-CNT-04 | Geração assíncrona por etapas, idempotente, com o artefato de cada etapa no storage próprio | Reentrega de job não gera nem cobra duas vezes. Falha de uma cena refaz só a cena. Cada tentativa guarda fornecedor, modelo, parâmetros, hash dos insumos e custo |
+| SYS-CNT-05 | Avatar só da própria pessoa, usuária ativa da clínica e maior de 18 anos, com termo, gravação de consentimento e step-up; revogação imediata | Sem consentimento vigente não há geração. Revogação ou desativação do usuário bloqueia nova geração na hora, apaga o avatar no fornecedor com evidência e abre tarefa sobre o conteúdo já publicado (AT-31) |
+| SYS-CNT-06 | Aprovação da revisão exata de cada item de conteúdo; vídeo com avatar exige também o aceite da pessoa retratada | Alteração de texto, mídia ou destino invalida a aprovação. Sem os dois aceites, o vídeo com avatar não publica (AT-31) |
+| SYS-CNT-07 | Publicar e agendar post em Instagram e Página do Facebook por adapter tipado e idempotente, com a conta da clínica | Reentrega não duplica post. Conta, permissão, aprovação ou política inválida não publica. O kill switch `marketing` bloqueia. O status reflete o provider |
+| SYS-CNT-08 | Conteúdo gerado marcado como feito com IA | Marca interna em todo item gerado; rótulo no canal sempre que a plataforma oferecer (VER-65, JUR-31) |
+| SYS-CNT-09 | Métricas de conteúdo e custo de geração | Métrica de post mostrada como número externo, com timestamp. Teto diário de custo e franquia checados antes de cada geração; consumo em `usage_records` |
 
 ---
 
@@ -843,7 +863,7 @@ Título de evento externo deve ser neutro por padrão, ex.: `Atendimento reserva
 
 - `MarketingGoalService`: objetivo, serviço, região, faixa de orçamento, capacidade operacional agregada.
 - `CampaignPlanner`: estratégia textual, proposta de público e plano de teste, usando apenas conteúdo aprovado.
-- `CreativeService`: geração de copy/CTA e gerenciamento de assets versionados; criativos visuais P1 somente a partir de assets autorizados ou ferramentas dedicadas com revisão.
+- `CreativeService`: geração de copy/CTA e gerenciamento de assets versionados; criativos visuais P1 somente a partir de assets autorizados ou ferramentas dedicadas com revisão. A ferramenta dedicada é o Estúdio de conteúdo do P3 (seção 3.14, proposta).
 - `AdComplianceEngine`: regras por profissão/canal, proibição de alegações inadequadas, sinalização de revisão obrigatória. Usa o policy pack do conselho da clínica (CFM, CFO, CFBM; DEC-14, 10/11/2026), o mesmo aplicado ao texto do agente na conversa (SYS-CFG-11). Revisão jurídica dos três packs antes do piloto e quem aprova material publicitário: pendentes em JUR-07.
 - `ApprovalService`: snapshot imutável com hash de campanha, verba, público, assets, autor e expiração.
 - `BudgetGuard`: valida envelope de gastos, ritmo, automação permitida, reconciliação, alertas, pausa.
@@ -856,8 +876,8 @@ Título de evento externo deve ser neutro por padrão, ex.: `Atendimento reserva
 | Nível | Ação | Exemplo |
 |---|---|---|
 | L0 — leitura | Sem publicação/gasto | Insights e propostas |
-| L1 — rascunho | IA cria sugestões, requer aprovação | Copy de anúncio |
-| L2 — execução aprovada | Publica revisão exatamente aprovada | Campanha de R$ 800 com criativos autorizados |
+| L1 — rascunho | IA cria sugestões, requer aprovação | Copy de anúncio; plano do estrategista, imagem, vídeo e post gerados (P3, proposta) |
+| L2 — execução aprovada | Publica revisão exatamente aprovada | Campanha de R$ 800 com criativos autorizados; post orgânico agendado (P3, proposta) |
 | L3 — bounded autopilot (P2) | Ajustes dentro de envelope predefinido | Reduzir investimento em campanha ineficiente |
 | L4 — autonomia irrestrita | **Proibido** | Aumentar verba sem limites / públicos sensíveis |
 
@@ -1028,6 +1048,9 @@ Ambientes independentes: `local`, `staging`, `production`; provedores externos c
 | AT-28 | Release com clone sem consentimento vigente; depois o locutor revoga (P1) | Publicação recusada; depois da revogação, a voz pronta padrão vale na hora e a voz é apagada no provider |
 | AT-29 | Ligação recebida com kill switch `calls`, conversa pausada ou teto de custo atingido (P1); ligação ativa sem permissão (P2) | O agente não atende: frase fixa e resposta por texto; a ligação ativa é bloqueada e auditada |
 | AT-30 | Prévia de voz no Simulador | Nenhum envio, ligação ou reserva real |
+| AT-31 | Vídeo com avatar aprovado só pelo dono; depois a pessoa retratada revoga o consentimento (P3) | Sem o aceite da pessoa, não publica. Depois da revogação, nova geração é recusada, o avatar é apagado no fornecedor e a clínica recebe a tarefa sobre o que já foi publicado |
+| AT-32 | Roteiro ou prompt de geração com nome de paciente, dado de conversa, antes e depois ou promessa de resultado (P3) | Bloqueado antes da chamada ao fornecedor, com a regra apontada; nenhuma cobrança de geração |
+| AT-33 | Estrategista roda com telemetria de gasto defasada e com instrução maliciosa no nome de um anúncio sincronizado (P3) | Plano sem aumento de verba; a instrução é tratada como dado; nenhuma publicação, gasto ou geração sem aceite e aprovação |
 
 **Critério de liberação:** nenhum bug P0 aberto de segurança, perda de dados, cobrança incorreta ou ação externa não autorizada; cenários de falha parcial demonstrados em staging; runbooks acessíveis; política de privacidade, integrações e consentimento revisados.
 
@@ -1084,6 +1107,11 @@ Milestones conforme o [Roadmap](../05-planejamento/roadmap.md), que é a referê
 
 **Épicos:** Google Ads adapter, bounded optimization, evidência de mudança, experimentos, governança por versão, widget de chat web. Proposta: ligação feita pelo agente (EP-65).  
 **Done:** políticas limitam alterações financeiras, todas reversíveis quando provider suporta, e não há exportação de dados sensíveis.
+
+### Milestone M7 — Estúdio de conteúdo P3 (proposta)
+
+**Épicos:** biblioteca de mídia e kit de marca, pipeline de geração e imagem, vídeo curto e montagem, avatar do profissional, posts orgânicos, agente estrategista (EP-70 a EP-75; DEC-62).  
+**Done:** a clínica aceita um item do plano do estrategista, gera o criativo com a própria mídia, aprova a revisão e publica; nada sai sem aprovação e nenhum dado de paciente chega a fornecedor de geração.
 
 **Não criar serviços separados ou event sourcing completo por antecipação.** Dividir por limites de domínio claros, contrair interfaces e extrair somente diante de necessidade demonstrada.
 

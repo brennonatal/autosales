@@ -144,6 +144,7 @@ Staging tem a mesma forma de prod, com tamanhos menores, sem HA e sem Cloud Armo
 | `webhooks` | Recebe WhatsApp, Google, Meta, Asaas e Autentique; valida assinatura, persiste, enfileira, responde | `internal-and-cloud-load-balancing` | público; assinatura do provider validada na aplicação | min 0, max 2, 1 vCPU, 512 MiB | min 1 (ack p95 < 2 s, NFR-02), max 4, timeout 30 s |
 | `worker` | Recebe tasks do Cloud Tasks e chamadas do Cloud Scheduler | `internal` | privado; só `sa-tasks-invoker` tem `run.invoker` | min 0, max 3, 1 vCPU, 1 GiB, concorrência 10 | min 0, max 8, 1 vCPU, 1 GiB, concorrência 10, timeout 600 s |
 | `voice` (proposta, [ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md), M5) | Endpoint do agente em ligação (Custom LLM do provider de voz): chama o LLM e enfileira as tools para o `worker` | `internal-and-cloud-load-balancing` | público; token por agente validado na aplicação | min 0, max 1, 1 vCPU, 512 MiB, concorrência 20, timeout 60 s | min 1 só depois que a primeira clínica ligar as ligações, max 2, 1 vCPU, 512 MiB, concorrência 20, timeout 60 s |
+| `worker-media` (P3, proposta, [ADR 0029](../adr/0029-geracao-de-midia-por-api-de-fornecedor.md)) | Mesmo entrypoint do `worker`, com mais CPU e memória, só para a fila `content-render`: montagem de vídeo com FFmpeg | `internal` | privado; só `sa-tasks-invoker` tem `run.invoker` | min 0, max 1, 2 vCPU, 2 GiB, concorrência 1 | min 0, max 2, 2 vCPU, 2 GiB, concorrência 1, timeout 900 s. Valores a medir no VAL-50 |
 
 Notas:
 
@@ -154,6 +155,7 @@ Notas:
 - Orçamento de conexões com o Cloud SQL na seção [Cloud SQL](#orçamento-de-conexões). Os `max` acima já cabem nele; subir `max` exige refazer a conta.
 - Separar `worker` em `worker-inbound`, `worker-scheduling` e `worker-marketing` só quando uma fila prejudicar a latência de outra. A divisão é por configuração de deploy, sem mudar código.
 - Com ligações ligadas, o `worker` de prod passa a min 1: a tool da ligação vai por Cloud Tasks e não pode esperar cold start (proposta, VAL-46). Se o salto pelo Cloud Tasks estourar o NFR-17, a alternativa é o `voice` chamar o `worker` direto, com `run.invoker` para `sa-voice` e Direct VPC egress.
+- O `worker-media` (P3, proposta) é a primeira separação do `worker` por fila: FFmpeg usa uma CPU inteira por vários segundos e não pode dividir instância com turno do agente. É só configuração de deploy e de destino da fila; usa a mesma SA do `worker`. As instâncias dele entram no [orçamento de conexões](#orçamento-de-conexões) do Cloud SQL, e o `sa-webhooks` ganha acesso aos segredos de webhook dos fornecedores de geração.
 
 ### Cloud Run: jobs
 
@@ -223,6 +225,8 @@ Valores iniciais, iguais em staging e prod. Limites relevantes do serviço:
 | `automation` | Lembretes, follow-ups, reações de CRM a eventos, documento pós-atendimento (render do PDF e envio) e rascunho por LLM (`document-draft`, P1) | 10 | 10 | 5 | 10 s / 600 s | 4 | 120 s |
 | `default` | Demais consumidores do outbox: projeções, Meta CAPI | 10 | 5 | 10 | 10 s / 600 s | 5 | 120 s |
 | `marketing` (P1) | Publicação, pausa e sync de Meta Ads | 2 | 2 | 10 | 30 s / 3600 s | 6 | 300 s |
+| `content` (P3, proposta) | Envio e resultado de geração de mídia, consulta de status, publicação orgânica, sync de métricas de post, `strategy_run`, `avatar-delete` | 2 | 4 | 8 | 30 s / 1800 s | 6 | 300 s |
+| `content-render` (P3, proposta) | Montagem de vídeo com FFmpeg. Destino: `worker-media` | 1 | 2 | 3 | 60 s / 600 s | 3 | 900 s |
 
 Todas apontam para o `worker` com token OIDC de `sa-tasks-invoker`. O worker é idempotente: cada handler checa o estado no banco antes de agir.
 
@@ -242,6 +246,7 @@ Todos chamam `/cron/{name}` do `worker` com OIDC de `sa-tasks-invoker`. Cron em 
 | `retention-purge` | `0 6 * * *` | Retenção de mensagens, mídia e `inbound_events.payload` ([ADR-0019](../adr/0019-retencao-e-dados-sensiveis.md)) | — |
 | `dedup-cleanup` | `30 6 * * *` | Limpa `outbox`, `provider_event_dedup`, `consumer_dedup`, `idempotency_keys`, `pending_delivery_status` ([retenção](../03-arquitetura/dados-e-tenancy.md#retenção)) | — |
 | `voice-orphan-sweep` (M5, proposta) | `0 8 * * *` | Lista as vozes do workspace do provider de voz e apaga a que não tem clone ativo no banco ([ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md) item 10) | — |
+| `content-insights-sync` (P3, proposta) | `0 */6 * * *` | Sync de alcance e engajamento dos posts publicados ([ADR 0028](../adr/0028-estudio-de-conteudo-e-estrategista-de-campanhas.md)). O `voice-orphan-sweep` passa a apagar também avatar sem perfil ativo. O estrategista não tem cron: o `automation-planner` cria o job `strategy_run` | — |
 | `ads-sync` (P1) | `0 */6 * * *` | Sync de gasto e métricas Meta Ads | `meta-ads-sync` (nunca agendado) |
 
 ### Cloud Storage
@@ -251,8 +256,8 @@ Todos com uniform bucket-level access, public access prevention e acesso só por
 | Bucket | Conteúdo | Lifecycle | Projeto |
 |---|---|---|---|
 | `autosales-{env}-media` | Mídia do WhatsApp (entrada e saída); nota de voz do agente (`outbound_tts`, proposta) | Exclusão conforme retenção ([ADR-0019](../adr/0019-retencao-e-dados-sensiveis.md)) | staging, prod |
-| `autosales-{env}-voice` (proposta, [ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md) item 10) | Só BIOMETRIA: amostras de clone em `samples/` e gravação da frase de consentimento em `consent/`. Soft delete desligado; Data Access audit logs ligados; upload do navegador por URL assinada de escrita; leitura e delete só pelo `sa-worker` | `samples/` apagado em 7 dias pelo lifecycle; `consent/` apagado pelo `worker` junto com a voz | staging, prod (criar no M5) |
-| `autosales-{env}-assets` | Assets de campanha, com versionamento | Versões antigas apagadas após 90 dias | staging, prod (criar no M5) |
+| `autosales-{env}-voice` (proposta, [ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md) item 10) | Só BIOMETRIA: amostras de clone em `samples/` e gravação da frase de consentimento em `consent/`. No P3 (proposta, ADR 0029): gravação de cadastro e consentimento do avatar em `avatar/`, com os mesmos controles. Soft delete desligado; Data Access audit logs ligados; upload do navegador por URL assinada de escrita; leitura e delete só pelo `sa-worker` | `samples/` apagado em 7 dias pelo lifecycle; `consent/` apagado pelo `worker` junto com a voz | staging, prod (criar no M5) |
+| `autosales-{env}-assets` | Assets de campanha, com versionamento. No P3 (proposta): biblioteca de mídia da clínica e artefatos de geração por etapa | Versões antigas apagadas após 90 dias | staging, prod (criar no M5) |
 | `autosales-{env}-documents` | Termos de consentimento assinados (PDF do Autentique, [ADR 0023](../adr/0023-autentique-para-termo-de-consentimento.md)) e documentos do paciente gerados pelo `worker` ([ADR 0024](../adr/0024-documentos-do-paciente-e-prontuario.md)) | Exclusão conforme retenção (JUR-22, JUR-25) | staging, prod (criar no M4) |
 | `autosales-{env}-exports` | Exportações LGPD e relatórios | Apagar após 7 dias | staging, prod |
 | `autosales-ops-tfstate` | State do Terraform | Versionamento ligado, 50 versões | ops |
@@ -276,6 +281,8 @@ Uma revisão do Cloud Run que monta segredo sem versão falha no deploy. Por iss
 | `resend-api-key` | `worker` |
 | `elevenlabs-api-key` (proposta, M5, [ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md)). O Google Cloud TTS do M4 não tem segredo: usa a identidade do `worker` | `worker` |
 | `elevenlabs-webhook-secret` (proposta, M5) | `webhooks` |
+| `<fornecedor>-api-key` de cada fornecedor de geração de mídia (P3, proposta, [ADR 0029](../adr/0029-geracao-de-midia-por-api-de-fornecedor.md); nomes depois do DEC-63). Vertex AI, se escolhida, usa a identidade do `worker` | `worker` |
+| `<fornecedor>-webhook-secret` (P3, proposta) | `webhooks` |
 
 Tokens por tenant não vão para o Secret Manager. Ficam no banco, cifrados com KMS.
 
@@ -355,3 +362,4 @@ Nenhuma SA tem chave JSON. CI entra por Workload Identity Federation ([ambientes
 | Réplica de leitura do Cloud SQL | Quando relatórios competirem com o tráfego transacional |
 | Shared VPC, VPC Service Controls | Com mais projetos ou exigência de perímetro |
 | Media server próprio (VM ou GKE com UDP) para ligações | Se o VAL-46 reprovar o SIP direto e o LiveKit Cloud também, ou acima de cerca de 4.000 a 5.000 min/mês de ligação na plataforma ([ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md)) |
+| GPU (Cloud Run com GPU ou VM) para geração de mídia self-hosted | Se o piloto VAL-49 mostrar qualidade suficiente e custo por minuto aprovado menor que o da API, ou se nenhum fornecedor cumprir os controles de LGPD ([ADR 0029](../adr/0029-geracao-de-midia-por-api-de-fornecedor.md)). Disponibilidade na região em VER-64 |

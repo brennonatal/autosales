@@ -100,6 +100,10 @@ Convenções:
 | Aprovação | `campaign_approvals`, `audit_logs` | `ads_decisions_log` | |
 | Briefing, Campanha | `campaign_briefs`, `campaign_brief_revisions`, `campaigns` | — | P1 |
 | Envio de conversões | `conversion_api_connections`, `conversion_events` | `send-meta-conversion`, `agent_configs.meta_capi_token` | P0 lançamento, opt-in por clínica, desligado por padrão (DEC-13, 10/11/2026). Depende de JUR-11 |
+| Estúdio de conteúdo | Módulo `content`: `content_assets`, `content_items`, `generation_jobs`, `content_publications` | — | P3, proposta ([ADR 0028](../adr/0028-estudio-de-conteudo-e-estrategista-de-campanhas.md)). Biblioteca de mídia própria, geração de imagem e vídeo, posts orgânicos |
+| Agente estrategista | Job `strategy_run` do `marketing`; `strategy_runs` | `meta-ads-analyze` (sugestões, sem rotina) | P3, proposta. Propõe plano de campanhas, criativos e posts a partir de agregados; não publica nem gasta |
+| Avatar do profissional | `avatar_profiles`, `likeness_consents` | — | P3, proposta. Só a própria pessoa, com consentimento; dado biométrico (JUR-30) |
+| Custo por minuto aprovado | Todo o custo de geração dividido pelos minutos que a clínica aprovou | — | Métrica do piloto VAL-49 ([ADR 0029](../adr/0029-geracao-de-midia-por-api-de-fornecedor.md)) |
 
 ## Conceitos técnicos
 

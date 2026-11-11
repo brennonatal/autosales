@@ -97,6 +97,21 @@ Exemplo (hipótese): clínica com 300 notas por mês no Google (M4): ~US$ 2,70. 
 
 Gatilho: acima de ~4.000 a 5.000 min/mês na plataforma, um media plane próprio pode custar cerca de metade do variável, sem contar operação (estimativa; VM em São Paulo não cotada) ([ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md)).
 
+### 6. Conteúdo gerado
+
+Proposta ([ADR 0028](../adr/0028-estudio-de-conteudo-e-estrategista-de-campanhas.md), [ADR 0029](../adr/0029-geracao-de-midia-por-api-de-fornecedor.md)), P3. **Nenhum preço foi levantado ainda:** a pesquisa de 11/11/2026 compara arquiteturas, não preços (VER-64). Fica fora do orçamento GCP da ACE-24.
+
+| Item | Como é cobrado | Situação |
+|---|---|---|
+| Imagem gerada | Por imagem ou por crédito do fornecedor | Preço em VER-64 |
+| Vídeo e avatar | Por segundo ou minuto gerado, com plano mínimo em alguns fornecedores | Preço em VER-64 |
+| LLM do estrategista, do roteiro e da legenda | Por token, no provider de LLM do plano | Uma execução por clínica por período; some no teto de LLM do item 3 |
+| `worker-media` (FFmpeg) | CPU e memória do Cloud Run por segundo de montagem, escala a zero | A medir no VAL-50 |
+| Storage de mídia | GCS por GB, com lifecycle nas versões antigas | Pequeno frente à geração |
+| GPU self-hosted (backend experimental) | Hora de GPU, inclusive ociosa e de inicialização | Só se o piloto justificar |
+
+A métrica que decide é o **custo por minuto aprovado**: todo o custo (tentativas descartadas, GPU ociosa, CPU, storage e operação) dividido pelos minutos que a clínica aprovou. O mesmo vale por imagem aprovada. Sai do piloto VAL-49 e entra no preço do plano e na franquia (DEC-65). Controles: teto diário por clínica (`content.daily_generation_cost_cap_micros`), franquia mensal e reaproveitamento de etapa pronta.
+
 ## Comparação com o custo atual
 
 Sem números do atual neste repositório. Comparação qualitativa:

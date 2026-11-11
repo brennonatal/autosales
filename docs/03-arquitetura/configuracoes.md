@@ -544,6 +544,20 @@ Gate `module.marketing`. P1, salvo F-MKT-11.
 
 O kill switch de marketing (tenant e campanha) e a redução de teto de verba são controle operacional e valem na hora ([Ciclo de vida](#ciclo-de-vida)).
 
+### Conteúdo (`content`, P3)
+
+Proposta ([ADR 0028](../adr/0028-estudio-de-conteudo-e-estrategista-de-campanhas.md), ACE-29). Gate `module.content`. Fornecedor e modelo de cada tipo de mídia ficam no `platform_bundle`, não na clínica.
+
+| Chave | Tipo | Default | Escopo | Versionada | Efeito |
+|---|---|---|---|---|---|
+| `content.brand` | `{logo_asset_id, colors[], fonts[], tone, avoid[]}` | null | T | Sim | Kit de marca usado em toda geração (F-CNT-02) |
+| `content.targets` | lista de `instagram`, `facebook_page` | [] | T | Sim | Destinos de post habilitados; exige conexão ativa |
+| `content.posting.max_posts_per_week` | int 0..21 | 5 | G, T (`clamp`) | Sim | Teto de publicações por semana, somando agendadas |
+| `content.daily_generation_cost_cap_micros` | int, micros de USD | teto do plano | T (`clamp` por `limit.content_cost_daily_micros`) | Sim | Acima do teto, novo pedido de geração é recusado até o dia seguinte |
+| `marketing.strategist` | `{enabled, cadence}`; `cadence` em `weekly`, `monthly`, `on_demand` | desligado | T | Sim | Liga o agente estrategista (F-MKT-14) e define quando o job `strategy_run` é criado. Autonomia em DEC-66 |
+
+Não é configurável: o aceite da pessoa retratada em vídeo com avatar, a marca de IA em conteúdo gerado e os bloqueios do item 6 da ADR 0028 valem sempre. O consentimento de avatar e a revogação são controle operacional e valem na hora.
+
 ### Integrações
 
 O release só aponta para conexões. Estado, conta e credencial ficam no registro:
@@ -585,6 +599,8 @@ Chaves propostas. Nomes e preços dos planos novos estão em aberto (F-COB-02); 
 | `module.voice` | bool | Nota de voz com voz pronta (F-IAG-15, F-CFG-14; proposta, DEC-58) |
 | `module.voice_clone` | bool | Clone de voz da equipe (F-CFG-15; proposta) |
 | `module.voice_calls` | bool | Ligações pelo WhatsApp (F-IAG-16, F-IAG-17; proposta) |
+| `module.content` | bool | Biblioteca, kit de marca, geração de imagem e de vídeo, posts orgânicos e estrategista (F-CNT-01 a F-CNT-09, F-MKT-14; P3, proposta, DEC-65) |
+| `module.content_avatar` | bool | Avatar do profissional (F-CNT-05; P3, proposta) |
 | `seats.max` | int | Membros ativos (F-EQP-03) |
 | `channel_accounts.max` | int | Números de WhatsApp |
 | `locations.max` | int | Unidades ativas (F-CFG-13) |
@@ -596,6 +612,10 @@ Chaves propostas. Nomes e preços dos planos novos estão em aberto (F-COB-02); 
 | `limit.voice_clones` | int | Clones ativos por clínica; proposta 1 |
 | `limit.concurrent_calls` | int | Ligações simultâneas por clínica; proposta 2. Acima disso, `call_unavailable` |
 | `limit.voice_cost_daily_micros` | int, micros de USD | Teto de `agent.policy.daily_voice_cost_cap_micros` |
+| `quota.generated_images_month` | int | Franquia de imagens geradas (P3, proposta, DEC-65) |
+| `quota.generated_video_seconds_month` | int | Franquia de segundos de vídeo gerado (P3, proposta) |
+| `limit.avatars` | int | Avatares ativos por clínica; proposta 1 |
+| `limit.content_cost_daily_micros` | int, micros de USD | Teto de `content.daily_generation_cost_cap_micros` |
 | `marketing.max_autonomy_level` | enum | Teto de `marketing.autonomy_level` |
 | `agent.model_profiles` | lista | Perfis de modelo permitidos |
 
@@ -841,6 +861,7 @@ Status consolidado em [Pendências](../pendencias/README.md).
 | Defaults marcados "v0" (reengajamento, inatividade, `slots_per_offer`, `confirmation_lead_h`) (VER-44) | Dado de uso e eval |
 | Fase, planos e declaração de IA da voz (DEC-55, DEC-58, DEC-57) | Dono |
 | Chaves `agent.voice` e entitlements de voz (ACE-28) | Aceite do dono |
+| Seção `content`, `marketing.strategist` e entitlements de conteúdo (P3; ACE-29, DEC-65, DEC-66) | Dono |
 
 ## Documentos afetados
 

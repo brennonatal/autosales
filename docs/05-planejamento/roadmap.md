@@ -1,6 +1,6 @@
 # Roadmap
 
-Sequência de milestones da plataforma `autosales`, do desenho do produto e da fundação em GCP até o marketing P2, com a clínica piloto entrando por onboarding no M3. Adapta a seção 14 do [PRD](../02-requisitos/system-prd.md) ao fato de já existir um produto rodando (Glow Hub, a v0).
+Sequência de milestones da plataforma `autosales`, do desenho do produto e da fundação em GCP até o marketing P2 e o estúdio de conteúdo P3 (proposta), com a clínica piloto entrando por onboarding no M3. Adapta a seção 14 do [PRD](../02-requisitos/system-prd.md) ao fato de já existir um produto rodando (Glow Hub, a v0).
 
 A plataforma é desenhada do zero ([ADR-0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md)). A v0 é referência: capacidades, comportamento e lições informam o catálogo. Não há migração de dados da v0 ([ADR 0021](../adr/0021-sem-migracao-da-v0.md)). O escopo de cada fase vem do [Catálogo de features](../02-requisitos/catalogo-de-features.md), não das telas da v0.
 
@@ -34,6 +34,7 @@ A plataforma é desenhada do zero ([ADR-0020](../adr/0020-plataforma-do-zero-com
 | (dentro do M3) | M4 Lançamento público self-service | Onboarding, billing e Embedded Signup viram milestone próprio |
 | M4 Marketing P1 | M5 Marketing P1 | Renumerado |
 | M5 Optimization P2 | M6 P2 | Renumerado |
+| (não existe) | M7 Estúdio de conteúdo P3 (proposta) | Pedido do dono em 11/11/2026: estrategista de campanhas, geração de imagem e vídeo e posts ([ADR 0028](../adr/0028-estudio-de-conteudo-e-estrategista-de-campanhas.md), DEC-62) |
 
 O PRD v1.1 (10/11/2026, E30) já usa a numeração deste roadmap.
 
@@ -64,6 +65,7 @@ flowchart LR
   C --> M4[M4 Lançamento público]
   M4 --> M5[M5 Marketing P1]
   M5 --> M6[M6 P2]
+  M5 -.proposta.-> M7[M7 Estúdio de conteúdo P3]
 ```
 
 | Milestone | Esforço (semanas de dev, hipótese) | Relógio fixo | Resultado |
@@ -77,6 +79,7 @@ flowchart LR
 | M4 Lançamento público | 4 a 6 | — | Clínica nova entra sozinha, paga e conecta o número. Proposta: agente responde por nota de voz com voz pronta (DEC-55) |
 | M5 Marketing P1 | 6 a 8 | — | Campanha Meta aprovada, publicada e pausável pela clínica. Proposta: clone de voz da equipe e ligações recebidas no WhatsApp |
 | M6 P2 | Em aberto | — | Google Ads, otimização limitada, integrações sob demanda, ligação feita pelo agente (proposta) |
+| M7 Estúdio de conteúdo P3 (proposta) | Em aberto; estimar depois do piloto VAL-49 | Contrato com fornecedor de geração, App Review da Meta para publicar em Instagram e Página (VER-65), pareceres JUR-30 a JUR-32 | A clínica recebe um plano do estrategista, gera imagem e vídeo com a própria mídia, aprova e publica o post |
 
 Em relação ao plano anterior (porte da v0), o desenho do zero acrescenta o M0d e sobe o M3a de 5 a 7 para 6 a 9 semanas (design system e telas novos em vez de componentes portados). Sem a migração ([ADR 0021](../adr/0021-sem-migracao-da-v0.md)), saem ETL, import de usuários, cutover com seu relógio fixo e o M3c; o esforço do M3b e o caminho crítico ficam a reestimar. Hipótese, como o resto.
 
@@ -103,6 +106,7 @@ Os documentos usam três nomenclaturas. Esta tabela é a referência.
 | P0 lançamento | M4 | M3 |
 | P1 | M5 | M4 |
 | P2 | M6 | M5 |
+| P3 (proposta, DEC-62) | M7 | (não existe no PRD) |
 
 O PRD v1.1 (10/11/2026, E30) já usa a numeração deste roadmap.
 
@@ -295,3 +299,17 @@ Detalhe: [frontend.md](../03-arquitetura/frontend.md).
 **Critério de pronto:** Done do M6 do PRD v1.1 (políticas limitam alterações financeiras, mudanças reversíveis quando o provider permite, sem exportação de dados sensíveis). Itens sob demanda entram só com cliente pedindo.
 
 **Dependências:** M5; tração comercial que justifique cada épico; para o EP-65: JUR-29, VER-62, VAL-47.
+
+---
+
+## M7 Estúdio de conteúdo (P3)
+
+Proposta ([ADR 0028](../adr/0028-estudio-de-conteudo-e-estrategista-de-campanhas.md), [ADR 0029](../adr/0029-geracao-de-midia-por-api-de-fornecedor.md)). Fase, escopo e ordem em relação ao M6 em DEC-62.
+
+**Objetivo:** a clínica produz e publica conteúdo com a própria mídia, sem agência: um agente estrategista propõe o plano a partir das métricas, a plataforma gera imagem e vídeo, e a clínica aprova e publica.
+
+**Épicos:** EP-70 a EP-75: biblioteca de mídia e kit de marca, pipeline de geração e imagem, vídeo curto e montagem, avatar do profissional, posts orgânicos, agente estrategista. Ordem de entrega nessa sequência; o estrategista vem por último porque usa as métricas de criativos e posts que os outros épicos passam a gravar.
+
+**Critério de pronto:** a clínica aceita um item do plano do estrategista, gera o criativo com a própria mídia, aprova a revisão exata e vê o post publicado e medido (F-MKT-14, F-CNT-01 a F-CNT-09). Vídeo com avatar só publica com o aceite da pessoa retratada, e a revogação apaga o avatar no fornecedor (AT-31). Nenhum dado de paciente chega a fornecedor de geração (AT-32). O estrategista não publica, não gasta e não gera mídia sozinho (AT-33).
+
+**Dependências:** M5 (EP-51 a EP-54: conexão Meta, aprovação, executor e métricas). Não depende do M6. Antes de começar: piloto de geração (VAL-49) e fornecedor por tipo de mídia (DEC-63); itens dos fornecedores (VER-64); permissões da Meta para publicar (VER-65); JUR-30, JUR-31 e JUR-32; ACE-29; planos e franquias (DEC-65). Para o EP-73: DEC-64. Para o EP-72: VAL-50.

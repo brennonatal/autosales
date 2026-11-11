@@ -84,5 +84,5 @@ Status consolidado em [Pendências](../pendencias/README.md).
 - [ ] Bases legais por finalidade (atendimento, agendamento, marketing) (PRD ADR-009).
 - [ ] Prazos de retenção por classe.
 - [ ] Se alguma clínica usa CPF/RG hoje e para quê (VER-12; insumo de uma eventual ADR própria).
-- [ ] Registro de operações de tratamento e lista de subprocessadores (Google Cloud, provider de LLM, provider de voz, Meta).
+- [ ] Registro de operações de tratamento e lista de subprocessadores (Google Cloud, provider de LLM, provider de voz, Meta; fornecedores de geração de mídia no P3, proposta, [0029](0029-geracao-de-midia-por-api-de-fornecedor.md)).
 - [x] Base legal e prazos da classe `BIOMETRIA` (JUR-26) e do transcrito de ligação (JUR-28): decididos em 11/11/2026. O prazo de guarda da prova de consentimento segue no JUR-12.

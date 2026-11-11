@@ -23,7 +23,7 @@ A regra central é **um assunto, um dono**: cada fato mora em um documento só, 
 | Telas, rotas e fluxos de UX | `docs/03-arquitetura/ux-e-interface.md` |
 | Recursos GCP: filas, crons, buckets, service accounts | `docs/04-infra/gcp-topologia.md` |
 | Escopo de cada fase | `docs/00-visao/escopo-e-fases.md` |
-| Ordem, milestones (M0d a M6) e épicos (`EP-*`) | `docs/05-planejamento/roadmap.md`, `epicos.md` |
+| Ordem, milestones (M0d a M7) e épicos (`EP-*`) | `docs/05-planejamento/roadmap.md`, `epicos.md` |
 | Por que algo foi decidido | `docs/adr/NNNN-*.md` |
 
 `docs/01-estado-atual/` descreve o Glow Hub (v0, em produção). É **referência e fonte de lições** (`L*`), não base do desenho: o alvo não herda nomes, schema, rotas nem telas da v0, e não há migração de dados (ADR 0020, ADR 0021).
@@ -38,7 +38,7 @@ Os docs se referenciam por IDs estáveis. Nunca renumere nem apague um ID; item 
 
 ### Três nomenclaturas de fase
 
-Os docs usam fases (Fundação, P0 técnico, Piloto, P0 lançamento, P1, P2), milestones do roadmap (M0d, M0, M1, M2, M3a, M3b, M4, M5, M6) e a numeração do PRD v1.0. A tabela de correspondência está em `roadmap.md` ("Correspondência entre fases e milestones"). O PRD v1.1 já usa a numeração do roadmap.
+Os docs usam fases (Fundação, P0 técnico, Piloto, P0 lançamento, P1, P2, P3), milestones do roadmap (M0d, M0, M1, M2, M3a, M3b, M4, M5, M6, M7) e a numeração do PRD v1.0. A tabela de correspondência está em `roadmap.md` ("Correspondência entre fases e milestones"). O PRD v1.1 já usa a numeração do roadmap.
 
 ## Regras ao editar
 
@@ -66,7 +66,7 @@ Detalhe em `docs/03-arquitetura/visao-geral.md`. O essencial para não contradiz
 - **Quatro serviços Cloud Run.** `web` (console e admin), `api` (`/api/v1`, RBAC, SSE), `webhooks` (ingress de WhatsApp, Google, Meta, Asaas) e `worker` (privado). `api`, `webhooks` e `worker` são a mesma imagem com entrypoints diferentes. Um quinto, `voice` (mesma imagem), está proposto para ligações (ADR 0027, ACE-27).
 - **Efeito externo só pelo `worker`.** `api` e `webhooks` gravam e enfileiram; quem fala com WhatsApp, Google Calendar e LLM é o `worker`. Única exceção aceita: a `api` troca o código do callback OAuth. Segunda exceção proposta: o `voice` chama o LLM durante uma ligação (ADR 0027); as tools continuam no `worker`.
 - **Postgres é a fonte de verdade** (Cloud SQL, RLS por tenant). Outbox no Postgres + Cloud Tasks, entrega "pelo menos uma vez" com idempotência em todo ponto. Sem Redis, Pub/Sub, Temporal ou Celery no P0.
-- **12 módulos** por contexto do PRD, mais `core`; `records` (documentos do paciente, M4) e `payments` (P1) entram depois. Um módulo só importa outro pelo `public.py`, não grava em tabela alheia, e o grafo síncrono permitido é uma tabela fechada em `backend-e-modulos.md`.
+- **12 módulos** por contexto do PRD, mais `core`; `records` (documentos do paciente, M4) e `payments` (P1) entram depois; `content` (Estúdio de conteúdo, P3) está proposto (ADR 0028, ACE-29). Um módulo só importa outro pelo `public.py`, não grava em tabela alheia, e o grafo síncrono permitido é uma tabela fechada em `backend-e-modulos.md`.
 - **Agente:** um runtime único para todos os tenants, no módulo `conversations`. O LLM só muda estado por tools tipadas, autorizadas pelo `PolicyDecisionService`; regra crítica fica em código, não em prompt.
 - **Configuração por tenant, código único.** Diferenças entre clínicas são releases de configuração publicados (rascunho → candidato → publicado). Só o publicado tem efeito.
 - **8 invariantes do PRD** (seção 0) atravessam tudo; a tabela com o mecanismo de cada um está em `visao-geral.md`.

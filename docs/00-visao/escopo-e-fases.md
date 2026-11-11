@@ -2,7 +2,7 @@
 
 O que entra em cada fase da plataforma nova e o que fica fora. Ajusta as fases do [PRD](../02-requisitos/system-prd.md) (seções 1.2, 14 e 17) ao fato de a v0 já operar no WhatsApp e de a clínica piloto entrar por ele.
 
-Datas, épicos e sequência estão em [Roadmap](../05-planejamento/roadmap.md) e [Épicos](../05-planejamento/epicos.md). Este documento define só o escopo. A correspondência entre estas fases e os milestones M0 a M6 está no [Roadmap](../05-planejamento/roadmap.md). Os rótulos PRD-Mx abaixo seguem a numeração do PRD v1.0; o PRD v1.1 adota a do roadmap.
+Datas, épicos e sequência estão em [Roadmap](../05-planejamento/roadmap.md) e [Épicos](../05-planejamento/epicos.md). Este documento define só o escopo. A correspondência entre estas fases e os milestones M0 a M7 está no [Roadmap](../05-planejamento/roadmap.md). Os rótulos PRD-Mx abaixo seguem a numeração do PRD v1.0; o PRD v1.1 adota a do roadmap.
 
 ## O ajuste principal
 
@@ -25,6 +25,7 @@ flowchart LR
   PIL --> P0L[P0 lançamento<br/>novas clínicas]
   P0L --> P1[P1<br/>Meta Ads supervisionado]
   P1 --> P2[P2<br/>otimização limitada]
+  P1 --> P3[P3<br/>estúdio de conteúdo<br/>proposta]
 ```
 
 ### Fundação (roadmap M0d e M0; PRD-M0)
@@ -124,6 +125,20 @@ Pronto quando: gate do Marketing P1 do PRD (seção 17).
 | Widget de chat web para o site da clínica | PRD P0, movido para cá. Sob demanda |
 | Ligação feita pelo agente (F-IAG-17) e telefone comum | Proposta (DEC-55). Só transacional, com permissão de ligação. Telefone comum (PSTN) sob demanda (VER-62) |
 
+### P3: estúdio de conteúdo e estrategista (roadmap M7, proposta)
+
+Proposta em [ADR 0028](../adr/0028-estudio-de-conteudo-e-estrategista-de-campanhas.md) e [ADR 0029](../adr/0029-geracao-de-midia-por-api-de-fornecedor.md); fase e escopo em DEC-62. Não existe no PRD v1.0. Depende do P1 (conexão Meta, aprovação, métricas), não do P2: a ordem entre P2 e P3 é decisão do dono.
+
+| Capacidade | Nota |
+|---|---|
+| Biblioteca de mídia própria e kit de marca (F-CNT-01, F-CNT-02) | Fotos e vídeos da clínica, com declaração de direitos. Sem imagem de paciente |
+| Geração de imagem e de vídeo curto (F-CNT-03, F-CNT-04) | Só com fatos aprovados, mídia própria e regras do conselho. API de fornecedor atrás de adapter; fornecedor em DEC-63, depois do piloto VAL-49 |
+| Avatar do profissional (F-CNT-05, F-PRV-09) | Só a própria pessoa, com termo e gravação de consentimento; cada vídeo exige o aceite dela. Rosto e voz são biometria (JUR-30) |
+| Posts orgânicos em Instagram e Facebook (F-CNT-06 a F-CNT-09) | Calendário, aprovação da revisão exata, publicação na hora ou agendada, métricas. Depende das permissões da Meta (VER-65) |
+| Agente estrategista de campanhas (F-MKT-14) | Lê métricas da Meta, atribuição interna e capacidade agregada; propõe plano de campanhas, criativos e posts. Não publica nem gasta: cada item passa pela aprovação do P1 (DEC-66) |
+
+Pronto quando: a clínica recebe um plano do estrategista, aceita um item, gera o criativo com a própria mídia, aprova a revisão e vê o post publicado e medido; AT-31 a AT-33 passam.
+
 ### Backlog do Glow Hub
 
 Itens do backlog atual (repositório privado `glow-hub-docs`, `docs/01-produto/backlog.md`) que não estão no PRD. Ficam para depois do P0 técnico e são priorizados em [Épicos](../05-planejamento/epicos.md):
@@ -153,7 +168,7 @@ União do PRD (seção 1.2) com o fora de escopo e as decisões de produto tomad
 | Compra de listas de pacientes | PRD |
 | Automação publicitária irrestrita (L4) | PRD |
 | Base de conhecimento por upload | Glow Hub |
-| Antes e depois por IA | Glow Hub (risco jurídico) |
+| Antes e depois por IA | Glow Hub (risco jurídico). Vale também para o Estúdio de conteúdo do P3, junto com resultado de procedimento simulado, depoimento sintético e imagem de paciente ([ADR 0028](../adr/0028-estudio-de-conteudo-e-estrategista-de-campanhas.md)) |
 | Monitoramento de reputação, radar de tendências | Glow Hub |
 | Estoque, conciliação bancária, contabilidade, contas a pagar, fluxo de caixa e comissão | Glow Hub; [ADR 0025](../adr/0025-gestao-financeira-so-com-o-que-passa-pela-plataforma.md). A gestão financeira registra só os recebimentos feitos pela plataforma (F-FIN-06, P1). Lançamento manual pode entrar depois, se for preciso |
 | Simulador financeiro sem dado real (F-ANL-08) | DEC-54, 10/11/2026 |
@@ -168,9 +183,11 @@ União do PRD (seção 1.2) com o fora de escopo e as decisões de produto tomad
 | Ligação ativa de marketing ou discagem em massa | [ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md) |
 | Transferir a ligação do WhatsApp para telefone fixo ou celular | Termos da Meta (nenhuma perna em PSTN); [ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md) |
 | Gravação do áudio da ligação | Fora; exige ADR nova (JUR-28) |
+| Responder comentário ou mensagem direta do Instagram; publicar em outras redes; post automático sem aprovação | [ADR 0028](../adr/0028-estudio-de-conteudo-e-estrategista-de-campanhas.md) |
+| Avatar ou voz sintética de paciente, de terceiro ou de figura pública | [ADR 0028](../adr/0028-estudio-de-conteudo-e-estrategista-de-campanhas.md) |
 
 ## Em aberto
 
 Status consolidado em [Pendências](../pendencias/README.md).
 
-Fases propostas da voz e das ligações: DEC-55. Itens resolvidos: seções Resolvidas de [Pendências](../pendencias/README.md).
+Fases propostas da voz e das ligações: DEC-55. Fase e escopo do Estúdio de conteúdo (P3): DEC-62. Itens resolvidos: seções Resolvidas de [Pendências](../pendencias/README.md).

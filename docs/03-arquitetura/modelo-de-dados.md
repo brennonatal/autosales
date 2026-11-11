@@ -66,6 +66,7 @@ Complementam as [convenções gerais](dados-e-tenancy.md#convenções-prd-51).
 | [CRM](#crm) | `crm` | `contacts`, `contact_channel_identities`, `tags`, `contact_tags`, `funnels`, `funnel_stages`, `opportunities`, `opportunity_state_history`, `notes`, `work_items`, `survey_responses` |
 | [Automação](#automação) | `messaging_automation` | `scheduled_jobs`, `notification_deliveries` |
 | [Marketing](#marketing) | `marketing` | `marketing_goals`, `campaign_briefs`, `campaign_brief_revisions`, `campaign_assets`, `campaign_approvals`, `campaigns`, `campaign_budget_changes`, `campaign_metric_snapshots`, `optimization_proposals`, `budget_cap_reductions`, `conversion_events` |
+| [Conteúdo (P3, proposta)](#conteúdo-p3-proposta) | `content`, `marketing`, `policy`, `integrations` | `content_assets`, `avatar_profiles`, `content_items`, `content_item_revisions`, `content_approvals`, `content_publications`, `content_metric_snapshots`, `generation_jobs`, `generation_steps`, `generation_attempts`, `strategy_runs`, `likeness_consents`, `social_account_connections` |
 | [Analytics e projeções](#analytics-e-projeções) | `analytics` | `attribution_touches`, `projection_checkpoints`, `appointment_funnel_daily`, `appointment_volume_daily`, `staff_performance_daily`, `channel_metrics_daily`, `campaign_attribution_daily` |
 | [Billing](#billing) | `billing` | `plans`, `plan_entitlements`, `entitlement_overrides`, `billing_customers`, `subscriptions`, `payments`, `usage_records`, `referral_codes`, `tenant_referrals` |
 | [Documentos e prontuário](#documentos-e-prontuário) | `records` | `patient_documents`, `clinical_notes` (P1), `clinical_note_addenda` (P1) |
@@ -1404,6 +1405,46 @@ erDiagram
 | `budget_cap_reductions` | Redução de teto que vale na hora (controle operacional) | `scope` (`tenant`, `campaign`); `campaign_id`; `cap_kind` (`daily`, `monthly`, `campaign`); `amount_minor`, `currency`; `reason`; `set_by_user_id`; `superseded_at` | Índice `(tenant_id) WHERE superseded_at IS NULL` | — | LEGAL |
 | `conversion_events` | Evento enviado à Meta CAPI (DEC-13). Gatilho `appointment.booked` | `appointment_id` → `appointments`; `conversion_api_connection_id` → `conversion_api_connections`; `event_name`; `event_id` (hash determinístico de `appointment_id` + `event_name`); `fields_sent text[]` (só nomes); `status` (`pending`, `sent`, `failed`, `skipped`); `sent_at`; `error_code` | `UNIQUE (tenant_id, event_id)` | — (o payload com hash SHA-256 exigido pela Meta não é guardado) | OPERACIONAL |
 
+### Conteúdo (P3, proposta)
+
+Proposta em [ADR 0028](../adr/0028-estudio-de-conteudo-e-estrategista-de-campanhas.md) e [ADR 0029](../adr/0029-geracao-de-midia-por-api-de-fornecedor.md) (ACE-29). Gate `module.content`; avatar em `module.content_avatar`. Lista no nível de tabela: colunas, tipos e índices fecham no desenho dos épicos EP-70 a EP-75. Nenhuma tabela guarda dado de paciente.
+
+```mermaid
+erDiagram
+  strategy_runs ||--o{ content_items : "propõe"
+  strategy_runs ||--o{ campaign_briefs : "propõe"
+  content_items ||--o{ content_item_revisions : "revisões"
+  content_item_revisions }o--o{ content_assets : "usa"
+  content_item_revisions ||--o{ content_approvals : "aprovada como"
+  content_approvals ||--o{ content_publications : "autoriza"
+  social_account_connections ||--o{ content_publications : "conta"
+  content_publications ||--o{ content_metric_snapshots : "métricas"
+  generation_jobs ||--o{ generation_steps : "etapas"
+  generation_steps ||--o{ generation_attempts : "tentativas"
+  generation_jobs ||--o{ content_assets : "produz"
+  avatar_profiles ||--o{ generation_jobs : "fala em"
+  likeness_consents ||--|| avatar_profiles : "autoriza"
+  content_assets ||--o{ campaign_assets : "criativo de anúncio"
+```
+
+| Tabela | Módulo | Propósito | Colunas principais | Constraints e notas |
+|---|---|---|---|---|
+| `content_assets` | `content` | Item da biblioteca: arquivo enviado pela clínica ou gerado | `origin` (`upload`, `generated`); `media_type` (`image`, `video`, `audio`); caminho no bucket `assets`, `sha256`; `rights_declared_by_user_id`, `rights_declared_at`; `depicted_user_ids uuid[]`; `ai_generated bool`; `generation_job_id`; `status` (`active`, `archived`, `blocked`) | `CHECK (origin <> 'generated' OR ai_generated)`. Sem declaração de direitos, o arquivo não é usado. PII quando mostra pessoa da equipe |
+| `avatar_profiles` | `content` | Avatar de alguém da equipe no fornecedor. Mesmo desenho de [`voice_clones`](#voice_clones) | `subject_user_id` → `users`; `provider`; `provider_avatar_ref`; `voice_source` (`provider`, `voice_clone`; DEC-64); `status` ([`avatar_status`](#marketing-1)); `failure_code`; `ready_at`, `revoked_at`, `deleted_at`; `provider_delete_evidence jsonb` | Um avatar ativo por pessoa; teto por clínica em `limit.avatars`. Dados BIOMETRIA |
+| `likeness_consents` | `policy` | Consentimento de rosto e voz para avatar e para aparecer em mídia. Mesmo desenho de [`voice_clone_consents`](#voice_clone_consents) | `subject_user_id`; `event` (`grant`, `revoke`); versão e hash do termo; SHA-256 da gravação; `purpose` | Append-only; classe LEGAL. Unificar com `voice_clone_consents` se as duas propostas forem aceitas (ACE-29) |
+| `content_items` | `content` | Post orgânico ou criativo de anúncio | `kind` (`organic_post`, `ad_creative`); `current_revision int`; `status` ([`content_item_status`](#marketing-1)); `strategy_run_id` (nulo se criado à mão) | Índice `(tenant_id, status)` |
+| `content_item_revisions` | `content` | Revisão imutável: texto, mídias, roteiro e destinos | `item_id`; `revision int`; `caption`; `asset_ids uuid[]`; `script jsonb`; `targets jsonb`; `content_hash bytea`; `policy_check jsonb`; `config_release_id`; `created_by_type`, `created_by_user_id` | `UNIQUE (tenant_id, item_id, revision)`; append-only; lint de PII |
+| `content_approvals` | `content` | Aprovação da revisão exata. Mesmo desenho de `campaign_approvals` | `revision_id`; `revision_hash bytea`; `approved_by_user_id`, `approved_at`; `subject_approved_by_user_id`, `subject_approved_at` (pessoa retratada, quando há avatar); `invalidated_at`, `invalidation_reason` | Append-only, exceto invalidação; classe LEGAL |
+| `content_publications` | `content` | Publicação de uma revisão num destino | `approval_id`; `social_account_connection_id`; `target` (`instagram_feed`, `instagram_reel`, `instagram_story`, `facebook_page`; formatos em VER-65); `scheduled_for`; `status` ([`publication_status`](#marketing-1)); `external_post_id`; `correlation_key`; `ai_label_applied bool`; `published_at`, `status_reason` | `UNIQUE (tenant_id, correlation_key)` |
+| `content_metric_snapshots` | `content` | Métrica de post reportada pelo provider | `publication_id`; `period_start`, `period_end`; `reach`, `impressions`, `engagements bigint`; `provider_reported_at`, `synced_at` | `UNIQUE (tenant_id, publication_id, period_start, period_end)`. Número externo, com timestamp |
+| `generation_jobs` | `content` | Pedido de geração | `kind` (`image`, `video`, `avatar_video`); `item_id`; `avatar_profile_id`; `request jsonb` (roteiro aprovado, referências, formato); `status` ([`generation_status`](#marketing-1)); `cost_micros`; `requested_by_user_id` | Índice `(tenant_id, status)` |
+| `generation_steps` | `content` | Etapa do pipeline com o artefato produzido | `job_id`; `step` (`script`, `audio`, `scene`, `compose`, `captions`); `seq int`; `status`; `artifact_asset_id` → `content_assets`; `input_hash bytea` | `UNIQUE (tenant_id, job_id, step, seq)`. Etapa pronta com o mesmo `input_hash` é reaproveitada |
+| `generation_attempts` | `content` | Chamada ao fornecedor, gravada antes do envio | `step_id`; `attempt int`; `provider`, `model`, `model_version`; `params jsonb`; `idempotency_key`; `external_job_id`; `status` (`submitting`, `submitted`, `succeeded`, `failed`, `uncertain`); `latency_ms`, `duration_ms`; `cost_micros`; `error_code` | `UNIQUE (tenant_id, step_id, attempt)`; `UNIQUE (provider, external_job_id)`. `uncertain` é reconciliado antes de reenviar |
+| `strategy_runs` | `marketing` | Execução do agente estrategista | `trigger` (`scheduled`, `on_demand`); `period_start`, `period_end`; `inputs_hash bytea`; `inputs_summary jsonb` (só agregados); `model_profile`; `config_release_id`; `plan jsonb` (itens com justificativa e evidência); `status` (`running`, `proposed`, `failed`, `expired`); `cost_micros` | Item do plano tem estado próprio (`proposed`, `accepted`, `edited`, `rejected`) dentro de `plan`; aceite cria `campaign_briefs` ou `content_items` |
+| `social_account_connections` | `integrations` | Conta do Instagram e Página da clínica | `provider`; `external_account_id`; `account_kind` (`instagram`, `facebook_page`); `status` ([`connection_status`](#registro-e-conexões)); `credential_ref`; `scopes text[]` | `UNIQUE (tenant_id, provider, external_account_id)`. Mesma regra de `ad_account_connections` |
+
+Mudanças em tabelas existentes (P3): `campaign_assets` ganha `content_asset_id` → `content_assets` como terceira forma de conteúdo; `job_kind` ganha `strategy_run`, `content_publish` e `generation_poll`; `work_item_kind` ganha `avatar_content_review`; `usage_records` passa a medir `generated_images`, `generated_video_seconds` e `content_cost_micros`. O kill switch de alvo `marketing` cobre publicação orgânica e estrategista; não há alvo novo.
+
 ## Analytics e projeções
 
 ```mermaid
@@ -1941,6 +1982,10 @@ stateDiagram-v2
 | `brief_status` | `draft`, `pending_approval`, `approved`, `approval_invalidated`, `archived` |
 | `campaign_status` | `publishing`, `active`, `paused`, `provider_rejected`, `ended`, `failed` |
 | `autonomy_level` | `L0`, `L1`, `L2`, `L3` (L4 não existe) |
+| `content_item_status` (P3, proposta) | `draft`, `pending_approval`, `approved`, `approval_invalidated`, `archived` |
+| `publication_status` (P3, proposta) | `scheduled`, `publishing`, `published`, `provider_rejected`, `failed`, `deleted` |
+| `generation_status` (P3, proposta) | `queued`, `running`, `needs_review`, `succeeded`, `failed`, `cancelled` |
+| `avatar_status` (P3, proposta) | `processing`, `needs_verification`, `ready`, `failed`, `revoked`, `deleted` |
 
 ### Analytics
 
@@ -2043,3 +2088,4 @@ Status consolidado em [Pendências](../pendencias/README.md).
 | Guarda, acesso e autoria de `clinical_notes` (DEC-38) | JUR-24. Feature no P1 |
 | Prazo de guarda da prova de consentimento do clone (`voice_clone_consents`) | JUR-12 |
 | Tabelas, colunas e enums de voz (proposta) | ACE-28 |
+| Tabelas e enums do Estúdio de conteúdo (P3, proposta) | ACE-29; biometria do avatar em JUR-30 |
