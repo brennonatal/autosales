@@ -157,7 +157,7 @@ Começa junto com o M0 e não espera o fim dele. Cada parte tem um gate próprio
 
 **Objetivo:** base técnica em GCP onde qualquer módulo pode ser construído, testado e implantado com rollback.
 
-**Épicos:** [EP-00](epicos.md#m0-foundation) (higiene do legado, em paralelo) e EP-01 a EP-08: monorepo, Terraform GCP, CI/CD, auth e RBAC, tenancy e banco, outbox e filas, observabilidade, segredos e credenciais por tenant.
+**Épicos:** [EP-00](epicos/m0-foundation.md) (higiene do legado, em paralelo) e EP-01 a EP-08: monorepo, Terraform GCP, CI/CD, auth e RBAC, tenancy e banco, outbox e filas, observabilidade, segredos e credenciais por tenant.
 
 **Critério de pronto:**
 

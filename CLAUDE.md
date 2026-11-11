@@ -23,7 +23,7 @@ A regra central é **um assunto, um dono**: cada fato mora em um documento só, 
 | Telas, rotas e fluxos de UX | `docs/03-arquitetura/ux-e-interface.md` (índice, princípios, personas) e `docs/03-arquitetura/ux-e-interface/` (rotas, telas, estados, fluxos, design system, acessibilidade) |
 | Recursos GCP: filas, crons, buckets, service accounts | `docs/04-infra/gcp-topologia.md` |
 | Escopo de cada fase | `docs/00-visao/escopo-e-fases.md` |
-| Ordem, milestones (M0d a M7) e épicos (`EP-*`) | `docs/05-planejamento/roadmap.md`, `epicos.md` |
+| Ordem, milestones (M0d a M7) e épicos (`EP-*`) | `docs/05-planejamento/roadmap.md`, `epicos.md` (índice, convenções, cobertura do PRD) e `epicos/` (um arquivo por milestone) |
 | Por que algo foi decidido | `docs/adr/NNNN-*.md` |
 
 `docs/01-estado-atual/` descreve o Glow Hub (v0, em produção). É **referência e fonte de lições** (`L*`), não base do desenho: o alvo não herda nomes, schema, rotas nem telas da v0, e não há migração de dados (ADR 0020, ADR 0021).

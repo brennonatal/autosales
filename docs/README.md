@@ -71,7 +71,7 @@ Plataforma SaaS para clínicas de estética. Um agente de IA atende o paciente n
 
 **06 Planejamento**
 - [Roadmap](05-planejamento/roadmap.md)
-- [Épicos](05-planejamento/epicos.md)
+- [Épicos](05-planejamento/epicos.md) (um arquivo por milestone em `epicos/`)
 - [Riscos](05-planejamento/riscos.md)
 
 **ADRs** ([índice, template e mapeamento dos ADRs do PRD](adr/README.md))
