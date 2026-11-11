@@ -76,7 +76,6 @@
 | Copilot de resposta para a equipe |  | ✅ |  |  |
 | Relacionamento: aniversários, reativação, pesquisa NPS (DEC-23) |  | ✅ |  |  |
 | Relatórios por período, profissional e atendente; alertas de KPI |  | ✅ |  |  |
-| Gestão Financeira (simulador, DEC-23) |  | ✅ |  |  |
 | Termo de consentimento do procedimento (DEC-37) |  | ✅ |  |  |
 | Documentos do paciente: modelos, PDF e envio após o atendimento (DEC-52) |  | ✅ |  |  |
 | Admin da plataforma: clínicas, usuários, conexões, onboarding | ✅ | ✅ |  |  |
@@ -88,7 +87,7 @@
 | Múltiplas unidades (atendimento presencial por unidade) | Só se VER-55 | ✅ |  |  |
 | Meta Ads: conectar, aprovar, publicar, pausar e obter insights |  |  | ✅ |  |
 | Capacidade de agenda agregada + otimizações sugeridas |  |  | ✅ |  |
-| Pagamento do paciente pelo chat e gestão financeira por plano (ADR 0022, DEC-45) |  |  | ✅ |  |
+| Pagamento do paciente pelo chat e gestão financeira por plano, só com o que passa pela plataforma (ADR 0022, ADR 0025, DEC-45) |  |  | ✅ |  |
 | Prontuário mínimo (evolução por atendimento) e documento redigido por IA com aprovação do profissional (DEC-38, DEC-52) |  |  | ✅ |  |
 | Google Ads + autonomia limitada de otimização |  |  |  | ✅ |
 | Widget de chat web para sites |  |  |  | ✅ |
@@ -321,7 +320,7 @@ Envios de relacionamento passam pelas mesmas regras de canal e consentimento (SY
 |---|---|---|
 | SYS-ANL-01 | Relatórios por período, por profissional e por atendente humano (P0 lançamento) | Contagem igual ao rebuild da projeção |
 | SYS-ANL-02 | Relatório por origem com marcos (qualificado, agendado, compareceu) | Origem ausente aparece como `unknown` |
-| SYS-ANL-03 | Gestão Financeira: simulador sem dado real (P0 lançamento; DEC-23, 10/11/2026) | Simulação não grava dado de negócio |
+| SYS-ANL-03 | Retirado: simulador financeiro sem dado real fica fora (DEC-54, 10/11/2026) | — |
 
 Todos os relatórios são projeções com `data_freshness_at` (5.4).
 
@@ -344,7 +343,7 @@ Decisão em [ADR 0022](../adr/0022-asaas-como-provider-de-pagamentos.md) (DEC-45
 | SYS-PAY-03 | O agente e a equipe enviam link de pagamento pela conversa | Criação idempotente: repetir a tool não gera segunda cobrança. CPF e dado de cartão não são gravados pela plataforma |
 | SYS-PAY-04 | Com sinal obrigatório, a reserva só é confirmada com o evento de pagamento do provider | O agente nunca afirma "pago" ou "confirmado" por comprovante na conversa. Reserva não paga no prazo expira e libera o horário. Evento repetido não confirma duas vezes |
 | SYS-PAY-05 | Cobrança tem estado consultável, cancelamento e estorno auditados | Estorno exige `owner` e vai para `audit_logs` |
-| SYS-PAY-06 | Gestão financeira liberada por plano | Sem o entitlement, a API nega; números mostram a hora da última atualização |
+| SYS-PAY-06 | Gestão financeira liberada por plano, só com o que passa pela plataforma ([ADR 0025](../adr/0025-gestao-financeira-so-com-o-que-passa-pela-plataforma.md)) | Sem o entitlement, a API nega; números mostram a hora da última atualização; cobrança confirmada à mão (pagamento fora do link) não entra em recebido, a receber nem saldo |
 | SYS-PAY-07 | O sistema valida o pagamento contra o provider; o agente de conversa só lê o estado validado | Comprovante (imagem ou PDF) não muda o estado de nenhuma cobrança. Pagamento fora do link só é aceito por confirmação manual de `owner` ou `staff`, registrada em `audit_logs` |
 | SYS-PAY-08 | Nota fiscal de serviço emitida pelo sistema, via provider, sobre cobrança paga, conforme a configuração da clínica | O agente de conversa não tem tool de emissão. Uma nota por cobrança (emissão idempotente). Falha de emissão vira item na fila de trabalho e não desfaz o pagamento |
 
@@ -1031,7 +1030,7 @@ Milestones conforme o [Roadmap](../05-planejamento/roadmap.md), que é a referê
 
 ### Milestone M4 — Lançamento público
 
-**Épicos:** onboarding self-service sem trial, Embedded Signup, billing e checkout de assinatura (Asaas, DEC-47), excedente por conversa, LGPD pré-lançamento, features P0 lançamento (lembrete, NPS, Gestão Financeira, termo de consentimento, documentos do paciente, Meta CAPI, copilot, alertas de KPI, reativação e gating por plano (DEC-46), unidades salvo VER-55).  
+**Épicos:** onboarding self-service sem trial, Embedded Signup, billing e checkout de assinatura (Asaas, DEC-47), excedente por conversa, LGPD pré-lançamento, features P0 lançamento (lembrete, NPS, termo de consentimento, documentos do paciente, Meta CAPI, copilot, alertas de KPI, reativação e gating por plano (DEC-46), unidades salvo VER-55).  
 **Done:** clínica nova entra sozinha, paga e conecta o número.
 
 ### Milestone M5 — Marketing Autopilot P1

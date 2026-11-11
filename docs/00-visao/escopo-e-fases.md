@@ -85,7 +85,7 @@ Abrir a plataforma para clínicas novas.
 | Itens que saíram do P0 técnico: copilot (F-ATD-12), alertas de KPI (F-ANL-07), reativação (F-AUT-08), unidades (F-AGN-10, salvo VER-55), agendamentos por especialista (F-ANL-03), desempenho da equipe (F-ANL-04), restante do painel do contato (F-ATD-13) | DEC-46, 10/11/2026: o piloto opera sem eles |
 | Meta CAPI (F-MKT-11) | Opt-in por clínica, desligada por padrão, sem procedimento nem dado de saúde, dados por hash, gatilho `appointment.booked`, outbox com `event_id` determinístico (DEC-13, 10/11/2026). Depende do parecer JUR-11 |
 | Lembrete automático de consulta (F-AUT-03, SYS-AUT-01/02) | Depois do go-live da clínica piloto, até o lançamento. Desligado por padrão, 1 lembrete 24 h antes (DEC-17, 10/11/2026) |
-| Pesquisa NPS (F-AUT-09) e Gestão Financeira, simulador como na v0 (F-ANL-08) | DEC-23, 10/11/2026. NPS desligada por padrão |
+| Pesquisa NPS (F-AUT-09) | DEC-23, 10/11/2026. Desligada por padrão. O simulador financeiro da v0 (F-ANL-08) saiu do plano (DEC-54) |
 | Termo de consentimento do procedimento (F-PRV-07) | DEC-37, 10/11/2026. Assinatura pelo Autentique (DEC-51, [ADR 0023](../adr/0023-autentique-para-termo-de-consentimento.md)). Base legal, classe de dado (saúde) e retenção em JUR-22, que bloqueia a feature |
 | Documentos do paciente (F-DOC-01 a F-DOC-04) | DEC-52, 10/11/2026, [ADR 0024](../adr/0024-documentos-do-paciente-e-prontuario.md). Modelos por serviço só com variáveis, PDF enviado pelo WhatsApp depois de `attended`, reenvio pela equipe, agente lê só os documentos enviados. Base legal e retenção em JUR-25 |
 
@@ -107,7 +107,7 @@ Pronto quando: itens 1 a 10 da Definition of Done do PRD (seção 17), exceto a 
 | Pagamento do paciente pelo chat (F-FIN-01 a F-FIN-05) | O agente envia link de pagamento (Asaas, subconta da clínica). Por serviço: sem cobrança, sinal obrigatório ou cobrança sem bloquear a agenda ([ADR 0022](../adr/0022-asaas-como-provider-de-pagamentos.md); DEC-45, DEC-47, 10/11/2026) |
 | Validação de pagamento pelo sistema (F-FIN-07) | O sistema valida contra o Asaas; o agente só lê o estado. Comprovante não confirma; pagamento fora do link vai para a equipe |
 | Prontuário mínimo e documento redigido por IA (F-DOC-05, F-DOC-06) | DEC-38 e DEC-52, 10/11/2026, [ADR 0024](../adr/0024-documentos-do-paciente-e-prontuario.md). Evolução clínica por atendimento, escrita por quem atendeu; o LLM redige o documento a partir dela e o profissional aprova antes do envio. O agente de conversa não lê a evolução. Regras legais em JUR-24 |
-| Gestão financeira (F-FIN-06) e nota fiscal ao paciente (F-FIN-08) | Recebimentos, a receber, estornos e saldo, liberada por plano. NFS-e pela subconta da clínica (VER-57). Escopo além disso em DEC-50 |
+| Gestão financeira (F-FIN-06) e nota fiscal ao paciente (F-FIN-08) | Recebimentos, a receber, estornos e saldo, só do que passa pela plataforma ([ADR 0025](../adr/0025-gestao-financeira-so-com-o-que-passa-pela-plataforma.md)), liberada por plano (DEC-50). NFS-e pela subconta da clínica (VER-57) |
 
 Pronto quando: gate do Marketing P1 do PRD (seção 17).
 
@@ -152,7 +152,8 @@ União do PRD (seção 1.2) com o fora de escopo e as decisões de produto tomad
 | Base de conhecimento por upload | Glow Hub |
 | Antes e depois por IA | Glow Hub (risco jurídico) |
 | Monitoramento de reputação, radar de tendências | Glow Hub |
-| Estoque, conciliação bancária e contabilidade | Glow Hub. A gestão financeira dos recebimentos feitos pela plataforma entra no P1 (F-FIN-06); o resto está em DEC-50 |
+| Estoque, conciliação bancária, contabilidade, contas a pagar, fluxo de caixa e comissão | Glow Hub; [ADR 0025](../adr/0025-gestao-financeira-so-com-o-que-passa-pela-plataforma.md). A gestão financeira registra só os recebimentos feitos pela plataforma (F-FIN-06, P1). Lançamento manual pode entrar depois, se for preciso |
+| Simulador financeiro sem dado real (F-ANL-08) | DEC-54, 10/11/2026 |
 | App nativo, assinatura pela App Store | Glow Hub |
 | Trial | DEC-07, 10/11/2026: sem trial nem estado `trialing`. Simulador liberado em onboarding não é trial |
 | Importar dados públicos do site como rascunho de configuração (SYS-CFG-03, F-ONB-03) | DEC-34, 10/11/2026 |

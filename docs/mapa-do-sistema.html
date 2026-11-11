@@ -141,7 +141,7 @@ footer{margin-top:56px;font-size:12px;color:var(--muted)}
   <p class="lede">SaaS multi-tenant para clínicas de estética: um agente de IA atende o paciente no WhatsApp, tira dúvidas e agenda na agenda real; a equipe acompanha conversas, agenda, CRM e resultados num console. Esta página reúne todos os componentes planejados. Estado dos docs: 10/11/2026, nenhum código escrito ainda. Fonte de verdade: os <a href="README.md">documentos em Markdown</a>.</p>
   <ul class="stats">
     <li><b>4</b>serviços Cloud Run</li><li><b>13</b>módulos de backend</li><li><b>6</b>filas Cloud Tasks</li>
-    <li><b>10</b>crons</li><li><b>10</b>integrações externas</li><li><b>9</b>milestones (M0d a M6)</li><li><b>24</b>ADRs</li>
+    <li><b>10</b>crons</li><li><b>10</b>integrações externas</li><li><b>9</b>milestones (M0d a M6)</li><li><b>25</b>ADRs</li>
   </ul>
 </header>
 
@@ -314,7 +314,7 @@ footer{margin-top:56px;font-size:12px;color:var(--muted)}
 <p class="sub">Equipe: 1 dev com agentes de IA em paralelo. Esforço em semanas de dev é hipótese, sem datas de calendário. <a href="05-planejamento/roadmap.md">roadmap.md</a> · <a href="00-visao/escopo-e-fases.md">escopo-e-fases.md</a></p>
 <div class="road" id="road"></div>
 <div class="card" style="margin-top:12px"><h3>Fora de escopo</h3>
-  <p class="small" style="margin:0">Diagnóstico, prescrição ou orientação clínica · prontuário além da evolução por atendimento · anamnese estruturada · convênios · retargeting ou públicos com dados de pacientes · automação publicitária irrestrita · base de conhecimento por upload · antes e depois por IA · estoque, conciliação bancária e contabilidade · app nativo · trial · WhatsApp não oficial · migração de dados da v0.</p></div>
+  <p class="small" style="margin:0">Diagnóstico, prescrição ou orientação clínica · prontuário além da evolução por atendimento · anamnese estruturada · convênios · retargeting ou públicos com dados de pacientes · automação publicitária irrestrita · base de conhecimento por upload · antes e depois por IA · estoque, conciliação bancária, contabilidade, contas a pagar, fluxo de caixa e comissão · simulador financeiro sem dado real · app nativo · trial · WhatsApp não oficial · migração de dados da v0.</p></div>
 
 <h2 id="garantias">11. Garantias do sistema</h2>
 <p class="sub">Os 8 invariantes do PRD e o mecanismo que garante cada um.</p>
@@ -549,7 +549,7 @@ const AREAS = [
     ['Clínicas', '/admin/tenants', T], ['Criar clínica', '/admin/tenants/new', T], ['Clínica', '/admin/tenants/[id]', T], ['Saúde operacional', '/admin/health', T],
     ['Acesso de suporte', '/admin/access', T], ['Evals', '/admin/evals', T],
     ['Painel', '/admin', L], ['Recebimentos', '/admin/billing', L], ['Triagem de sugestões', '/admin/feedback', L]]],
-  ['Financeiro', 'Pagamento do paciente pelo chat e gestão financeira por plano (ADR 0022).', [
+  ['Financeiro', 'Pagamento do paciente pelo chat e gestão financeira por plano, só com o que passa pela plataforma (ADR 0022, ADR 0025).', [
     ['Gestão financeira', '/finance', 'p1'], ['Cobranças', '/finance/charges', 'p1'], ['Conta de recebimento', '/settings/payments', 'p1']]],
   ['Marketing', 'Campanhas Meta supervisionadas.', [
     ['Visão de mídia', '/marketing', 'p1'], ['Campanhas', '/marketing/campaigns', 'p1'], ['Briefing', '/marketing/campaigns/new', 'p1'],
@@ -568,7 +568,7 @@ $('#integ').innerHTML = [
   ['Identity Platform', 'p0t', 'Login por e-mail e senha, MFA TOTP para o dono. Papel e clínica ficam no Postgres.'],
   ['E-mail transacional', 'p0t', 'Convites e avisos à equipe. Provider a escolher.'],
   ['Asaas: assinatura', 'p0l', 'Assinatura da clínica, faturas e nota fiscal em tela própria. Sem trial. Excedente cobrado por conversa (créditos pré-pagos em DEC-48).'],
-  ['Asaas: pagamento do paciente', 'p1', 'O agente envia link de pagamento no chat. Sinal obrigatório segura o horário até o pagamento. Subconta por clínica. O sistema valida o pagamento no provider (comprovante não confirma) e emite a nota fiscal pela subconta; o agente só lê o estado. Gestão financeira por plano.'],
+  ['Asaas: pagamento do paciente', 'p1', 'O agente envia link de pagamento no chat. Sinal obrigatório segura o horário até o pagamento. Subconta por clínica. O sistema valida o pagamento no provider (comprovante não confirma) e emite a nota fiscal pela subconta; o agente só lê o estado. Gestão financeira por plano, só com o que passa pela plataforma.'],
   ['Autentique', 'p0l', 'Contrato prévio clínica ↔ paciente: ao agendar serviço com termo, o paciente assina pelo link enviado no WhatsApp. Assinado só pelo evento do provider reconsultado na API; PDF assinado no GCS. Pendente não bloqueia a agenda (ADR 0023).'],
   ['Meta Conversions API', 'p0l', 'Opt-in por clínica, desligada por padrão. Payload por allowlist: nunca procedimento nem dado de saúde.'],
   ['Meta Marketing API', 'p1', 'Publicar, pausar e medir campanhas na conta da clínica. Só com aprovação de revisão imutável e teto de verba.'],
