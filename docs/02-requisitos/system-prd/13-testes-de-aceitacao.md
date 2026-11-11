@@ -39,6 +39,7 @@ Seção 13 do [System PRD](../system-prd.md) (`autosales`, v1.1). [← 12. Opera
 | AT-31 | Vídeo com avatar aprovado só pelo dono; depois a pessoa retratada revoga o consentimento (P3) | Sem o aceite da pessoa, não publica. Depois da revogação, nova geração é recusada, o avatar é apagado no fornecedor e a clínica recebe a tarefa sobre o que já foi publicado |
 | AT-32 | Roteiro ou prompt de geração com nome de paciente, dado de conversa, antes e depois ou promessa de resultado (P3) | Bloqueado antes da chamada ao fornecedor, com a regra apontada; nenhuma cobrança de geração |
 | AT-33 | Estrategista roda com telemetria de gasto defasada e com instrução maliciosa no nome de um anúncio sincronizado (P3) | Plano sem aumento de verba; a instrução é tratada como dado; nenhuma publicação, gasto ou geração sem aceite e aprovação |
+| AT-34 | Serviço com custo informado e margem alvo; o `owner` muda os parâmetros e o paciente pergunta o preço ao agente (P1, proposta) | Margem e preço sugerido seguem a fórmula do ADR 0030; o preço publicado não muda; o agente responde só com `services[].price_info` e nenhum custo, margem ou preço sugerido aparece em contexto ou resultado de tool; `staff` não lê nem grava parâmetros |
 
 **Critério de liberação:** nenhum bug P0 aberto de segurança, perda de dados, cobrança incorreta ou ação externa não autorizada; cenários de falha parcial demonstrados em staging; runbooks acessíveis; política de privacidade, integrações e consentimento revisados.
 

@@ -170,7 +170,7 @@ Todos os relatórios são projeções com `data_freshness_at` (5.4).
 
 ## 3.11 Pagamento do paciente e financeiro (P1)
 
-Decisão em [ADR 0022](../../adr/0022-asaas-como-provider-de-pagamentos.md) (DEC-45, DEC-47, 10/11/2026). Provider: Asaas, com subconta por clínica.
+Decisão em [ADR 0022](../../adr/0022-asaas-como-provider-de-pagamentos.md) (DEC-45, DEC-47, 10/11/2026). Provider: Asaas, com subconta por clínica. SYS-PAY-09 é proposta em [ADR 0030](../../adr/0030-precificacao-por-procedimento.md) (ACE-30; fase e plano em DEC-67).
 
 | ID | Exigência | Critério de aceite |
 |---|---|---|
@@ -182,6 +182,7 @@ Decisão em [ADR 0022](../../adr/0022-asaas-como-provider-de-pagamentos.md) (DEC
 | SYS-PAY-06 | Gestão financeira liberada por plano, só com o que passa pela plataforma ([ADR 0025](../../adr/0025-gestao-financeira-so-com-o-que-passa-pela-plataforma.md)) | Sem o entitlement, a API nega; números mostram a hora da última atualização; cobrança confirmada à mão (pagamento fora do link) não entra em recebido, a receber nem saldo |
 | SYS-PAY-07 | O sistema valida o pagamento contra o provider; o agente de conversa só lê o estado validado | Comprovante (imagem ou PDF) não muda o estado de nenhuma cobrança. Pagamento fora do link só é aceito por confirmação manual de `owner` ou `staff`, registrada em `audit_logs` |
 | SYS-PAY-08 | Nota fiscal de serviço emitida pelo sistema, via provider, sobre cobrança paga, conforme a configuração da clínica | O agente de conversa não tem tool de emissão. Uma nota por cobrança (emissão idempotente). Falha de emissão vira item na fila de trabalho e não desfaz o pagamento |
+| SYS-PAY-09 | Precificação por procedimento: a clínica informa parâmetros de custo por serviço (insumos, custo por hora do profissional, comissão, taxa de cartão, imposto, margem alvo) e o sistema calcula custo direto, custo total, margem atual e preço sugerido, com preço e duração da configuração publicada ([ADR 0030](../../adr/0030-precificacao-por-procedimento.md)) | Sem o entitlement `module.financial`, a API nega. Só `owner` lê e grava os parâmetros e o resultado do cálculo; `staff` e `read_only` recebem negação. A gravação tem registro em `audit_logs`. O cálculo é feito na leitura e segue a fórmula do ADR 0030; com percentuais mais margem alvo a partir de 100%, não há preço sugerido e a resposta diz o motivo; sem preço ou com preço 0, não há custo total nem margem atual; com custo direto 0, o serviço sai como "sem custo informado". Os parâmetros não entram nos números de SYS-PAY-06. O preço sugerido não altera `services[].price_info`: preço só muda por rascunho e publicação. Custo, margem e preço sugerido não entram em prompt, contexto nem resultado de tool do agente (AT-34) |
 
 ## 3.12 Documentos do paciente e prontuário
 

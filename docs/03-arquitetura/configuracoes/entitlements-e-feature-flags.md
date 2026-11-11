@@ -16,7 +16,7 @@ Chaves propostas. Nomes e preços dos planos novos estão em aberto (F-COB-02); 
 | `module.consent_terms` | bool | Termo de consentimento assinado no Autentique (`consent_terms[]`, F-PRV-07; M4). Custo por documento (VER-58) entra no preço do plano (DEC-19) |
 | `module.patient_documents` | bool | Modelos de documento e envio após o atendimento (`document_templates[]`, `services[].post_care_document`, F-DOC-01 a F-DOC-04; M4) |
 | `module.clinical_records` | bool | Evolução clínica e modelo `generated` (F-DOC-05, F-DOC-06; P1). Exige JUR-24 fechado |
-| `module.financial` | bool | Gestão financeira (F-FIN-06; P1). Em que plano entra: DEC-50 |
+| `module.financial` | bool | Gestão financeira (F-FIN-06; P1) e precificação por procedimento (F-FIN-09; P1, proposta, DEC-67), sem entitlement próprio. Em que plano entra: DEC-50 |
 | `module.voice` | bool | Nota de voz com voz pronta (F-IAG-15, F-CFG-14; proposta, DEC-58) |
 | `module.voice_clone` | bool | Clone de voz da equipe (F-CFG-15; proposta) |
 | `module.voice_calls` | bool | Ligações pelo WhatsApp (F-IAG-16, F-IAG-17; proposta) |

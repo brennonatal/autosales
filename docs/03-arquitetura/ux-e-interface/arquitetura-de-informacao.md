@@ -71,10 +71,11 @@ Referência para o menu. Quem aplica é a `api` ([RBAC](../seguranca-e-lgpd.md#r
 | Hoje, Conversas, Agenda, Funil, Contatos | Usa | Usa | Vê |
 | Resultados | Todas as abas | — | Resumo, Funil, Agendamentos, Origem (F-ANL-02, F-ANL-03, F-ANL-05). Equipe, Mensagens, Satisfação e Metas são só do dono (F-ANL-04, F-ANL-06, F-AUT-09, F-ANL-07) |
 | Marketing (P1) | Usa | — | — |
+| Financeiro (P1) | Gestão financeira e Cobranças: usa. Precificação (proposta, ACE-30): vê e edita | Só Cobranças (F-FIN-05) | — |
 | Marketing: Avatar (P3, proposta) | Usa, para o próprio avatar | Usa, para o próprio avatar e para dar o aceite em vídeo | — |
 | Agente | Edita rascunho e publica | Edita rascunho e usa o Simulador | — |
 | Configurações | Tudo | Edita rascunho de Serviços, Profissionais e Disponibilidade (seções `services`, `professionals`, `scheduling`; [Quem edita](../configuracoes/ciclo-de-vida.md#quem-edita)). Cria e remove exceções de agenda (bloqueio, férias, feriado), que valem na hora. Templates, Funis e etiquetas em leitura. Notificações: só as preferências próprias | — |
 
 Documentos do paciente (P0 lançamento) não aparecem para `read_only`. Evolução clínica (P1) aparece só para o profissional vinculado ao agendamento e para o `owner` (JUR-24).
 
-Publicar, Conexões, Equipe, Plano, Privacidade e Auditoria ficam com `owner` ([RBAC](../seguranca-e-lgpd.md#rbac)). O texto do termo de consentimento e os modelos de documento (M4) e Pagamentos (P1) também: só o `owner` edita e publica; `staff` vê em leitura (proposta, DEC-53; [Quem edita](../configuracoes/ciclo-de-vida.md#quem-edita)).
+Publicar, Conexões, Equipe, Plano, Privacidade e Auditoria ficam com `owner` ([RBAC](../seguranca-e-lgpd.md#rbac)). O texto do termo de consentimento e os modelos de documento (M4) e Pagamentos (P1) também: só o `owner` edita e publica; `staff` vê em leitura (proposta, DEC-53; [Quem edita](../configuracoes/ciclo-de-vida.md#quem-edita)). Os parâmetros de custo da Precificação (`/finance/pricing`, P1, proposta, ACE-30) seguem a mesma linha: só o `owner` vê e edita (ADR 0030).

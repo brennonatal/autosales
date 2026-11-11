@@ -36,7 +36,7 @@ Milestones conforme o [Roadmap](../../05-planejamento/roadmap.md), que é a refe
 
 ## Milestone M5 — Marketing Autopilot P1
 
-**Épicos:** marketing goals/briefs (SYS-MKT-01, SYS-MKT-02), creative review, Meta OAuth, approvals, budget guard, campaign executor, ads sync, attribution e dashboard. Fora do marketing: pagamento do paciente, gestão financeira e prontuário mínimo com documento redigido por IA (3.12). Proposta: clone de voz e ligações recebidas no WhatsApp (EP-59, DEC-55).  
+**Épicos:** marketing goals/briefs (SYS-MKT-01, SYS-MKT-02), creative review, Meta OAuth, approvals, budget guard, campaign executor, ads sync, attribution e dashboard. Fora do marketing: pagamento do paciente, gestão financeira e prontuário mínimo com documento redigido por IA (3.12). Proposta: clone de voz e ligações recebidas no WhatsApp (EP-59, DEC-55); precificação por procedimento (EP-96, DEC-67).  
 **Done:** clínica aprova e publica uma campanha na própria conta; pode pausar; gasto relatado separado de resultados internos.
 
 ## Milestone M6 — Optimization P2

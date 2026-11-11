@@ -91,6 +91,7 @@ Status consolidado em [Pendências](../pendencias/README.md). Os aceites de 10/1
 | [0027](0027-ligacoes-do-agente-pelo-whatsapp.md) | Ligações do agente pelo WhatsApp e serviço `voice` | Proposta (ACE-27; handoff em DEC-59) |
 | [0028](0028-estudio-de-conteudo-e-estrategista-de-campanhas.md) | Estúdio de conteúdo e agente estrategista de campanhas | Proposta (DEC-62; arquitetura em ACE-29) |
 | [0029](0029-geracao-de-midia-por-api-de-fornecedor.md) | Geração de imagem, vídeo e avatar por API de fornecedor, atrás de adapter | Proposta (fornecedor em DEC-63, depois do VAL-49) |
+| [0030](0030-precificacao-por-procedimento.md) | Precificação por procedimento | Proposta (ACE-30; fase e plano em DEC-67) |
 
 ## Mapeamento do backlog de ADRs do PRD
 

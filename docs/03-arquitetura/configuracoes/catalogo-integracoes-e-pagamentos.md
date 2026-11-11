@@ -23,4 +23,4 @@ Conexão quebrada não muda o release: a validação do próximo candidato falha
 |---|---|---|---|---|---|
 | `payments.invoice_mode` | enum `off`, `manual`, `on_payment` | `off` | T | Sim | Emissão de NFS-e da cobrança paga (F-FIN-08). Exige dados fiscais completos na subconta e `module.invoicing` |
 
-A cobrança por serviço fica em [`services[].payment`](catalogo-clinica-e-agenda.md#serviços-e-preços-informativos-services).
+A cobrança por serviço fica em [`services[].payment`](catalogo-clinica-e-agenda.md#serviços-e-preços-informativos-services). Custos e margem alvo da precificação (F-FIN-09, proposta) não são chaves do release: ficam em tabelas do `payments` ([Classes de dado](classes-de-dado-e-armazenamento.md#três-classes-de-dado)).

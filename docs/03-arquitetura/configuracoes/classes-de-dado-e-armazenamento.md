@@ -12,6 +12,8 @@ Parte de [Configurações](../configuracoes.md), que traz princípios, mapa dos 
 
 Funis e etapas ficam no registro: o quadro do CRM reflete a mudança na hora, como a equipe espera. A escolha do funil que recebe leads novos é configuração versionada (`crm.intake_funnel_id`).
 
+Os parâmetros de custo da precificação (`service_costs` e `pricing_defaults`, módulo `payments`; P1, proposta, [ADR 0030](../../adr/0030-precificacao-por-procedimento.md)) não são configuração versionada: não mudam o que o agente diz nem o que a agenda oferece, valem na hora e são auditados. O preço do serviço continua em `services[].price_info` e só muda por publicação.
+
 Dono de cada tabela de registro (o módulo que já é dono do domínio):
 
 | Módulo | Tabelas de registro |

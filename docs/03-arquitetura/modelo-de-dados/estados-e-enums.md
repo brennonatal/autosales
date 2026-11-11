@@ -214,5 +214,6 @@ stateDiagram-v2
 |---|---|
 | `tenant_status` | `onboarding`, `active`, `restricted`, `suspended`, `closed`, `erased`. Estado de acesso, decidido por `identity` a partir de eventos de `billing` e do checklist. A API aplica o bloqueio (F-COB-01) |
 | `subscription_status` | Derivado das cobranças da assinatura no Asaas (ADR 0022; mapeamento exato em VER-56). `incomplete`: criada, primeira cobrança não paga; existe para a conta não operar sem pagamento. `active`: em dia (também cortesia e fatura manual). `past_due`: cobrança vencida; leva o tenant a `restricted`. `cancelled`: assinatura encerrada; a linha fica como histórico. Sem `trialing`: não há trial (DEC-07, 10/11/2026). O Simulador funciona em `onboarding` sem ser trial |
+| `commission_kind` | `percent`, `fixed`. Como a comissão entra no custo do serviço em `service_costs` (P1, proposta, ADR 0030) |
 | `membership_role` | `owner`, `staff`, `read_only` |
 | `platform_role` | `platform_support_scoped`, `platform_billing`, `platform_admin` |

@@ -83,5 +83,6 @@ Status consolidado em [Pendências](../pendencias/README.md).
 | Marca (DEC-03) | Nome, logotipo, cor, tipografia e tom de voz do produto novo (dono). Prazo: início do piloto em staging (M3b). Até lá, tema neutro provisório |
 | Voz e ligações (DEC-55, DEC-57) | Fase da voz e das ligações (DEC-55); declaração de IA na voz (DEC-57) (dono) |
 | Estúdio de conteúdo (DEC-62, DEC-66) | Fase e escopo do P3 e autonomia do estrategista (dono). Telas acima são proposta (ACE-29) |
+| Precificação (DEC-67) | Fase e plano da tela `/finance/pricing` (dono). Tela é proposta (ACE-30) |
 
 Itens resolvidos: seções Resolvidas de [Pendências](../pendencias/README.md).

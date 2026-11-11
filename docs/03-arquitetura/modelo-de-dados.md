@@ -37,6 +37,7 @@ Complementam as [convenções gerais](dados-e-tenancy.md#convenções-prd-51).
 | Tabela global | Sem `tenant_id`. PK `id`. Indicada no título |
 | Enum | `text` + `CHECK (col IN (...))`. Valores listados em [Estados e enums](modelo-de-dados/estados-e-enums.md) |
 | Dinheiro | `bigint` em unidade menor (`*_minor`) + `currency char(3)`. Custo de LLM em `*_micros` (milionésimos da unidade) + moeda, porque um turno custa fração de centavo |
+| Percentual sobre valor monetário | `int` em basis points (`*_bps`, 100 = 1%), com `CHECK` entre 0 e 10000. Não vale para `config_deployments.canary_percent`, que é percentual inteiro de tráfego (proposta, [ADR 0030](../adr/0030-precificacao-por-procedimento.md), ACE-30) |
 | Hash de busca | `bytea`, HMAC-SHA256 com chave do ambiente sobre o valor normalizado ([Dados e tenancy](dados-e-tenancy.md#convenções-prd-51)) |
 | Valor cifrado | `bytea`, envelope com a chave `pii-fields` ([Segurança](seguranca-e-lgpd.md#segredos-e-credenciais)) |
 | Concorrência otimista | `version int NOT NULL DEFAULT 1` onde indicado. `UPDATE ... WHERE version = :v` |
@@ -69,6 +70,7 @@ Complementam as [convenções gerais](dados-e-tenancy.md#convenções-prd-51).
 | [Conteúdo (P3, proposta)](modelo-de-dados/marketing.md#conteúdo-p3-proposta) | `content`, `marketing`, `policy`, `integrations` | `content_assets`, `avatar_profiles`, `content_items`, `content_item_revisions`, `content_approvals`, `content_publications`, `content_metric_snapshots`, `generation_jobs`, `generation_steps`, `generation_attempts`, `strategy_runs`, `likeness_consents`, `social_account_connections` |
 | [Analytics e projeções](modelo-de-dados/analytics-e-projecoes.md) | `analytics` | `attribution_touches`, `projection_checkpoints`, `appointment_funnel_daily`, `appointment_volume_daily`, `staff_performance_daily`, `channel_metrics_daily`, `campaign_attribution_daily` |
 | [Billing](modelo-de-dados/billing.md) | `billing` | `plans`, `plan_entitlements`, `entitlement_overrides`, `billing_customers`, `subscriptions`, `payments`, `usage_records`, `referral_codes`, `tenant_referrals` |
+| [Precificação (P1, proposta)](modelo-de-dados/billing.md#precificação-p1-proposta) | `payments` | `service_costs`, `pricing_defaults` |
 | [Documentos e prontuário](modelo-de-dados/documentos-e-prontuario.md) | `records` | `patient_documents`, `clinical_notes` (P1), `clinical_note_addenda` (P1) |
 | [Privacidade](modelo-de-dados/privacidade.md) | `policy` | `consent_records`, `contact_consents`, `procedure_consents`, `data_subject_requests`, `retention_runs`, `voice_clone_consents` (proposta) |
 | [Integrações](modelo-de-dados/integracoes.md) | `integrations` | `integration_credentials`, `calendar_connections`, `ad_account_connections`, `conversion_api_connections`, `oauth_states` |
@@ -155,3 +157,4 @@ Status consolidado em [Pendências](../pendencias/README.md).
 | Prazo de guarda da prova de consentimento do clone (`voice_clone_consents`) | JUR-12 |
 | Tabelas, colunas e enums de voz (proposta) | ACE-28 |
 | Tabelas e enums do Estúdio de conteúdo (P3, proposta) | ACE-29; biometria do avatar em JUR-30 |
+| Tabelas `service_costs` e `pricing_defaults`, enum `commission_kind` e convenção `*_bps` da precificação (P1, proposta) | ACE-30; fase e plano em DEC-67 |

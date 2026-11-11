@@ -115,7 +115,7 @@ Um arquivo por domínio ou por par de domínios vizinhos. Os IDs `F-*` não muda
 | [Conteúdo](catalogo-de-features/marketing-e-conteudo.md#conteúdo-cnt) (`CNT`) | `marketing-e-conteudo.md` | 9 | PB-10 |
 | [Analytics](catalogo-de-features/analytics.md#analytics-anl) (`ANL`) | `analytics.md` | 8 | PB-5 |
 | [Configuração da clínica](catalogo-de-features/configuracao-da-clinica.md#configuração-da-clínica-cfg) (`CFG`) | `configuracao-da-clinica.md` | 15 | PB-6 |
-| [Pagamentos e financeiro](catalogo-de-features/pagamentos-e-documentos.md#pagamentos-e-financeiro-fin) (`FIN`) | `pagamentos-e-documentos.md` | 8 | PB-3 |
+| [Pagamentos e financeiro](catalogo-de-features/pagamentos-e-documentos.md#pagamentos-e-financeiro-fin) (`FIN`) | `pagamentos-e-documentos.md` | 9 | PB-3 |
 | [Documentos e prontuário](catalogo-de-features/pagamentos-e-documentos.md#documentos-e-prontuário-doc) (`DOC`) | `pagamentos-e-documentos.md` | 6 | PB-9 |
 | [Onboarding](catalogo-de-features/conta-equipe-e-onboarding.md#onboarding-onb) (`ONB`) | `conta-equipe-e-onboarding.md` | 4 | PB-8 |
 | [Equipe e acesso](catalogo-de-features/conta-equipe-e-onboarding.md#equipe-e-acesso-eqp) (`EQP`) | `conta-equipe-e-onboarding.md` | 4 | — |

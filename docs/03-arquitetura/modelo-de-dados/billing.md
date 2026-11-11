@@ -37,3 +37,14 @@ Decidido no [ADR 0022](../../adr/0022-asaas-como-provider-de-pagamentos.md) (DEC
 | `patient_charges` | Cobrança enviada ao paciente | `contact_id`; `appointment_id` (nulo se avulsa); `service_id`; `kind` (`deposit`, `charge`); `amount_minor`, `currency`; `status` (`pending`, `paid`, `expired`, `refunded`, `cancelled`); `provider_charge_id`; `payment_url`; `expires_at`; `paid_at`; `confirmation_source` (`provider`, `manual`), `confirmed_by_user_id` (pagamento fora do link, F-FIN-07); `invoice_status` (`none`, `pending`, `issued`, `failed`, `cancelled`), `provider_invoice_id` (F-FIN-08) | `UNIQUE (provider_charge_id)`; uma cobrança `pending` de sinal por agendamento. Sem CPF nem dado de cartão |
 
 Cortesia é `subscriptions.billing_mode = 'courtesy'`, fora das métricas de receita (F-OPS-01).
+
+## Precificação (P1, proposta)
+
+Proposta no [ADR 0030](../../adr/0030-precificacao-por-procedimento.md) (desenho em ACE-30; fase e plano em DEC-67). Módulo `payments`. São parâmetros de custo digitados pela clínica para a calculadora de F-FIN-09: não são lançamentos, não entram nos números de F-FIN-06 e ficam fora do release de configuração. Preço e duração do serviço vêm do release publicado; margem e preço sugerido são calculados na leitura e não são gravados. Fórmula e regras no ADR.
+
+| Tabela | Propósito | Colunas principais | Constraints e índices | Dados | Retenção |
+|---|---|---|---|---|---|
+| `service_costs` | Parâmetros de custo de um serviço | `service_id` → `services`; `supplies_cost_minor bigint NOT NULL DEFAULT 0` (insumos por atendimento); `professional_hourly_cost_minor bigint NOT NULL DEFAULT 0` (custo por hora; o tempo vem de `services[].duration_min`); `commission_kind` ([`commission_kind`](estados-e-enums.md#identity-billing-e-plataforma)) `NOT NULL DEFAULT 'percent'`; `commission_bps int` (só com `percent`); `commission_minor bigint` (só com `fixed`); `card_fee_bps int`, `tax_bps int`, `target_margin_bps int` (nulo herda de `pricing_defaults`); `currency` | `UNIQUE (tenant_id, service_id)`; `CHECK` de `*_bps` entre 0 e 10000, e `target_margin_bps < 10000`; `CHECK` de `*_minor >= 0`; `CHECK` de que a coluna de comissão do outro `commission_kind` está nula; a do tipo escolhido pode ficar nula ou em 0, e as duas contam como sem comissão. Serviço sem linha, ou com custo direto igual a 0, aparece como "sem custo informado" | — | TRANSACIONAL |
+| `pricing_defaults` | Padrões da clínica herdados por `service_costs` | `card_fee_bps int NOT NULL DEFAULT 0`; `tax_bps int NOT NULL DEFAULT 0`; `target_margin_bps int` (nulo = sem margem alvo padrão) | PK `tenant_id`; os mesmos `CHECK` de `*_bps` | — | TRANSACIONAL |
+
+Gravação vale na hora e vai para `audit_logs`. O custo por hora é do serviço, não de uma pessoa, por isso não há dado pessoal.

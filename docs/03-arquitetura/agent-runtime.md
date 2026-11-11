@@ -127,6 +127,7 @@ Saída em áudio do agente: [Voz](#voz). Ligação: mensagem `call`, ver [Ligaç
 
 Regras:
 
+- Custo, margem e preço sugerido da precificação (`service_costs`, P1, proposta, [ADR 0030](../adr/0030-precificacao-por-procedimento.md)) não entram em prompt, contexto, memória nem resultado de tool. Preço para o agente é só `services[].price_info`.
 - O modelo não escreve direto no estado. Mudanças passam por tools (`save_contact_name`) ou por extração validada no fim do turno.
 - Estado expirado sai do contexto (ex.: slots ofertados depois do TTL do PRD 8.1).
 - O histórico é a própria tabela de mensagens da conversa, sem chave de sessão. Trocar persona, release ou modelo não apaga nem mistura histórico (lição L6).
