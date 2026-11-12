@@ -37,7 +37,7 @@ Módulo `messaging_automation` · Dados — · Retenção OPERACIONAL (90 dias a
 | `finished_at` | timestamptz | S | | |
 
 Constraints: `UNIQUE (tenant_id, dedup_key) WHERE status IN ('pending','enqueued')`. Job terminal não bloqueia o próximo ciclo; a chave também leva o discriminador do ciclo.
-Índices: `(due_at) WHERE status = 'pending'` (sweeper cross-tenant, via `claim_due_jobs`); `(tenant_id, conversation_id) WHERE status = 'pending'` e `(tenant_id, appointment_id) WHERE status = 'pending'` (cancelar em lote).
+Índices: `(due_at) WHERE status = 'pending'` (sweeper cross-tenant, via `claim_due_jobs`); `(tenant_id, due_at) WHERE status = 'pending' AND kind IN ('birthday','reactivation','satisfaction_survey','reengagement_after_window')` (teto por tenant dos jobs de lote, proposta, [backend](../backend-e-modulos.md#outbox-e-filas)); `(tenant_id, conversation_id) WHERE status = 'pending'` e `(tenant_id, appointment_id) WHERE status = 'pending'` (cancelar em lote).
 
 | `kind` | `dedup_key` (proposta) |
 |---|---|

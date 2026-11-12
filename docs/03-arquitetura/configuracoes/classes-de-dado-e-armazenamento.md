@@ -57,6 +57,8 @@ Donos em outros módulos: `plans`, `plan_entitlements` e `entitlement_overrides`
 
 `schema_version` é inteiro. Mudança incompatível no modelo traz uma função de upgrade pura (`upgrade_v3_to_v4(doc) -> doc`) com teste. Release antigo é lido pelo upgrade em memória; o documento gravado nunca é reescrito.
 
+O upgrade só anda para cima: o código não lê documento de versão maior que a sua. Por isso a versão nova segue o [formato em duas fases](../../04-infra/ambientes-e-deploy.md#formato-novo-em-duas-fases) (proposta da revisão de infraestrutura de 12/11/2026, ACE-38): um deploy aprende a ler a v4 e continua gravando v3 em rascunho e release; o deploy seguinte grava v4 atrás de flag. Assim nem o canary nem um rollback de código deixam um tenant com release ativo ou rascunho que a revisão no ar não lê. Se mesmo assim o resolvedor encontrar versão desconhecida, ele falha de forma explícita, com erro e alerta próprios, sem cair num padrão silencioso.
+
 Desvio do PRD 5.2: `tenants.settings_version` vira `config_deployments.active_release_id`. `tenants.timezone` continua como coluna, mas é projeção de `clinic.timezone` do release ativo, gravada na mesma transação da publicação e do rollback; serve a jobs sem unidade. Ninguém escreve nela por outro caminho.
 
 Dono: o módulo `clinic_config` guarda rascunho, releases, o registro de unidades, profissionais, serviços e destinatários, e o resolvedor. As demais tabelas de registro ficam com seus donos (tabela acima). `policy` consome `EffectiveConfig` e mantém kill switches e o `PolicyDecisionService`. `billing` é dono de planos e entitlements.

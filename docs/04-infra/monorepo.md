@@ -90,12 +90,12 @@ pnpm --filter api-client generate        # regenera o cliente a partir do OpenAP
 - **Idioma:** código, identificadores e mensagens de log em inglês. Docs em português.
 - **Configuração:** `pydantic-settings` no backend, lida de variáveis de ambiente. Segredos chegam como variáveis montadas do Secret Manager pelo Cloud Run. Nenhum `.env` commitado; `.env.example` sem valores.
 - **Imagem do backend:** uma só. O serviço escolhe o entrypoint pelo comando (`uvicorn autosales.entrypoints.api:app`, `...webhooks:app`, `...worker:app`; `...voice:app` proposto, [ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md)).
-- **Health check:** `GET /health` em todos os serviços. Nunca caminho terminado em `z` (`/healthz`, `/livez`): o Cloud Run reserva alguns e responde com o 404 do Google sem chegar ao container ([observabilidade.md](observabilidade.md#alertas)).
+- **Health check:** `GET /health` em todos os serviços. Nunca caminho terminado em `z` (`/healthz`, `/livez`): o Cloud Run reserva alguns e responde com o 404 do Google sem chegar ao container. No `webhooks`, o `/health` também testa banco e KMS ([observabilidade.md](observabilidade.md#alertas)).
 - **Portas locais:** `web` 3000, `api` 8000, `webhooks` 8001, `worker` 8002, Postgres 5432.
 - **Fronteiras de módulo:** um contexto não importa internals de outro, só o `public.py`. `import-linter` no CI desde o início ([backend-e-modulos.md](../03-arquitetura/backend-e-modulos.md#regras-de-dependência)).
 - **Contrato api ↔ web:** o OpenAPI gerado pelo FastAPI é a fonte. O CI falha se `packages/api-client` estiver desatualizado.
 - **Branches:** trunk-based. PR para `main`, squash merge, PR pequeno.
-- **Migrações:** expand/contract. Uma migração nunca quebra a versão anterior do código ([ambientes-e-deploy.md](ambientes-e-deploy.md#migrações)).
+- **Migrações:** expand/contract. Uma migração nunca quebra a versão anterior do código; a migração contract declara `requires_deployed` ([ambientes-e-deploy.md](ambientes-e-deploy.md#migrações)).
 - **Segredos e dados reais:** nunca no repositório. Fixtures de webhook e datasets de eval só com dados sintéticos ou anonimizados.
 
 ## Rodar localmente

@@ -31,7 +31,7 @@ flowchart TB
 | 2 | `worker`, task `inbound-process` | Contato, conversa, janela, origem, mensagem, NOTIFY. Agenda `agent-turn` e, com mídia, `media-prepare` |
 | 3 | Cloud Tasks | Task com `schedule_time`, uma por inbound ([Debounce](#debounce-de-mensagens)) |
 | 4 | `worker`, código | Nenhuma chamada de LLM com kill switch, `ai_mode <> auto`, handoff aberto ou anti-loop. Opt-out não bloqueia o turno: bloqueia só automações e outbound iniciado pela empresa. Inbound novo de quem fez opt-out reabre a conversa (`suspended_opt_out` → `open`) e é respondido como `service`. O pedido de opt-out em si é regra do router (etapa 6) |
-| 5 | `worker`, task `media-prepare` (fila `messages`) | Roda em paralelo ao debounce. O turno só espera ([Mídia](#mídia)). Resultado gravado em `message_contents`; não se repete em retry |
+| 5 | `worker`, task `media-prepare` (fila `media`) | Roda em paralelo ao debounce. O turno só espera ([Mídia](#mídia)). Resultado gravado em `message_contents`; não se repete em retry |
 | 6 | Código + LLM barato | Opt-out, pedido de humano, conteúdo clínico e urgência são regra do router, não decisão do modelo. Reação não abre turno (F-IAG-03) |
 | 7 | `conversations` | Contexto pequeno e com proveniência ([Memória curta](#memória-curta-estruturada)) |
 | 8-10 | Loop limitado por budget | Teto de tool calls: `agent.policy.max_tool_calls_per_turn` |
@@ -46,7 +46,7 @@ Router, planner, policy, executor e composer são **fases de um runtime só** (P
 Requisito (F-IAG-03, lição L3): o paciente que manda várias mensagens seguidas recebe uma resposta ao conjunto, e a espera tem teto.
 
 1. Cada inbound processado cria uma task `agent-turn` com `schedule_time = min(agora + inbound_debounce_s, primeira pendente + debounce_max_wait_s)`. `dedup_key = agent-turn:{conversation_id}:{message_id}`; o nome da task é o hash de `dedup_key`:`enqueue_generation` ([backend](backend-e-modulos.md#outbox-e-filas)).
-2. Quando a task roda, o worker confere se `message_id` ainda é o último inbound não processado. Se não for, encerra sem fazer nada: a task da mensagem mais nova assume. O teto do passo 1 impede que uma rajada longa adie o turno sem limite.
+2. Quando a task roda, o worker confere se `message_id` ainda é o último inbound não processado. Se não for, encerra sem fazer nada: a task da mensagem mais nova assume. O teto do passo 1 impede que uma rajada longa adie o turno sem limite. Confere também se há `inbound_events` de mensagem do mesmo remetente e da mesma conta ainda `received` (o `inbound-process` da mensagem anterior em retry; busca pelo índice de `status` e filtro do remetente no `payload`, sem coluna nova): se houver, reagenda a própria task para daqui a alguns segundos, até o teto `debounce_max_wait_s`, para não responder à mensagem nova antes de a anterior entrar (proposta da revisão de infraestrutura de 12/11/2026, ACE-35). "Último" e "em ordem" seguem `occurred_at` do provider, não a ordem de gravação. O `timestamp` da Meta tem resolução de segundos: no empate, desempata a ordem de gravação (`messages.id`, UUIDv7), para a regra ser determinística (proposta, ACE-35). O eval de "mensagens em rajada" inclui mensagens no mesmo segundo.
 3. O worker toma a **lease** da conversa numa transação própria e curta, com o tenant fixado:
    ```sql
    UPDATE conversations
@@ -56,19 +56,33 @@ Requisito (F-IAG-03, lição L3): o paciente que manda várias mensagens seguida
    ```
    Zero linhas afetadas: outro turno está em andamento. A task cria uma task nova para daqui a alguns segundos (mesma conversa, chave com número de tentativa) e responde 2xx. Não espera lock, não segura conexão nem slot de concorrência do worker.
 4. O turno consome **todas** as mensagens pendentes da conversa, em ordem, e grava `messages.turn_id` nelas.
-5. A lease dura mais que o tempo máximo do turno e é renovada entre fases. A transação final libera a lease (`turn_lease_until = NULL`). Se o worker cair, a lease expira sozinha.
+5. A lease dura mais que a chamada externa mais longa e é renovada antes de cada chamada externa (LLM, provider de agenda, mídia). A transação final libera a lease (`turn_lease_until = NULL`). Se o worker cair, a lease expira sozinha. Regras da lease ([abaixo](#lease-com-dono-e-teto-do-turno)).
 6. Mensagem que chega durante um turno gera a própria task, que encontra a lease ocupada e se reagenda. Nada é perdido; no pior caso há duas respostas em sequência.
 7. `agent.policy.inbound_debounce_s` e `agent.policy.debounce_max_wait_s` são chaves do release ([Configurações](configuracoes/catalogo-agente.md#policy-do-agente-agentpolicy)), não constantes de código. Tenant novo usa o default do schema.
 
 A dedup permanente do turno é `agent_turns.trigger_key` (único por tenant), nunca o nome da task, que o Cloud Tasks só recusa por um período curto.
 
+### Lease com dono e teto do turno
+
+Proposta da revisão de infraestrutura de 12/11/2026 (ACE-35). Sem dono conferido, um turno lento cuja lease expirou continuaria gravando e, ao terminar, liberaria a lease de outro turno da mesma conversa. Sem teto, o Cloud Tasks reentrega no `dispatch_deadline` enquanto a requisição original segue viva no `worker`.
+
+- **Dono conferido em toda escrita.** Renovação, gravação de fase, transação (a) da tool com efeito e liberação levam `AND turn_lease_owner = :task`. Zero linhas afetadas: o turno perdeu a lease e para ali, sem chamar provider nem gravar mensagem de saída. Efeito já commitado fica como está; as chaves de intent e o [retry de turno](#retry-de-turno) seguem valendo.
+- **Renovação antes de cada chamada externa**, não só entre fases. Cada chamada de LLM e de provider tem timeout abaixo de 45 s, para caber na lease de 60 s com folga.
+- **Teto duro do turno: 120 s**, constante da plataforma. Ao estourar: resposta segura e handoff, como os demais [budgets](#budgets-e-limites). O teto fica abaixo do `dispatch_deadline` de `agent-turns` (300 s, [topologia](../04-infra/gcp-topologia.md#cloud-tasks)), então o handler termina antes de o Cloud Tasks considerar a task falha.
+- **Assumir interrompe o turno.** A transação que tira a conversa de `auto` (assumir, pausar) também limpa `turn_lease_owner` e `turn_lease_until`. O turno em andamento falha na próxima escrita com dono e para. A transação (a) da tool com efeito relê ainda `ai_mode` e o kill switch: fora de `auto`, não grava intent nem chama o Google. O turno interrompido fecha com `outcome = handed_off` e sem mensagem de saída. Se já tinha efeito commitado, o cartão de handoff lista essas ações (lidas de `tool_calls` do turno), porque o paciente não recebeu a confirmação ([fluxo 2](ux-e-interface/fluxos-criticos.md#2-atendimento-com-handoff-e-devolução-ao-agente)).
+
 ### Limite de turnos simultâneos por clínica
 
 Decidido em DEC-61 (11/11/2026). Atende o "limite por tenant" do NFR-10: uma clínica em rajada atrasa só a si mesma, não as outras.
 
-- Na transação da lease (passo 3), antes do `UPDATE`, o worker conta as leases vigentes do tenant (`turn_lease_until > now()`). Se a contagem já está em `limit.concurrent_agent_turns`, a task se reagenda por alguns segundos, como na lease ocupada: responde 2xx, não segura conexão nem slot do worker.
+- Na transação da lease (passo 3), antes do `UPDATE`, o worker conta as leases vigentes do tenant (`turn_lease_until > now()`). A contagem é serializada por tenant: a transação toma antes `pg_advisory_xact_lock(hashtextextended(tenant_id::text, 0))`, senão dois workers em READ COMMITTED contariam N-1 ao mesmo tempo e passariam do limite. A transação final que acorda o próximo turno estacionado e o `claim_waiting_turns` tomam o mesmo lock (proposta, ACE-34). Se a contagem já está em `limit.concurrent_agent_turns`, o turno **estaciona**: a task grava `conversations.turn_waiting_since = now()` (se ainda nulo) e responde 2xx sem criar task nova. Não segura conexão nem slot do worker.
+- **Acordar por evento, sem polling** (proposta da revisão de infraestrutura de 12/11/2026, ACE-34). Reagendar a cada poucos segundos gastaria o rate de dispatch da fila `agent-turns`, que é um só para todas as clínicas: centenas de turnos estacionados de uma clínica em rajada passariam na frente do turno novo de outra. Por isso:
+  - a transação final de cada turno (a que libera a lease) pega a conversa do mesmo tenant com `turn_waiting_since` mais antigo (`FOR UPDATE SKIP LOCKED`), limpa a coluna e grava na outbox a `agent-turn` dela, na mesma transação. A task acordada tem `dedup_key` própria (`agent-turn:{conversation_id}:wake:{turn_waiting_since}`) e leva a última mensagem pendente no momento de acordar, para passar no passo 2. A fila do tenant anda em ordem de chegada aproximada, um turno novo por turno terminado: turno acordado que perde a vaga estaciona de novo, no fim;
+  - tomar a lease limpa `turn_waiting_since`. Mensagem nova de conversa estacionada gera a própria task, que estaciona de novo sem perder o lugar;
+  - lease que expira sem transação final (worker caiu) não acorda ninguém. A rede de segurança é o `outbox-sweep`: a cada minuto, acorda as conversas estacionadas há mais de 60 s em tenant abaixo do limite (`claim_waiting_turns`, [dados](dados-e-tenancy.md#operações-cross-tenant)).
+- Todo reagendamento de turno (lease ocupada, mídia pendente, modo degradado, turno acordado) é uma linha nova da outbox, gravada na mesma transação que encerra a tentativa. Assim a detecção de task perdida do `outbox-sweep` também cobre a task reagendada ([backend](backend-e-modulos.md#outbox-e-filas)).
 - O limite é um entitlement do plano, com exceção por clínica em `entitlement_overrides` ([Configurações](configuracoes/entitlements-e-feature-flags.md#entitlements-por-plano)). No início é proteção interna: mesmo valor em todos os planos (proposta 5). Diferenciar por plano fica para depois do teste de carga (VAL-48).
-- O turno nunca é descartado: ele espera. A espera aparece em `agent_turn_throttled_total` e `agent_turn_throttle_wait_ms`, com alerta por tenant ([Observabilidade](../04-infra/observabilidade.md#alertas)); o alerta de agente silencioso (NFR-16) segue valendo.
+- O turno nunca é descartado: ele espera. A espera aparece em `agent_turn_throttled_total` e `agent_turn_throttle_wait_ms`, com alerta por tenant ([Observabilidade](../04-infra/observabilidade.md#alertas)); o alerta de agente silencioso (NFR-16) segue valendo. O teste de carga mede também o p95 do NFR-03 das outras clínicas enquanto uma está em rajada (VAL-54).
 - O limite é aproximado: duas tasks que contam no mesmo instante podem passar juntas. Aceito, porque é proteção e não cota faturada.
 - Lease de ligação (`kind = call`, proposta) não entra na conta: ligação tem `limit.concurrent_calls`. Copilot e Simulador não tomam lease de conversa.
 - Sem fila nem `worker` dedicado por plano ou por clínica, e sem limite por taxa. A divisão por fila continua possível por configuração ([topologia](../04-infra/gcp-topologia.md#cloud-run-serviços)).
@@ -81,7 +95,7 @@ O turno não tem transação aberta durante chamada externa (LLM, transcrição,
 |---|---|---|
 | Lease e leitura | Toma a lease; cria ou lê `agent_turns`; carrega `agent_memory`, mensagens e `EffectiveConfig` | |
 | Planejamento | | Chamadas ao LLM |
-| Tool com efeito externo (PRD 8.2) | (a) uma transação com `appointment_intents` em `pending`, a linha em `tool_calls` e a reserva provisória em `appointments`: `book` cria a linha em `pending_provider`; `reschedule` move a linha para o novo horário em `reschedule_pending` (o horário antigo fica no intent); `cancel` passa a `cancel_pending`. Daqui em diante o `EXCLUDE` de `appointments` segura o horário. (c) commit do resultado: intent `succeeded`, `failed` ou `needs_reconciliation`; a reserva vai a `confirmed`, `failed`, `cancelled`, volta ao horário antigo ou fica em `needs_reconciliation` | (b) chamada ao provider de agenda |
+| Tool com efeito externo (PRD 8.2) | (a) uma transação que renova a lease com dono, relê `ai_mode` e kill switch ([lease](#lease-com-dono-e-teto-do-turno), proposta) e grava `appointment_intents` em `pending`, a linha em `tool_calls` e a reserva provisória em `appointments`: `book` cria a linha em `pending_provider`; `reschedule` move a linha para o novo horário em `reschedule_pending` (o horário antigo fica no intent); `cancel` passa a `cancel_pending`. Daqui em diante o `EXCLUDE` de `appointments` segura o horário. (c) commit do resultado: intent `succeeded`, `failed` ou `needs_reconciliation`; a reserva vai a `confirmed`, `failed`, `cancelled`, volta ao horário antigo ou fica em `needs_reconciliation` | (b) chamada ao provider de agenda |
 | Tool só de banco | Uma transação curta pelo caso de uso do módulo | |
 | Final | Depois da composição e do validador: estado, mensagens de saída (`block_index`), outbox, `agent_turns.phase = done`, libera lease | |
 
@@ -112,7 +126,7 @@ Requisito (F-IAG-02): o agente responde ao conteúdo de áudio, imagem e PDF; v�
 | `reaction` | Não abre turno (F-IAG-03) |
 | `sticker`, `unsupported` e demais | Marcador no contexto; resposta `agent.persona.fallback_replies.unsupported_media` quando a mensagem é só isso |
 
-Fluxo único: o `inbound-process` cria a task `media-prepare` (fila `messages`) junto com a `agent-turn`. Se o turno começar com mídia ainda não preparada (`media_objects.processing_state = pending`), ele se reagenda por alguns segundos, até 3 vezes. Depois disso segue com o marcador "mídia não processada". Mídia fica em `tenants/{tenant_id}/media/` com retenção própria ([dados](dados-e-tenancy.md#retenção)).
+Fluxo único: o `inbound-process` cria a task `media-prepare` (fila `media`, separada do `inbound` para que transcrições lentas não atrasem a entrada de outras clínicas; [topologia](../04-infra/gcp-topologia.md#cloud-tasks)) junto com a `agent-turn`. Se o turno começar com mídia ainda não preparada (`media_objects.processing_state = pending`), ele se reagenda por alguns segundos, até 3 vezes. Depois disso segue com o marcador "mídia não processada". Mídia fica em `tenants/{tenant_id}/media/` com retenção própria ([dados](dados-e-tenancy.md#retenção)).
 
 Saída em áudio do agente: [Voz](#voz). Ligação: mensagem `call`, ver [Ligações](#ligações) (proposta).
 
@@ -185,7 +199,7 @@ Cada turno grava em `agent_turns` a tupla `(config_release_id, platform_bundle_v
   - preço citado precisa bater com `services[].price_info`;
   - termos proibidos pelo policy pack.
 - Bloqueio no validador: uma nova tentativa de composição. Se falhar de novo, `agent.persona.fallback_replies.safe_failure` + handoff com `reason_code = safe_failure` (`conversations.state` passa por `failed_safe`).
-- A divisão em blocos segue `agent.persona.message_style`. Cada bloco é uma mensagem de saída com `messages.block_index`, enviada em ordem pela task `message-send`.
+- A divisão em blocos segue `agent.persona.message_style`. Cada bloco é uma mensagem de saída com `messages.block_index`, enviada em ordem pela task `message-send` ([ordem por conversa](backend-e-modulos.md#idempotência)).
 
 ## Anti-loop
 
@@ -202,7 +216,7 @@ Ao detectar: handoff com `reason_code = automated_sender_loop`. `conversations.s
 
 - Gatilhos e motivo ([`handoff_reason`](modelo-de-dados/estados-e-enums.md#conversa)): pedido explícito, conteúdo clínico e urgência são fixos do bundle (`contact_requested`, `clinical_question`, `urgent`); reclamação, negociação de preço, assuntos da clínica e falta de progresso vêm de `handoff` no release (`complaint`, `price_negotiation`, `custom_topic`, `no_progress`); os demais vêm do runtime (`automated_sender_loop`, `budget_exceeded`, `kill_switch`, `provider_error`, `safe_failure`, `change_needs_human`; `call_handoff` na ligação, proposta) ou da equipe (`staff_takeover`).
 - Efeito, numa transação: `conversations.ai_mode = handoff`, ciclo novo em `handoffs` com `reason_code` e `summary`, `conversations.state = waiting_human`, evento `handoff_opened`. O contato recebe `handoff.contact_message` (ou `outside_team_hours_message` fora de `handoff.team_hours`). A equipe é avisada conforme `notification_rules` ([Configurações, notificações](configuracoes/catalogo-canais-e-automacoes.md#notificações-da-equipe-notifications)).
-- A equipe assume e devolve pelo console. Devolver fecha o ciclo (`close_reason = returned_to_agent`) sem apagar quem assumiu; o histórico de ciclos é append-only (ACE-11). Com `handoff.auto_return_after_h`, o job `handoff_auto_return` devolve sozinho (`auto_returned`).
+- A equipe assume e devolve pelo console. Devolver fecha o ciclo (`close_reason = returned_to_agent`) sem apagar quem assumiu; o histórico de ciclos é append-only (ACE-11). Com `handoff.auto_return_after_h`, o job `handoff_auto_return` devolve sozinho (`auto_returned`). Handoff `provider_error` sempre agenda esse job, com regra própria ([provider indisponível](#provider-de-llm-indisponível)).
 - Handoff tem precedência sobre automação: com `ai_mode <> 'auto'`, os `scheduled_jobs` da conversa ficam suspensos.
 
 ## Voz
@@ -230,7 +244,7 @@ Proposta ([ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md), ACE-27; f
   3. Primeira fala: abre `call_sessions`, a mensagem `call` e um `agent_turns` (`kind = call`), toma a lease da conversa e fixa o `config_release_id`. Texto que chega durante a ligação é gravado e respondido depois do `call-ended`.
   4. Contexto vem do nosso log (transcrito acumulado em `message_contents.transcript` da mensagem `call`). O array enviado pelo provider e o transcrito são dado não confiável.
   5. Planner com policy de canal `call`: até 2 frases por resposta, sem listas longas; no máximo `scheduling.slots_per_offer` horários, que também vão por texto depois.
-  6. Tools: o `voice` grava a proposta em `tool_calls` e enfileira `call-tool` (fila `agent-turns`); o `worker` executa com o `PolicyDecisionService`; o `voice` espera até 8 s (NOTIFY, com poll de 500 ms). Enquanto isso, o provider toca a frase de espera fixa (soft timeout de 1,5 s). Sem resultado: frase fixa e, se era reserva, "você recebe a confirmação por mensagem".
+  6. Tools: o `voice` grava a proposta em `tool_calls` e enfileira `call-tool` (fila própria `call-tools`, para não esperar atrás de turnos de texto; proposta da revisão de infraestrutura de 12/11/2026, ACE-33); o `worker` executa com o `PolicyDecisionService`; o `voice` espera até 8 s (NOTIFY, com poll de 500 ms). Enquanto isso, o provider toca a frase de espera fixa (soft timeout de 1,5 s). Sem resultado: frase fixa e, se era reserva, "você recebe a confirmação por mensagem".
   7. Validador de saída sobre a resposta completa e depois o SSE. Bloqueio: nova composição; se falhar de novo, `safe_failure` e handoff. Validador por frase em streaming só se o VAL-46 mostrar que a resposta completa estoura o NFR-17.
 - **Fim:** `call-ended` no `worker` (resumo pelo nosso LLM, uso, confirmação em texto, handoff, exclusão no provider). Sem webhook, o job `call_session_timeout` (em `max_duration_s` + 10 min) fecha a sessão. Webhook sem sessão (recusa antes da primeira fala): só uso e exclusão no provider; o transcrito é descartado.
 - **Handoff:** frase fixa, `end_call` e handoff `call_handoff`; a equipe responde por texto (DEC-59).
@@ -257,15 +271,21 @@ Kill switch ativo em qualquer escopo vence qualquer configuração. O release n�
 
 | Escopo | Limite (chave em `agent.policy`, com teto global ou do plano) | Ao estourar |
 |---|---|---|
-| Turno | `max_tool_calls_per_turn` (teto 8, PRD 7.2), chamadas de LLM, tokens de saída, tempo total (alvo p95 < 15s, NFR-03) | Resposta segura + handoff |
+| Turno | `max_tool_calls_per_turn` (teto 8, PRD 7.2), chamadas de LLM, tokens de saída, tempo total (alvo p95 < 15s, NFR-03; teto duro de 120 s, proposta, [lease](#lease-com-dono-e-teto-do-turno)) | Resposta segura + handoff |
 | Conversa | `max_turns_per_conversation_hour`, custo acumulado | Handoff + evento |
 | Tenant | `daily_llm_cost_cap_micros` (teto `limit.llm_cost_daily_micros` do plano), em micros de USD | Alerta; acima do teto, agente só faz handoff (`budget_exceeded`) |
-| Tenant, capacidade | `limit.concurrent_agent_turns` do plano (DEC-61), sem chave em `agent.policy` | O turno espera e se reagenda ([limite por clínica](#limite-de-turnos-simultâneos-por-clínica)) |
+| Tenant, capacidade | `limit.concurrent_agent_turns` do plano (DEC-61), sem chave em `agent.policy` | O turno estaciona e é acordado quando outro turno da clínica termina ([limite por clínica](#limite-de-turnos-simultâneos-por-clínica)) |
 | Ligação (proposta) | `agent.voice.calls.max_duration_s`, até 2 frases por resposta, `max_tool_calls_per_turn` por fala, espera de tool de 8 s | Despedida fixa e handoff; tool sem resultado vira frase fixa |
 | Tenant, voz (proposta) | `daily_voice_cost_cap_micros` (teto `limit.voice_cost_daily_micros`) e `limit.concurrent_calls` | Nota sai em texto; ligação recebe `call_unavailable` |
-| Provider | Circuit breaker por provider e modelo | Fallback para modelo secundário do `model_profile`, se houver; senão resposta segura |
+| Provider | Circuit breaker por provider e modelo | Secundário do `model_profile`; com os dois fora, modo degradado e depois handoff `provider_error` ([provider indisponível](#provider-de-llm-indisponível)) |
 
 Custo por turno fica em `agent_turns.cost_micros` (`cost_currency = USD`, moeda dos providers) e alimenta NFR-12 e `usage_records`. O teto diário usa a mesma unidade, então o corte não depende de câmbio. Conversão para `clinic.currency` só na exibição.
+
+O que soma no teto diário (proposta da revisão de infraestrutura de 12/11/2026, ACE-45):
+
+- Turnos `reply`, `copilot` e `call`, mais o custo de mídia do `media-prepare` (transcrição e `describe_image`), gravado em `media_objects.cost_micros` ([modelo](modelo-de-dados/canais-e-conversas.md#media_objects)). Acima do teto, o copilot devolve "sugestão indisponível".
+- O `media-prepare` confere o kill switch `agent` e o teto antes de transcrever. Bloqueado, grava `processing_state = failed` sem chamar o provider, e o turno segue com o marcador "mídia não processada".
+- `sandbox` e `eval` não somam: teste da equipe não pode levar o atendimento a `budget_exceeded`. O Simulador tem teto próprio por tenant, `limit.sandbox_llm_cost_daily_micros` ([entitlements](configuracoes/entitlements-e-feature-flags.md)); acima dele, a sessão do Simulador para com aviso.
 
 ## Interface de LLM provider
 
@@ -285,6 +305,18 @@ class LLMProvider(Protocol):
 - Candidatos: OpenAI, Claude via Vertex AI ou API Anthropic (`claude-haiku-5-5`, `claude-sonnet-5-5`, `claude-opus-5-5`), Gemini no Vertex AI. Residência de dados, retenção e DPA de cada um são critério eliminatório antes do custo (JUR-13).
 - Provider do go-live escolhido por eval comparativo no M1 entre os três candidatos, por qualidade, custo e residência (DEC-29, 10/11/2026). O eval é o VAL-16, antecipado para o M1 ([ADR-0012](../adr/0012-provider-de-llm.md)).
 - Implementações em `integrations` (adapters).
+
+### Provider de LLM indisponível
+
+Proposta da revisão de infraestrutura de 12/11/2026 ([ADR 0033](../adr/0033-fallback-de-llm-e-modo-degradado.md), ACE-41).
+
+- **Secundário obrigatório.** `model_profile` tem primário e secundário de provider independente, os dois aprovados no eval do M1 (VAL-16) e no JUR-13. Sem secundário, o perfil não vai para produção a partir do M3b.
+- **Breaker.** Por provider e modelo, em memória em cada instância do `worker`. Aberto no primário, a chamada vai ao secundário na hora, sem release nem gate. `agent_turns.provider` e `model` gravam o que respondeu.
+- **Modo degradado.** Primário e secundário falharam no turno: a mensagem `agent.persona.fallback_replies.provider_delay` sai uma vez por conversa; `ai_mode` fica `auto`; o turno se reagenda com backoff (30 s, 1, 2, 4 min) como na lease ocupada (2xx e task nova com atraso, sem gastar `maxAttempts`). A retomada segue o [retry de turno](#retry-de-turno). A mensagem de espera conta como resposta para `inbound_pending_oldest_age_s`; o incidente aparece no alerta de erro de LLM.
+- **Handoff.** 10 min depois da primeira mensagem pendente, sem resposta do LLM: handoff `provider_error`.
+- **Volta.** Handoff `provider_error` agenda `handoff_auto_return` em 15 min, mesmo sem `handoff.auto_return_after_h`. O handler devolve (`auto_returned`) se o ciclo segue aberto, `assigned_user_id` é nulo e uma sonda curta ao `model_profile` responde; senão reagenda a cada 15 min, por até 24 h.
+- **Copilot.** Usa chave ou projeto de quota separado do agente quando o provider permitir, para um 429 do copilot não derrubar o agente. Com o breaker aberto, o copilot não entra em modo degradado: devolve "sugestão indisponível".
+- **Quota da organização** (proposta da revisão de infraestrutura de 12/11/2026, ACE-34). A chave da plataforma é uma só para todos os tenants, então RPM e TPM do provider são um teto global. Trabalho em lote (`document-draft`, `strategy_run`) usa a mesma quota separada do copilot, quando o provider permitir. Um 429 com `retry-after` abre o breaker do primário pelo tempo indicado, sem retry do adapter por cima do retry da fila. A folga da quota (cabeçalhos de rate limit da resposta) vira métrica, com alerta ([observabilidade](../04-infra/observabilidade.md#alertas)). O tier ou a capacidade reservada que cobre o pico medido nos [pontos a validar do ADR 0033](../adr/0033-fallback-de-llm-e-modo-degradado.md#pontos-a-validar) é pré-requisito do go-live da clínica piloto.
 
 Voz é outra interface (proposta, [ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md)):
 

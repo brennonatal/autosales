@@ -27,7 +27,9 @@ Módulo `core` · Dados — · Retenção OPERACIONAL (7 dias após `done`; `dea
 | `dedup_key` | text | N | | Chave de dedup do efeito |
 | `enqueue_generation` | smallint | N | 0 | Nome da task = hash(`dedup_key`:`enqueue_generation`). Incrementa só no replay de `dead` e no reenvio de `enqueued` perdida ([ADR 0008](../../adr/0008-filas-outbox-cloud-tasks.md)) |
 | `payload` | jsonb | N | | IDs e dados mínimos. Sem conteúdo |
+| `schema_version` | smallint | N | 1 | Versão do formato do `payload` (proposta da revisão de infraestrutura de 12/11/2026, ACE-38). Coluna, não campo do JSON, para saber quando um leitor antigo pode sair ([formato em duas fases](../../04-infra/ambientes-e-deploy.md#formato-novo-em-duas-fases)) |
 | `domain_event_id` | uuid | S | | Evento que originou, se houver |
+| `trace_context` | text | S | | `traceparent` W3C do span que gravou a linha (proposta da revisão de infraestrutura de 12/11/2026, ACE-42; [observabilidade](../../04-infra/observabilidade.md#traces)) |
 | `schedule_at` | timestamptz | N | now() | |
 | `status` | text | N | `'pending'` | [`outbox_status`](estados-e-enums.md#automação-e-entrega) |
 | `attempts` | smallint | N | 0 | |
@@ -61,6 +63,14 @@ Módulo `core` · Dados — · Retenção OPERACIONAL (24 h)
 | `expires_at` | timestamptz | N | | |
 
 Constraints: `UNIQUE (tenant_id, operation_type, idempotency_key)`. Índice `(expires_at)`.
+
+## `cron_runs` (global)
+
+Execução de cada cron do Cloud Scheduler (proposta da revisão de infraestrutura de 12/11/2026, ACE-42). Base do alerta de cron parado: o `outbox-sweep` calcula `cron_last_success_age_s` daqui ([gcp-topologia](../../04-infra/gcp-topologia.md#cloud-scheduler), [observabilidade](../../04-infra/observabilidade.md#alertas)).
+
+Módulo `core` · Dados — · Retenção OPERACIONAL (30 dias) · PK `id`
+
+Colunas: `name text` (nome do cron), `status` (`running`, `succeeded`, `failed`), `started_at`, `finished_at`, `tasks_enqueued integer` (crons em fan-out), `error_code`. Índice `(name, finished_at DESC) WHERE status = 'succeeded'`.
 
 ## `domain_events`
 

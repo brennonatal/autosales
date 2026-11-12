@@ -83,7 +83,7 @@ Dados e ações principais. A coluna Features liga ao [catálogo](../../02-requi
 | Painel | Saúde do negócio | Clínicas ativas, receita, uso e custo agregados | Filtrar período | F-OPS-06 |
 | Clínicas | Carteira | Estado da conta, plano, cortesia, canal, agenda, alerta aberto | Criar clínica, marcar cortesia, abrir | F-OPS-01 |
 | Clínica | Uma clínica, só metadados | Abas: visão, ativação, conexões, agente (release ativo, rascunho pendente e idade, pausas e kill switches, canary; sem conteúdo da configuração), membros, saúde, privacidade, auditoria | Conexão assistida (credencial em campo só de escrita), reenviar convite, reset de MFA, kill switch, canary (iniciar, promover com step-up, abortar), pedir concessão, entrar em modo suporte | F-OPS-01 a F-OPS-04, F-OPS-07, F-PRV-05 |
-| Saúde operacional | Achar problema antes da clínica | Por clínica: agente silencioso, filas e DLQ, conexões quebradas, conferências de agenda abertas, templates presos | Replay de DLQ, abrir clínica | F-OPS-07, F-AGN-09 |
+| Saúde operacional | Achar problema antes da clínica | Por clínica: agente silencioso, filas e DLQ, conexões quebradas, conferências de agenda abertas, templates presos | Replay de DLQ, por item ou em lote por tipo, clínica e intervalo (lote proposto, ACE-33), abrir clínica | F-OPS-07, F-AGN-09 |
 | Acessos de suporte | Concessões | Clínica, escopo, motivo, aprovador, expiração | Pedir, aprovar, revogar | F-OPS-04 |
 | Pagamentos | Receita | Recebimentos, inadimplência | Simular preço | F-OPS-05 |
 | Evals | Gate do agente | Datasets por clínica, execuções, falhas por suíte, detalhe de trace com acesso escopado | Rodar suíte, bloquear ou liberar publicação | F-IAG-10, F-IAG-11 |

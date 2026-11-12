@@ -68,15 +68,15 @@ Status consolidado em [Pendências](../pendencias/README.md). Os aceites de 10/1
 | [0004](0004-frontend-nextjs.md) | Frontend reescrito em Next.js | Aceita (revista em parte por 0020 e 0021) |
 | [0005](0005-codinome-neutro.md) | Codinome neutro `autosales` | Aceita (revista em parte por 0020) |
 | [0006](0006-cloud-run-como-compute.md) | Cloud Run como compute | Aceita (ACE-02) |
-| [0007](0007-cloud-sql-postgres-e-rls.md) | Cloud SQL for PostgreSQL e RLS por tenant | Aceita (ACE-02; RPO/RTO por DEC-28) |
-| [0008](0008-filas-outbox-cloud-tasks.md) | Outbox no Postgres e Cloud Tasks | Aceita (ACE-02) |
-| [0009](0009-identity-platform.md) | Identity Platform como provedor de identidade | Aceita (ACE-02) |
-| [0010](0010-realtime-sse-listen-notify.md) | Realtime com SSE e LISTEN/NOTIFY | Aceita (ACE-02) |
-| [0011](0011-segredos-kms-e-secret-manager.md) | Segredos: Secret Manager e envelope com Cloud KMS | Aceita (ACE-02) |
-| [0012](0012-provider-de-llm.md) | Provider de LLM | Aceita (DEC-29: escolha por eval no M1) |
+| [0007](0007-cloud-sql-postgres-e-rls.md) | Cloud SQL for PostgreSQL e RLS por tenant | Aceita (ACE-02; RPO/RTO por DEC-28; complemento de 12/11/2026 proposto em ACE-39) |
+| [0008](0008-filas-outbox-cloud-tasks.md) | Outbox no Postgres e Cloud Tasks | Aceita (ACE-02; item 6 revisto em parte pelo complemento de 12/11/2026, proposto em ACE-33) |
+| [0009](0009-identity-platform.md) | Identity Platform como provedor de identidade | Aceita (ACE-02; complemento de 12/11/2026 proposto em ACE-43) |
+| [0010](0010-realtime-sse-listen-notify.md) | Realtime com SSE e LISTEN/NOTIFY | Aceita (ACE-02; complemento de 12/11/2026 proposto em ACE-40 e ACE-37) |
+| [0011](0011-segredos-kms-e-secret-manager.md) | Segredos: Secret Manager e envelope com Cloud KMS | Aceita (ACE-02; complemento de 12/11/2026 proposto em ACE-39 e ACE-43) |
+| [0012](0012-provider-de-llm.md) | Provider de LLM | Aceita (DEC-29: escolha por eval no M1; revisão em parte proposta na 0033, ACE-41) |
 | [0013](0013-whatsapp-cloud-api-direta-e-tech-provider.md) | WhatsApp Cloud API direta e Tech Provider | Aceita (parte 1: ACE-19; parte 2: DEC-31) |
 | [0014](0014-calendar-provider-google.md) | CalendarProvider com Google Calendar | Aceita (ACE-19; nomes e estados alinhados ao modelo de dados por 0020) |
-| [0015](0015-terraform-e-github-actions.md) | Terraform e GitHub Actions | Aceita (ACE-02) |
+| [0015](0015-terraform-e-github-actions.md) | Terraform e GitHub Actions | Aceita (ACE-02; complemento de 12/11/2026 proposto em ACE-38 e ACE-43) |
 | [0016](0016-monorepo-uv-pnpm.md) | Monorepo com uv e pnpm workspaces | Aceita (resto da ADR por ACE-02) |
 | [0017](0017-migracao-por-clinica-sem-dual-write.md) | Migração por clínica, sem dual-write | Substituída por 0021 |
 | [0018](0018-substituicao-do-n8n.md) | Substituição do n8n pelo agent runtime | Aceita (revista em parte por 0020 e 0021) |
@@ -94,6 +94,7 @@ Status consolidado em [Pendências](../pendencias/README.md). Os aceites de 10/1
 | [0030](0030-precificacao-por-procedimento.md) | Precificação por procedimento | Proposta (ACE-30; fase e plano em DEC-67) |
 | [0031](0031-dre-gerencial.md) | DRE gerencial | Proposta (ACE-31; fase e plano em DEC-68) |
 | [0032](0032-edicao-de-video-por-plano-de-edicao.md) | Edição de vídeo por plano de edição, renderizada com FFmpeg | Proposta (ACE-32; trilha em DEC-70) |
+| [0033](0033-fallback-de-llm-e-modo-degradado.md) | Fallback de LLM e modo degradado | Proposta (ACE-41; revê em parte a 0012 se aceita) |
 
 ## Mapeamento do backlog de ADRs do PRD
 

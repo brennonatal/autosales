@@ -139,10 +139,10 @@ footer{margin-top:56px;font-size:12px;color:var(--muted)}
 
 <header class="hero">
   <h1>Mapa do sistema autosales</h1>
-  <p class="lede">SaaS multi-tenant para clínicas de estética: um agente de IA atende o paciente no WhatsApp, tira dúvidas e agenda na agenda real; a equipe acompanha conversas, agenda, CRM e resultados num console. Esta página reúne todos os componentes planejados. Estado dos docs: 11/11/2026, nenhum código escrito ainda. Fonte de verdade: os <a href="README.md">documentos em Markdown</a>.</p>
+  <p class="lede">SaaS multi-tenant para clínicas de estética: um agente de IA atende o paciente no WhatsApp, tira dúvidas e agenda na agenda real; a equipe acompanha conversas, agenda, CRM e resultados num console. Esta página reúne todos os componentes planejados. Estado dos docs: 12/11/2026, nenhum código escrito ainda. Fonte de verdade: os <a href="README.md">documentos em Markdown</a>.</p>
   <ul class="stats">
-    <li><b>6</b>serviços Cloud Run (2 propostos)</li><li><b>14</b>módulos de backend (1 proposto)</li><li><b>8</b>filas Cloud Tasks (2 propostas)</li>
-    <li><b>10</b>crons</li><li><b>16</b>integrações externas</li><li><b>10</b>milestones (M0d a M7)</li><li><b>32</b>ADRs</li>
+    <li><b>6</b>serviços Cloud Run (2 propostos)</li><li><b>14</b>módulos de backend (1 proposto)</li><li><b>13</b>filas Cloud Tasks (3 propostas)</li>
+    <li><b>14</b>crons (4 propostos)</li><li><b>16</b>integrações externas</li><li><b>10</b>milestones (M0d a M7)</li><li><b>33</b>ADRs</li>
   </ul>
 </header>
 
@@ -208,7 +208,7 @@ footer{margin-top:56px;font-size:12px;color:var(--muted)}
 <div class="card"><ol class="steps" id="steps"></ol></div>
 <div class="card" style="margin-top:12px"><h3>Outbox: como nada se perde</h3>
   <div class="flow"><span>Transação de negócio + INSERT em <code>outbox</code></span><i>→</i><span>COMMIT</span><i>→</i><span>cria task antes de responder</span><i>→</i><span>Cloud Tasks</span><i>→</i><span>handler idempotente (<code>consumer_dedup</code>)</span><i>→</i><span><code>done</code></span></div>
-  <p class="small" style="margin:8px 0 0">Rede de segurança: o cron <code>outbox-sweep</code> (1/min) reenfileira o que ficou <code>pending</code> e o que sumiu sem resposta. Esgotou as tentativas: <code>dead</code> + alerta + replay manual pelo admin. Entrega é "pelo menos uma vez"; a dedup permanente fica no Postgres, nunca no nome da task.</p>
+  <p class="small" style="margin:8px 0 0">Rede de segurança: o cron <code>outbox-sweep</code> (1/min) reenfileira o que ficou <code>pending</code> e o que sumiu sem resposta (perda confirmada no Cloud Tasks por <code>tasks.get</code>, proposta). Toda fila tem pelo menos 10 min de retry, para atravessar failover do banco. Esgotou as tentativas: <code>dead</code> + alerta + replay pelo admin, por item ou em lote por kind, clínica e intervalo (proposta). Entrega é "pelo menos uma vez"; a dedup permanente fica no Postgres, nunca no nome da task.</p>
 </div>
 
 <h2 id="agente">5. Agente de IA</h2>
@@ -230,7 +230,7 @@ footer{margin-top:56px;font-size:12px;color:var(--muted)}
       <li><b>ai_mode</b> da conversa: <code>auto</code>, <code>paused</code>, <code>handoff</code>. Única fonte de quem responde</li>
       <li><b>Allowlist de teste</b>: números que passam pelo agente mesmo com kill switch ligado</li>
       <li><b>Anti-loop</b>: robô falando com robô vira handoff</li>
-      <li><b>Budgets</b>: até 8 tool calls por turno, turnos por hora, teto diário de custo de LLM por clínica e de voz (proposta), turnos simultâneos por clínica pelo plano (<code>limit.concurrent_agent_turns</code>)</li>
+      <li><b>Budgets</b>: até 8 tool calls por turno, turnos por hora, teto diário de custo de LLM por clínica e de voz (proposta), turnos simultâneos por clínica pelo plano (<code>limit.concurrent_agent_turns</code>; acima dele o turno estaciona e é acordado quando outro termina, proposta); turno com teto de 120 s e lease com dono (proposta)</li>
       <li><b>Validador de saída</b>: bloqueia reserva não confirmada, horário não verificado, preço divergente</li></ul></div>
     <div class="card"><h3>Mesmo runtime, outros usos</h3><ul class="tight small">
       <li><b>Simulador (sandbox)</b>: adapters falsos, sem envio nem reserva real</li>
@@ -291,7 +291,7 @@ footer{margin-top:56px;font-size:12px;color:var(--muted)}
 <div class="grid g3">
   <div class="card"><h3><code>autosales-ops</code></h3><p class="small" style="margin:0">State do Terraform, Artifact Registry (imagens <code>backend</code> e <code>web</code>), identidade do CI.</p></div>
   <div class="card"><h3><code>autosales-staging</code></h3><p class="small" style="margin:0">Mesma forma de prod, tamanhos menores, sem HA nem Cloud Armor. Tem load balancer próprio.</p></div>
-  <div class="card"><h3><code>autosales-prod</code></h3><p class="small" style="margin:0">Produção. Cloud SQL com HA regional a partir do go-live do piloto. RPO 5 min, RTO 1 h.</p></div>
+  <div class="card"><h3><code>autosales-prod</code></h3><p class="small" style="margin:0">Produção. Cloud SQL com HA regional a partir do go-live do piloto. RPO 5 min, RTO 1 h dentro de São Paulo (perda da região sem compromisso até o M4), com runbook de restore e export lógico diário (proposta). Lien no projeto (proposta).</p></div>
 </div>
 <div class="grid g2" style="margin-top:12px">
   <div class="card"><h3>Filas (Cloud Tasks → worker)</h3><div class="tw"><table id="queues"></table></div></div>
@@ -301,16 +301,17 @@ footer{margin-top:56px;font-size:12px;color:var(--muted)}
     <tr><td><code>web</code></td><td>1 a 5</td><td>Pública via LB; auth na aplicação</td></tr>
     <tr><td><code>api</code></td><td>1 a 4</td><td>Pública via LB, só <code>/api/*</code>; cookie de sessão</td></tr>
     <tr><td><code>webhooks</code></td><td>1 a 4</td><td>Pública via LB, host <code>hooks.</code>; assinatura do provider</td></tr>
-    <tr><td><code>worker</code></td><td>0 a 8</td><td>Privada; só Cloud Tasks e Scheduler (OIDC)</td></tr>
+    <tr><td><code>worker</code></td><td>0 a 8</td><td>Privada; só Cloud Tasks e Scheduler (OIDC), uma SA invocadora por produtor, conferida por rota (proposta)</td></tr>
     <tr><td><code>voice</code> <span class="tag p1">P1</span></td><td>1 a 2</td><td>Pública via LB, host <code>voice.</code>; token por agente (proposta)</td></tr>
     <tr data-phase="p3"><td><code>worker-media</code> <span class="tag p3">P3</span></td><td>0 a 2</td><td>Privada; só a fila <code>content-render</code>: montagem e edição de vídeo com FFmpeg (render por proporção, capa e prévia; proposta, ADR 0029 e 0032)</td></tr>
-    <tr><td>Job <code>migrate</code></td><td>—</td><td>Antes de cada deploy (Alembic)</td></tr></table></div></div>
+    <tr><td>Job <code>migrate</code></td><td>—</td><td>Antes de cada deploy (Alembic)</td></tr>
+    <tr><td>Job <code>db-export</code></td><td>—</td><td>Diário, só prod: export lógico do Cloud SQL para o bucket de backup (proposta)</td></tr></table></div></div>
   <div class="card"><h3>Dados e segredos</h3><ul class="tight small">
-    <li><b>Cloud SQL</b> PostgreSQL 16, só IP privado, login por IAM. Papéis de banco: <code>autosales_app</code>, <code>autosales_ingress</code> (webhooks, restrito), <code>autosales_migrator</code>, <code>autosales_readonly</code></li>
-    <li><b>Buckets</b> privados, URL assinada de 15 min, caminho <code>tenants/{tenant_id}/…</code>: <code>media</code>, <code>exports</code>, <code>documents</code> (M4), <code>assets</code> (M5; biblioteca, geração e prévias da edição de vídeo no P3, proposta), <code>voice</code> (M5, proposta: só biometria, amostras apagadas em 7 dias, soft delete desligado)</li>
+    <li><b>Cloud SQL</b> PostgreSQL 16, só IP privado, login por IAM. Papéis de banco: <code>autosales_app</code>, <code>autosales_ingress</code> (webhooks, restrito), <code>autosales_migrator</code>, <code>autosales_readonly</code>, cada um com <code>statement_timeout</code> e <code>idle_in_transaction_session_timeout</code>; migração com <code>lock_timeout</code> de 3 s. Disco de prod de 100 GB a partir do go-live, dimensionado por IOPS (proposta)</li>
+    <li><b>Buckets</b> privados, URL assinada de 15 min (1 h na leitura de mídia pelo console, ACE-18), caminho <code>tenants/{tenant_id}/…</code>: <code>media</code>, <code>exports</code>, <code>documents</code> (M4), <code>assets</code> (M5; biblioteca, geração e prévias da edição de vídeo no P3, proposta), <code>voice</code> (M5, proposta: só biometria, amostras apagadas em 7 dias, soft delete desligado), <code>prod-db-backup</code> (proposta: export lógico diário do banco, retenção de 30 dias travada, soft delete desligado, leitura só por break-glass)</li>
     <li><b>KMS</b>: chave <code>tenant-credentials</code> (tokens por clínica) e <code>pii-fields</code> (telefone, e-mail)</li>
     <li><b>Secret Manager</b>: só segredos da plataforma (LLM, OAuth Google, Meta, Asaas, Autentique, e-mail, provider de voz (proposta), provider de transcrição, só se não for serviço do Google (P3, proposta))</li>
-    <li><b>Não criar agora</b>: Pub/Sub, Redis, Cloud NAT, GKE, CMEK, Temporal</li></ul></div>
+    <li><b>Não criar agora</b>: Pub/Sub, Redis, Cloud NAT (exceção prevista: IP fixo do <code>worker</code> para o Asaas no P1, proposta), GKE, CMEK, Temporal</li></ul></div>
 </div>
 
 <h2 id="roadmap">10. Fases e roadmap</h2>
@@ -368,21 +369,21 @@ const N = {
   google_in:{x:20,y:240,w:150,h:60,k:'ext',t:'Google',s:['push de mudança','na agenda']},
   asaas_in:{x:20,y:330,w:150,h:60,k:'ext',t:'Asaas',s:['assinatura (M4)','pagamento do paciente (P1)']},
   lb:{x:215,y:60,w:120,h:420,k:'edge',t:'Load Balancer',s:['HTTPS global','+ Cloud Armor','','app.dominio/*','app.dominio/api/*','hooks.dominio','voice.dominio'],
-    d:'Única entrada pública. Termina TLS e roteia por host e caminho.',i:['app.<domínio>/api/* → api; resto de app.<domínio> → web','hooks.<domínio> → webhooks','Cloud Armor só em prod: regras OWASP e rate limit por IP no app','Sem rate limit por IP no hooks: Meta e Google entregam de poucos IPs','voice.<domínio> → voice (proposta)'],l:'04-infra/gcp-topologia.md'},
+    d:'Única entrada pública. Termina TLS e roteia por host e caminho.',i:['app.<domínio>/api/* → api; resto de app.<domínio> → web','hooks.<domínio> → webhooks','Cloud Armor só em prod: regras OWASP no app; rate limit por cookie de sessão, por IP só sem sessão e no login (proposta)','Sem rate limit por IP no hooks: Meta e Google entregam de poucos IPs','voice.<domínio> → voice (proposta)'],l:'04-infra/gcp-topologia.md'},
   web:{x:395,y:60,w:150,h:70,k:'run',t:'web',s:['Next.js','console + admin'],
     d:'Console da clínica e área admin da plataforma. Não guarda segredo de negócio.',i:['Next.js standalone','Chama a api pela URL pública do LB, repassando o cookie','Cliente TypeScript gerado do OpenAPI'],l:'03-arquitetura/frontend.md'},
   api:{x:395,y:165,w:150,h:70,k:'run',t:'api',s:['FastAPI /api/v1','RBAC · SSE do inbox'],
-    d:'API autenticada do console. Grava e enfileira; não chama provider externo.',i:['Sessão do Identity Platform por cookie; RBAC por rota','Tenant vem da membership da sessão, nunca do corpo','SSE /api/v1/stream alimentado por LISTEN/NOTIFY do Postgres','Ações de agenda do console viram task (202) e o resultado chega por SSE','Única exceção externa: troca do código no callback OAuth'],l:'03-arquitetura/backend-e-modulos.md'},
+    d:'API autenticada do console. Grava e enfileira; não chama provider externo.',i:['Sessão do Identity Platform por cookie; RBAC por rota','Tenant vem da membership da sessão, nunca do corpo','SSE /api/v1/stream alimentado por LISTEN/NOTIFY do Postgres','Ações de agenda do console viram task (202) e o resultado chega por SSE','Queda do LISTEN: resync aos streams SSE abertos e polling de reserva no 202 pendente (proposta)','Única exceção externa: troca do código no callback OAuth'],l:'03-arquitetura/backend-e-modulos.md'},
   webhooks:{x:395,y:270,w:150,h:70,k:'run',t:'webhooks',s:['verifica, grava,','enfileira, responde'],
     d:'Ingress de WhatsApp, Google, Meta, Asaas e Autentique. Faz o mínimo para responder em menos de 2 s.',i:['Valida a assinatura antes de qualquer leitura de negócio','Resolve o tenant pela conta de canal (função estreita no banco)','Deduplica, grava o evento bruto e a outbox, cria a task','Não lê conversa, não chama LLM','Papel de banco restrito: autosales_ingress'],l:'03-arquitetura/seguranca-e-lgpd.md'},
-  tasks:{x:610,y:165,w:150,h:90,k:'async',t:'Cloud Tasks',s:['6 filas por tipo','retry com backoff','entrega ≥ 1 vez'],
-    d:'Filas que levam trabalho ao worker por HTTP com token OIDC.',i:['agent-turns, messages, scheduling, automation, default, marketing (P1)','Taxa máxima por fila protege cada provider','Sem limite por clínica na fila: o turno checa limit.concurrent_agent_turns do plano e se reagenda','Atraso curto por schedule_time (debounce do agente)','Sem DLQ nativa: na última tentativa o handler marca dead na outbox'],l:'adr/0008-filas-outbox-cloud-tasks.md'},
-  sched:{x:610,y:290,w:150,h:70,k:'async',t:'Cloud Scheduler',s:['10 crons','chama /cron/*'],
-    d:'Relógio do sistema. Chama handlers /cron/{name} do worker.',i:['outbox-sweep e scheduled-jobs-sweep a cada minuto','Lembretes e follow-ups ficam em scheduled_jobs no Postgres e só viram task quando vencem','Lista completa na seção Infra']},
+  tasks:{x:610,y:165,w:150,h:90,k:'async',t:'Cloud Tasks',s:['filas por classe de latência','retry de 10 min ou mais','entrega ≥ 1 vez'],
+    d:'Filas que levam trabalho ao worker por HTTP com token OIDC.',i:['agent-turns, inbound, delivery-status, media, outbound, outbound-bulk, scheduling, automation, default; marketing e call-tools (P1); content e content-render (P3). Divisão da antiga messages proposta','Taxa máxima por fila protege cada provider; lote não divide fila com tráfego interativo','Soma das concorrências abaixo do que o worker aguenta, para não gastar tentativa com 429','Sem limite por clínica na fila: acima de limit.concurrent_agent_turns o turno estaciona e é acordado por evento (proposta)','Alerta pela idade da task mais antiga de cada fila (proposta)','Atraso curto por schedule_time (debounce do agente)','Sem DLQ nativa: na última tentativa o handler marca dead na outbox'],l:'adr/0008-filas-outbox-cloud-tasks.md'},
+  sched:{x:610,y:290,w:150,h:70,k:'async',t:'Cloud Scheduler',s:['14 crons','chama /cron/* e o job db-export'],
+    d:'Relógio do sistema. Chama handlers /cron/{name} do worker.',i:['outbox-sweep e scheduled-jobs-sweep a cada minuto','Lembretes e follow-ups ficam em scheduled_jobs no Postgres e só viram task quando vencem','Cron por clínica em fan-out: o handler só grava uma task por clínica na outbox (proposta)','Cada execução fica em cron_runs; cron sem sucesso tem alerta (proposta)','Lista completa na seção Infra']},
   job:{x:610,y:385,w:150,h:55,k:'run',t:'Job migrate',s:['Alembic, antes do deploy'],
     d:'Cloud Run Job que roda alembic upgrade head com o papel dono do schema.',i:['Mesma imagem do backend','Migração nunca roda no boot do serviço','Em staging existe também o job seed (dados sintéticos)']},
   worker:{x:815,y:165,w:150,h:120,k:'run',t:'worker',s:['turnos do agente','envio de mensagens','agenda · automações','privado (só OIDC)'],
-    d:'Onde o trabalho acontece. Único que fala com WhatsApp, Google e LLM e que decifra credencial de integração. Exceção proposta: o voice chama o LLM durante a ligação (ADR 0027).',i:['Recebe /tasks/{kind} do Cloud Tasks e /cron/{name} do Scheduler','Sem acesso público','Handlers idempotentes: checam o estado no banco antes de agir','Nenhuma transação aberta durante chamada externa','Também cria novas tasks (ex.: agent-turn, message-send)','Pode ser dividido por fila quando a escala pedir, sem mudar código'],l:'03-arquitetura/agent-runtime.md'},
+    d:'Onde o trabalho acontece. Único que fala com WhatsApp, Google e LLM e que decifra credencial de integração. Exceção proposta: o voice chama o LLM durante a ligação (ADR 0027).',i:['Recebe /tasks/{kind} do Cloud Tasks e /cron/{name} do Scheduler','Sem acesso público','Confere o produtor da task por rota: webhooks só cria os seus kinds, só o Scheduler chama /cron (proposta)','Handlers idempotentes: checam o estado no banco antes de agir','Nenhuma transação aberta durante chamada externa','Também cria novas tasks (ex.: agent-turn, message-send)','Pode ser dividido por fila quando a escala pedir, sem mudar código'],l:'03-arquitetura/agent-runtime.md'},
   wa:{x:1010,y:60,w:150,h:56,k:'ext',t:'WhatsApp Cloud API',s:['envio, mídia, templates']},
   gcal:{x:1010,y:132,w:150,h:56,k:'ext',t:'Google Calendar',s:['ocupado, eventos, Meet']},
   llm:{x:1010,y:204,w:150,h:56,k:'ext',t:'Provider de LLM',s:['plano, transcrição, visão']},
@@ -392,20 +393,20 @@ const N = {
   voz_in:{x:20,y:420,w:150,h:60,k:'ext',t:'Provider de voz',s:['fala do paciente','(Custom LLM, P1)']},
   voice:{x:430,y:372,w:115,h:56,k:'run',t:'voice',s:['agente em ligação','(proposta, M5)'],
     d:'Endpoint do agente em ligação. O provider de voz chama a cada fala (Custom LLM). Chama o LLM, enfileira as tools para o worker e devolve a resposta validada.',
-    i:['Token por agente no header; só o hash no banco','Elegibilidade a cada fala: kill switch, ai_mode, plano, teto, simultâneas','Tools sempre no worker (task call-tool); espera até 8 s','Não chama Google, Meta nem provider de voz; não decifra credencial'],l:'adr/0027-ligacoes-do-agente-pelo-whatsapp.md'},
+    i:['Token por agente no header; só o hash no banco','Elegibilidade a cada fala: kill switch, ai_mode, plano, teto, simultâneas','Tools sempre no worker (task call-tool na fila própria call-tools); espera até 8 s','Não chama Google, Meta nem provider de voz; não decifra credencial'],l:'adr/0027-ligacoes-do-agente-pelo-whatsapp.md'},
   voz:{x:1010,y:492,w:150,h:56,k:'ext',t:'Provider de voz',s:['TTS, clone, agente','(Google TTS e ElevenLabs)']},
   idp:{x:212,y:572,w:150,h:68,k:'data',t:'Identity Platform',s:['login e-mail e senha','MFA TOTP'],
-    d:'Provedor de identidade. Só autentica; tenant e papel ficam no Postgres (memberships).',i:['TOTP obrigatório para owner','Uma instância por ambiente','E-mails de verificação e redefinição de senha saem daqui'],l:'adr/0009-identity-platform.md'},
+    d:'Provedor de identidade. Só autentica; tenant e papel ficam no Postgres (memberships).',i:['TOTP obrigatório para owner','Uma instância por ambiente','Login fora do Cloud Armor: reCAPTCHA Enterprise e proteção contra enumeração de e-mail (proposta)','E-mails de verificação e redefinição de senha saem daqui'],l:'adr/0009-identity-platform.md'},
   sql:{x:375,y:572,w:162,h:68,k:'data',t:'Cloud SQL',s:['PostgreSQL 16 · RLS','outbox · scheduled_jobs'],
-    d:'Fonte de verdade de tudo. Fila, cache e provider nunca são o único registro de estado crítico.',i:['RLS por tenant: set_config(app.tenant_id) em cada transação','Repositórios também filtram por tenant; RLS é a segunda barreira','outbox, dedup, idempotency_keys e scheduled_jobs moram aqui','LISTEN/NOTIFY alimenta o SSE da api','IP privado, login por IAM, PITR'],l:'03-arquitetura/dados-e-tenancy.md'},
+    d:'Fonte de verdade de tudo. Fila, cache e provider nunca são o único registro de estado crítico.',i:['RLS por tenant: set_config(app.tenant_id) em cada transação','Repositórios também filtram por tenant; RLS é a segunda barreira','outbox, dedup, idempotency_keys e scheduled_jobs moram aqui','LISTEN/NOTIFY alimenta o SSE da api','IP privado, login por IAM, PITR','Timeouts por papel de banco; janela de manutenção no domingo 05:00 UTC (proposta)'],l:'03-arquitetura/dados-e-tenancy.md'},
   gcs:{x:550,y:572,w:125,h:68,k:'data',t:'Cloud Storage',s:['mídia, documentos','exports, privado'],
-    d:'Mídia do WhatsApp, documentos (termo assinado e PDF enviado ao paciente), exportações LGPD e assets de campanha.',i:['Acesso só por URL assinada de 15 min','Caminho sempre prefixado por tenant','Retenção por lifecycle']},
+    d:'Mídia do WhatsApp, documentos (termo assinado e PDF enviado ao paciente), exportações LGPD e assets de campanha.',i:['Acesso só por URL assinada de 15 min (1 h na leitura de mídia pelo console)','Caminho sempre prefixado por tenant','Retenção por lifecycle']},
   kms:{x:688,y:572,w:122,h:68,k:'data',t:'Cloud KMS',s:['credenciais por clínica','campos de PII'],
-    d:'Envelope de cifra. Tokens por clínica e PII ficam no banco, cifrados.',i:['tenant-credentials: WhatsApp, Google OAuth, Meta','pii-fields: telefone e e-mail','api só cifra credencial; quem decifra é o worker'],l:'adr/0011-segredos-kms-e-secret-manager.md'},
+    d:'Envelope de cifra. Tokens por clínica e PII ficam no banco, cifrados.',i:['tenant-credentials: WhatsApp, Google OAuth, Meta','pii-fields: telefone e e-mail','api só cifra credencial; quem decifra é o worker','Cada decrypt fica nos Data Access logs (proposta)'],l:'adr/0011-segredos-kms-e-secret-manager.md'},
   sm:{x:823,y:572,w:142,h:68,k:'data',t:'Secret Manager',s:['segredos da plataforma'],
     d:'Segredos da plataforma, um por integração, montados como variável no Cloud Run.',i:['Chave do LLM, client secret do Google, app secret da Meta, Asaas, Autentique, e-mail','Nenhum token de clínica aqui']},
   obs:{x:1010,y:572,w:150,h:68,k:'ext',t:'Observabilidade',s:['Logging · Trace','Monitoring · alertas'],
-    d:'Logs JSON sem PII, traces OpenTelemetry, métricas e alertas.',i:['Alerta de agente silencioso','Alerta de backlog e de itens dead na outbox','Alerta de conexão de agenda quebrada','Logs em southamerica-east1'],l:'04-infra/observabilidade.md'},
+    d:'Logs JSON sem PII, traces OpenTelemetry, métricas e alertas.',i:['Alerta de agente silencioso','Alerta de backlog e de itens dead na outbox','Alerta de conexão de agenda quebrada','Alerta de cron parado e de erro no ingress de webhooks (proposta)','Alerta por idade da task mais antiga de cada fila, lag do event loop do worker, banco travado ou com I/O no teto e número WhatsApp em risco (proposta)','P1 por ligação com ack e monitor externo ao GCP (proposta)','Alerta de banco fora e de custo global de LLM; trace contínuo pelo outbox (proposta)','Logs em southamerica-east1; registros de acesso por 6 meses (proposta)'],l:'04-infra/observabilidade.md'},
 };
 const EXT_NOTE = {
   meta_in:['Webhooks chegam em hooks.<domínio>.','Mensagem recebida, status de entrega, status de template','Assinatura X-Hub-Signature-256 validada com o App Secret da conta'],
@@ -413,7 +414,7 @@ const EXT_NOTE = {
   asaas_in:['Eventos de assinatura a partir do M4 e de pagamento do paciente no P1 (ADR 0022).','Autenticados por token no cabeçalho e deduplicados pelo ID do evento; o worker reconsulta a cobrança antes de qualquer efeito'],
   wa:['Chamado só pelo worker, na task message-send.','Elegibilidade checada no instante do envio: janela de 24h, template, opt-out, consentimento','Envio não é idempotente no provider: na dúvida, não reenvia sozinho'],
   gcal:['Chamado só pelo worker.','OAuth por clínica','Reserva sempre revalida no provider','Sem leitura bem-sucedida, o agente não oferece horário'],
-  llm:['Chamado só pelo worker, atrás da interface LLMProvider.','Provider escolhido por eval no M1: OpenAI, Claude ou Gemini','Roteamento por capacidade: geração, transcrição, visão','Circuit breaker e modelo secundário'],
+  llm:['Chamado só pelo worker, atrás da interface LLMProvider.','Provider escolhido por eval no M1: OpenAI, Claude ou Gemini','Roteamento por capacidade: geração, transcrição, visão','Secundário de outro provider, obrigatório e aprovado no mesmo eval; breaker por provider e modelo (ADR 0033, proposta)','Modo degradado com aviso de espera antes do handoff; handoff provider_error volta sozinho (proposta)','Quota separada para copilot e lote, com alerta de folga (proposta)'],
   email:['Convites e avisos à equipe, enviados pelo worker.','Provider a escolher (Resend é candidato)'],
   sign:['Chamado só pelo worker: cria o documento e baixa o PDF assinado.','Webhook em /webhooks/autentique; o worker reconsulta antes de marcar assinado','Conta da plataforma, sem CPF no nosso banco (ADR 0023)'],
   ads:['Conversions API no M4: opt-in por clínica, sem dado de saúde.','Marketing API no P1: campanha só com aprovação e BudgetGuard','Publicação orgânica no P3 (proposta): post só com aprovação da revisão exata. Geração de imagem e vídeo sai do worker para fornecedores atrás de adapter (ADR 0029)','Edição de vídeo no P3 (proposta, ADR 0032): render com FFmpeg no worker-media, sem fornecedor; só a transcrição da legenda sai do worker para um provider'],
@@ -473,7 +474,7 @@ const M = {
   records:['Documentos e prontuário (M4)','Documentos do paciente a partir de modelos do release, texto e PDF; evolução clínica e rascunho redigido por LLM com aprovação do profissional (P1). O agente lê só documentos enviados (ADR 0024)','patient_documents, clinical_notes (P1), clinical_note_addenda (P1)',['clinic_config','integrations']],
   content:['Conteúdo (P3, proposta)','Biblioteca de mídia própria, geração de imagem e vídeo por etapas, edição de vídeo por plano de edição (edit_plan na revisão; ADR 0032), avatar do profissional com consentimento, itens de conteúdo com revisão imutável, aprovação e publicação orgânica (ADR 0028)','content_assets, avatar_profiles, content_items, content_item_revisions, content_approvals, content_publications, generation_jobs, generation_steps, generation_attempts',['clinic_config','policy','integrations']],
   integrations:['Integrações','OAuth, credenciais cifradas (credential_ref), adapters de provider (WhatsApp, Calendar, LLM, e-mail, Meta), mapeamento de erros, provider de voz (proposta), geração de mídia, publicação orgânica e transcrição para legenda de vídeo (TranscriptionProvider) (P3, proposta)','integration_credentials, calendar_connections, ad_account_connections, oauth_states, social_account_connections',[]],
-  core:['Infra compartilhada','Config, sessão de banco e tenancy, IDs, erros, outbox, idempotência, enfileiramento, auth, telemetria, relógio, renderização de PDF. Não é contexto de negócio','outbox, consumer_dedup, idempotency_keys, domain_events, feature_flags',[]],
+  core:['Infra compartilhada','Config, sessão de banco e tenancy, IDs, erros, outbox, idempotência, enfileiramento, auth, telemetria, relógio, renderização de PDF. Não é contexto de negócio','outbox, consumer_dedup, idempotency_keys, cron_runs (proposta), domain_events, feature_flags',[]],
 };
 function showMod(id) {
   const [t, resp, tabs, calls] = M[id];
@@ -498,13 +499,13 @@ $('#steps').innerHTML = [
   ['webhooks → Cloud Tasks', 'Cria a task <code>inbound-process</code> e responde 200 à Meta (alvo p95 abaixo de 2 s).'],
   ['worker · inbound-process', 'Uma transação: contato, conversa, janela de 24h, origem do lead, mensagem. O NOTIFY do Postgres vira SSE e o inbox do console atualiza na hora.'],
   ['Cloud Tasks · debounce', 'Agenda <code>agent-turn</code> com atraso curto. Mensagem nova no intervalo gera task nova e a anterior vira no-op: um turno responde ao lote inteiro. Áudio, imagem e PDF são preparados em paralelo (<code>media-prepare</code>).'],
-  ['worker · agent-turn', 'Toma a lease da conversa (se a clínica já está no limite de turnos simultâneos do plano, se reagenda) e roda as pré-checagens em código: kill switch, <code>ai_mode</code>, handoff aberto, anti-loop. Se alguma barrar, nenhuma chamada de LLM acontece.'],
+  ['worker · agent-turn', 'Toma a lease da conversa, com dono e teto de 120 s (proposta). Se a clínica já está no limite de turnos simultâneos do plano, o turno estaciona e é acordado quando outro turno da clínica termina (proposta). Roda as pré-checagens em código: kill switch, <code>ai_mode</code>, handoff aberto, anti-loop. Se alguma barrar, nenhuma chamada de LLM acontece.'],
   ['worker → LLM', 'Com contexto mínimo e a configuração publicada, o modelo devolve um plano estruturado com propostas de tools. Fora de transação.'],
   ['PolicyDecisionService', 'Autoriza ou nega cada tool. Negado: auditoria e resposta segura ou handoff.'],
   ['worker → Cloud SQL → Google Calendar', 'Para agendar: grava a intenção e a reserva provisória (o banco segura o horário), chama o Google, grava o resultado. Timeout vira <code>needs_reconciliation</code>, não efeito perdido.'],
   ['worker · composição', 'Monta a resposta a partir dos resultados verificados e passa pelo validador de saída.'],
   ['worker → Cloud SQL', 'Transação final: estado, mensagens de saída em blocos, outbox, libera a lease.'],
-  ['worker · message-send → WhatsApp', 'Checa elegibilidade no instante do envio (<code>ai_mode</code>, janela, template, consentimento, opt-out) e envia os blocos em ordem.'],
+  ['worker · message-send → WhatsApp', 'Checa elegibilidade no instante do envio (<code>ai_mode</code>, janela, template, consentimento, opt-out) e envia os blocos em ordem. <code>sending</code> tem prazo de 90 s; só depois dele a mensagem vira <code>ambiguous</code>, e o <code>wamid</code> que chega depois a passa a <code>sent</code> (proposta).'],
   ['worker · message-send', 'Com nota de voz (proposta): renderiza o texto validado em áudio e envia como voz; falha vira texto'],
   ['WhatsApp → webhooks → worker', 'Status <code>sent</code>, <code>delivered</code> e <code>read</code> voltam pelo mesmo caminho e atualizam a entrega, sem rebaixar.'],
 ].map(([w, t]) => `<li><span class="who">${w}</span>${t}</li>`).join('');
@@ -600,19 +601,25 @@ $('#integ').innerHTML = [
 
 /* infra */
 $('#queues').innerHTML = '<tr><th>Fila</th><th>Conteúdo</th><th>Disp/s</th><th>Tentativas</th></tr>' + [
-  ['agent-turns', 'Turno do agente após o debounce; call-tool da ligação (P1, proposta)', 20, 5], ['messages', 'inbound-process, media-prepare, message-send (com nota de voz); voice-* e call-ended (P1, proposta)', 20, 8],
-  ['scheduling', 'Mutações e sync de agenda, reconciliação', 5, 10], ['automation', 'Lembretes, follow-ups, reações de CRM, documento pós-atendimento, rascunho por LLM (document-draft, P1)', 10, 5],
-  ['default', 'Projeções, Meta CAPI, demais consumidores', 10, 10], ['marketing', 'Publicação e sync de Meta Ads', 2, 10, 'p1'],
-  ['content', 'Geração de mídia, publicação orgânica, estrategista; transcrição para legenda (content-transcribe) (proposta)', 2, 8, 'p3'], ['content-render', 'Montagem de vídeo com FFmpeg no worker-media; render por proporção, capa e prévia da edição de vídeo (proposta)', 1, 3, 'p3'],
+  ['agent-turns', 'Turno do agente após o debounce', 20, 15],
+  ['inbound', 'Mensagem recebida (inbound-process); antes na fila messages', 50, 12], ['delivery-status', 'Status de entrega da Meta; pode atrasar', 20, 10],
+  ['media', 'media-prepare (transcrição, descrição); voice-* e call-ended (P1, proposta)', 10, 8], ['outbound', 'message-send do agente e da equipe (com nota de voz)', 20, 8],
+  ['outbound-bulk', 'message-send-bulk: envio de automação (lembrete, reativação, aniversário), mesmo handler', 5, 8],
+  ['scheduling', 'Mutações e sync de agenda, reconciliação; tasks por clínica dos crons de agenda', 5, 10], ['automation', 'Lembretes, follow-ups, reações de CRM, documento pós-atendimento, rascunho por LLM (document-draft, P1)', 10, 8],
+  ['default', 'Projeções, Meta CAPI, demais consumidores; tasks por clínica dos demais crons', 10, 10], ['marketing', 'Publicação e sync de Meta Ads', 2, 10, 'p1'],
+  ['call-tools', 'call-tool da ligação (proposta)', 50, 16, 'p1'],
+  ['content', 'Geração de mídia, publicação orgânica, estrategista; transcrição para legenda (content-transcribe) (proposta)', 2, 8, 'p3'], ['content-render', 'Montagem de vídeo com FFmpeg no worker-media; render por proporção, capa e prévia da edição de vídeo (proposta)', 1, 5, 'p3'],
 ].map(r => `<tr ${r[4] ? `data-phase="${r[4]}"` : ''}><td><code>${r[0]}</code> ${r[4] ? tag(r[4]) : ''}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('');
 $('#crons').innerHTML = '<tr><th>Cron</th><th>Quando</th><th>O que faz</th></tr>' + [
-  ['outbox-sweep', '1/min', 'Reenfileira outbox pendente ou perdida'], ['scheduled-jobs-sweep', '1/min', 'Move jobs vencidos para a outbox'],
-  ['calendar-reconcile', '15 min', 'Resolve reservas pendentes, sync incremental'], ['templates-sync', '1 h', 'Status dos templates na Meta'],
-  ['automation-planner', 'diário', 'Cria jobs por data: aniversário, reativação, alerta de indicador'], ['calendar-watch-renew', 'diário', 'Renova canais de watch do Google'],
+  ['outbox-sweep', '1/min', 'Reenfileira outbox pendente ou perdida (perda confirmada por tasks.get); acorda turnos estacionados; ping ao monitor externo (proposta)'], ['scheduled-jobs-sweep', '1/min', 'Move jobs vencidos para a outbox; hora marcada primeiro, lote com teto por clínica (proposta)'],
+  ['calendar-reconcile', '15 min', 'Resolve reservas pendentes, sync incremental; tasks espalhadas por hash da clínica nos 15 min (proposta)'], ['templates-sync', '1 h', 'Status dos templates na Meta; qualidade e tier de envio do número (proposta)'],
+  ['automation-planner', 'diário', 'Cria jobs por data: aniversário, reativação, alerta de indicador; envio espalhado em 2 h (proposta)'], ['calendar-watch-renew', 'diário', 'Renova canais de watch do Google'],
   ['projections-rebuild', 'diário', 'Reprocessa projeções de funil e relatórios'], ['retention-purge', 'diário', 'Retenção de mensagens e mídia'],
-  ['dedup-cleanup', 'diário', 'Limpa outbox e tabelas de dedup'], ['ads-sync', '6 h', 'Gasto e métricas de Meta Ads', 'p1'],
+  ['dedup-cleanup', 'diário', 'Limpa outbox, tabelas de dedup e cron_runs (proposta)'], ['ads-sync', '6 h', 'Gasto e métricas de Meta Ads', 'p1'],
+  ['db-export', 'diário', 'Export lógico do Cloud SQL de prod para bucket travado; executa um job com SA própria, não o worker (proposta)'],
   ['voice-orphan-sweep', 'diário', 'Apaga no provider de voz a voz sem clone ativo (proposta); no P3, também avatar sem perfil ativo', 'p1'],
   ['content-insights-sync', '6 h', 'Alcance e engajamento dos posts publicados (proposta)', 'p3'],
+  ['billing-reconcile', '1 h', 'Relê no Asaas cobranças e assinaturas e no Autentique termos pendentes, caso o webhook pare (M4, proposta)', 'p0l'],
 ].map(r => `<tr ${r[3] ? `data-phase="${r[3]}"` : ''}><td><code>${r[0]}</code> ${r[3] ? tag(r[3]) : ''}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
 
 /* roadmap */

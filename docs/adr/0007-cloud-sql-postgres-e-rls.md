@@ -73,3 +73,11 @@ Status consolidado em [Pendências](../pendencias/README.md).
 - [ ] Papéis `autosales_app` e `autosales_ingress` e funções `SECURITY DEFINER` testados numa instância Cloud SQL real, com usuário IAM por serviço.
 - [ ] Particionamento de `messages` e `domain_events` (PRD 5.3) só com volume real.
 - [ ] Teste de restore dentro do RPO/RTO antes do go-live da clínica piloto (EP-38, NFR-09).
+
+## Complemento de 12/11/2026
+
+Revisão de infraestrutura, proposta (ACE-39). Não muda RPO, RTO nem a decisão. Detalha como o restore cumpre o RTO sem duplicar efeitos externos:
+
+- Restore sempre num clone, com filas e Scheduler congelados, preferindo corrigir para frente só o que foi afetado. Passos e reconciliação no [runbook de restore](../04-infra/observabilidade.md#restore-do-cloud-sql).
+- Nome da instância como variável única do Terraform, backups retidos após a exclusão da instância e export lógico diário ([gcp-topologia](../04-infra/gcp-topologia.md#cloud-sql)).
+- O teste de restore vira drill semestral em staging, com tempo medido por passo e restore também a partir do export (VAL-57).

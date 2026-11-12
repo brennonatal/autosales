@@ -13,16 +13,16 @@ Estimativa mensal aproximada da infra GCP em dois portes: atual (2 clínicas) e 
 
 | Serviço | Staging | Prod, 2 clínicas | Prod, ~50 clínicas | Observação |
 |---|---|---|---|---|
-| Cloud SQL | 30–50 | 150–220 | 330–700 | Staging `db-g1-small` zonal. Prod `db-custom-1-3840` zonal até perto do go-live da clínica piloto, HA a partir dele (DEC-05), depois 2 a 4 vCPU. HA dobra o custo de instância e disco |
+| Cloud SQL | 30–50 | 150–220 | 330–700 | Staging `db-g1-small` zonal. Prod `db-custom-1-3840` zonal até perto do go-live da clínica piloto, HA a partir dele (DEC-05), depois 2 a 4 vCPU. HA dobra o custo de instância e disco. Disco de 100 GB a partir do go-live, dimensionado por IOPS (proposta, ACE-37, [gcp-topologia.md](gcp-topologia.md#cloud-sql)): cerca de US$ 30 a 50 a mais com HA, dentro da faixa (**a verificar** na tabela de preços) |
 | Cloud Run | 0–10 | 40–100 | 150–400 | Instâncias mínimas são a maior parte no porte atual |
 | Load balancer | 20–30 | 20–30 | 30–50 | Regra de encaminhamento cobrada por hora, mais tráfego processado. Staging precisa do LB para ter a mesma origem `web`/`api` de prod ([gcp-topologia.md](gcp-topologia.md#cloud-run-serviços)) |
 | Cloud Armor (Standard) | 0 | 15–25 | 20–40 | Por política, por regra e por milhão de requests |
 | Cloud Tasks, Cloud Scheduler | 0–2 | 0–2 | 2–10 | Primeiro milhão de operações do Tasks gratuito; Scheduler por job |
-| Cloud Storage | 0–1 | 1–3 | 10–25 | Mídia do WhatsApp domina; retenção limita o crescimento |
+| Cloud Storage | 0–1 | 1–3 | 10–25 | Mídia do WhatsApp domina; retenção limita o crescimento. Export lógico diário do banco com 30 dias travados em `autosales-prod-db-backup` (proposta, ACE-39): cerca de 30 cópias comprimidas do banco, pequeno no porte do piloto |
 | Secret Manager, KMS | 1–3 | 2–5 | 5–15 | Cache de chave decifrada em memória reduz operações de KMS |
-| Logging, Monitoring, Trace, Error Reporting | 0–5 | 0–15 | 30–100 | Cresce com logs verbosos. Ver alavancas |
-| Identity Platform | 0 | 0 | 0 | Abaixo do limite gratuito de MAU para e-mail e senha. MFA por TOTP não tem custo por uso; SMS teria |
-| Rede (egress) | 0–2 | 1–5 | 10–30 | Respostas a usuários e chamadas a providers |
+| Logging, Monitoring, Trace, Error Reporting | 0–5 | 0–15 | 30–100 | Cresce com logs verbosos. Ver alavancas. Logging do LB a 100% e bucket de registros de acesso com 6 meses (proposta, ACE-42) somam ingestão e retenção além de 30 dias, pequenas no porte do piloto (**a verificar**). Serviço de paging e monitor externo: plano gratuito ou de poucos dólares, escolha no DEC-71. Data Access logs do KMS e do Secret Manager e pgAudit só de acesso humano (proposta, ACE-43): um registro por decrypt de credencial, pequeno no porte do piloto |
+| Identity Platform | 0 | 0 | 0 | Abaixo do limite gratuito de MAU para e-mail e senha. MFA por TOTP não tem custo por uso; SMS teria. reCAPTCHA Enterprise no login e no cadastro (proposta, ACE-43) fica na cota gratuita mensal de avaliações no porte previsto (**a verificar**) |
+| Rede (egress) | 0–2 | 1–5 | 10–30 | Respostas a usuários e chamadas a providers. Cloud NAT com IP estático para o `worker`, só se o Asaas tiver allowlist de IP (P1, proposta, ACE-43): IP reservado e processamento por GB, poucos dólares por mês (**a verificar**) |
 | **Subtotal infra** | **≈ 50–105** | **≈ 230–400** | **≈ 600–1.350** | |
 | `autosales-ops` (Artifact Registry, state) | | 2–5 | 5–10 | Compartilhado |
 | LLM | 5–20 | ver abaixo | ver abaixo | Chaves separadas por ambiente |
@@ -62,7 +62,8 @@ Preços de referência a confirmar na tabela vigente de cada provider. O que mud
 - Cache de prompt: as instruções da clínica se repetem em toda chamada; cache reduz boa parte do custo de entrada.
 - Modelo pequeno para classificação e roteamento, modelo maior só onde a avaliação mostrar ganho ([ADR-0012](../adr/0012-provider-de-llm.md)).
 - Budgets por conversa (SYS-AI-08) limitam o pior caso.
-- Transcrição de áudio e descrição de imagem somam pouco por mensagem, mas devem entrar na métrica `agent_llm_cost_usd`.
+- Secundário de outro provider (proposta, [ADR 0033](../adr/0033-fallback-de-llm-e-modo-degradado.md), ACE-41): custa só quando assume com o breaker aberto, mais o eval do M1. Se o endpoint regional exigir capacidade reservada (provisioned throughput) para a quota do pico, vira custo fixo (VAL-59).
+- Transcrição de áudio e descrição de imagem somam pouco por mensagem, mas devem entrar na métrica `agent_llm_cost_usd` e no teto diário do tenant ([budgets](../03-arquitetura/agent-runtime.md#budgets-e-limites), proposta).
 
 ### 4. WhatsApp
 
@@ -143,4 +144,4 @@ Para o número do atual, levantar as faturas de Supabase, Railway e OpenAI dos �
 | Modo `mirror` em vez de responder tudo por voz; modelo Turbo ou Flash; teto diário de voz | Maior parte do custo de TTS | Desde o M4 (proposta) |
 | Duração máxima curta e respostas de até 2 frases na ligação | Minutos de ligação | Desde o M5 (proposta) |
 
-Orçamentos com alerta em 50%, 90% e 100% por projeto ([observabilidade.md](observabilidade.md#alertas)). Valores aceitos (ACE-24, 10/11/2026): staging US$ 100 por mês, prod US$ 500 por mês sem LLM. O custo de voz também fica fora desses valores.
+Orçamentos com alerta em 50%, 90% e 100% por projeto ([observabilidade.md](observabilidade.md#alertas)). Valores aceitos (ACE-24, 10/11/2026): staging US$ 100 por mês, prod US$ 500 por mês sem LLM. O custo de voz também fica fora desses valores. Como o LLM não entra no orçamento GCP, o gasto de LLM tem barreiras próprias: teto diário por tenant ([agent runtime](../03-arquitetura/agent-runtime.md#budgets-e-limites)), alerta absoluto da plataforma ([observabilidade.md](observabilidade.md#alertas)) e limite de gasto mensal no próprio provider também em prod, acima da soma dos tetos (proposta, ACE-42).

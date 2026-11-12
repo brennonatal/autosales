@@ -26,7 +26,7 @@ O PRD pede outbox na mesma transação, entrega at-least-once com dedup, retries
    - promove `scheduled_jobs` vencidos.
 4. **Jobs agendados** (lembretes, follow-ups, reconciliação): fonte de verdade na tabela `scheduled_jobs` (`kind`, `due_at`, `status`, `dedup_key`). Cancelar = mudar status no banco. O worker relê o status antes de executar.
 5. **Idempotência no consumidor:** o nome da task deduplica só por tempo limitado: cerca de 1 h após a execução ou exclusão em filas criadas pela API do Cloud Tasks (cerca de 9 dias em filas de `queue.yaml`), conforme a referência de `CreateTask` (`projects.locations.queues.tasks.create`). Por isso o worker registra o processamento em `consumer_dedup` (o `inbox_dedup` do PRD)/estado da entidade e ignora repetição. Webhooks deduplicam em `provider_event_dedup` por `(provider, channel_account_id, provider_event_id)`.
-6. **Filas por tipo de trabalho**, cada uma com limite de taxa e política de retry próprios (`maxAttempts` e backoff; sem `maxRetryDuration`, para que a última tentativa sempre chegue ao handler que marca `dead`): `agent-turns`, `messages`, `scheduling`, `automation`, `default` e, no P1, `marketing`. Taxas e retries em [gcp-topologia](../04-infra/gcp-topologia.md#cloud-tasks).
+6. **Filas por tipo de trabalho**, cada uma com limite de taxa e política de retry próprios (`maxAttempts` e backoff; sem `maxRetryDuration`, para que a última tentativa sempre chegue ao handler que marca `dead`): `agent-turns`, `messages`, `scheduling`, `automation`, `default` e, no P1, `marketing`. Taxas e retries em [gcp-topologia](../04-infra/gcp-topologia.md#cloud-tasks). (Lista revista em proposta pelo [complemento de 12/11/2026](#complemento-de-12112026-filas-por-classe-de-latência-e-perda-de-task), ACE-33.)
 7. **DLQ:** Cloud Tasks não tem dead-letter nativa. Após o máximo de tentativas, o worker marca a linha como `dead`, registra o erro e dispara alerta. Replay (manual, pelo admin) = incrementar `enqueue_generation` e voltar o status para `pending`. Sem a nova geração, o nome repetido daria `ALREADY_EXISTS` e a task não rodaria.
 8. **Debounce do agente:** substitui o `Wait` do n8n por task com `scheduleTime` alguns segundos à frente; ao executar, o worker processa só se não chegou mensagem mais nova. Detalhe em [agent runtime](../03-arquitetura/agent-runtime.md).
 9. **Pub/Sub** só quando houver fan-out real (vários consumidores do mesmo evento). **Temporal** fora do P0.
@@ -53,6 +53,14 @@ O PRD pede outbox na mesma transação, entrega at-least-once com dedup, retries
 - Dedup em duas camadas (nome da task e consumidor idempotente). Todo handler precisa ser idempotente.
 - Ordem não é garantida pelo Cloud Tasks. Processamento por conversa: transação curta com advisory lock reivindica o turno e grava lease (`locked_until`), com commit. A chamada ao LLM roda fora de transação. O resultado é gravado em outra transação curta que confere o lease. Assim nenhum turno segura conexão do pool durante I/O externo ([agent runtime](../03-arquitetura/agent-runtime.md#debounce-de-mensagens)).
 - Latência mínima do sweeper é 1 min para o caso de falha no enqueue.
+
+## Complemento de 12/11/2026: filas por classe de latência e perda de task
+
+Proposta da revisão de infraestrutura de 12/11/2026 (ACE-33). Detalha os itens 3 e 7 e revê em parte o item 6 (critério e lista de filas), se o ACE-33 for aceito:
+
+- **Item 6.** As filas passam a ser separadas por classe de latência, não só por tipo de trabalho, porque o Cloud Tasks não tem prioridade dentro de uma fila. A fila `messages` vira `inbound`, `delivery-status`, `media`, `outbound` e `outbound-bulk`, e o `call-tool` da ligação ganha a fila `call-tools`. Cada fila tem orçamento de retry de pelo menos 10 min, para atravessar failover ou manutenção do Cloud SQL. Valores em [gcp-topologia](../04-infra/gcp-topologia.md#cloud-tasks).
+- **Item 3.** O sweeper confirma a perda de uma linha `enqueued` com `tasks.get` (`NOT_FOUND`) depois de poucos minutos, em vez de esperar a janela teórica de retry, que passa de 25 min em `agent-turns`. A janela fica como teto.
+- **Item 7.** Replay também em lote, por `kind`, tenant e intervalo. Kinds presos a um horário (lembrete) conferem a idade antes de agir e descartam o que perdeu o sentido ([backend e módulos](../03-arquitetura/backend-e-modulos.md#outbox-e-filas)).
 
 ## Pontos a validar
 

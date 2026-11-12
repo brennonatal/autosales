@@ -29,7 +29,7 @@ Cada arquivo tem duas seções: **Em aberto** e **Resolvidas**.
 
 ## Resumo: o que bloqueia o quê
 
-Estado: 11/11/2026. Em ordem de quando trava o plano. Comece pela primeira linha.
+Estado: 12/11/2026. Em ordem de quando trava o plano. Comece pela primeira linha.
 
 | Bloqueia | IDs |
 |---|---|
@@ -37,14 +37,14 @@ Estado: 11/11/2026. Em ordem de quando trava o plano. Comece pela primeira linha
 | Início do M0d/M0 (contas, acessos, estimativa) | VER-01, VER-04, VER-05, VAL-41 |
 | Base de vários itens jurídicos (decidir cedo) | JUR-01 |
 | M0d: discovery, modelo de dados, UX e design system | VER-07, VER-10, VER-11, VER-13, VER-55 |
-| M0: infra, bootstrap e fundação | JUR-02, VER-02, VER-03, VER-54, VAL-01 a VAL-08, VAL-10 a VAL-13 |
-| M1: agente, configuração e pedidos externos (Google, Meta) | JUR-06, JUR-08, JUR-09, JUR-13 (critério eliminatório do eval de provider), VER-17, VER-18, VER-19, VAL-14 a VAL-18 |
-| M2: agenda e CRM | VAL-19, VAL-20, VAL-22 |
-| M3a: console | JUR-10 |
-| Go-live da clínica piloto (M3b) | DEC-03 (marca até o início do piloto em staging), DEC-16, ACE-23, JUR-03, JUR-07, JUR-12, JUR-13, JUR-14, JUR-16, JUR-20, JUR-21, VER-40 a VER-43, VAL-28, VAL-31, VAL-32, VAL-33, DEC-69 |
-| Lançamento público (M4) | DEC-19, DEC-36, DEC-48, JUR-11, JUR-15, JUR-17, JUR-18, JUR-22, JUR-25, VER-18, VER-22, VER-44, VER-45, VER-46, VER-52, VER-56, VER-57, VER-58, VER-59, VAL-34, VAL-43, DEC-53, ACE-25, ACE-26, DEC-55, DEC-58, DEC-60, ACE-28, VER-63, VAL-44, VAL-45, VAL-48 |
-| P1 (M5) e depois | DEC-41, DEC-42, DEC-44, DEC-49, DEC-50, DEC-53, JUR-19, JUR-23, JUR-24, VER-47, VER-57, VAL-36, VAL-42, DEC-57, DEC-59, ACE-27, JUR-29, VER-60, VER-61, VER-62, VAL-46, VAL-47, DEC-67, ACE-30, DEC-68, ACE-31 |
+| M0: infra, bootstrap e fundação | JUR-02, VER-02, VER-03, VER-54, VAL-01 a VAL-08, VAL-10 a VAL-13, ACE-33, ACE-37, ACE-38, ACE-39 (chaves KMS), ACE-42, ACE-43, VAL-55, VAL-56, VER-71, VER-72, VER-73 |
+| M1: agente, configuração e pedidos externos (Google, Meta) | JUR-06, JUR-08, JUR-09, JUR-13 (critério eliminatório do eval de provider), VER-17, VER-18, VER-19, VAL-14 a VAL-18, ACE-35, ACE-41, ACE-45, VER-68, VAL-59 (medição) |
+| M2: agenda e CRM | VAL-19, VAL-20, VAL-22, ACE-44 |
+| M3a: console | JUR-10, ACE-40, ACE-34 (item 7), ACE-43 (item j) |
+| Go-live da clínica piloto (M3b) | DEC-03 (marca até o início do piloto em staging), DEC-16, ACE-23, JUR-03, JUR-07, JUR-12, JUR-13, JUR-14, JUR-16, JUR-20, JUR-21, VER-40 a VER-43, VAL-28, VAL-31, VAL-32, VAL-33, DEC-69, ACE-34, ACE-37, ACE-39, ACE-41, ACE-42, DEC-71, DEC-72, VAL-52, VAL-53, VAL-54, VAL-55, VAL-57, VAL-58, VAL-59, VAL-60, VER-70, VAL-38 |
+| Lançamento público (M4) | DEC-19, DEC-36, DEC-48, JUR-11, JUR-15, JUR-17, JUR-18, JUR-22, JUR-25, VER-18, VER-22, VER-44, VER-45, VER-46, VER-52, VER-56, VER-57, VER-58, VER-59, VAL-34, VAL-43, DEC-53, ACE-25, ACE-26, DEC-55, DEC-58, DEC-60, ACE-28, VER-63, VAL-44, VAL-45, VAL-48, ACE-34 (itens 3 e 5), ACE-36, VER-67, VER-69 |
+| P1 (M5) e depois | DEC-41, DEC-42, DEC-44, DEC-49, DEC-50, DEC-53, JUR-19, JUR-23, JUR-24, VER-47, VER-57, VAL-36, VAL-42, DEC-57, DEC-59, ACE-27, JUR-29, VER-60, VER-61, VER-62, VAL-46, VAL-47, DEC-67, ACE-30, DEC-68, ACE-31, ACE-43 (item e), VER-74 |
 | P3 (M7): Estúdio de conteúdo e estrategista (proposta) | DEC-62 a DEC-66, DEC-70, ACE-29, ACE-32, JUR-30 a JUR-33, VER-64, VER-65, VER-66, VAL-49, VAL-50, VAL-51 |
-| Sem bloqueio direto | DEC-30 (fora do plano), DEC-43, VER-06, VER-08, VER-12, VER-14, VER-27, VER-34, VER-35, VER-36, VER-38, VER-49 a VER-51, VAL-24, VAL-35, VAL-37 a VAL-39 |
+| Sem bloqueio direto | DEC-30 (fora do plano), DEC-43, VER-06, VER-08, VER-12, VER-14, VER-27, VER-34, VER-35, VER-36, VER-38, VER-49 a VER-51, VAL-24, VAL-35, VAL-37, VAL-39 |
 
 Itens `Decidido` ou `Obsoleto` saem do resumo.

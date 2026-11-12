@@ -28,6 +28,7 @@ Chaves propostas. Nomes e preços dos planos novos estão em aberto (F-COB-02); 
 | `professionals.max` | int | Profissionais ativos |
 | `quota.conversations_month` | int | Franquia medida (F-COB-04). Acima dela, cobrança de excedente por conversa (DEC-33, 10/11/2026). O que é "conversa não faturada" segue em DEC-36. Créditos pré-pagos no lugar do excedente: DEC-48 (aberto) |
 | `limit.llm_cost_daily_micros` | int, micros de USD | Teto de `agent.policy.daily_llm_cost_cap_micros` |
+| `limit.sandbox_llm_cost_daily_micros` | int, micros de USD | Teto diário do Simulador (`agent_turns.kind = sandbox`), fora do teto de produção (proposta, ACE-45, [budgets](../agent-runtime.md#budgets-e-limites)) |
 | `limit.concurrent_agent_turns` | int | Turnos do agente simultâneos por clínica (DEC-61, 11/11/2026). Acima disso o turno espera ([Agent runtime](../agent-runtime.md#limite-de-turnos-simultâneos-por-clínica)). Mesmo valor em todos os planos no início (proposta 5, VAL-48) |
 | `quota.call_minutes_month` | int | Franquia de minutos de ligação (proposta, DEC-58) |
 | `limit.voice_clones` | int | Clones ativos por clínica; proposta 1 |

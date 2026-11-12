@@ -32,6 +32,7 @@ Prazos e bases legais estão **em aberto** até parecer jurídico. Fica decidido
 | Agenda | `TRANSACIONAL` | Agendamentos, comparecimento | Enquanto houver relação + prazo legal |
 | Auditoria | `LEGAL` | `audit_logs`, decisões de policy | Prazo fixo da plataforma; sem conteúdo de mensagem. No banco, sai na eliminação do tenant; guarda depois disso em JUR-12 |
 | Logs e traces | Fora do banco | Cloud Logging, Cloud Trace | Curto (ex.: 30 dias); sem PII por regra |
+| Registros de acesso (proposta da revisão de infraestrutura de 12/11/2026, ACE-42) | Fora do banco | Bucket de logs `autosales-access-logs`: request logs do LB e de `web`/`api` e eventos de login, sem corpo. A URL vai inteira, então a `api` não aceita PII nem token em query string | 6 meses (Marco Civil da Internet, art. 15); tem IP, com acesso restrito ([observabilidade](../04-infra/observabilidade.md#logs)) |
 | Backups | Fora do banco | Cloud SQL, exports | Retenção do backup; exclusões propagam ao expirar |
 | Datasets de eval | Fora do banco (`SANDBOX` para conversas simuladas) | Conversas anonimizadas | Só após anonimização revisada |
 

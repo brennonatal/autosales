@@ -57,8 +57,10 @@
 ## Pontos a validar
 
 - [ ] VER-56: API do Asaas (subcontas e aprovação, webhook por subconta e sua autenticação, ID de evento, página hospedada coletando os dados do pagador, assinatura com cupom e troca de plano, split, tarifas).
+- [ ] VER-74: allowlist de IP por chave de API e autorização de saque e transferência por webhook no Asaas (complementa a VER-56). Se existirem, entram antes do pagamento do paciente, com IP de saída fixo no `worker` (proposta da revisão de infraestrutura de 12/11/2026, ACE-43, [integrações](../03-arquitetura/integracoes.md#asaas)).
 - [ ] VER-57: emissão de NFS-e pelo Asaas (municípios cobertos, o que a subconta precisa cadastrar, custo por nota, dados do tomador, cancelamento).
 - [ ] VER-45: conta Asaas da plataforma.
+- [ ] VER-69: interrupção da fila de webhooks depois de falhas seguidas e descarte de eventos antigos; listagem de cobranças e assinaturas por data de alteração para a reconciliação (complemento de 12/11/2026, proposta, [integrações](../03-arquitetura/integracoes.md#webhook-parado-e-reconciliação-m4)).
 - [ ] JUR-23: responsabilidade da plataforma com subcontas, termos, Asaas como suboperador, classe e retenção do dado financeiro do paciente.
 - [ ] VAL-42: estado de reserva aguardando pagamento, expiração e corrida entre pagamento e expiração.
 - [ ] DEC-48: créditos pré-pagos no lugar do excedente por conversa.

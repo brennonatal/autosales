@@ -5,7 +5,7 @@ Parte de [UX e interface](../ux-e-interface.md), que traz princípios, personas,
 | Estado | Quando | Como aparece |
 |---|---|---|
 | Carregando | Primeira carga de lista ou tela | Skeleton com o formato do conteúdo. Nada aparece antes de 300ms para evitar piscar. Botão em ação mostra progresso e fica desabilitado |
-| Pendente assíncrono | Mutação aceita com 202 | Estado "Verificando…"/"Enviando…" no próprio objeto, não spinner de tela. Resultado chega por SSE |
+| Pendente assíncrono | Mutação aceita com 202 | Estado "Verificando…"/"Enviando…" no próprio objeto, não spinner de tela. Resultado chega por SSE, com polling de reserva enquanto pendente ([Frontend](../frontend.md#inbox-em-tempo-real-sse)) |
 | Vazio de primeiro uso | Nada criado ainda | Uma frase do que a tela faz e a ação para começar (ex.: "Cadastre o primeiro serviço") |
 | Vazio por filtro | Filtro sem resultado | "Nada com esses filtros" e "Limpar filtros" |
 | Erro | Falha da `api` ou de rede | O que aconteceu, o que fazer, botão de tentar de novo. Mensagem pelo `error.code`, nunca pelo texto da `api`. Erro inesperado mostra o ID da requisição para o suporte. Formulário mantém o que foi digitado |

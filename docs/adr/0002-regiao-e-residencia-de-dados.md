@@ -39,7 +39,7 @@ Decidido no DEC-35 (10/11/2026): opção A até o M4 (ver **Decisão** abaixo; h
 | B. A + cópia em `southamerica-west1` (Santiago) | Perda total da região de São Paulo | Sim (Chile) | Médio |
 | C. A + cópia em multirregião `us` | Idem B | Sim (EUA) | Médio |
 
-**Destino do export lógico (opção A):** bucket `autosales-prod-db-backup` no projeto de prod, regional, com retention policy travada (Bucket Lock). Escrita só pela identidade do export; leitura só por grupo de break-glass. Nenhuma identidade de CI (WIF, deployer do Terraform) recebe leitura de objetos. Fica fora do `autosales-ops`, que concentra o acesso do CI ([0015](0015-terraform-e-github-actions.md)). O bucket ainda precisa entrar em [gcp-topologia](../04-infra/gcp-topologia.md#cloud-storage).
+**Destino do export lógico (opção A):** bucket `autosales-prod-db-backup` no projeto de prod, regional, com retention policy travada (Bucket Lock). Escrita só pela identidade do export; leitura só por grupo de break-glass. Nenhuma identidade de CI (WIF, deployer do Terraform) recebe leitura de objetos. Fica fora do `autosales-ops`, que concentra o acesso do CI ([0015](0015-terraform-e-github-actions.md)). Bucket, job `db-export`, cron, SA e alerta desenhados em [gcp-topologia](../04-infra/gcp-topologia.md#cloud-storage) como proposta da revisão de infraestrutura de 12/11/2026 (ACE-39), com retenção de 30 dias, backups retidos após a exclusão da instância, lien no projeto e proteção contra destruição das chaves KMS ([ADR 0011](0011-segredos-kms-e-secret-manager.md)).
 
 Critérios: RPO/RTO acordados (RPO 5 min, RTO 1 h, DEC-28, em [0007](0007-cloud-sql-postgres-e-rls.md)), parecer jurídico sobre art. 33 e cláusulas-padrão com o Google, custo, histórico de indisponibilidade regional.
 
@@ -74,6 +74,6 @@ Status consolidado em [Pendências](../pendencias/README.md).
 - [ ] Existe Organization GCP (Cloud Identity ou Workspace) para aplicar org policies e local padrão de logs. Sem ela, vale o fallback da Decisão.
 - [ ] Bucket Lock no bucket de backup impede apagar o projeto de prod enquanto houver objeto retido (lien).
 - [ ] Parecer jurídico sobre transferência internacional para backup e para LLM.
-- [ ] Reavaliar a cópia fora da região (opção B) no M4 (DEC-35).
+- [ ] Reavaliar a cópia fora da região (opção B) no M4 (DEC-35). Uma cópia de backup sozinha não sobe em Santiago. Pré-requisitos a avaliar junto (proposta da revisão de infraestrutura de 12/11/2026, ACE-39): chave KMS para `pii-fields` e `tenant-credentials` acessível fora de São Paulo, réplica do Artifact Registry, tfstate fora da região e Terraform parametrizado por região.
 - [ ] Fornecedores de geração de mídia do P3 (proposta) processam fora do Brasil roteiro, mídia da clínica e rosto e voz da equipe, sem dado de paciente: exceção a aceitar com as salvaguardas da [ADR 0029](0029-geracao-de-midia-por-api-de-fornecedor.md) item 9 (JUR-30, JUR-32).
 - [x] Provider de voz processa fora do Brasil: exceção aceita com salvaguardas, sem retenção e sem treino (Google Cloud TTS em endpoint regional no M4; ElevenLabs nos EUA com ZRM e DPA no M5) ([ADR 0026](0026-voz-do-agente-provider-nota-de-voz-e-clone.md) item 10, JUR-27, 11/11/2026).

@@ -16,7 +16,7 @@ Parte do [Catálogo de features](../catalogo-de-features.md), que traz a [legend
 | F-OPS-04 | Acesso de suporte | Pedir acesso a uma clínica com escopo e prazo. Sem conteúdo de saúde por padrão. Tudo vai para a auditoria | Operação, Dono | P0 técnico | PRD 10.1 | Sim |
 | F-OPS-05 | Pagamentos | Ver recebimentos, inadimplência e simular preço | Operação | P0 lançamento | — | Sim |
 | F-OPS-06 | Painel da plataforma | Ver clínicas ativas, receita, uso e custo agregados | Operação | P0 lançamento | NFR-12 | Sim |
-| F-OPS-07 | Saúde operacional | Ver por clínica: agente silencioso, filas e DLQ (com replay), conexões quebradas, reconciliações abertas, templates presos. Alertas ligados ([Observabilidade](../../04-infra/observabilidade.md)) | Operação | P0 técnico | NFR-08, NFR-11, PRD 12.2 | Sim |
+| F-OPS-07 | Saúde operacional | Ver por clínica: agente silencioso, filas e DLQ (com replay por item e, em proposta, em lote por tipo, clínica e intervalo; ACE-33), conexões quebradas, reconciliações abertas, templates presos. Alertas ligados ([Observabilidade](../../04-infra/observabilidade.md)) | Operação | P0 técnico | NFR-08, NFR-11, PRD 12.2 | Sim |
 
 ## Base do console (BAS)
 

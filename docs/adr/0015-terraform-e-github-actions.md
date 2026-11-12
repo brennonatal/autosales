@@ -69,3 +69,12 @@ Status consolidado em [Pendências](../pendencias/README.md).
 - [ ] Versão de Terraform e provider `google` fixadas.
 - [ ] Gestão de feature flags (tabela no Postgres por tenant ou serviço externo). Começar por tabela.
 - [ ] Canary automático por métrica de erro ou manual no início.
+
+## Complemento de 12/11/2026
+
+Proposta da revisão de infraestrutura (ACE-38). Detalha como cumprir a decisão acima, sem mudá-la. Regras completas em [ambientes e deploy](../04-infra/ambientes-e-deploy.md).
+
+- "`apply` em prod não roda no meio de um canary" passa a ter mecanismo: `deploy-prod` e `terraform-prod` dividem o grupo de concurrency `prod-mutation`; o `rollback` fica num grupo próprio e cancela as execuções desse grupo antes de agir. O tráfego fica fixo por tag, nunca em `--to-latest`, e a revisão criada pelo `apply` passa por smoke e canary.
+- "`plan` de prod nunca em PR" passa a ter mecanismo: `sa-terraform-plan` lê só o prefixo `staging/` do state; o plan de prod usa `sa-terraform-plan-prod`, assumível só da `main`.
+- Expand/contract com o prod pulando SHAs: migração contract declara o SHA que parou de usar o objeto, um passo do workflow de deploy confere, antes de executar o job `migrate`, que esse SHA já está em prod, e o workflow `rollback` não volta abaixo dele.
+- "A de staging não tem permissão em prod" passa a valer também para o Terraform (proposta, ACE-43): `sa-terraform-staging` e `sa-terraform-prod`, cada uma com papéis só no projeto do seu ambiente. Com uma `sa-terraform` só, o `apply` de staging, que roda sem aprovação, receberia uma SA com papéis em prod.

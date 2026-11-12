@@ -56,7 +56,7 @@ sequenceDiagram
 1. O agente transfere e registra motivo e resumo (F-IAG-07). A conversa vai para "Aguardando equipe".
 2. Avisos: notificação do navegador para quem está online, WhatsApp para o contato de plantão, item em Hoje, contador em Conversas (F-BAS-02, F-ATD-16).
 3. A recepção abre a conversa. O cartão de handoff no topo mostra motivo, resumo e há quanto tempo espera.
-4. "Assumir" grava quem e quando. Se outra pessoa assumiu antes, a `api` recusa e a UI mostra "Assumida por {nome} às HH:MM" sem perder o texto digitado.
+4. "Assumir" grava quem e quando. Se outra pessoa assumiu antes, a `api` recusa e a UI mostra "Assumida por {nome} às HH:MM" sem perder o texto digitado. Assumir com o agente no meio de um turno interrompe o turno. Se ele já tinha agendado, remarcado ou cancelado, o cartão de handoff mostra a ação e avisa que o paciente não recebeu a confirmação (proposta, ACE-35, [agent runtime](../agent-runtime.md#lease-com-dono-e-teto-do-turno)).
 5. O composer mostra o tempo restante da janela de 24h. Fora da janela, o campo de texto vira seletor de template com prévia (F-ATD-05, F-ATD-08). Mensagem enviada aparece como "Enviando" e só depois ganha o status do provedor.
 6. "Sugerir resposta" preenche o composer com um rascunho marcado "Sugestão da IA"; nada sai sem a pessoa enviar (F-ATD-12).
 7. Ações no painel do contato (agendar, remarcar, mudar etapa) seguem o fluxo 3 sem sair da conversa.
@@ -65,7 +65,7 @@ sequenceDiagram
 
 ## 3. Agendar, remarcar e cancelar
 
-Mutações respondem 202 e o resultado chega por SSE ([Frontend](../frontend.md#inbox-em-tempo-real-sse)).
+Mutações respondem 202 e o resultado chega por SSE, com polling de reserva enquanto o cartão está pendente ([Frontend](../frontend.md#inbox-em-tempo-real-sse)).
 
 **Agendar**
 

@@ -128,7 +128,8 @@ stateDiagram-v2
   queued --> sending
   sending --> sent: wamid gravado
   sending --> failed: erro definitivo
-  sending --> ambiguous: retry sem wamid
+  sending --> ambiguous: retry sem wamid, lease vencida
+  ambiguous --> sent: wamid chega depois (proposta)
   ambiguous --> sending: reenvio manual
 ```
 
@@ -229,7 +230,7 @@ stateDiagram-v2
 | Enum | Valores |
 |---|---|
 | `tenant_status` | `onboarding`, `active`, `restricted`, `suspended`, `closed`, `erased`. Estado de acesso, decidido por `identity` a partir de eventos de `billing` e do checklist. A API aplica o bloqueio (F-COB-01) |
-| `subscription_status` | Derivado das cobranças da assinatura no Asaas (ADR 0022; mapeamento exato em VER-56). `incomplete`: criada, primeira cobrança não paga; existe para a conta não operar sem pagamento. `active`: em dia (também cortesia e fatura manual). `past_due`: cobrança vencida; leva o tenant a `restricted`. `cancelled`: assinatura encerrada; a linha fica como histórico. Sem `trialing`: não há trial (DEC-07, 10/11/2026). O Simulador funciona em `onboarding` sem ser trial |
+| `subscription_status` | Derivado das cobranças da assinatura no Asaas (ADR 0022; mapeamento exato em VER-56). `incomplete`: criada, primeira cobrança não paga; existe para a conta não operar sem pagamento. `active`: em dia (também cortesia e fatura manual). `past_due`: cobrança vencida; leva o tenant a `restricted` depois de reconsulta ao Asaas ([reconciliação](../integracoes.md#webhook-parado-e-reconciliação-m4), proposta). `cancelled`: assinatura encerrada; a linha fica como histórico. Sem `trialing`: não há trial (DEC-07, 10/11/2026). O Simulador funciona em `onboarding` sem ser trial |
 | `usage_meter` | Coluna `meter` de `usage_records`; a unidade é fixa por valor. `conversations`, `business_initiated_messages`, `llm_cost_micros`; `tts_characters`, `call_seconds`, `voice_cost_micros` (proposta, ADR 0026); `generated_images`, `generated_video_seconds`, `content_cost_micros`, `transcribed_seconds`, `rendered_video_seconds` (P3, proposta, ADR 0028, ADR 0029, ADR 0032) |
 | `commission_kind` | `percent`, `fixed`. Como a comissão entra no custo do serviço em `service_costs` (P1, proposta, ADR 0030) |
 | `income_statement_entry_type` | `revenue`, `fixed_expense`. Tipo do lançamento manual da DRE em `income_statement_entries` (P1, proposta, ADR 0031). `revenue` é de um mês só; `fixed_expense` pode repetir |

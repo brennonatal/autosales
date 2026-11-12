@@ -65,3 +65,13 @@ Status consolidado em [Pendências](../pendencias/README.md).
 
 - [ ] Cotas de requests do Cloud KMS para o volume de envios de WhatsApp (cada envio decifra o token, ou cache curto em memória).
 - [ ] Biblioteca: Tink (com KMS) ou `cryptography` + cliente KMS.
+
+## Complemento de 12/11/2026
+
+Revisão de infraestrutura, proposta (ACE-39). O lado inverso da consequência "token vazado de backup não é utilizável sem a chave": backup e export lógico também não servem sem a chave. As chaves `SOFTWARE` ficam no mesmo projeto dos backups, então destruir uma versão de chave ou apagar o projeto apaga, na prática, telefone, e-mail e credenciais de todos os backups. Mitigação em [gcp-topologia](../04-infra/gcp-topologia.md#cloud-kms): período de espera máximo na destruição, deny de `cryptoKeyVersions.destroy` fora do break-glass e lien no projeto de prod. A decisão não muda.
+
+Revisão de infraestrutura, proposta (ACE-43). Três detalhes de como cumprir a decisão, sem mudá-la:
+
+- "Cada decrypt fica nos Data Access logs do KMS" e a "trilha de auditoria de quem decifrou o quê" só valem com esses logs ligados, e eles vêm desligados. O Terraform liga `DATA_READ` no KMS e no Secret Manager em prod ([gcp-topologia](../04-infra/gcp-topologia.md#cloud-kms)).
+- O App Secret do modo `own_app` fica em cache de 5 min na memória da instância do `webhooks`, com cache também do ID inválido. Sem isso, cada webhook com assinatura falsa custaria uma consulta ao banco e um `Decrypt` ([integrações](../03-arquitetura/integracoes.md#webhooks)). A consequência "toda leitura de credencial chama o KMS" deixa de valer para esse caso.
+- "Cloud Scheduler e Cloud Tasks chamam o `worker` com token OIDC da service account": uma SA invocadora por produtor (`api` e `worker`, `webhooks`, `voice`, Scheduler), e o `worker` confere qual delas pode chamar cada rota ([gcp-topologia](../04-infra/gcp-topologia.md#cloud-tasks)).

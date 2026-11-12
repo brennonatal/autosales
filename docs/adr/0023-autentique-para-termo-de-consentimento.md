@@ -49,3 +49,4 @@
 
 - [ ] VER-58: API do Autentique (criação de documento por API, link de assinatura sem e-mail do signatário, envio pelo nosso WhatsApp, webhook e sua autenticação, ID de evento para dedup, download do PDF assinado, cancelamento, CPF obrigatório ou não, limites, custo por documento, residência dos dados).
 - [ ] JUR-22: base legal, classe de dado, retenção do termo e do PDF assinado, Autentique como suboperador.
+- [ ] VER-69: se o Autentique pausa ou descarta webhooks depois de falhas, e como listar documentos pendentes para a reconciliação (complemento de 12/11/2026, proposta, [integrações](../03-arquitetura/integracoes.md#webhook-parado-e-reconciliação-m4)).

@@ -78,7 +78,7 @@ Complementam as [convenções gerais](dados-e-tenancy.md#convenções-prd-51).
 | [Documentos e prontuário](modelo-de-dados/documentos-e-prontuario.md) | `records` | `patient_documents`, `clinical_notes` (P1), `clinical_note_addenda` (P1) |
 | [Privacidade](modelo-de-dados/privacidade.md) | `policy` | `consent_records`, `contact_consents`, `procedure_consents`, `data_subject_requests`, `retention_runs`, `voice_clone_consents` (proposta) |
 | [Integrações](modelo-de-dados/integracoes.md) | `integrations` | `integration_credentials`, `calendar_connections`, `ad_account_connections`, `conversion_api_connections`, `oauth_states` |
-| [Auditoria, eventos e entrega](modelo-de-dados/auditoria-eventos-e-entrega.md) | `core`, `policy` | `outbox`, `consumer_dedup`, `idempotency_keys`, `domain_events`, `audit_logs` |
+| [Auditoria, eventos e entrega](modelo-de-dados/auditoria-eventos-e-entrega.md) | `core`, `policy` | `outbox`, `consumer_dedup`, `idempotency_keys`, `cron_runs` (proposta), `domain_events`, `audit_logs` |
 
 Valores de `CHECK` e state machines de todos os contextos: [Estados e enums](modelo-de-dados/estados-e-enums.md).
 
@@ -117,6 +117,7 @@ No volume do P0, nenhuma tabela precisa de partição. O desenho deixa a partiç
 | `domain_events` | Um evento por mudança selecionada | Sem partição no P0. Mesmo esquema de `RANGE (id)` por mês. Retenção JOURNAL: partição inteira sai com `DETACH` + `DROP`, sem `DELETE` linha a linha. Antes de descartar, as projeções precisam estar reconstruídas além da janela |
 | `agent_turns`, `tool_calls` | Um turno por resposta | Sem partição. Expurgo de `arguments` e `result` por `UPDATE` em lote |
 | `audit_logs` | Moderado | Sem partição. Exportação anual para GCS antes do expurgo legal (destino e prazo no JUR-12). Nenhuma FK aponta para ela |
+| `usage_records` | Uma linha por evento cobrável e medidor, menos que `messages` | Sem partição no P0. LEGAL (fiscal): sem expurgo enquanto a clínica está ativa. Se passar do gatilho de `messages`, mesmo esquema de `RANGE (id)`; a unique `(tenant_id, meter, source_event_id)` não tem `id` e passa para uma tabela de chaves. Acompanhada no VAL-24 |
 | `outbox`, `provider_event_dedup`, `consumer_dedup`, `idempotency_keys`, `inbound_events`, `pending_delivery_status`, `verified_slots`, `oauth_states` | Alto giro | `dedup-cleanup` e `retention-purge` em lotes. `autovacuum` agressivo por tabela (`autovacuum_vacuum_scale_factor = 0.02`) |
 
 Regra para toda nova unique em tabela candidata a partição: ou inclui `id`, ou nasce numa tabela de chaves.

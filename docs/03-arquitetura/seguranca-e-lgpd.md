@@ -52,7 +52,7 @@ Edição por seção da configuração segue [Configurações, quem edita](confi
 |---|---|
 | `owner` | Obrigatório (TOTP no Identity Platform). Exigido de novo (step-up) para marketing com gasto, troca de conexões, rollback e publicação de release quando o gate da seção pede ([gates por seção](configuracoes/ciclo-de-vida.md)) |
 | `platform_support_scoped` | Obrigatório |
-| `staff`, `read_only` | Opcional, configurável pelo owner |
+| `staff`, `read_only` | Opcional, configurável pelo owner. Tornar obrigatório para `staff`, que lê conversa com dado de saúde: DEC-72 |
 
 Step-up também para habilitar ligações num número e, para o locutor, para consentir o clone (proposta).
 
@@ -60,12 +60,12 @@ O Identity Platform não obriga MFA por papel. A imposição é da `api`:
 
 - **Obrigatoriedade:** para `owner` e todo `platform_role` (`platform_support_scoped`, `platform_billing`, `platform_admin`), como decide o [ADR 0009](../adr/0009-identity-platform.md), a criação da sessão exige o claim `firebase.sign_in_second_factor` no ID token. Sem ele, a `api` não cria o cookie e o `web` leva ao cadastro do segundo fator.
 - **Step-up:** o session cookie guarda o `auth_time` do login original, então não serve para provar autenticação recente. Nas operações sensíveis, o cliente reautentica com segundo fator, envia o ID token fresco junto da chamada e a `api` valida `auth_time` recente (≤ 5 min, ACE-17, 10/11/2026) e o claim de segundo fator na própria operação.
-- **Sessão e revogação:** cookie com validade definida (5 dias para console, 8 h para papel de plataforma; ACE-17). A `api` verifica com `verify_session_cookie(check_revoked=True)`, com cache curto (60 s, ACE-17) para não consultar a revogação em toda request. Logout e troca de senha revogam os refresh tokens; a revogação vale no fim do cache.
+- **Sessão e revogação:** cookie com validade definida (5 dias para console, 8 h para papel de plataforma; ACE-17). A `api` verifica com `verify_session_cookie(check_revoked=True)`, com cache curto (60 s, ACE-17) para não consultar a revogação em toda request. Logout e troca de senha revogam os refresh tokens; a revogação vale no fim do cache. Identity Platform fora do ar (proposta da revisão de infraestrutura de 12/11/2026, ACE-43): a `api` separa "revogado" de "IdP indisponível". No segundo caso, aceita o cookie com assinatura e validade conferidas localmente (chaves públicas em cache) e mantém a última resposta de revogação conhecida, para que uma falha do IdP não derrube console, inbox e handoff de todas as clínicas. Login e criação de sessão param até o IdP voltar. Alerta em [observabilidade.md](../04-infra/observabilidade.md#alertas).
 
 ## RLS e isolamento entre tenants
 
 - RLS com `set_config('app.tenant_id', :tenant_id, true)` em toda transação, mais filtro no repositório ([dados](dados-e-tenancy.md#rls)). Nunca `SET LOCAL` montado por interpolação.
-- `tenant_id` nunca vem do corpo da request: sessão (api), função de resolução da conta de canal (webhooks) ou payload gerado pelo sistema (worker).
+- `tenant_id` nunca vem do corpo da request: sessão (api), função de resolução da conta de canal (webhooks) ou payload gerado pelo sistema (worker), conferido contra a linha de `outbox` da task, com o produtor da task conferido por rota (proposta, ACE-43, [gcp-topologia](../04-infra/gcp-topologia.md#cloud-tasks)).
 - FKs compostas com `tenant_id`.
 - Testes cross-tenant e IDOR por rota no CI bloqueiam merge (NFR-06, AT-01, AT-09).
 - Contexto do LLM é montado só com dados do tenant da conversa; tools recebem tenant injetado.
@@ -75,15 +75,16 @@ O Identity Platform não obriga MFA por papel. A imposição é da `api`:
 ## Webhooks isolados
 
 - Serviço `webhooks` separado da `api`: outro host no Load Balancer, outra service account, sem rota de usuário.
-- O `webhooks` grava só `provider_event_dedup`, `inbound_events` (evento normalizado) e `outbox`, cria a task `inbound-process` e marca a linha `enqueued` por `mark_outbox_enqueued`. Contato, conversa, janela e origem são resolvidos no `worker` ([backend](backend-e-modulos.md#regras-de-dependência)).
+- O `webhooks` grava só `provider_event_dedup`, `inbound_events` (evento normalizado) e `outbox`, cria a task `inbound-process` (ou `delivery-status`, para status de entrega) e marca a linha `enqueued` por `mark_outbox_enqueued`. Contato, conversa, janela e origem são resolvidos no `worker` ([backend](backend-e-modulos.md#regras-de-dependência)).
 - A restrição vale no banco: o `webhooks` usa o papel `autosales_ingress`, com `INSERT` só nessas tabelas e `EXECUTE` só nas funções de resolução de tenant e em `mark_outbox_enqueued` ([dados](dados-e-tenancy.md#operações-cross-tenant)). Não faz `SELECT` em tabela nenhuma.
 - O material de verificação vem da própria função de resolução: `resolve_channel_account` devolve o App Secret cifrado do `app_secret_ref` (`ciphertext`, `wrapped_dek`, `kms_key_version`) e o `verify_token_hash`; `resolve_watch_channel` devolve o `watch_token_hash`. Token recebido é comparado por hash, em tempo constante. Segredos do modo `tech_provider` e do Asaas (conta da plataforma) vêm do Secret Manager. No IAM, o `webhooks` decifra só esse App Secret (`tenant-credentials`) e não tem acesso a LLM nem a Google.
 - Verificação de assinatura antes de qualquer parse de negócio (Meta `X-Hub-Signature-256`, Google `X-Goog-Channel-Token`). Falha = 401 sem efeito colateral (SYS-CH-01).
+- Rotação sem janela de 401 (proposta da revisão de infraestrutura de 12/11/2026, ACE-43). Quando a clínica troca o App Secret do modo `own_app` no console, o anterior continua aceito por 24 h depois de `rotated_at`: `resolve_channel_account` devolve os dois e a assinatura vale com qualquer um, com métrica de qual aceitou. Segredos da plataforma seguem a rotação de [gcp-topologia.md](../04-infra/gcp-topologia.md#secret-manager).
 - Asaas não assina o corpo: manda um token fixo no cabeçalho `asaas-access-token`, comparado em tempo constante. Por isso nenhum evento do Asaas tem efeito sem o `worker` reconsultar a cobrança na API ([ADR 0022](../adr/0022-asaas-como-provider-de-pagamentos.md), VER-56).
 - Replay: dedup por ID de evento do provider.
 - Corpo máximo limitado.
-- Cloud Armor no host de webhooks: **sem** regras OWASP CRS de inspeção de corpo (texto de paciente dentro do JSON gera falso positivo de SQLi/XSS) e rate limit alto por path, só contra abuso. A Meta entrega de poucos IPs e em rajadas; um 403 vira atraso, reentrega e, se persistir, desativação do webhook pela Meta. A defesa principal é a assinatura validada no app. 403/429 do Cloud Armor nesse host geram alerta ([observabilidade](../04-infra/observabilidade.md)).
-- `worker` não é público: só Cloud Tasks e Cloud Scheduler invocam, com OIDC e IAM.
+- Cloud Armor no host de webhooks: **sem** regras OWASP CRS de inspeção de corpo (texto de paciente dentro do JSON gera falso positivo de SQLi/XSS) e sem rate limit por IP; na borda ficam só limite de corpo, método e caminho ([gcp-topologia](../04-infra/gcp-topologia.md#load-balancer-e-cloud-armor)). A Meta entrega de poucos IPs e em rajadas; um 403 vira atraso, reentrega e, se persistir, desativação do webhook pela Meta. A defesa principal é a assinatura validada no app. 403/429 do Cloud Armor nesse host geram alerta P1 (proposta, ACE-42, [observabilidade](../04-infra/observabilidade.md#alertas)).
+- `worker` não é público: só Cloud Tasks e Cloud Scheduler invocam, com OIDC e IAM. Uma SA invocadora por produtor, e o `worker` confere qual produtor pode chamar cada rota: o `webhooks` comprometido não cria task fora dos seus kinds nem chama `/cron/*` (proposta, ACE-43, [gcp-topologia](../04-infra/gcp-topologia.md#cloud-tasks)).
 - Webhook pós-chamada do provider de voz (proposta, ADR 0027): HMAC verificado antes do parse em `/webhooks/voice/elevenlabs`. O serviço `voice` só aceita request com token por agente no header `Authorization`, comparado por hash em tempo constante; o token não fica no banco nem na URL. O `voice` usa o papel `autosales_app` e não decifra `tenant-credentials`.
 
 ## Segredos e credenciais
@@ -100,7 +101,7 @@ Envelope por credencial:
 
 - DEK aleatória (AES-256-GCM) cifra o segredo; a DEK é cifrada pela KEK no Cloud KMS (chave por ambiente, rotação automática).
 - **AAD** = `tenant_id` + tipo da credencial + `credential_id`. Um blob copiado para outro tenant não decifra.
-- Credencial decifrada vive só na memória da chamada e nunca vai para log, trace ou mensagem de erro.
+- Credencial decifrada vive só na memória da chamada e nunca vai para log, trace ou mensagem de erro. Exceção (proposta, ACE-43): o App Secret do modo `own_app` fica em cache de 5 min na memória da instância do `webhooks`, para que webhook com assinatura falsa não custe banco nem KMS ([integrações](integracoes.md#webhooks)).
 
 Duas chaves KMS por ambiente, com papéis diferentes:
 
@@ -123,6 +124,8 @@ Voz (proposta, ADR 0026): o Google Cloud TTS (M4) é chamado pela identidade do 
 - Proibido em log, trace e atributo de span: texto de mensagem, transcrição, telefone, e-mail, nome, CPF, token, payload bruto de webhook.
 - Um filtro de redação no logger remove padrões de telefone, e-mail e CPF como segunda barreira. Teste unitário com exemplos.
 - Payload de webhook para depuração só em fixture anonimizada, nunca em log de produção.
+- Mensagem de exceção conta como log: erro de banco e de validação vai só com tipo, SQLSTATE e nome da constraint, sem os valores (proposta, ACE-42, regras em [observabilidade](../04-infra/observabilidade.md#logs)).
+- Exceção (proposta, ACE-42): registros de acesso à aplicação (IP, data e hora) por 6 meses, exigidos pelo Marco Civil da Internet (art. 15), num bucket de logs separado, com acesso restrito ([observabilidade](../04-infra/observabilidade.md#logs)). Prazo no JUR-12. Esses logs guardam a URL inteira: PII e token não vão em query string.
 - Prompt montado e saída bruta do LLM não são guardados nem logados. O turno é reconstruível por `agent_turns` (`config_release_id`, `platform_bundle_version`, `effective_hash`, modelo) e pelas mensagens referenciadas. Argumentos e resultados de tools ficam em `tool_calls`, com a retenção do conteúdo de mensagem ([dados](dados-e-tenancy.md#retenção)). Traces carregam só IDs e contagens de tokens.
 - Também proibidos (proposta): transcrito e áudio de ligação, amostra de voz e `provider_voice_ref` junto do nome da pessoa.
 - Detalhes de stack e alertas em [observabilidade](../04-infra/observabilidade.md).
@@ -173,10 +176,11 @@ Documentos do paciente e evolução clínica ([ADR 0024](../adr/0024-documentos-
 | Webhook forjado | Assinatura por conta, verificação antes do parse, serviço isolado | Fixture com assinatura inválida não gera efeito |
 | SSRF no download de mídia | Fetch só no worker, allowlist de esquema e porta, bloqueio de IP privado e metadata, sem seguir redirect para rede interna, limite de tamanho. A importação de URL do site saiu do escopo (SYS-CFG-03 retirado, DEC-34, 10/11/2026) | Teste com URL interna e redirect |
 | Prompt injection | Conteúdo externo como dado; tools allowlisted; policy fora do modelo; validador de saída | Suite adversarial do eval (AT-09, AT-10) |
-| Abuso de cadastro (trial não existe, mas cadastro é aberto) | Rate limit no Cloud Armor, verificação de e-mail, tenant em `onboarding` sem canal até a ativação | Teste de limite |
+| Abuso de cadastro (trial não existe, mas cadastro é aberto) | `signUp` pelo cliente desligado no Identity Platform e reCAPTCHA Enterprise no cadastro, validado pela `api` (`createAssessment`), já que o usuário é criado pelo Admin SDK; rate limit do Cloud Armor em `POST /api/v1/tenants`; verificação de e-mail; tenant em `onboarding` sem canal até a ativação (proposta de reforço, ACE-43) | Teste de limite |
+| Tentativa de senha em massa (credential stuffing) contra conta sem MFA (proposta, ACE-43) | O login vai do navegador direto ao Identity Platform, fora do Cloud Armor. Controles no Identity Platform: reCAPTCHA Enterprise no login por senha, proteção contra enumeração de e-mail, chave de API restrita por referrer ([gcp-topologia](../04-infra/gcp-topologia.md#identity-platform)); MFA obrigatório para `owner` | Teste de login sem token do reCAPTCHA recusado em staging |
 | Manipulação de orçamento (P1) | Aprovação de revisão com hash, `BudgetGuard`, MFA step-up | AT-11, AT-12, AT-13 |
 | Replay de tool call | `appointment_intents.idempotency_key`, `agent_turns.trigger_key` e `Idempotency-Key` | AT-02, AT-04 |
-| Roubo de credencial | Envelope KMS com AAD; `tenant-credentials` decifrada só por `worker` e `webhooks`; rotação; nada em log | Teste de que a `api` não decifra `tenant-credentials` (IAM e caminho de código) |
+| Roubo de credencial | Envelope KMS com AAD; `tenant-credentials` decifrada só por `worker` e `webhooks`; rotação; nada em log; decrypt registrado nos Data Access logs do KMS; chaves do Asaas presas ao IP de saída do `worker`, se o Asaas permitir (proposta, ACE-43) | Teste de que a `api` não decifra `tenant-credentials` (IAM e caminho de código) |
 | Alteração maliciosa de agenda | Verificação do contato para remarcar/cancelar (PRD 4.5, SYS-SCH-05), auditoria | AT novo, aceito em ACE-16 (10/11/2026): remarcar ou cancelar sem verificação do contato é negado |
 | Exposição em agenda compartilhada | Título neutro, mínimo de dado no evento | Revisão de payload do adapter |
 | Mensagem sem permissão | Checagem de janela, template, consentimento e opt-out no envio (SYS-CH-04) | AT-07 |

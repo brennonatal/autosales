@@ -30,7 +30,7 @@ O release não liga nem desliga o agente num número. Isso é só o kill switch 
 | `automations.reengagement_after_window` | `{enabled, steps[≤3]: {id, after_days 1..30, template_purpose}}` | desligado até haver template aprovado; 1 passo, 2 dias (v0) | T | Sim | Retoma por template depois da janela (F-AUT-02). Prazo a validar pela taxa de resposta por atraso |
 | `automations.inactivity_close` | `{enabled, after_days 1..60}` | ligado, 5 dias (v0) | T | Sim | Oportunidade sem resposta vira perdida (F-AUT-04). Prazo a validar pela distribuição de tempo até resposta tardia |
 | `automations.appointment_reminder` | `{enabled, offsets_min[≤3]}` | desligado, [1440] (DEC-17) | T | Sim | Lembrete no fuso do agendamento (F-AUT-03). Entra até o M4, depois do go-live da clínica piloto (DEC-17, 10/11/2026) |
-| `automations.birthday` | `{enabled, send_at_local}` | desligado, 09:00 (DEC-10) | T, gate `module.relationship` | Sim | Parabéns por template (F-AUT-07) |
+| `automations.birthday` | `{enabled, send_at_local}` | desligado, 09:00 (DEC-10) | T, gate `module.relationship` | Sim | Parabéns por template (F-AUT-07). `send_at_local` é o início do envio: os parabéns do dia saem espalhados nas 2 h seguintes (proposta, [crons](../../04-infra/gcp-topologia.md#cloud-scheduler)) |
 | `automations.satisfaction_survey` | `{enabled, after_attended_h}` | desligado, 24 (DEC-23) | T, gate `module.relationship` | Sim | Pesquisa após consulta (F-AUT-09) |
 | `automations.reactivation` | `{enabled, after_days_since_last_visit 30..730, require_no_future_appointment: true, template_purpose: reactivation}` | desligado | T, gate `module.relationship`, finalidade `relationship` | Sim | Reativação automática (F-AUT-08). A ação manual pela lista de reativação existe sem esta chave |
 

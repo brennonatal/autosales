@@ -17,7 +17,7 @@ Tabelas, colunas, estados e índices estão no [Modelo de dados](modelo-de-dados
 | Hash de busca | Hash usado para buscar telefone ou e-mail é **HMAC-SHA256** com chave por ambiente (Secret Manager), sobre o valor normalizado (E.164 para telefone). SHA-256 sem chave de telefone brasileiro se reverte por força bruta. SHA-256 sem chave só no payload da Meta CAPI, que exige esse formato |
 | Upsert | `ON CONFLICT` exige índice único. Toda migração com upsert traz o índice junto, e o teste de integração cobre o upsert (lição L11: upsert sem índice único falhou por meses sem ninguém ver) |
 | Dinheiro | Inteiro em centavos + `currency`. Nunca float |
-| Enums | `text` + `CHECK`, para migrar sem `ALTER TYPE` |
+| Enums | `text` + `CHECK`, para migrar sem `ALTER TYPE`. Troca de `CHECK` em duas etapas ([deploy](../04-infra/ambientes-e-deploy.md#migrações)) |
 | Nomes | Tabelas e colunas em inglês, `snake_case`, plural |
 | Outbox | Gravada na mesma transação da mudança de negócio |
 
@@ -41,10 +41,28 @@ Papéis de banco ([ADR-0007](../adr/0007-cloud-sql-postgres-e-rls.md), aceito em
 |---|---|---|
 | `autosales_migrator` | Job de migração (`sa-migrator`) | Dono do schema e das funções cross-tenant abaixo. Não usado por serviço em runtime |
 | `autosales_app` | `api`, `worker`, `voice` (proposta, ADR 0027) | Sujeito a RLS. `EXECUTE` nas funções cross-tenant de sweeper e de plataforma |
-| `autosales_ingress` | `webhooks` | Sujeito a RLS. Só `INSERT` em `provider_event_dedup`, `inbound_events` e `outbox`. `EXECUTE` nas funções de resolução (que devolvem também o material de verificação) e em `mark_outbox_enqueued`. Sem `SELECT` em tabela: não lê conversa, contato, mensagem, `channel_accounts` nem `integration_credentials` |
+| `autosales_ingress` | `webhooks` | Sujeito a RLS. Só `INSERT` em `provider_event_dedup`, `inbound_events` e `outbox`. `EXECUTE` nas funções de resolução (que devolvem também o material de verificação) e em `mark_outbox_enqueued`. Sem `SELECT` em tabela: não lê conversa, contato, mensagem, `channel_accounts` nem `integration_credentials`. Em `outbox`, só os `kind` que o `webhooks` cria: policy `AS RESTRICTIVE FOR INSERT TO autosales_ingress WITH CHECK (kind IN (...))`, com a mesma lista que o `worker` usa para conferir o produtor da task (proposta da revisão de infraestrutura de 12/11/2026, ACE-43, [gcp-topologia](../04-infra/gcp-topologia.md#cloud-tasks)). Restritiva porque policies permissivas se somam por OU e não limitariam nada |
 | `autosales_readonly` | Consultas de operação | Sujeito a RLS, só leitura |
 
 Nenhum papel tem `BYPASSRLS`. No Cloud SQL não há superuser, e `cloudsqlsuperuser` não concede esse atributo. Cada serviço Cloud Run tem uma service account, ou seja, um único usuário IAM no banco ([gcp-topologia](../04-infra/gcp-topologia.md)); por isso não há `SET ROLE` em runtime.
+
+### Timeouts por papel
+
+Proposta da revisão de infraestrutura de 12/11/2026 (ACE-37). A regra de não segurar conexão durante chamada externa ([orçamento de conexões](../04-infra/gcp-topologia.md#orçamento-de-conexões)) também vale no banco. Uma transação esquecida aberta prende conexão do pool e o `xmin`, e o autovacuum das tabelas de alto giro para de limpar. Uma query presa segura locks.
+
+| Usuário de banco | `statement_timeout` | `idle_in_transaction_session_timeout` | `lock_timeout` |
+|---|---|---|---|
+| Serviços com `autosales_app` (`api`, `worker`, `voice`) | 15 s | 30 s | — |
+| `webhooks` (`autosales_ingress`) | 5 s | 10 s | — |
+| Consultas de operação (`autosales_readonly`, acesso humano) | 5 min | 5 min | 5 s |
+| Job `migrate` (`autosales_migrator`) | Por migração | 60 s | 3 s, com retry ([deploy](../04-infra/ambientes-e-deploy.md#migrações)) |
+
+- Nos serviços, o valor vai na abertura da conexão, pelo factory de engine do `core` (`server_settings` do asyncpg), com teste que falha se faltar. Não se usa `ALTER ROLE ... SET` no usuário IAM de cada serviço: configuração de papel não passa por herança de grupo, e a migração roda como `autosales_migrator`, que não tem `CREATEROLE` nem `ADMIN OPTION` sobre esses usuários (criados pela API do Cloud SQL). Dar `CREATEROLE` ao migrator seria escalada de privilégio.
+- No `migrate`, o valor também vai na conexão (`server_settings` do connector, ou `SET` no `env.py` do Alembic), como nos serviços: o job entra como o usuário IAM de `sa-migrator` e só depois assume `autosales_migrator`.
+- Nas pessoas, o Postgres só aplica o `ALTER ROLE ... SET` do usuário que fez o login, nunca o de um grupo (`autosales_readonly`, break-glass) nem o de um `SET ROLE`. Por isso o script de onboarding de acesso, rodado como `postgres` (`cloudsqlsuperuser`) fora do Alembic, grava os valores em cada usuário IAM humano (`ALTER ROLE "<usuario-iam>" SET ...`), junto com o `pgaudit.log` ([gcp-topologia](../04-infra/gcp-topologia.md#cloud-sql)). Confirmar o privilégio numa instância real entra no VAL-04.
+- Cron de lote que precisa de mais tempo (`projections-rebuild`, `retention-purge`) faz `SET LOCAL statement_timeout` maior na própria transação, na task daquele tenant, junto com `SET LOCAL application_name = 'autosales-batch'`, que o `db_health_stats()` usa para tirar essa transação do alerta P1. Nunca desliga o limite.
+- A conexão de `LISTEN` da `api` não abre transação e não é afetada.
+- Alertas de transação longa, espera por lock e tuplas mortas em [observabilidade.md](../04-infra/observabilidade.md#alertas). O alerta P1 de transação longa olha só os usuários dos serviços; papéis humanos, `migrate` e as tasks de lote com timeout maior têm limiar próprio, no timeout do papel.
 
 ### Operações cross-tenant
 
@@ -58,9 +76,11 @@ O que precisa enxergar mais de um tenant vira função `SECURITY DEFINER` perten
 | `resolve_billing_customer(customer_id)` | `autosales_ingress` | `tenant_id`, por `billing_customers` |
 | `resolve_payment_account(provider_account_id)` | `autosales_ingress` | `tenant_id` e o hash do token do webhook da subconta, por `payment_accounts`. Só contas `active` (P1, [Integrações](integracoes.md#asaas)) |
 | `claim_pending_outbox(limit)`, `claim_stale_enqueued(limit)` | `autosales_app` (worker) | IDs, `tenant_id`, `kind`, `dedup_key`. Usa `FOR UPDATE SKIP LOCKED` |
-| `claim_due_jobs(limit)` | `autosales_app` (worker) | Idem para `scheduled_jobs` |
+| `claim_due_jobs(limit, bulk_limit, bulk_per_tenant)` | `autosales_app` (worker) | Idem para `scheduled_jobs`. Primeiro os kinds com hora marcada; depois os de lote, com teto por rodada e por tenant: subquery com `ROW_NUMBER()` escolhe os IDs e o `SELECT` externo faz o `FOR UPDATE SKIP LOCKED`, que não pode ficar no mesmo nível da window function (proposta, ACE-34; regra em [backend](backend-e-modulos.md#outbox-e-filas)) |
+| `claim_waiting_turns(limit)` | `autosales_app` (worker) | `tenant_id` e `conversation_id` de turnos estacionados há mais de 60 s em tenant abaixo de `limit.concurrent_agent_turns`. Rede de segurança do `outbox-sweep` (proposta, [Agent runtime](agent-runtime.md#limite-de-turnos-simultâneos-por-clínica)) |
 | `mark_outbox_enqueued(ids)` | `autosales_ingress` | Nada. Só passa `pending` → `enqueued` com `enqueued_at` nas linhas indicadas |
-| `list_tenants_for_job(job, limit)` | `autosales_app` (worker) | `tenant_id` com trabalho para o cron (`calendar-watch-renew` por `watch_expires_at`, `calendar-reconcile`, `templates-sync`, `projections-rebuild`, `retention-purge`, `dedup-cleanup`, `automation-planner`). O cron trata cada tenant numa transação com o tenant fixado |
+| `list_tenants_for_job(job, limit)` | `autosales_app` (worker) | `tenant_id` com trabalho para o cron (`calendar-watch-renew` por `watch_expires_at`, `calendar-reconcile`, `templates-sync`, `projections-rebuild`, `retention-purge`, `dedup-cleanup`, `automation-planner`). O cron cria uma task por tenant e cada task trata o seu tenant numa transação com o tenant fixado ([crons](../04-infra/gcp-topologia.md#cloud-scheduler), proposta) |
+| `db_health_stats()` | `autosales_app` (worker) | Idade da transação aberta mais antiga e sessões esperando lock, por `usename`, sem texto de query; uso da fila de `NOTIFY`. Leitura de `pg_stat_activity` de outros usuários exige `pg_monitor`, que o dono da função recebe no bootstrap; o `worker` não. Chamada pelo `outbox-sweep` (proposta da revisão de infraestrutura de 12/11/2026, ACE-37, [métricas](../04-infra/observabilidade.md#métricas)) |
 | `resolve_session_user(idp_uid)` | `autosales_app` (api) | `user_id`, `status`, `mfa_enrolled_at`. Login, antes de existir `app.user_id` |
 | `list_user_memberships(user_id)` | `autosales_app` (api) | `tenant_id`, nome do tenant, `role` e `status` das memberships do usuário. `GET /me` e troca de clínica; a `api` passa só o `user_id` da sessão |
 | `resolve_invitation(token_hash)` | `autosales_app` (api) | `invitation_id`, `tenant_id`, `email`, `role`, `status`, `expires_at`. Aceite de convite |
@@ -68,7 +88,7 @@ O que precisa enxergar mais de um tenant vira função `SECURITY DEFINER` perten
 | `resolve_voice_agent_ref(voice_agent_ref)` | `autosales_ingress` | `tenant_id`, `channel_account_id`, para o webhook pós-chamada, chamada depois de validar a assinatura (proposta) |
 | `platform_*` (ver abaixo) | `autosales_app` (api) | Só metadados |
 
-O `webhooks` verifica assinatura e desafio só com o que a função de resolução devolve: decifra o App Secret com KMS e compara o hash do token recebido (`hub.verify_token`, `X-Goog-Channel-Token`) em tempo constante. Segredos do modo `tech_provider` e do Asaas (`asaas-webhook-token`, quando o billing existir) vêm do Secret Manager. Depois do `create_task`, marca a linha por `mark_outbox_enqueued`.
+O `webhooks` verifica assinatura e desafio só com o que a função de resolução devolve: decifra o App Secret com KMS (resultado em cache curto por instância, [integrações](integracoes.md#webhooks)) e compara o hash do token recebido (`hub.verify_token`, `X-Goog-Channel-Token`) em tempo constante. Segredos do modo `tech_provider` e do Asaas (`asaas-webhook-token`, quando o billing existir) vêm do Secret Manager. Depois do `create_task`, marca a linha por `mark_outbox_enqueued`.
 
 As tabelas não usam `FORCE ROW LEVEL SECURITY`: o dono (`autosales_migrator`) precisa ler entre tenants dentro dessas funções. Um teste no CI garante que nenhum papel de runtime é dono de tabela ou função. Alternativa registrada: deixar `outbox` e `scheduled_jobs` sem RLS (não guardam conteúdo) com `GRANT` restrito.
 
@@ -129,7 +149,17 @@ O inbox recebe atualizações por SSE servido pela `api`, alimentado por `LISTEN
 - Cada instância da `api` mantém **uma** conexão dedicada com `LISTEN` e distribui para as conexões SSE do mesmo tenant cujo usuário tem permissão.
 - O cliente recebe o aviso e busca o dado pela API, onde RLS e RBAC se aplicam.
 - Perda de notificação (instância reiniciou, reconexão) é coberta por refetch ao reconectar. Não há replay de eventos ([ADR-0010](../adr/0010-realtime-sse-listen-notify.md)).
+- Queda só do `LISTEN` (failover do HA, manutenção do Cloud SQL, reset de TCP), com os streams SSE ainda abertos (proposta da revisão de infraestrutura de 12/11/2026, ACE-40):
+  - A conexão `LISTEN` liga keepalive TCP e roda `SELECT 1` a cada 30 s. Erro ou timeout derruba a conexão e dispara a reconexão.
+  - Sem stream aberto a instância fica sem CPU e o teste periódico não roda. Por isso, ao aceitar o primeiro stream depois de um período sem nenhum, a instância testa o `LISTEN` antes de responder e o recria se falhar.
+  - Ao recriar o `LISTEN`, a instância manda o evento `resync` a todos os seus streams SSE. O cliente refaz as consultas da tela, como numa reconexão ([Frontend](frontend.md#inbox-em-tempo-real-sse)).
+  - Cada reconexão conta em `realtime_listen_reconnect_total` ([observabilidade](../04-infra/observabilidade.md#métricas)).
+  - O efeito real é medido num ensaio de failover antes do go-live (VAL-58).
 - Quem emite: a `api` (ações do console) e o `worker` (inbound processado, turno, status). O `webhooks` não emite, porque não grava conversa nem mensagem.
+- Custo do NOTIFY (proposta da revisão de infraestrutura de 12/11/2026, ACE-37). No commit, toda transação que fez NOTIFY disputa um lock único do banco para escrever na fila de notificações, e só o solta no fim do commit. Uma rajada de status de entrega (lote de lembretes) serializa esses commits e pode atrasar a gravação do inbound. E se uma conexão `LISTEN` parar de consumir, a fila cresce; cheia, o NOTIFY falha e a transação de negócio sofre rollback. Por isso:
+  - Status de entrega não emite NOTIFY por mensagem. O `worker` emite no máximo um `conversation.updated` por conversa a cada poucos segundos; o inbox busca os status no refetch.
+  - O uso da fila (`pg_notification_queue_usage()`) tem alerta em [observabilidade.md](../04-infra/observabilidade.md#alertas). O runbook encerra a sessão `LISTEN` que parou de consumir; a instância reconecta pela regra acima.
+  - O teste de carga do M0 mede a espera de commit com rajada de status (VAL-55). Se ela pesar, o NOTIFY sai da transação de negócio, o que pede nova ADR sobre a [ADR-0010](../adr/0010-realtime-sse-listen-notify.md).
 
 ## Retenção
 
@@ -147,7 +177,7 @@ Cada tabela do [Modelo de dados](modelo-de-dados.md) declara uma classe:
 | `LEGAL` | `audit_logs`, `consent_records`, `agent_turns`, aprovações, dados fiscais | Prazo legal ou de auditoria (ADR-0019, JUR-12). No banco, nunca passa da eliminação do tenant | Append-only. Com o tenant ativo, só `audit_logs` tem expurgo de linha, com exportação para GCS antes; nas demais, o `retention-purge` só anula colunas de conteúdo. Na eliminação do tenant, sai com o resto. Guarda fora do banco depois disso: JUR-12 |
 | `JOURNAL` | `domain_events` | 25 meses (proposta), cobrindo o rebuild de projeções | Descarte por partição quando particionada |
 | `PROJEÇÃO` | Tabelas `*_daily`, `projection_checkpoints` | Enquanto o tenant estiver ativo | Reconstruível |
-| `OPERACIONAL` | `outbox`, `provider_event_dedup`, `consumer_dedup`, `idempotency_keys`, `scheduled_jobs` terminais, convites | Dias, por tabela | `dedup-cleanup` ([gcp-topologia](../04-infra/gcp-topologia.md#cloud-scheduler)) |
+| `OPERACIONAL` | `outbox`, `provider_event_dedup`, `consumer_dedup`, `idempotency_keys`, `cron_runs` (proposta), `scheduled_jobs` terminais, convites | Dias, por tabela | `dedup-cleanup` ([gcp-topologia](../04-infra/gcp-topologia.md#cloud-scheduler)) |
 | `HORAS` | `inbound_events.payload`, `pending_delivery_status`, `verified_slots`, `oauth_states` | Horas | `dedup-cleanup` e `retention-purge` |
 | `SANDBOX` | Conversas simuladas | 30 dias (proposta) | `retention-purge` |
 | `CREDENCIAL` | `integration_credentials` | Até revogação + 30 dias | Apagada após rotação |

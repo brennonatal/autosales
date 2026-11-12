@@ -78,7 +78,7 @@ flowchart TB
     JOB[Cloud Run Jobs<br/>migrações Alembic]
   end
   subgraph Async
-    CT[Cloud Tasks<br/>filas por tipo]
+    CT[Cloud Tasks<br/>filas por classe de latência]
     SCH[Cloud Scheduler<br/>sweeper, reconciliação, sync]
   end
   subgraph Dados
@@ -132,7 +132,7 @@ flowchart TB
 | `webhooks` | Ingress de WhatsApp, Google, Meta, Asaas e Autentique (M4). Valida assinatura, deduplica, grava o evento bruto e enfileira. Não lê conversa, não chama LLM | Público via LB, host separado |
 | `worker` | Turnos do agente, envio de mensagens, agenda, lembretes, sync, reconciliação | Privado. Só Cloud Tasks e Cloud Scheduler invocam (IAM) |
 | `voice` (proposta, [ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md), M5) | Endpoint do agente em ligação: recebe cada fala do provider de voz (Custom LLM), chama o LLM, enfileira as tools para o `worker` e devolve a resposta validada. Não chama Google, Meta nem provider de voz; não decifra credencial | Público via LB, host `voice.<dominio>`; token por agente |
-| Cloud Run Jobs | `alembic upgrade` | Execução manual ou pelo pipeline |
+| Cloud Run Jobs | `alembic upgrade`; `db-export`, export lógico diário do banco de prod (proposta, ACE-39, [topologia](../04-infra/gcp-topologia.md#cloud-run-jobs)) | Execução manual ou pelo pipeline; `db-export` pelo Cloud Scheduler |
 
 `api`, `webhooks` e `worker` são **a mesma imagem** (o `voice` proposto também) com entrypoints diferentes ([backend-e-modulos.md](backend-e-modulos.md#entrypoints)). A separação em `worker-inbound`, `worker-scheduling` e `worker-marketing` (PRD 12.1) só acontece quando a escala pedir; as filas já nascem separadas, então a divisão é configuração de destino da fila. Decisão em [ADR-0006](../adr/0006-cloud-run-como-compute.md).
 
@@ -181,7 +181,7 @@ sequenceDiagram
   W->>M: envio (blocos em ordem, "digitando" entre eles)
   M-->>H: status sent/delivered/read
   H->>DB: provider_event_dedup, inbound_events, outbox
-  Q->>W: POST /tasks/inbound-process (status)
+  Q->>W: POST /tasks/delivery-status (fila própria)
   W->>DB: delivery_state sem rebaixar
 ```
 

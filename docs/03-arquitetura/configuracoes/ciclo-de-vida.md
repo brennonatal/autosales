@@ -43,7 +43,7 @@ Gates por seção alterada:
 | `agent.*`, `knowledge`, `handoff`, `clinic`, textos de `locations[]` e `services[]` (nome, descrição, endereço, `price_info`, `agent_booking`, notas) | Sim | Obrigatório | Obrigatório na primeira publicação do tenant e quando `agent.persona` ou `agent.policy` mudam; recomendado nos demais | Sim | `owner` |
 | `automations`, `channels`, `privacy`, `crm` | Sim | Não | Simulação de automação mostrada no diff | Sim | `owner` |
 | `marketing` | Sim, com `BudgetGuard` | Não | Não | Sim. Aumento de teto pede confirmação explícita com o valor anterior e o novo (PRD 9.2) | `owner` |
-| `platform_bundle` (Git) | CI | Suíte de todos os tenants | Não | Merge com revisão. Canary por tenant | Engenharia |
+| `platform_bundle` (Git) | CI | Suíte de todos os tenants | Não | Merge com revisão. Canary do deploy, por request e de todos os tenants juntos, não por tenant ([traffic split](../../04-infra/ambientes-e-deploy.md#deploy-por-revisão-e-traffic-split); proposta da revisão de infraestrutura de 12/11/2026, ACE-38) | Engenharia |
 
 Um candidato com seções de mais de uma linha segue o gate mais forte entre elas.
 

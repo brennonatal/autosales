@@ -194,7 +194,7 @@ Detalhe técnico: [gcp-topologia.md](../04-infra/gcp-topologia.md), [monorepo.md
 - Kill switch por tenant (`kill_switches`) e pausa por conversa (`conversations.ai_mode = paused`/`handoff`) funcionando. Ficam no M1 porque o go-live da clínica piloto os usa (DEC-46). Freio anti-loop com robôs ativo. Opt-out e pedido de humano suspendem a conversa (SYS-CH-05).
 - Ações externas iniciadas: verificação do app OAuth do Google para os escopos de Calendar (nome do app, domínio provisório neutro de prod (DEC-04, VER-54) e política de privacidade prontos) e pedido de Tech Provider à Meta (modelo B para clínicas novas; a clínica piloto fica no modelo A, app por clínica; DEC-31, 10/11/2026).
 - Sandbox não gera envio real nem mutação externa (AT-18).
-- Provider de LLM do go-live escolhido por eval entre OpenAI, Claude e Gemini (via Vertex), por qualidade, custo e residência; JUR-13 é critério eliminatório (DEC-29, 10/11/2026; [ADR-0012](../adr/0012-provider-de-llm.md), VAL-16).
+- Provider de LLM do go-live escolhido por eval entre OpenAI, Claude e Gemini (via Vertex), por qualidade, custo e residência; JUR-13 é critério eliminatório (DEC-29, 10/11/2026; [ADR-0012](../adr/0012-provider-de-llm.md), VAL-16). Proposta: o modelo secundário, de outro provider, passa no mesmo eval e no JUR-13 ([ADR 0033](../adr/0033-fallback-de-llm-e-modo-degradado.md), ACE-41).
 
 **Dependências:** M0; modelo de dados e de configuração aprovados (EP-94, EP-95); número e app Meta de teste; dataset anonimizado autorizado ([ADR-0019](../adr/0019-retencao-e-dados-sensiveis.md)); prompts atuais como referência (repositório privado `glow-hub-docs`, `docs/04-agentes/`).
 
@@ -244,7 +244,7 @@ Tem duas partes. M3a pode começar durante o M1, com agentes de IA em paralelo (
 - Controles de ativação no sistema novo: pausa de automações por tenant e allowlist de teste do agente (F-IAG-14, P0 técnico; DEC-46).
 - Inbox atualiza em tempo real via SSE ([ADR-0010](../adr/0010-realtime-sse-listen-notify.md)).
 - Piloto em staging com número de teste: login, conversa, agendamento, handoff.
-- Runbooks da seção 12.3 do PRD escritos. Restore do Cloud SQL testado contra RPO 5 min (PITR) e RTO 1 h (DEC-28, 10/11/2026, [ADR-0007](../adr/0007-cloud-sql-postgres-e-rls.md)). HA regional do Cloud SQL de prod ligada a partir do go-live (DEC-05, 10/11/2026).
+- Runbooks da seção 12.3 do PRD escritos. Restore do Cloud SQL testado contra RPO 5 min (PITR) e RTO 1 h (DEC-28, 10/11/2026, [ADR-0007](../adr/0007-cloud-sql-postgres-e-rls.md)). HA regional do Cloud SQL de prod ligada a partir do go-live (DEC-05, 10/11/2026). Proposta da revisão de infraestrutura de 12/11/2026: runbook de restore ensaiado com tempo por passo (VAL-57), failover medido sem perda de task nem de realtime (VAL-52, VAL-58), filas e justiça entre clínicas no teste de carga (VAL-53, VAL-54), quota de LLM do primário e do secundário compatível com o pico (VAL-59) e paging do P1 com ack funcionando (DEC-71).
 - Revisão jurídica dos três policy packs (CFM, CFO, CFBM) concluída antes do piloto (JUR-07, DEC-14).
 - Política de retenção decidida ([ADR-0019](../adr/0019-retencao-e-dados-sensiveis.md)) antes do go-live da clínica piloto com dados reais. DPA do GCP e do provider de LLM, adendo de suboperadores com a clínica piloto e análise de transferência internacional fechados (EP-38).
 - Configuração da clínica piloto publicada e aprovada por ela, eval rodado antes de ligar o agente.

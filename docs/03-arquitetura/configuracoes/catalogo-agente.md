@@ -15,7 +15,7 @@ Parte do [Catálogo de configurações](../configuracoes.md#catálogo-de-configu
 | `agent.persona.message_style` | `{max_chars_per_message: 80..1000, split_into_blocks: bool, emoji: none\|light\|moderate}` | `{300, true, light}` | T | Sim | Divisão em blocos (F-IAG-04) |
 | `agent.persona.ai_disclosure` | enum `when_asked`, `first_message` | `when_asked`; piso G `when_asked` (DEC-15, decisão do Dono sujeita a aval jurídico) | G, T (`restrict`) | Sim | Como o agente responde se perguntarem se é IA |
 | `agent.persona.examples[]` | até 10 de `{situation, good, avoid}`, com placeholders | [] | T | Sim | Exemplos de tom; lint de dado pessoal |
-| `agent.persona.fallback_replies` | `{video, unsupported_media, safe_failure, call_unavailable}` | textos do template de sistema | T | Sim | Respostas padrão (F-IAG-02, F-IAG-08). `call_unavailable`: ligação que o agente não atende (proposta, ADR 0027). |
+| `agent.persona.fallback_replies` | `{video, unsupported_media, safe_failure, call_unavailable, provider_delay}` | textos do template de sistema | T | Sim | Respostas padrão (F-IAG-02, F-IAG-08). `call_unavailable`: ligação que o agente não atende (proposta, ADR 0027). `provider_delay`: aviso de espera com o LLM indisponível (proposta, [ADR 0033](../../adr/0033-fallback-de-llm-e-modo-degradado.md)). |
 
 ## Policy do agente (`agent.policy`)
 
@@ -30,9 +30,9 @@ Parte do [Catálogo de configurações](../configuracoes.md#catálogo-de-configu
 | `agent.policy.context_messages` | int 10..60 | 30 | G, T (`clamp`) | Sim | Histórico no contexto |
 | `agent.policy.max_tool_calls_per_turn` | int 1..8 | 8 (teto G, PRD 7.2) | G, T (`clamp`) | Sim | Limite do loop |
 | `agent.policy.max_turns_per_conversation_hour` | int 1..60 | 20 | G, T (`clamp`) | Sim | Acima disso, handoff (anti-loop) |
-| `agent.policy.daily_llm_cost_cap_micros` | int, micros de USD | do plano | P, T (`clamp`) | Sim | Mesma unidade de `agent_turns.cost_micros` (moeda dos providers), sem câmbio no corte. Acima disso, agente só faz handoff |
+| `agent.policy.daily_llm_cost_cap_micros` | int, micros de USD | do plano | P, T (`clamp`) | Sim | Mesma unidade de `agent_turns.cost_micros` (moeda dos providers), sem câmbio no corte. Acima disso, agente só faz handoff. O que soma (tipos de turno, mídia; Simulador fora): [budgets](../agent-runtime.md#budgets-e-limites) |
 | `agent.policy.daily_voice_cost_cap_micros` | int, micros de USD | do plano | P, T (`clamp`) | Sim | Teto diário de voz (TTS e minutos), separado do teto de LLM (proposta, ADR 0026). Acima dele, a nota sai em texto e a ligação recebe `call_unavailable` |
-| `agent.policy.model_profile` | `Ref<model_profiles>` do bundle | default do bundle | G, P; T só pela operação | Sim | Provider, modelo e parâmetros ([ADR 0012](../../adr/0012-provider-de-llm.md)) |
+| `agent.policy.model_profile` | `Ref<model_profiles>` do bundle | default do bundle | G, P; T só pela operação | Sim | Provider, modelo e parâmetros ([ADR 0012](../../adr/0012-provider-de-llm.md)). Primário e secundário de provider independente, os dois aprovados no eval (proposta, [ADR 0033](../../adr/0033-fallback-de-llm-e-modo-degradado.md)) |
 
 ## Voz do agente (`agent.voice`)
 

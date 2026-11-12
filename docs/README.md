@@ -107,6 +107,7 @@ Plataforma SaaS para clínicas de estética. Um agente de IA atende o paciente n
 - [0030. Precificação por procedimento](adr/0030-precificacao-por-procedimento.md) (proposta, P1; revê em parte a 0025 se aceita)
 - [0031. DRE gerencial](adr/0031-dre-gerencial.md) (proposta, P1; revê em parte a 0025 se aceita)
 - [0032. Edição de vídeo por plano de edição, renderizada com FFmpeg](adr/0032-edicao-de-video-por-plano-de-edicao.md) (proposta, P3; amplia F-CNT-04)
+- [0033. Fallback de LLM e modo degradado](adr/0033-fallback-de-llm-e-modo-degradado.md) (proposta; revê em parte a 0012 se aceita)
 
 ## Regras deste repositório de docs
 

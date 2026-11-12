@@ -167,6 +167,7 @@ Módulo `channels` · Dados SAÚDE (o arquivo pode ter) · Retenção MÍDIA
 | `sha256` | bytea | N | | |
 | `origin` | text | N | | `inbound`, `outbound_upload`, `campaign_asset`, `outbound_tts`, `voice_sample`, `voice_consent` (os três últimos: proposta, ADR 0026) |
 | `processing_state` | text | N | `'pending'` | `pending`, `ready`, `failed`, `unsupported` |
+| `cost_micros` | bigint | N | 0 | Custo de transcrição ou descrição no `media-prepare`, em micros de USD. Soma no teto diário de LLM (proposta, ACE-45, [budgets](../agent-runtime.md#budgets-e-limites)) |
 | `retention_until` | timestamptz | N | | Calculado da política do tenant |
 | `purged_at` | timestamptz | S | | Objeto apagado; linha mantida |
 
@@ -214,11 +215,12 @@ Módulo `conversations` · Dados — · Retenção TRANSACIONAL
 | `last_inbound_at`, `last_outbound_at` | timestamptz | S | | Para exibição. A janela de 24h lê `channel_sessions`, não esta coluna |
 | `awaiting_reply_since` | timestamptz | S | | Inbound sem resposta. Base de "conversa sem resposta" na fila de trabalho |
 | `turn_lease_until` | timestamptz | S | | Lease do turno do agente ([Agent runtime](../agent-runtime.md#debounce-de-mensagens)) |
-| `turn_lease_owner` | text | S | | |
+| `turn_lease_owner` | text | S | | Dono da lease. Toda escrita do turno confere o dono; assumir a conversa limpa a coluna (proposta, ACE-35, [Agent runtime](../agent-runtime.md#lease-com-dono-e-teto-do-turno)) |
+| `turn_waiting_since` | timestamptz | S | | Turno estacionado pelo limite da clínica, à espera de ser acordado (proposta, ACE-34, [Agent runtime](../agent-runtime.md#limite-de-turnos-simultâneos-por-clínica)) |
 | `version` | int | N | 1 | |
 
 Constraints: `UNIQUE (tenant_id, channel_account_id, contact_identity_id)`; `UNIQUE (tenant_id, id, channel_account_id)` (alvo da FK composta de `messages`); `UNIQUE (tenant_id, id, contact_id)` (alvo da FK composta de `attribution_touches`); `CHECK ((ai_mode = 'handoff') OR assignee_user_id IS NULL)`.
-Índices: `(tenant_id, last_message_at DESC)` (lista do inbox); `(tenant_id, assignee_user_id) WHERE ai_mode = 'handoff'`; `(tenant_id, awaiting_reply_since) WHERE awaiting_reply_since IS NOT NULL`; `(tenant_id, contact_id)`; `(tenant_id, turn_lease_until) WHERE turn_lease_until IS NOT NULL` (contagem de turnos simultâneos da clínica, DEC-61).
+Índices: `(tenant_id, last_message_at DESC)` (lista do inbox); `(tenant_id, assignee_user_id) WHERE ai_mode = 'handoff'`; `(tenant_id, awaiting_reply_since) WHERE awaiting_reply_since IS NOT NULL`; `(tenant_id, contact_id)`; `(tenant_id, turn_lease_until) WHERE turn_lease_until IS NOT NULL` (contagem de turnos simultâneos da clínica, DEC-61); `(tenant_id, turn_waiting_since) WHERE turn_waiting_since IS NOT NULL` (próximo turno estacionado da clínica, proposta).
 
 Etiquetas não ficam na conversa: são do contato (`contact_tags`). Classificação de desfecho fica na oportunidade.
 
@@ -245,6 +247,7 @@ Módulo `conversations` (só ele grava; resultado de envio e status de entrega v
 | `block_index` | smallint | S | | Ordem na resposta em partes (F-IAG-04) |
 | `outbound_key` | text | S | | Chave determinística do envio (turno, job ou ação do console) |
 | `send_state` | text | S | | [`send_state`](estados-e-enums.md#canais-e-mensagens). Só outbound |
+| `send_lease_until` | timestamptz | S | | Prazo da tentativa em `sending`. Antes dele, retry não marca `ambiguous` (proposta, ACE-35, [backend](../backend-e-modulos.md#idempotência)) |
 | `block_reason` | text | S | | Código da elegibilidade negada (F-PRV-01) |
 | `delivery_state` | text | S | | [`delivery_state`](estados-e-enums.md#canais-e-mensagens). Só outbound |
 | `delivery_error_code` | text | S | | |
@@ -255,7 +258,7 @@ Módulo `conversations` (só ele grava; resultado de envio e status de entrega v
 | `content_purged_at` | timestamptz | S | | `message_contents` apagado |
 
 Constraints: `UNIQUE (tenant_id, channel_account_id, provider_message_id) WHERE provider_message_id IS NOT NULL`; `UNIQUE (tenant_id, id, occurred_at)` (alvo da FK composta de `message_contents`); `UNIQUE (tenant_id, outbound_key) WHERE outbound_key IS NOT NULL`; `CHECK (direction = 'outbound' OR (send_state IS NULL AND delivery_state IS NULL))`.
-Índices: `(tenant_id, conversation_id, occurred_at DESC)`; `(tenant_id, conversation_id) WHERE direction = 'inbound' AND turn_id IS NULL` (pendentes do turno); `(tenant_id, send_state) WHERE send_state IN ('sending','ambiguous')`.
+Índices: `(tenant_id, conversation_id, occurred_at DESC, id DESC)` (`id` desempata o mesmo segundo, [agent runtime](../agent-runtime.md#debounce-de-mensagens)); `(tenant_id, conversation_id) WHERE direction = 'inbound' AND turn_id IS NULL` (pendentes do turno); `(tenant_id, send_state) WHERE send_state IN ('sending','ambiguous')`.
 
 ## `message_contents`
 

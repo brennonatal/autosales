@@ -63,3 +63,17 @@ Status consolidado em [Pendências](../pendencias/README.md).
 - [ ] Timeout do backend no HTTPS Load Balancer para conexões SSE longas com Cloud Run.
 - [ ] Comportamento de buffering de proxies (desligar compressão e buffering na rota de stream).
 - [ ] Custo de manter conexões abertas na `api` (cobrança por request vs por instância).
+
+## Complemento de 12/11/2026
+
+Proposta da revisão de infraestrutura de 12/11/2026 (ACE-40). Detalha a reconexão sem mudar a decisão.
+
+A decisão cobre a queda do stream do navegador, mas não a queda da conexão `LISTEN` da instância. Num failover do HA, numa manutenção do Cloud SQL ou num reset de TCP, o `LISTEN` cai e o stream SSE do navegador continua aberto. Os `NOTIFY` emitidos até o `LISTEN` voltar se perdem, e nenhum cliente refaz consulta. A consequência negativa "o refetch cobre" só vale com estas regras:
+
+- Ao recriar o `LISTEN`, a instância manda o evento `resync` a todos os seus streams SSE. O cliente trata `resync` como uma reconexão e refaz as consultas da tela.
+- A conexão `LISTEN` tem keepalive TCP e um teste periódico, para a queda silenciosa ser detectada em segundos.
+- O stream manda heartbeat, e uma mutação pendente (202) não depende só do SSE.
+
+Detalhe em [Dados e tenancy, Realtime](../03-arquitetura/dados-e-tenancy.md#realtime) e [Frontend](../03-arquitetura/frontend.md#inbox-em-tempo-real-sse).
+
+A consequência "volume alto de NOTIFY pesa no Postgres; revisar com métricas" ganha métrica e limite: status de entrega não emite NOTIFY por mensagem, o uso da fila de notificações tem alerta, e o teste de carga mede a espera de commit com rajada de status. Se ela pesar, tirar o NOTIFY da transação de negócio pede nova ADR. Detalhe em [Dados e tenancy, Realtime](../03-arquitetura/dados-e-tenancy.md#realtime).

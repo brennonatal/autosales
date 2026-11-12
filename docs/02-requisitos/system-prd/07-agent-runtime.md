@@ -51,6 +51,7 @@ Valores são exemplos a configurar por clínica; políticas de segurança globai
 | Pedido clínico/urgência | Classificador + regras duras de encaminhamento; não simular triagem médica |
 | Exfiltração entre tenants | Contexto autenticado, RLS, filtros e testes adversariais |
 | Loop de tool calls ou custos excessivos | Quotas, limites por turno, timeout, circuit breaker |
+| Provider de LLM fora do ar ou sem quota | Modelo secundário de outro provider aprovado no mesmo eval; aviso de espera e nova tentativa antes do handoff; handoff por falha de provider volta sozinho ao agente (proposta, [ADR 0033](../../adr/0033-fallback-de-llm-e-modo-degradado.md)) |
 | Ação sem consentimento | `PolicyDecision` separada do agente; validação na hora do envio |
 | Memória contaminada | Estado estruturado com proveniência e TTL; sem autoeditar policies |
 | Resposta errada sobre agendamento | Compor a partir de `AppointmentActionResult.status` |

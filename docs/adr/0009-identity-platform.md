@@ -51,3 +51,7 @@ Status consolidado em [Pendências](../pendencias/README.md).
 - [ ] Localização de armazenamento dos dados de usuário no Identity Platform.
 - [ ] Sessão no Next.js: cookie de sessão HttpOnly emitido pela `api`, aceito em ACE-17 (10/11/2026) ([0004](0004-frontend-nextjs.md), [frontend](../03-arquitetura/frontend.md#auth-com-identity-platform)). Validar em staging.
 - [ ] Domínio e remetente dos e-mails de autenticação (domínio provisório neutro, DEC-04; nome em VER-54).
+
+## Complemento de 12/11/2026
+
+Revisão de infraestrutura, proposta (ACE-43). Detalha a decisão sem mudá-la. O login por senha vai do navegador direto ao Identity Platform e não passa pelo Load Balancer, então o rate limit do Cloud Armor não protege contra tentativa de senha em massa. A proteção fica no próprio Identity Platform: reCAPTCHA Enterprise no login (pelo Identity Platform) e no cadastro e aceite de convite (validado pela `api`, porque o Admin SDK não passa pelo reCAPTCHA do Identity Platform), proteção contra enumeração de e-mail, chave de API restrita por referrer e `signUp` pelo cliente desligado, já que cadastro e convite passam pela `api` ([gcp-topologia](../04-infra/gcp-topologia.md#identity-platform)). MFA continua opcional para `staff`; torná-lo obrigatório é o DEC-72.

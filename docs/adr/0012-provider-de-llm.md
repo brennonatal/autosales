@@ -2,7 +2,7 @@
 
 - **Status:** Aceita (10/11/2026, DEC-29: provider do go-live escolhido por eval no M1)
 - **Data:** 08/11/2026
-- **Relacionadas:** [0002](0002-regiao-e-residencia-de-dados.md), [0018](0018-substituicao-do-n8n.md), [0019](0019-retencao-e-dados-sensiveis.md), PRD seções 7 e ADR-008, NFR-03, NFR-12
+- **Relacionadas:** [0002](0002-regiao-e-residencia-de-dados.md), [0033](0033-fallback-de-llm-e-modo-degradado.md), [0018](0018-substituicao-do-n8n.md), [0019](0019-retencao-e-dados-sensiveis.md), PRD seções 7 e ADR-008, NFR-03, NFR-12
 
 ## Contexto
 
@@ -85,7 +85,7 @@ Duas decisões, em momentos diferentes:
 
 Status consolidado em [Pendências](../pendencias/README.md).
 
-- [ ] Eval comparativo dos candidatos no M1 (VAL-16, prazo antecipado por DEC-29).
+- [ ] Eval comparativo dos candidatos no M1 (VAL-16, prazo antecipado por DEC-29). A [0033](0033-fallback-de-llm-e-modo-degradado.md) (proposta, ACE-41) reveria o item 3 se aceita: modelo secundário no `model_profile`, escolhido no mesmo eval, com troca automática quando o circuit breaker abre.
 - [ ] Disponibilidade regional de Claude no Vertex AI em `southamerica-east1`.
 - [ ] Versões Gemini disponíveis em `southamerica-east1` e se exigem provisioned throughput.
 - [ ] Termos de retenção, treino e DPA de cada provider.
