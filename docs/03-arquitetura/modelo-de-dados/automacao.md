@@ -31,7 +31,7 @@ Módulo `messaging_automation` · Dados — · Retenção OPERACIONAL (90 dias a
 | `payload` | jsonb | N | `'{}'` | Só IDs e parâmetros. Sem conteúdo |
 | `attempt_count` | smallint | N | 0 | |
 | `executed_release_id` | uuid | S | | → `config_releases` |
-| `result_message_id` | uuid | S | | Mensagem gerada |
+| `result_message_id` | uuid | S | | → `messages`. Mensagem gerada |
 | `cancel_reason` | text | S | | `appointment_cancelled`, `contact_replied`, `handoff_open`, `opted_out`, `step_removed`, `feature_disabled`, `kill_switch`... |
 | `last_error_code` | text | S | | |
 | `finished_at` | timestamptz | S | | |

@@ -200,24 +200,24 @@ Módulo `conversations` · Dados — · Retenção TRANSACIONAL
 
 | Coluna | Tipo | Nulo | Default | Nota |
 |---|---|---|---|---|
-| `contact_id` | uuid | N | | → `contacts` |
+| `contact_id` | uuid | N | | → `contacts`. Cópia de `contact_channel_identities.contact_id`, na FK composta `(tenant_id, contact_identity_id, contact_id)` |
 | `contact_identity_id` | uuid | N | | → `contact_channel_identities` |
 | `channel_account_id` | uuid | N | | → `channel_accounts` |
 | `state` | text | N | `'open'` | [`conversation_state`](estados-e-enums.md#conversa) (PRD 4.1) |
 | `state_changed_at` | timestamptz | N | now() | |
 | `ai_mode` | text | N | `'auto'` | `auto`, `paused`, `handoff`. Única fonte da pausa |
 | `ai_mode_changed_at` | timestamptz | N | now() | |
-| `ai_mode_changed_by` | uuid | S | | → `users` |
+| `ai_mode_changed_by_user_id` | uuid | S | | → `users` |
 | `assignee_user_id` | uuid | S | | → `users`. Projeção do handoff aberto, gravada na mesma transação |
 | `pinned_release_id` | uuid | S | | → `config_releases`. Pin de canary ([Configurações](../configuracoes/ciclo-de-vida.md)) |
-| `last_message_at` | timestamptz | S | | |
-| `last_inbound_at`, `last_outbound_at` | timestamptz | S | | |
+| `last_message_at` | timestamptz | S | | Projeção síncrona de `messages` (esta coluna e as três abaixo), gravada com a mensagem |
+| `last_inbound_at`, `last_outbound_at` | timestamptz | S | | Para exibição. A janela de 24h lê `channel_sessions`, não esta coluna |
 | `awaiting_reply_since` | timestamptz | S | | Inbound sem resposta. Base de "conversa sem resposta" na fila de trabalho |
 | `turn_lease_until` | timestamptz | S | | Lease do turno do agente ([Agent runtime](../agent-runtime.md#debounce-de-mensagens)) |
 | `turn_lease_owner` | text | S | | |
 | `version` | int | N | 1 | |
 
-Constraints: `UNIQUE (tenant_id, channel_account_id, contact_identity_id)`; `CHECK ((ai_mode = 'handoff') OR assignee_user_id IS NULL)`.
+Constraints: `UNIQUE (tenant_id, channel_account_id, contact_identity_id)`; `UNIQUE (tenant_id, id, channel_account_id)` (alvo da FK composta de `messages`); `UNIQUE (tenant_id, id, contact_id)` (alvo da FK composta de `attribution_touches`); `CHECK ((ai_mode = 'handoff') OR assignee_user_id IS NULL)`.
 Índices: `(tenant_id, last_message_at DESC)` (lista do inbox); `(tenant_id, assignee_user_id) WHERE ai_mode = 'handoff'`; `(tenant_id, awaiting_reply_since) WHERE awaiting_reply_since IS NOT NULL`; `(tenant_id, contact_id)`; `(tenant_id, turn_lease_until) WHERE turn_lease_until IS NOT NULL` (contagem de turnos simultâneos da clínica, DEC-61).
 
 Etiquetas não ficam na conversa: são do contato (`contact_tags`). Classificação de desfecho fica na oportunidade.
@@ -231,9 +231,9 @@ Módulo `conversations` (só ele grava; resultado de envio e status de entrega v
 | Coluna | Tipo | Nulo | Default | Nota |
 |---|---|---|---|---|
 | `conversation_id` | uuid | N | | → `conversations` |
-| `channel_account_id` | uuid | N | | Denormalizado para a chave de dedup |
+| `channel_account_id` | uuid | N | | Cópia de `conversations.channel_account_id` para a chave de dedup, na FK composta `(tenant_id, conversation_id, channel_account_id)` |
 | `direction` | text | N | | `inbound`, `outbound` |
-| `sender_type` | text | N | | `contact`, `agent`, `staff`, `automation`, `system` |
+| `sender_type` | text | N | | [`actor_type`](estados-e-enums.md#atores): `contact`, `agent`, `staff`, `system`, mais `automation` |
 | `sender_user_id` | uuid | S | | → `users`, quando `staff` |
 | `content_type` | text | N | | [`message_content_type`](estados-e-enums.md#canais-e-mensagens) |
 | `media_object_id` | uuid | S | | → `media_objects` |
@@ -254,7 +254,7 @@ Módulo `conversations` (só ele grava; resultado de envio e status de entrega v
 | `config_release_id` | uuid | S | | → `config_releases`. Release usado na checagem de envio |
 | `content_purged_at` | timestamptz | S | | `message_contents` apagado |
 
-Constraints: `UNIQUE (tenant_id, channel_account_id, provider_message_id) WHERE provider_message_id IS NOT NULL`; `UNIQUE (tenant_id, outbound_key) WHERE outbound_key IS NOT NULL`; `CHECK (direction = 'outbound' OR (send_state IS NULL AND delivery_state IS NULL))`.
+Constraints: `UNIQUE (tenant_id, channel_account_id, provider_message_id) WHERE provider_message_id IS NOT NULL`; `UNIQUE (tenant_id, id, occurred_at)` (alvo da FK composta de `message_contents`); `UNIQUE (tenant_id, outbound_key) WHERE outbound_key IS NOT NULL`; `CHECK (direction = 'outbound' OR (send_state IS NULL AND delivery_state IS NULL))`.
 Índices: `(tenant_id, conversation_id, occurred_at DESC)`; `(tenant_id, conversation_id) WHERE direction = 'inbound' AND turn_id IS NULL` (pendentes do turno); `(tenant_id, send_state) WHERE send_state IN ('sending','ambiguous')`.
 
 ## `message_contents`
@@ -265,7 +265,7 @@ Módulo `conversations` · Dados SAÚDE · Retenção CONTEÚDO · PK `(tenant_i
 
 | Coluna | Tipo | Nulo | Default | Nota |
 |---|---|---|---|---|
-| `message_id` | uuid | N | | → `messages` |
+| `message_id` | uuid | N | | → `messages`, na FK composta `(tenant_id, message_id, occurred_at)` com `ON UPDATE CASCADE` (a saída grava a hora do envio depois do insert) |
 | `body` | text | S | | Texto ou legenda |
 | `transcript` | text | S | | Transcrição de áudio |
 | `media_description` | text | S | | Descrição de imagem ou leitura de PDF |
@@ -298,7 +298,7 @@ Módulo `conversations` · Dados SAÚDE (`summary`) · Retenção TRANSACIONAL (
 | `conversation_id` | uuid | N | | → `conversations` |
 | `status` | text | N | `'open'` | [`handoff_status`](estados-e-enums.md#conversa) |
 | `reason_code` | text | N | | [`handoff_reason`](estados-e-enums.md#conversa) |
-| `requested_by_type` | text | N | | `agent`, `staff`, `contact`, `system` |
+| `requested_by_type` | text | N | | [`actor_type`](estados-e-enums.md#atores): `agent`, `staff`, `contact`, `system` |
 | `requested_by_user_id` | uuid | S | | → `users` |
 | `summary` | text | S | | Contexto deixado pelo agente |
 | `turn_id` | uuid | S | | → `agent_turns` |
@@ -320,27 +320,23 @@ Módulo `conversations` · Dados PII · Retenção TRANSACIONAL
 | Coluna | Tipo | Nulo | Default | Nota |
 |---|---|---|---|---|
 | `conversation_id` | uuid | N | | → `conversations` |
-| `channel_account_id` | uuid | N | | → `channel_accounts` |
-| `contact_id` | uuid | S | | → `contacts`. Nulo sem caller id |
 | `direction` | text | N | | [`call_direction`](estados-e-enums.md#canais-e-mensagens) |
 | `provider` | text | N | | `elevenlabs` |
 | `provider_call_id` | text | N | | ID da conversa no provider |
 | `meta_call_id` | text | S | | WACID, quando o provider repassa |
 | `status` | text | N | | [`call_status`](estados-e-enums.md#canais-e-mensagens) |
 | `call_message_id` | uuid | S | | → `messages` (`content_type = call`): cartão na conversa. Transcrito em `message_contents.transcript`, resumo em `message_contents.body` |
-| `turn_id` | uuid | S | | → `agent_turns` (`kind = call`) |
-| `config_release_id` | uuid | N | | → `config_releases`. Fixado na primeira fala |
-| `effective_hash` | bytea | N | | |
+| `turn_id` | uuid | S | | → `agent_turns` (`kind = call`). Release, `effective_hash` e custo de LLM ficam no turno. Nulo só antes da primeira fala (ligação feita pelo agente e não atendida, M6) |
 | `voice_ref` | text | N | | `preset:<key>` ou `clone:<id>` usado |
 | `started_at`, `answered_at`, `ended_at` | timestamptz | S | | |
 | `duration_s` | int | S | | |
 | `end_reason` | text | S | | `completed`, `agent_end_call`, `handoff`, `max_duration`, `not_eligible`, `provider_error`, `timeout` |
 | `handoff_id` | uuid | S | | → `handoffs` |
-| `cost_micros` | bigint | N | 0 | Provider de voz + LLM |
+| `cost_micros` | bigint | N | 0 | Só o provider de voz (minutos). O LLM da ligação, inclusive o resumo, fica em `agent_turns.cost_micros` do turno |
 | `cost_currency` | char(3) | N | `'USD'` | |
 | `provider_data_deleted_at` | timestamptz | S | | Conversa apagada no provider |
 
-Constraints: `UNIQUE (tenant_id, provider, provider_call_id)`. Índice parcial `(tenant_id) WHERE status = 'in_progress'` (limite de ligações simultâneas). A ligação toma a lease da conversa; o turno de texto espera o `call-ended`.
+Constraints: `UNIQUE (tenant_id, provider, provider_call_id)`; `CHECK (status NOT IN ('in_progress','completed') OR turn_id IS NOT NULL)`. Índice parcial `(tenant_id) WHERE status = 'in_progress'` (limite de ligações simultâneas). A ligação toma a lease da conversa; o turno de texto espera o `call-ended`. Contato e número vêm da conversa. Ligação sem caller id resolvido não abre sessão ([ADR 0027](../../adr/0027-ligacoes-do-agente-pelo-whatsapp.md), item 4).
 
 ## `call_permissions` (M6, proposta)
 

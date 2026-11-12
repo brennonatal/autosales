@@ -10,8 +10,7 @@ erDiagram
   tenants ||--o{ professionals : "registro"
   tenants ||--o{ services : "registro"
   tenants ||--o{ notification_recipients : "registro"
-  locations ||--o{ availability_exceptions : "bloqueia"
-  professionals ||--o{ availability_exceptions : "bloqueia"
+  locations ||--o{ availability_exceptions : "fecha"
   tenants ||--|| config_drafts : "rascunho"
   tenants ||--o{ config_releases : "versões"
   tenants ||--|| config_deployments : "no ar"
@@ -81,22 +80,20 @@ Constraints: `UNIQUE (tenant_id, phone_hash) WHERE status = 'active'`.
 
 ## `availability_exceptions`
 
-Feriado, fechamento, bloqueio e férias. Controle operacional, vale na hora.
+Feriado e fechamento da clínica ou de uma unidade. Controle operacional, vale na hora. Férias e bloqueios de profissional não ficam aqui: são eventos na agenda Google dele, lidos por `calendar_busy_blocks` e pelo provider (DEC-18, [ADR 0014](../../adr/0014-calendar-provider-google.md)).
 
 Módulo `clinic_config` · Dados — · Retenção TRANSACIONAL
 
 | Coluna | Tipo | Nulo | Default | Nota |
 |---|---|---|---|---|
-| `scope` | text | N | | `tenant`, `location`, `professional` |
-| `location_id` | uuid | S | | → `locations` |
-| `professional_id` | uuid | S | | → `professionals` |
-| `kind` | text | N | | `holiday`, `closure`, `block`, `vacation` |
+| `location_id` | uuid | S | | → `locations`. Nulo: a clínica inteira fecha (todos os horários, inclusive online). Preenchido: só os horários presenciais dessa unidade |
+| `kind` | text | N | | `holiday`, `closure` |
 | `starts_at`, `ends_at` | timestamptz | N | | `CHECK (ends_at > starts_at)` |
 | `reason` | text | S | | Sem dado pessoal (lint) |
 | `created_by_user_id` | uuid | N | | → `users` |
 | `cancelled_at` | timestamptz | S | | |
 
-Constraints: `CHECK ((scope = 'tenant' AND location_id IS NULL AND professional_id IS NULL) OR (scope = 'location' AND location_id IS NOT NULL) OR (scope = 'professional' AND professional_id IS NOT NULL))`. Índice `(tenant_id, starts_at, ends_at) WHERE cancelled_at IS NULL`.
+Índice `(tenant_id, starts_at, ends_at) WHERE cancelled_at IS NULL`.
 
 ## `notification_rules`
 
@@ -109,7 +106,7 @@ Módulo `clinic_config` · Dados — · Retenção TRANSACIONAL
 | `event` | text | N | | `handoff_opened`, `contact_message_unassigned`, `work_item_created`, `connection_broken` |
 | `channels` | text[] | N | | Subconjunto de `browser`, `whatsapp_template`, `email` |
 | `recipient_roles` | text[] | N | `'{}'` | |
-| `recipient_user_ids` | uuid[] | N | `'{}'` | Validados contra `memberships` no caso de uso |
+| `recipient_user_ids` | uuid[] | N | `'{}'` | Sem FK ([lista de IDs](../modelo-de-dados.md#convenções-deste-schema)). Ao salvar, só usuários com membership `active` no tenant. No envio, o destinatário é resolvido de novo: (`recipient_roles` ∪ `recipient_user_ids`) ∩ memberships `active`; ID sem membership ativa é ignorado. Remover membro não toca a regra. Conjunto vazio: aviso aos `owner` ([regra sem destinatário](../configuracoes/catalogo-canais-e-automacoes.md#notificações-da-equipe-notifications)) |
 | `include_on_call` | boolean | N | false | |
 | `enabled` | boolean | N | true | |
 
@@ -130,7 +127,9 @@ Módulo `clinic_config` · Dados — · Retenção TRANSACIONAL
 | `min_sample` | int | N | 3 | |
 | `schedule_days` | smallint[] | N | `'{1,2,3,4,5}'` | ISO, 1 = segunda |
 | `schedule_time` | time | N | | Hora local do tenant |
-| `recipients` | jsonb | N | | Mesma forma de `notification_rules` |
+| `recipient_roles` | text[] | N | `'{}'` | Mesmas três colunas de destinatário de `notification_rules` |
+| `recipient_user_ids` | uuid[] | N | `'{}'` | Mesma regra de `notification_rules.recipient_user_ids` |
+| `include_on_call` | boolean | N | false | |
 | `enabled` | boolean | N | true | |
 | `last_evaluated_at`, `last_fired_at` | timestamptz | S | | |
 
@@ -159,11 +158,11 @@ Módulo `policy` · Dados — · Retenção LEGAL · `tenant_id` nulo só para e
 | `campaign_id` | uuid | S | | → `campaigns` |
 | `target` | text | N | | `agent`, `automations`, `all_outbound`, `marketing`, `voice` e `calls` (proposta, ADR 0026, ADR 0027) |
 | `reason` | text | N | | |
-| `activated_by_type` | text | N | | `user`, `platform_user`, `system` |
-| `activated_by_id` | uuid | S | | |
+| `activated_by_type` | text | N | | [`actor_type`](estados-e-enums.md#atores): `staff`, `platform_user`, `system` |
+| `activated_by_user_id` | uuid | S | | → `users` |
 | `activated_at` | timestamptz | N | now() | |
 | `cleared_at` | timestamptz | S | | |
-| `cleared_by_id` | uuid | S | | |
+| `cleared_by_user_id` | uuid | S | | → `users` |
 
 PK `id` (não composta, por causa do escopo global). Constraints: `CHECK ((scope = 'global') = (tenant_id IS NULL))`; escopo `channel_account` exige `channel_account_id`, `campaign` exige `campaign_id`. Índice `(tenant_id, target) WHERE cleared_at IS NULL`. RLS: lê `tenant_id = app.tenant_id OR tenant_id IS NULL`; escreve global só por função `platform_*`.
 

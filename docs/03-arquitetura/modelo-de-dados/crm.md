@@ -9,7 +9,6 @@ erDiagram
   tags ||--o{ contact_tags : "aplicada"
   funnels ||--o{ funnel_stages : "etapas"
   contacts ||--o{ opportunities : "episódios"
-  funnels ||--o{ opportunities : "no funil"
   funnel_stages ||--o{ opportunities : "na etapa"
   opportunities ||--o{ opportunity_state_history : "timeline"
   opportunities }o--o| appointments : "consulta atual"
@@ -47,7 +46,7 @@ Anonimização (F-PRV-05), numa transação por contato, nesta ordem:
 1. Apaga `channel_sessions` e `test_allowlist_entries` das identidades do contato.
 2. Anonimiza as identidades sem apagá-las (`conversations.contact_identity_id` aponta para elas): `external_id_ciphertext`, `display_hint`, `provider_profile_name` nulos; `external_id_hash` trocado por valor aleatório; `status = 'archived'`.
 3. Apaga `message_contents` das conversas do contato e marca `messages.content_purged_at`.
-4. Apaga `notes`, `agent_memory` e `survey_responses` do contato; anula `reply_suggestions.text`, `tool_calls.arguments` e `result` dos turnos das conversas, `handoffs.summary` e `return_note`, `opportunities.objection`, `work_items.resolution_note`.
+4. Apaga `notes` do contato, dos agendamentos e das oportunidades dele, `agent_memory` das conversas dele e `survey_responses` dos agendamentos dele; anula `reply_suggestions.text`, `tool_calls.arguments` e `result` dos turnos das conversas, `handoffs.summary` e `return_note`, `opportunities.objection`, `work_items.resolution_note`.
 5. Anula `display_name`, `birth_date`, `city`; grava `anonymized_at`.
 
 Metadados e contagens ficam, ligados ao contato anônimo. Mensagem nova do mesmo número cria identidade e contato novos.
@@ -68,7 +67,7 @@ Módulo `crm` · Dados PII · Retenção TRANSACIONAL
 | `provider_profile_name` | text | S | | Nome do perfil no WhatsApp |
 | `status` | text | N | `'active'` | `active`, `archived` |
 
-Constraints: `UNIQUE (tenant_id, provider, external_id_hash)`; `CHECK (status = 'archived' OR external_id_ciphertext IS NOT NULL)`. Índice `(tenant_id, contact_id)`; `(tenant_id, display_hint)`.
+Constraints: `UNIQUE (tenant_id, provider, external_id_hash)`; `CHECK (status = 'archived' OR external_id_ciphertext IS NOT NULL)`; `UNIQUE (tenant_id, id, contact_id)` (alvo da FK composta de `conversations`). Índice `(tenant_id, contact_id)`; `(tenant_id, display_hint)`.
 
 ## `tags` e `contact_tags`
 
@@ -79,7 +78,7 @@ Módulo `crm` · Dados — · Retenção TRANSACIONAL
 | Tabela | Colunas | Constraints |
 |---|---|---|
 | `tags` | `name text`, `tone text` (token do design system), `status` (`registry_status`) | `UNIQUE (tenant_id, lower(name)) WHERE status = 'active'` |
-| `contact_tags` | `contact_id` → `contacts`, `tag_id` → `tags`, `applied_by_type`, `applied_by_user_id`, `applied_at` | PK `(tenant_id, contact_id, tag_id)`; índice `(tenant_id, tag_id)` |
+| `contact_tags` | `contact_id` → `contacts`, `tag_id` → `tags`, `applied_by_user_id` → `users`, `applied_at`. Só a equipe aplica etiqueta | PK `(tenant_id, contact_id, tag_id)`; índice `(tenant_id, tag_id)` |
 
 ## `funnels` e `funnel_stages`
 
@@ -120,10 +119,9 @@ Módulo `crm` · Dados SAÚDE (`objection`, texto livre) · Retenção TRANSACIO
 | Coluna | Tipo | Nulo | Default | Nota |
 |---|---|---|---|---|
 | `contact_id` | uuid | N | | → `contacts` |
-| `funnel_id` | uuid | N | | → `funnels` |
-| `stage_id` | uuid | N | | → `funnel_stages` |
+| `stage_id` | uuid | N | | → `funnel_stages`. O funil é o da etapa |
 | `state` | text | N | `'new'` | [`opportunity_state`](estados-e-enums.md#oportunidade) |
-| `state_changed_at` | timestamptz | N | now() | |
+| `state_changed_at` | timestamptz | N | now() | Projeção síncrona de `opportunity_state_history` |
 | `lost_reason` | text | S | | [`lost_reason`](estados-e-enums.md#oportunidade). Exigido em `lost` |
 | `service_interest_id` | uuid | S | | → `services` |
 | `estimated_value_minor` | bigint | S | | |
@@ -133,14 +131,14 @@ Módulo `crm` · Dados SAÚDE (`objection`, texto livre) · Retenção TRANSACIO
 | `owner_user_id` | uuid | S | | → `users` |
 | `origin_touch_id` | uuid | S | | → `attribution_touches` |
 | `current_appointment_id` | uuid | S | | → `appointments`. Projeção eventual, gravada pelo consumidor de `appointment.*` |
-| `qualified_at` | timestamptz | S | | Primeira entrada em `qualified` ou estado posterior. Não volta a nulo |
+| `qualified_at` | timestamptz | S | | Primeira entrada em `qualified` ou estado posterior. Não volta a nulo. Projeção síncrona de `opportunity_state_history` |
 | `priority_score` | smallint | S | | 0 a 100 (F-ATD-15) |
 | `priority_rule_version` | text | S | | Regra documentada que calculou |
-| `closed_at` | timestamptz | S | | Em `won` e `lost` |
+| `closed_at` | timestamptz | S | | Em `won` e `lost`. Projeção síncrona de `opportunity_state_history` |
 | `version` | int | N | 1 | |
 
-Constraints: `UNIQUE (tenant_id, contact_id) WHERE state NOT IN ('won','lost')` (uma oportunidade aberta por contato, em qualquer funil); `CHECK ((state = 'lost') = (lost_reason IS NOT NULL))`; `CHECK (estimated_value_minor IS NULL OR estimated_value_minor >= 0)`.
-Índices: `(tenant_id, funnel_id, stage_id)` (quadro); `(tenant_id, state, state_changed_at)` (inatividade, relatórios); `(tenant_id, priority_score DESC) WHERE state NOT IN ('won','lost')`.
+Constraints: `UNIQUE (tenant_id, id, contact_id)` (alvo da FK composta de `appointments`); `UNIQUE (tenant_id, contact_id) WHERE state NOT IN ('won','lost')` (uma oportunidade aberta por contato, em qualquer funil); `CHECK ((state = 'lost') = (lost_reason IS NOT NULL))`; `CHECK (estimated_value_minor IS NULL OR estimated_value_minor >= 0)`.
+Índices: `(tenant_id, stage_id)` (quadro: as etapas do funil); `(tenant_id, state, state_changed_at)` (inatividade, relatórios); `(tenant_id, priority_score DESC) WHERE state NOT IN ('won','lost')`.
 
 ## `opportunity_state_history`
 
@@ -153,7 +151,7 @@ Módulo `crm` · Dados — · Retenção TRANSACIONAL · Append-only
 | `opportunity_id` | uuid | N | | → `opportunities` |
 | `from_state`, `to_state` | text | S / N | | |
 | `from_stage_id`, `to_stage_id` | uuid | S | | → `funnel_stages` |
-| `actor_type` | text | N | | `agent`, `staff`, `system` |
+| `actor_type` | text | N | | [`actor_type`](estados-e-enums.md#atores): `agent`, `staff`, `system` |
 | `actor_user_id` | uuid | S | | → `users` |
 | `cause_event_id` | uuid | S | | ID do `domain_events` que causou |
 | `occurred_at` | timestamptz | N | | |
@@ -172,7 +170,6 @@ Módulo `crm` · Dados SAÚDE · Retenção CONTEÚDO
 | `appointment_id` | uuid | S | | → `appointments` |
 | `opportunity_id` | uuid | S | | → `opportunities` |
 | `body` | text | N | | Fora de log, prompt de marketing, CAPI e integrações |
-| `author_type` | text | N | | `staff` |
 | `author_user_id` | uuid | S | | → `users` |
 
 Constraints: `CHECK (num_nonnulls(contact_id, appointment_id, opportunity_id) = 1)`. Índices por cada FK.
@@ -195,8 +192,9 @@ Módulo `crm` · Dados — (`resolution_note` em SAÚDE) · Retenção TRANSACIO
 | `conversation_id` | uuid | S | | → `conversations` |
 | `appointment_id` | uuid | S | | → `appointments` |
 | `handoff_id` | uuid | S | | → `handoffs` |
-| `connection_type` | text | S | | `channel_account`, `calendar_connection`, `ad_account_connection` |
-| `connection_id` | uuid | S | | Sem FK (alvo varia com o tipo) |
+| `channel_account_id` | uuid | S | | → `channel_accounts` (conexão quebrada) |
+| `calendar_connection_id` | uuid | S | | → `calendar_connections` (conexão quebrada) |
+| `ad_account_connection_id` | uuid | S | | → `ad_account_connections` (conexão quebrada, P1) |
 | `due_at` | timestamptz | S | | |
 | `assignee_user_id` | uuid | S | | → `users` |
 | `resolution` | text | S | | `confirmed`, `rescheduled`, `cancelled`, `no_answer`, `resolved`, `other` |
@@ -204,7 +202,7 @@ Módulo `crm` · Dados — (`resolution_note` em SAÚDE) · Retenção TRANSACIO
 | `resolved_by_user_id` | uuid | S | | → `users` |
 | `resolved_at` | timestamptz | S | | |
 
-Constraints: `UNIQUE (tenant_id, dedup_key) WHERE status = 'open'`. Índice `(tenant_id, status, priority, created_at) WHERE status = 'open'`.
+Constraints: `UNIQUE (tenant_id, dedup_key) WHERE status = 'open'`; `CHECK (num_nonnulls(channel_account_id, calendar_connection_id, ad_account_connection_id) <= 1)`. Índice `(tenant_id, status, priority, created_at) WHERE status = 'open'`.
 
 Itens se fecham sozinhos quando a causa some (handoff fechado, reconciliação resolvida): `status = done`, `resolution = resolved`.
 
@@ -216,8 +214,7 @@ Módulo `crm` · Dados SAÚDE (`comment`) · Retenção TRANSACIONAL (`comment` 
 
 | Coluna | Tipo | Nulo | Default | Nota |
 |---|---|---|---|---|
-| `contact_id` | uuid | N | | → `contacts` |
-| `appointment_id` | uuid | N | | → `appointments` |
+| `appointment_id` | uuid | N | | → `appointments`. O contato é o do agendamento |
 | `sent_message_id` | uuid | S | | → `messages` |
 | `score` | smallint | S | | `CHECK (score BETWEEN 0 AND 10)` |
 | `comment` | text | S | | |

@@ -9,7 +9,7 @@ erDiagram
   sandbox_sessions ||--o{ agent_turns : "turnos simulados"
   agent_turns ||--o{ tool_calls : "chama"
   agent_turns }o--|| config_releases : "release usado"
-  conversations ||--o{ reply_suggestions : "copilot"
+  agent_turns ||--o{ reply_suggestions : "copilot"
   sandbox_sessions ||--o{ sandbox_messages : "contém"
   config_releases ||--o{ eval_runs : "avaliado por"
 ```
@@ -55,7 +55,7 @@ Módulo `conversations` · Dados — · Retenção LEGAL (prazo de auditoria do 
 | `finished_at` | timestamptz | S | | |
 | `latency_ms` | int | S | | Do fechamento do buffer até a primeira mensagem (NFR-03). Nulo em `call`: a latência por fala vai em métrica (`call_response_latency_ms`) |
 
-Constraints: `UNIQUE (tenant_id, trigger_key)`; `CHECK (num_nonnulls(conversation_id, sandbox_session_id) <= 1)`; `CHECK (kind = 'sandbox' OR config_release_id IS NOT NULL)`; `kind = 'reply'` exige `conversation_id`. Índices `(tenant_id, conversation_id, started_at)`; `(tenant_id, started_at)`.
+Constraints: `UNIQUE (tenant_id, trigger_key)`; `CHECK (num_nonnulls(conversation_id, sandbox_session_id) <= 1)`; `CHECK (kind = 'sandbox' OR config_release_id IS NOT NULL)`; `CHECK (kind NOT IN ('reply','copilot','call') OR conversation_id IS NOT NULL)`. Índices `(tenant_id, conversation_id, started_at)`; `(tenant_id, started_at)`.
 
 ## `tool_calls`
 
@@ -70,13 +70,12 @@ Módulo `conversations` · Dados PII (argumentos e resultado) · Retenção LEGA
 | `tool_name` | text | N | | |
 | `status` | text | N | | [`tool_call_status`](estados-e-enums.md#agente) |
 | `policy_rule` | text | S | | Regra que autorizou ou negou |
-| `config_release_id` | uuid | S | | → `config_releases`. Mesmo valor do turno; nulo só em turno de sandbox sobre rascunho (checado no caso de uso) |
 | `idempotency_key` | text | S | | Para tools com efeito |
 | `arguments`, `result` | jsonb | S | | Nulos após o expurgo |
 | `error_code` | text | S | | |
 | `started_at`, `finished_at` | timestamptz | S | | |
 
-Constraints: `UNIQUE (tenant_id, turn_id, seq)`.
+Constraints: `UNIQUE (tenant_id, turn_id, seq)`. O release da decisão é o do turno (`agent_turns.config_release_id`).
 
 ## `reply_suggestions`
 
@@ -86,12 +85,11 @@ Módulo `conversations` · Dados SAÚDE · Retenção CONTEÚDO
 
 | Coluna | Tipo | Nulo | Default | Nota |
 |---|---|---|---|---|
-| `conversation_id` | uuid | N | | → `conversations` |
-| `turn_id` | uuid | N | | → `agent_turns` (`kind = 'copilot'`) |
+| `turn_id` | uuid | N | | → `agent_turns` (`kind = 'copilot'`). A conversa é a do turno |
 | `requested_by_user_id` | uuid | N | | → `users` |
 | `text` | text | S | | Nulo após expurgo |
 | `status` | text | N | `'generated'` | `generated`, `used`, `edited_and_used`, `discarded` |
-| `sent_message_id` | uuid | S | | Mensagem que resultou |
+| `sent_message_id` | uuid | S | | → `messages`. Mensagem que resultou |
 
 ## `sandbox_sessions` e `sandbox_messages`
 

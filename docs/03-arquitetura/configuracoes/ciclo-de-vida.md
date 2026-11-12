@@ -78,7 +78,7 @@ Todas as seções alimentam o mesmo rascunho. A publicação acontece numa tela 
 
 | Controle operacional | Quem altera |
 |---|---|
-| Exceções de agenda (bloqueio, férias, feriado) | `owner`, `staff` |
+| Exceções de agenda (feriado, fechamento) | `owner`, `staff` |
 | Kill switch do agente por canal e do tenant | `owner`, operação |
 | Pausa de automações e bloqueio de outbound do tenant (`automations`, `all_outbound`) | `owner`, operação ([RBAC](../seguranca-e-lgpd.md#rbac)) |
 | Notificações, plantão, destinatários de aviso | `owner` |
@@ -93,7 +93,7 @@ A versão gravada é a tupla `(config_release_id, platform_bundle_version)`, mai
 | Onde | O que grava |
 |---|---|
 | `agent_turns` | Tupla, `effective_hash`, perfil de modelo, `canary` (bool) |
-| `tool_calls` e decisão do `PolicyDecisionService` | `config_release_id` e a regra que autorizou ou negou |
+| `tool_calls` e decisão do `PolicyDecisionService` | A regra que autorizou ou negou; o `config_release_id` é o do turno |
 | Mensagem de saída (agente, automação, equipe) | `config_release_id` usado na checagem de elegibilidade |
 | `VerifiedSlot` e `appointment_intents` | `config_release_id` (PRD 8.1: slot carrega a versão da configuração) |
 | Execução de `scheduled_jobs` | `config_release_id` no momento do envio |

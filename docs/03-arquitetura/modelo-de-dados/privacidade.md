@@ -25,7 +25,7 @@ Módulo `policy` · Dados PII (por referência) · Retenção LEGAL
 | `channel` | text | S | | `whatsapp`, `email`, `in_person`, `phone` |
 | `source` | text | N | | `contact_message`, `opt_out_keyword`, `staff`, `outbound_start` |
 | `evidence_message_id` | uuid | S | | → `messages` |
-| `recorded_by_type` | text | N | | `contact`, `staff`, `agent`, `system` |
+| `recorded_by_type` | text | N | | [`actor_type`](estados-e-enums.md#atores): `contact`, `staff`, `agent`, `system` |
 | `recorded_by_user_id` | uuid | S | | → `users` |
 | `occurred_at` | timestamptz | N | | |
 
@@ -43,7 +43,7 @@ Opt-out ("pare") revoga as três finalidades para envio automático. O contato q
 
 Termo de consentimento do procedimento enviado para assinatura (F-PRV-07, [ADR 0023](../../adr/0023-autentique-para-termo-de-consentimento.md), DEC-51). Proposta: colunas de retenção fecham com JUR-22.
 
-Colunas: `id`; `appointment_id` → `appointments`; `contact_id` → `contacts`; `service_id` → `services`; `release_id` (release de onde veio o texto); `term_key`; `term_sha256` (hash do texto enviado); `provider` (`autentique`); `provider_document_id`; `status` (`pending`, `sent`, `signed`, `refused`, `cancelled`, `failed`); `sent_at`, `signed_at`; `signed_object_path` (PDF assinado no GCS); `created_at`, `updated_at`. `UNIQUE (tenant_id, appointment_id, term_key)` (idempotência do envio); `UNIQUE (provider, provider_document_id)`. Módulo `policy` · Dados SAÚDE · Retenção a definir (JUR-22).
+Colunas: `id`; `appointment_id` → `appointments`; `contact_id` → `contacts`, na FK composta `(tenant_id, appointment_id, contact_id)`; `service_id` → `services`; `release_id` (release de onde veio o texto); `term_key`; `term_sha256` (hash do texto enviado); `provider` (`autentique`); `provider_document_id`; `status` (`pending`, `sent`, `signed`, `refused`, `cancelled`, `failed`); `sent_at`, `signed_at`; `signed_object_path` (PDF assinado no GCS); `created_at`, `updated_at`. `UNIQUE (tenant_id, appointment_id, term_key)` (idempotência do envio); `UNIQUE (provider, provider_document_id)`. Módulo `policy` · Dados SAÚDE · Retenção a definir (JUR-22).
 
 `signed` só é gravado pelo `worker` depois de reconsultar o documento no provider. Remarcação mantém a linha; cancelamento do agendamento leva `pending`/`sent` a `cancelled` e cancela o documento.
 

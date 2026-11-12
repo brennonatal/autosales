@@ -143,14 +143,16 @@ Cada tabela do [Modelo de dados](modelo-de-dados.md) declara uma classe:
 | `MÍDIA` | Arquivos no GCS (`media_objects`) | Configurável, menor ou igual ao conteúdo | Lifecycle do bucket + `media_objects.retention_until` |
 | `BIOMETRIA` | Amostras de voz para clone (`media_objects.origin = voice_sample`), gravação da frase de consentimento (`voice_consent`) e o modelo de voz no provider (proposta, [ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md)) | Amostras: apagadas quando o clone fica `ready` ou `failed`, teto de 7 dias. Gravação do consentimento e modelo: apagados na revogação, na desativação do locutor ou no fim do contrato (JUR-26, decidido em 11/11/2026) | Bucket `autosales-{env}-voice` com lifecycle de 7 dias em `samples/` e soft delete desligado; task `voice-clone-delete` apaga a gravação e a voz no provider; cron `voice-orphan-sweep` apaga voz sem clone ativo |
 | `BIOMETRIA` (avatar; P3, proposta) | Gravação de cadastro do avatar, gravação do consentimento de imagem e o modelo do avatar no fornecedor ([ADR 0029](../adr/0029-geracao-de-midia-por-api-de-fornecedor.md) item 9) | Gravação de cadastro: apagada quando o avatar fica `ready` ou `failed`, teto de 7 dias. Consentimento e modelo: apagados na revogação, na desativação da pessoa ou no fim do contrato (JUR-30, aberto) | Mesmo bucket e mesmos controles da linha acima, prefixo `avatar/` |
-| `TRANSACIONAL` | Metadados de conversa, mensagem, agenda, CRM, registro, configuração | Enquanto o tenant estiver ativo | Eliminação do tenant |
-| `LEGAL` | `audit_logs`, `consent_records`, `agent_turns`, aprovações, dados fiscais | Prazo legal ou de auditoria (ADR-0019) | Append-only. Exportação para GCS antes do expurgo |
+| `TRANSACIONAL` | Metadados de conversa, mensagem, agenda, CRM, registro, configuração | Até a eliminação do tenant | Eliminação do tenant |
+| `LEGAL` | `audit_logs`, `consent_records`, `agent_turns`, aprovações, dados fiscais | Prazo legal ou de auditoria (ADR-0019, JUR-12). No banco, nunca passa da eliminação do tenant | Append-only. Com o tenant ativo, só `audit_logs` tem expurgo de linha, com exportação para GCS antes; nas demais, o `retention-purge` só anula colunas de conteúdo. Na eliminação do tenant, sai com o resto. Guarda fora do banco depois disso: JUR-12 |
 | `JOURNAL` | `domain_events` | 25 meses (proposta), cobrindo o rebuild de projeções | Descarte por partição quando particionada |
 | `PROJEÇÃO` | Tabelas `*_daily`, `projection_checkpoints` | Enquanto o tenant estiver ativo | Reconstruível |
 | `OPERACIONAL` | `outbox`, `provider_event_dedup`, `consumer_dedup`, `idempotency_keys`, `scheduled_jobs` terminais, convites | Dias, por tabela | `dedup-cleanup` ([gcp-topologia](../04-infra/gcp-topologia.md#cloud-scheduler)) |
 | `HORAS` | `inbound_events.payload`, `pending_delivery_status`, `verified_slots`, `oauth_states` | Horas | `dedup-cleanup` e `retention-purge` |
 | `SANDBOX` | Conversas simuladas | 30 dias (proposta) | `retention-purge` |
 | `CREDENCIAL` | `integration_credentials` | Até revogação + 30 dias | Apagada após rotação |
+
+Apagam linha com o tenant ativo: o expurgo de `CONTEÚDO` em tabela própria (`message_contents`, `notes`), `SANDBOX`, `OPERACIONAL`, `HORAS`, `CREDENCIAL`, `JOURNAL` (por partição), a anonimização do contato ([`contacts`](modelo-de-dados/crm.md#contacts)) e o expurgo por idade de `audit_logs`. Os demais expurgos só anulam colunas e mantêm a linha. Nenhuma FK pode apontar para linha que um desses apaga, salvo `ON DELETE SET NULL` ([convenção](modelo-de-dados.md#convenções-deste-schema)).
 
 Outros casos:
 
@@ -159,7 +161,7 @@ Outros casos:
 | CPF, RG | Não existem no modelo novo ([segurança](seguranca-e-lgpd.md#cpf-rg-e-dados-de-cadastro)) |
 | Data de nascimento e cidade do contato | Só com base legal (DEC-10); retenção `TRANSACIONAL` |
 | Pedido de eliminação do titular | Anonimização do contato ([Modelo de dados, `contacts`](modelo-de-dados/crm.md#contacts)) |
-| Tenant encerrado | Exportação + eliminação após prazo contratual (`tenants.erasure_due_at`). Job de eliminação com auditoria |
+| Tenant encerrado | Exportação + eliminação após prazo contratual (`tenants.erasure_due_at`). O job apaga as tabelas do tenant em ordem de dependência, todas as classes, `LEGAL` inclusive. Exceção: `clinical_notes`, `patient_documents` e `procedure_consents` ficam fora até JUR-24, JUR-25 e JUR-22 fixarem a guarda (prontuário tem mínimo de 20 anos). Ficam a linha `tenants` com `status = erased` (alvo de `tenant_referrals.referred_tenant_id`, de outro tenant) e o `audit_logs` da eliminação, gravado no fim. Se a plataforma guarda prova `LEGAL` (auditoria, consentimento, fiscal) depois disso, onde e por quanto tempo: JUR-12 |
 | Transcrito de ligação | `CONTEÚDO`, em `message_contents` da mensagem `call`. Áudio da ligação não é gravado, nem no provider (JUR-28, decidido em 11/11/2026) |
 | Gravação da frase de consentimento do clone | `BIOMETRIA`, apagada junto com a voz. A prova que fica é `voice_clone_consents` (versão e hash do termo, SHA-256 da gravação) e `audit_logs`, classe `LEGAL` (prazo no JUR-12) |
 

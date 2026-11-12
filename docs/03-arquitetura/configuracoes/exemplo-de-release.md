@@ -15,7 +15,7 @@ release:
   status: approved                   # se está no ar sai de config_deployments
   content_hash: sha256:<hash>
   eval_run_id: <eval_run_id>
-  published_by: <user_id>
+  published_by_user_id: <user_id>
   published_at: "2026-11-08T13:00:00Z"
   change_summary: "Novo aviso de recesso e lembrete de consulta ligado"
   # platform_bundle_version não é do release: vai na tupla gravada em cada decisão

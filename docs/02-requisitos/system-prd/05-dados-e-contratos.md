@@ -49,7 +49,7 @@ Fonte do schema: [Modelo de dados](../../03-arquitetura/modelo-de-dados.md) (ACE
 | `audit_logs` | `tenant_id`, `actor_type`, `actor_id`, `action`, `resource_type`, `resource_id`, `decision`, `occurred_at`, `metadata_redacted` |
 | `domain_events` | `id`, `tenant_id`, `aggregate_type`, `aggregate_id`, `event_type`, `schema_version`, `payload` (mínimo, sem PII), `occurred_at` |
 | `outbox` / `consumer_dedup` | delivery state, `event_id`, unique delivery key, retries, last error code |
-| `subscriptions` / `usage_records` | `tenant_id`, `plan_id`, `status`, `current_period_start`, `current_period_end`; `meter`, `quantity`, `unit`, `source_event_id` |
+| `subscriptions` / `usage_records` | `tenant_id`, `plan_id`, `status`, `current_period_start`, `current_period_end`; `meter`, `quantity`, `source_event_id` (a unidade é fixa por `meter`) |
 
 Persona fica no release de configuração, sem tabela. A entidade do termo de consentimento do procedimento é `procedure_consents` (DEC-51, [ADR 0023](../../adr/0023-autentique-para-termo-de-consentimento.md)); campos de retenção dependem de JUR-22. Documentos do paciente ficam em `patient_documents` (M4) e a evolução clínica em `clinical_notes` e `clinical_note_addenda` (P1), no módulo `records` ([ADR 0024](../../adr/0024-documentos-do-paciente-e-prontuario.md)).
 

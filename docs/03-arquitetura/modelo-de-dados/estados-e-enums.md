@@ -4,6 +4,22 @@ Parte do [Modelo de dados](../modelo-de-dados.md), que traz princípios, conven�
 
 Valores de `CHECK`. Onde o PRD 4 define a state machine, os nomes são os dele; desvios marcados.
 
+## Atores
+
+`actor_type`: quem fez a ação. Vale para as colunas de autoria (`actor_type`, `sender_type`, `requested_by_type`, `created_by_type`, `cancelled_by_type`, `recorded_by_type`, `activated_by_type`, além de `appointment_intents.source` e `appointments.created_via`). Cada coluna aceita um subconjunto, listado na nota dela. A pessoa fica em `<prefixo>_user_id` → `users` quando o ator é `staff` ou `platform_user`; em `appointments`, fica no intent que fez a mudança (`appointment_intents.requested_by_user_id`).
+
+| Valor | Quem | Ator do PRD 1.1 |
+|---|---|---|
+| `staff` | Membro da clínica agindo no console, com qualquer papel de `membership_role` (inclusive `owner`). O papel não fica no ator; é lido de `memberships` | `clinic_owner`, `clinic_staff` |
+| `platform_user` | Usuário com papel de plataforma (`platform_roles`) | `platform_operator` |
+| `contact` | Paciente ou contato externo | `patient_contact` |
+| `agent` | Agente de IA, por tool autorizada pelo `PolicyDecisionService` | `sales_agent`; `marketing_agent` nas tabelas de marketing e conteúdo |
+| `system` | Worker, webhook, sincronização, reconciliação, job | `system_worker` |
+
+Valores de uma coluna só, que detalham `system`: `automation` em `messages.sender_type` (mensagem de automação da clínica) e `external_calendar` em `appointments.cancelled_by_type` (evento cancelado na agenda externa, visto pela sincronização).
+
+`platform_user` só entra em coluna operacional onde o [RBAC](../seguranca-e-lgpd.md#rbac) dá escrita a papel de plataforma; o acesso por concessão fica em `audit_logs.support_grant_id`. `actor_id` de `domain_events` e `audit_logs` não tem FK: `users.id` em `staff` e `platform_user`, `contacts.id` em `contact`, nulo em `agent` e `system` (o turno vem por `correlation_id`).
+
 ## Conversa
 
 `conversation_state` (PRD 4.1). Vale para o episódio corrente da thread.

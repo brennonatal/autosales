@@ -42,6 +42,8 @@ Pessoa que entra no console. Uma pessoa, vários tenants.
 
 Módulo `identity` · Dados PII · Retenção TRANSACIONAL (enquanto houver membership ativa ou papel de plataforma) · RLS própria ([Dados e tenancy](../dados-e-tenancy.md#tabelas-sem-tenant))
 
+Proposta (DEC-69): a linha nunca é apagada. Tabelas `LEGAL` e `TRANSACIONAL` apontam para ela com FK `NOT NULL` (`support_grants`, `voice_clone_consents`, autoria em várias tabelas). No fim da retenção, ou no pedido do titular, é anonimizada como `contacts`: `display_name` trocado por "Usuário removido", `phone_ciphertext` nulo, `email` e `idp_uid` trocados por valor aleatório, `status = 'disabled'`. A conta no Identity Platform é apagada.
+
 | Coluna | Tipo | Nulo | Default | Nota |
 |---|---|---|---|---|
 | `id` | uuid | N | | PK |
@@ -114,7 +116,7 @@ Módulo `identity` · Dados — · Retenção LEGAL · Append-only, exceto `revo
 | Coluna | Tipo | Nulo | Default | Nota |
 |---|---|---|---|---|
 | `grantee_user_id` | uuid | N | | → `users`, com papel de plataforma |
-| `scope` | text | N | | `config` (configurar e publicar), `content_read` (conversas e contatos), `content_write` |
+| `scope` | text | N | | `config` (configurar e publicar), `content_read` (conversas e contatos). Não há escopo de escrita em conteúdo: o suporte não responde conversa nem edita contato |
 | `include_health_content` | boolean | N | false | Sem isso, notas e conteúdo de mensagem ficam ocultos |
 | `reason` | text | N | | |
 | `approved_by_user_id` | uuid | N | | → `users`. Dono do tenant ou papel de plataforma, conforme o escopo |

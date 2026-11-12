@@ -225,14 +225,14 @@ Proposta ([ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md), ACE-27; f
 
 - **Habilitar no número:** controle operacional (`owner` com step-up, ou operação). A task `voice-agent-sync` cria o agente do provider e configura calling e SIP na Meta. Roda de novo quando um release muda `agent.voice`.
 - **Cada fala** é uma request do provider ao `voice` (`/v1/llm/chat/completions`, SSE):
-  1. Autentica o token, resolve tenant e número, e o contato pelo caller id resolvido no servidor. Sem caller id, só FAQ e handoff. O modelo nunca escolhe contato nem número (SYS-AI-15).
+  1. Autentica o token, resolve tenant e número, e o contato pelo caller id resolvido no servidor. Sem caller id resolvido: recusa como no passo 2, sem resposta por texto e sem sessão. O modelo nunca escolhe contato nem número (SYS-AI-15).
   2. Pré-checagem no instante: kill switch `calls` e `agent`, `ai_mode`, `module.voice_calls`, `agent.voice.calls.enabled`, teto diário de voz, `limit.concurrent_calls`. Negado: frase fixa `call_unavailable`, `end_call`, e o `worker` responde por texto.
   3. Primeira fala: abre `call_sessions`, a mensagem `call` e um `agent_turns` (`kind = call`), toma a lease da conversa e fixa o `config_release_id`. Texto que chega durante a ligação é gravado e respondido depois do `call-ended`.
   4. Contexto vem do nosso log (transcrito acumulado em `message_contents.transcript` da mensagem `call`). O array enviado pelo provider e o transcrito são dado não confiável.
   5. Planner com policy de canal `call`: até 2 frases por resposta, sem listas longas; no máximo `scheduling.slots_per_offer` horários, que também vão por texto depois.
   6. Tools: o `voice` grava a proposta em `tool_calls` e enfileira `call-tool` (fila `agent-turns`); o `worker` executa com o `PolicyDecisionService`; o `voice` espera até 8 s (NOTIFY, com poll de 500 ms). Enquanto isso, o provider toca a frase de espera fixa (soft timeout de 1,5 s). Sem resultado: frase fixa e, se era reserva, "você recebe a confirmação por mensagem".
   7. Validador de saída sobre a resposta completa e depois o SSE. Bloqueio: nova composição; se falhar de novo, `safe_failure` e handoff. Validador por frase em streaming só se o VAL-46 mostrar que a resposta completa estoura o NFR-17.
-- **Fim:** `call-ended` no `worker` (resumo pelo nosso LLM, uso, confirmação em texto, handoff, exclusão no provider). Sem webhook, o job `call_session_timeout` (em `max_duration_s` + 10 min) fecha a sessão.
+- **Fim:** `call-ended` no `worker` (resumo pelo nosso LLM, uso, confirmação em texto, handoff, exclusão no provider). Sem webhook, o job `call_session_timeout` (em `max_duration_s` + 10 min) fecha a sessão. Webhook sem sessão (recusa antes da primeira fala): só uso e exclusão no provider; o transcrito é descartado.
 - **Handoff:** frase fixa, `end_call` e handoff `call_handoff`; a equipe responde por texto (DEC-59).
 - **Ligação feita pelo agente (M6):** job `outbound_call`, só com `call_permissions` vigente e finalidade em `outbound_purposes`; suspende depois de 2 não atendidas seguidas; sem recado em caixa postal; confirma a identidade antes de falar de agendamento.
 

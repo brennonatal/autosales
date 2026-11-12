@@ -42,8 +42,8 @@ Papéis do PRD 10.1, guardados em `memberships` (tenant) e `platform_roles` (pla
 Edição por seção da configuração segue [Configurações, quem edita](configuracoes/ciclo-de-vida.md#quem-edita); o `PATCH` do rascunho recusa com 403 a seção que o papel não edita. Os papéis de plataforma `platform_billing` e `platform_admin` (ACE-10, 10/11/2026) cuidam de cobrança e de planos e entitlements, também sem acesso a conteúdo ([Modelo de dados](modelo-de-dados/identity-e-tenancy.md#platform_roles-global)).
 
 - Não existe papel com acesso irrestrito a conteúdo (requisito da S13 da v0, admin com acesso amplo).
-- Conteúdo de conversa e dados de contato de um tenant exigem `support_grants`: escopo (`config`, `content_read`, `content_write`), motivo, quem aprovou, expiração curta. Conteúdo de saúde (notas, texto de mensagem) só com `include_health_content`. Todo acesso com concessão gera `audit_logs`.
-- Papel do agente (`sales_agent`) e do worker (`system_worker`) não são usuários: são atores de auditoria com permissões fixas no código das tools. O agente fica restrito ao contato da conversa (SYS-AI-15, AT-23).
+- Conteúdo de conversa e dados de contato de um tenant exigem `support_grants`: escopo (`config` ou `content_read`; nenhum escopo dá escrita em conversa ou contato), motivo, quem aprovou, expiração curta. Conteúdo de saúde (notas, texto de mensagem) só com `include_health_content`. Todo acesso com concessão gera `audit_logs`.
+- Papel do agente (`sales_agent`) e do worker (`system_worker`) não são usuários: são atores de auditoria (`actor_type` `agent` e `system`, [Estados e enums](modelo-de-dados/estados-e-enums.md#atores)) com permissões fixas no código das tools. O agente fica restrito ao contato da conversa (SYS-AI-15, AT-23).
 - 404 para recurso de outro tenant, para não revelar existência.
 
 ## MFA

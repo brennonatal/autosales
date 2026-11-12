@@ -36,7 +36,7 @@ Módulo `scheduling` · Dados — · Retenção TRANSACIONAL
 | `watch_token_hash` | bytea | S | | Valida `X-Goog-Channel-Token` |
 | `watch_expires_at` | timestamptz | S | | |
 
-Constraints: `UNIQUE (tenant_id, professional_id, provider_calendar_id)` (PRD 5.2); `UNIQUE (tenant_id, professional_id) WHERE status = 'active'`.
+Constraints: `UNIQUE (tenant_id, professional_id, provider_calendar_id)` (PRD 5.2); `UNIQUE (tenant_id, professional_id) WHERE status = 'active'`; `UNIQUE (tenant_id, id, professional_id)` (alvo das FKs compostas de `calendar_busy_blocks` e `appointments`).
 
 ## `calendar_busy_blocks`
 
@@ -47,7 +47,7 @@ Módulo `scheduling` · Dados — · Retenção TRANSACIONAL (janela móvel: pas
 | Coluna | Tipo | Nulo | Default | Nota |
 |---|---|---|---|---|
 | `calendar_mapping_id` | uuid | N | | → `calendar_mappings` |
-| `professional_id` | uuid | N | | Denormalizado |
+| `professional_id` | uuid | N | | Cópia de `calendar_mappings.professional_id`, na FK composta `(tenant_id, calendar_mapping_id, professional_id)` |
 | `provider_event_id` | text | N | | ID da instância (eventos recorrentes) |
 | `starts_at`, `ends_at` | timestamptz | N | | |
 | `is_all_day` | boolean | N | false | Regra de dia inteiro no [ADR 0014](../../adr/0014-calendar-provider-google.md) |
@@ -86,7 +86,7 @@ Módulo `scheduling` · Dados — · Retenção TRANSACIONAL
 | `action` | text | N | | `book`, `reschedule`, `cancel` |
 | `status` | text | N | `'pending'` | [`intent_status`](estados-e-enums.md#agenda) |
 | `contact_id` | uuid | N | | → `contacts` |
-| `appointment_id` | uuid | S | | → `appointments`. Em `book`, a linha em `pending_provider` criada na mesma transação do intent |
+| `appointment_id` | uuid | S | | → `appointments`, na FK composta `(tenant_id, appointment_id, contact_id)`. Em `book`, a linha em `pending_provider` criada na mesma transação do intent |
 | `verified_slot_id` | uuid | S | | Sem FK: `verified_slots` tem retenção HORAS. O horário fica em `requested_*` |
 | `professional_id`, `service_id` | uuid | S | | → registro |
 | `requested_starts_at`, `requested_ends_at` | timestamptz | S | | |
@@ -95,7 +95,7 @@ Módulo `scheduling` · Dados — · Retenção TRANSACIONAL
 | `idempotency_key` | text | N | | Determinística por ação: `book:{contact_id}:{verified_slot_id}`, `reschedule:{appointment_id}:{version}:{verified_slot_id}`, `cancel:{appointment_id}:{version}` |
 | `input_hash` | bytea | N | | Mesma chave com entrada diferente: 409 |
 | `provider_correlation_key` | text | N | | Gravada no evento externo para busca após timeout |
-| `source` | text | N | | `agent`, `staff` |
+| `source` | text | N | | [`actor_type`](estados-e-enums.md#atores): `agent`, `staff` |
 | `requested_by_user_id` | uuid | S | | → `users` |
 | `tool_call_id` | uuid | S | | → `tool_calls` |
 | `config_release_id` | uuid | N | | → `config_releases` |
@@ -114,7 +114,7 @@ Módulo `scheduling` · Dados — · Retenção TRANSACIONAL
 | Coluna | Tipo | Nulo | Default | Nota |
 |---|---|---|---|---|
 | `contact_id` | uuid | N | | → `contacts` |
-| `opportunity_id` | uuid | S | | → `opportunities` |
+| `opportunity_id` | uuid | S | | → `opportunities`, na FK composta `(tenant_id, opportunity_id, contact_id)`: a oportunidade é do mesmo contato |
 | `professional_id` | uuid | N | | → `professionals` |
 | `service_id` | uuid | N | | → `services` |
 | `location_id` | uuid | S | | → `locations`. Obrigatório se `mode = 'in_person'` |
@@ -124,9 +124,9 @@ Módulo `scheduling` · Dados — · Retenção TRANSACIONAL
 | `starts_at`, `ends_at` | timestamptz | N | | `CHECK (ends_at > starts_at)` |
 | `blocked_from`, `blocked_until` | timestamptz | N | | Com buffers do serviço |
 | `timezone` | text | N | | Fuso da unidade no momento da reserva |
-| `created_via` | text | N | | `agent`, `staff` |
+| `created_via` | text | N | | [`actor_type`](estados-e-enums.md#atores): `agent`, `staff`. A pessoa da equipe é o `requested_by_user_id` do intent `book` |
 | `meeting_url` | text | S | | Link de vídeo (online) |
-| `calendar_mapping_id` | uuid | S | | → `calendar_mappings` |
+| `calendar_mapping_id` | uuid | S | | → `calendar_mappings`, na FK composta `(tenant_id, calendar_mapping_id, professional_id)`: a agenda é do profissional da reserva |
 | `provider_event_id` | text | S | | |
 | `provider_etag` | text | S | | |
 | `external_status` | text | S | | Status cru do provider |
@@ -138,13 +138,14 @@ Módulo `scheduling` · Dados — · Retenção TRANSACIONAL
 | `attendance_recorded_by_user_id` | uuid | S | | → `users` |
 | `attendance_recorded_at` | timestamptz | S | | |
 | `cancel_reason` | text | S | | Código |
-| `cancelled_by_type` | text | S | | `contact`, `staff`, `agent`, `external_calendar`, `system` |
+| `cancelled_by_type` | text | S | | [`actor_type`](estados-e-enums.md#atores): `contact`, `staff`, `agent`, `system`, mais `external_calendar`. A pessoa da equipe é o `requested_by_user_id` do intent `cancel` |
 | `config_release_id` | uuid | S | | Release do slot |
 | `version` | int | N | 1 | |
 
 Constraints:
 
 - `UNIQUE (tenant_id, idempotency_key)`.
+- `UNIQUE (tenant_id, id, contact_id)`: alvo das FKs compostas de quem copia o contato do agendamento (`appointment_intents`, `patient_documents`, `procedure_consents`, `clinical_notes`).
 - `UNIQUE (tenant_id, calendar_mapping_id, provider_event_id) WHERE provider_event_id IS NOT NULL`.
 - `CHECK (status NOT IN ('attended','no_show') OR attendance_source IS NOT NULL)`.
 - Sem sobreposição no mesmo profissional entre reservas vivas: `EXCLUDE USING gist (tenant_id WITH =, professional_id WITH =, tstzrange(blocked_from, blocked_until) WITH &&) WHERE (status IN ('requested','pending_provider','confirmed','reschedule_pending','cancel_pending','needs_reconciliation'))`. Aceito em ACE-03 (10/11/2026): barreira de exclusividade no banco, junto da intent idempotente e da revalidação no provider; não há advisory lock de agenda ([ADR 0014](../../adr/0014-calendar-provider-google.md)). Encaixe intencional, se a clínica precisar, vira flag do serviço e entra por ADR.

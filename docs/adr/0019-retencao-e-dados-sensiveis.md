@@ -30,7 +30,7 @@ Prazos e bases legais estão **em aberto** até parecer jurídico. Fica decidido
 | Transcrito de ligação | `CONTEÚDO` | Transcrito e resumo da ligação atendida pelo agente (proposta, [0027](0027-ligacoes-do-agente-pelo-whatsapp.md)) | Igual ao conteúdo de mensagem. Áudio da ligação não é gravado (JUR-28, decidido em 11/11/2026) |
 | Cadastro e CRM | `TRANSACIONAL` | Nome, telefone, status, oportunidade | Enquanto houver relação com a clínica + prazo legal |
 | Agenda | `TRANSACIONAL` | Agendamentos, comparecimento | Enquanto houver relação + prazo legal |
-| Auditoria | `LEGAL` | `audit_logs`, decisões de policy | Prazo fixo da plataforma; sem conteúdo de mensagem |
+| Auditoria | `LEGAL` | `audit_logs`, decisões de policy | Prazo fixo da plataforma; sem conteúdo de mensagem. No banco, sai na eliminação do tenant; guarda depois disso em JUR-12 |
 | Logs e traces | Fora do banco | Cloud Logging, Cloud Trace | Curto (ex.: 30 dias); sem PII por regra |
 | Backups | Fora do banco | Cloud SQL, exports | Retenção do backup; exclusões propagam ao expirar |
 | Datasets de eval | Fora do banco (`SANDBOX` para conversas simuladas) | Conversas anonimizadas | Só após anonimização revisada |
@@ -82,7 +82,7 @@ Status consolidado em [Pendências](../pendencias/README.md).
 
 - [ ] Papéis controlador/operador entre plataforma e clínica, e cláusulas no contrato.
 - [ ] Bases legais por finalidade (atendimento, agendamento, marketing) (PRD ADR-009).
-- [ ] Prazos de retenção por classe.
+- [ ] Prazos de retenção por classe, inclusive a guarda da prova `LEGAL` depois da eliminação do tenant (JUR-12).
 - [ ] Se alguma clínica usa CPF/RG hoje e para quê (VER-12; insumo de uma eventual ADR própria).
 - [ ] Registro de operações de tratamento e lista de subprocessadores (Google Cloud, provider de LLM, provider de voz, Meta; fornecedores de geração de mídia no P3, proposta, [0029](0029-geracao-de-midia-por-api-de-fornecedor.md)).
 - [x] Base legal e prazos da classe `BIOMETRIA` (JUR-26) e do transcrito de ligação (JUR-28): decididos em 11/11/2026. O prazo de guarda da prova de consentimento segue no JUR-12.

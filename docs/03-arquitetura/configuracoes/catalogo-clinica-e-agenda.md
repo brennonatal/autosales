@@ -25,7 +25,7 @@ Parte do [Catálogo de configurações](../configuracoes.md#catálogo-de-configu
 | `locations[].arrival_notes` | texto ≤ 500 | null | U | Sim | Enviado na confirmação do agendamento |
 | `locations[].overrides` | subconjunto tipado (ver [Modos de combinação](escopos-e-precedencia.md#modos-de-combinação)) | {} | U | Sim | Antecedência, janela do agente, horário online, horário da equipe e quiet hours da unidade |
 
-Feriados, fechamentos, bloqueios e férias são **exceções de agenda** (`availability_exceptions`: unidade ou profissional, início, fim, motivo). Controle operacional: valem na hora, editáveis por `owner` e `staff`, auditados.
+Feriados e fechamentos da clínica ou de uma unidade são **exceções de agenda** (`availability_exceptions`: clínica inteira ou unidade, início, fim, motivo). Controle operacional: valem na hora, editáveis por `owner` e `staff`, auditados. Férias e bloqueios de profissional são eventos na agenda Google dele (DEC-18).
 
 ## Profissionais (`professionals[]`)
 

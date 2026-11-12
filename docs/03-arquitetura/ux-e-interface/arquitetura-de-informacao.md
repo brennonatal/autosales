@@ -74,7 +74,7 @@ Referência para o menu. Quem aplica é a `api` ([RBAC](../seguranca-e-lgpd.md#r
 | Financeiro (P1) | Gestão financeira e Cobranças: usa. Precificação (proposta, ACE-30): vê e edita. DRE gerencial (proposta, ACE-31): vê e edita os lançamentos | Só Cobranças (F-FIN-05) | — |
 | Marketing: Avatar (P3, proposta) | Usa, para o próprio avatar | Usa, para o próprio avatar e para dar o aceite em vídeo | — |
 | Agente | Edita rascunho e publica | Edita rascunho e usa o Simulador | — |
-| Configurações | Tudo | Edita rascunho de Serviços, Profissionais e Disponibilidade (seções `services`, `professionals`, `scheduling`; [Quem edita](../configuracoes/ciclo-de-vida.md#quem-edita)). Cria e remove exceções de agenda (bloqueio, férias, feriado), que valem na hora. Templates, Funis e etiquetas em leitura. Notificações: só as preferências próprias | — |
+| Configurações | Tudo | Edita rascunho de Serviços, Profissionais e Disponibilidade (seções `services`, `professionals`, `scheduling`; [Quem edita](../configuracoes/ciclo-de-vida.md#quem-edita)). Cria e remove exceções de agenda (feriado, fechamento), que valem na hora. Templates, Funis e etiquetas em leitura. Notificações: só as preferências próprias | — |
 
 Documentos do paciente (P0 lançamento) não aparecem para `read_only`. Evolução clínica (P1) aparece só para o profissional vinculado ao agendamento e para o `owner` (JUR-24).
 

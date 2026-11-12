@@ -37,7 +37,7 @@ Convenções:
 | Regras de ação | `agent.policy` (`enabled_actions`, `collect_fields`) | Variação de prompt por clínica, `info_to_collect` | |
 | Conhecimento | `knowledge` | `agent_configs.additional_instructions` (triagem manual) | Sem base de conhecimento por upload |
 | Disponibilidade | `professionals[].weekly_availability`, `scheduling.agent_booking_hours`, `scheduling.online_hours` | `schedules`, `ai_booking_hours`, `online_hours` | Horário da unidade é o teto de toda disponibilidade |
-| Exceção de agenda | `availability_exceptions` | — | Bloqueio, férias, feriado. Vale na hora |
+| Exceção de agenda | `availability_exceptions` | — | Feriado ou fechamento da clínica ou de uma unidade. Vale na hora. Férias e bloqueios de profissional são eventos na agenda Google (DEC-18) |
 | Simulador | `sandbox_sessions`, `sandbox_messages` | — | Não envia mensagem nem cria reserva real |
 | Pausar agente | `conversations.ai_mode = 'paused'`; `kill_switches` | `conversations.ai_paused` (só por conversa) | Pausa por conversa: `ai_mode`. Kill switch por clínica, canal, campanha ou global (`kill_switches.scope`), por alvo (`target`: `agent`, `automations`, `all_outbound`, `marketing`) |
 | Conexões: WhatsApp | `channel_accounts` + `integration_credentials` (`credential_ref`) | `whatsapp_instances` | Token em texto puro na v0. No novo, cifrado com KMS ([ADR 0011](../adr/0011-segredos-kms-e-secret-manager.md)) |

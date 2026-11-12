@@ -32,15 +32,18 @@ Complementam as [convenções gerais](dados-e-tenancy.md#convenções-prd-51).
 | Colunas padrão de tabela de tenant | `tenant_id uuid NOT NULL`, `id uuid NOT NULL`, `created_at timestamptz NOT NULL DEFAULT now()`, `updated_at timestamptz NOT NULL DEFAULT now()` (trigger `set_updated_at`). Omitidas nas tabelas abaixo. Tabela append-only não tem `updated_at` |
 | PK | `PRIMARY KEY (tenant_id, id)`. `id` é UUIDv7 gerado na aplicação, sem default no banco. A PK composta é o alvo das FKs compostas, sem índice extra. Onde há busca por `id` sem tenant (resolução de webhook), há também `UNIQUE (id)`, indicado na tabela |
 | FK | Notação `→ tabela`: FK composta `(tenant_id, coluna) REFERENCES tabela (tenant_id, id)`. Referência a outro tenant falha no banco. `ON DELETE` padrão (`NO ACTION`); a eliminação do tenant apaga em ordem de dependência |
-| FK e retenção | Proibida FK de tabela com retenção mais longa para tabela com retenção mais curta, salvo `ON DELETE SET NULL (coluna)` (PG16: a lista de colunas evita anular `tenant_id`). Sem isso, a coluna guarda só o ID, sem FK, e a nota diz "Sem FK". Senão o expurgo falha na FK |
+| FK e retenção | Proibida FK para linha que pode ser apagada fisicamente enquanto quem aponta ainda existe, salvo `ON DELETE SET NULL (coluna)` (PG16: a lista de colunas evita anular `tenant_id`). Sem isso, a coluna guarda só o ID, sem FK, e a nota diz "Sem FK". Senão o expurgo falha na FK. Quais expurgos apagam linha com o tenant ativo: [Dados e tenancy, retenção](dados-e-tenancy.md#retenção). A eliminação do tenant apaga as tabelas em ordem de dependência e não conta para esta regra; `clinical_notes`, `patient_documents` e `procedure_consents` ficam fora até JUR-24, JUR-25 e JUR-22 fixarem a guarda (prontuário tem mínimo de 20 anos) |
 | FK para `users` | `→ users` é FK simples para `users(id)` (tabela global) |
+| Lista de IDs (`uuid[]`) | Sem FK por elemento. Só onde a referência é revalidada na hora do uso ou faz parte de linha imutável. A nota da coluna diz quem valida, o que acontece com ID que deixou de valer e o índice GIN, se há busca pelo elemento. Fora desses casos, tabela de junção com FK composta |
 | Tabela global | Sem `tenant_id`. PK `id`. Indicada no título |
 | Enum | `text` + `CHECK (col IN (...))`. Valores listados em [Estados e enums](modelo-de-dados/estados-e-enums.md) |
+| Ator | Coluna `<prefixo>_type` com subconjunto de [`actor_type`](modelo-de-dados/estados-e-enums.md#atores) + `<prefixo>_user_id` → `users`, preenchido quando o ator é `staff` ou `platform_user`. Coluna que só aceita pessoa do console tem só `<prefixo>_user_id` |
 | Dinheiro | `bigint` em unidade menor (`*_minor`) + `currency char(3)`. Custo de LLM em `*_micros` (milionésimos da unidade) + moeda, porque um turno custa fração de centavo |
 | Percentual sobre valor monetário | `int` em basis points (`*_bps`, 100 = 1%), com `CHECK` entre 0 e 10000. Não vale para `config_deployments.canary_percent`, que é percentual inteiro de tráfego (proposta, [ADR 0030](../adr/0030-precificacao-por-procedimento.md), ACE-30) |
 | Hash de busca | `bytea`, HMAC-SHA256 com chave do ambiente sobre o valor normalizado ([Dados e tenancy](dados-e-tenancy.md#convenções-prd-51)) |
 | Valor cifrado | `bytea`, envelope com a chave `pii-fields` ([Segurança](seguranca-e-lgpd.md#segredos-e-credenciais)) |
 | Concorrência otimista | `version int NOT NULL DEFAULT 1` onde indicado. `UPDATE ... WHERE version = :v` |
+| Cópia de coluna do pai | Coluna que repete um valor do pai (para índice ou unique) entra na FK composta: `(tenant_id, pai_id, coluna) REFERENCES pai (tenant_id, id, coluna)`, com `UNIQUE (tenant_id, id, coluna)` no pai como alvo. O banco impede a divergência; não há checagem no caso de uso. Sem índice ou unique que precise dela, a coluna não é criada e a leitura faz o join. Fora da regra: tabela com vários sujeitos opcionais (`work_items`, `scheduled_jobs`), foto do momento (`patient_documents.service_id`, `appointments.timezone`) e tabela proposta que fecha no desenho do épico |
 
 **Classificação de dados** (coluna "Dados" de cada tabela):
 
@@ -69,7 +72,7 @@ Complementam as [convenções gerais](dados-e-tenancy.md#convenções-prd-51).
 | [Marketing](modelo-de-dados/marketing.md) | `marketing` | `marketing_goals`, `campaign_briefs`, `campaign_brief_revisions`, `campaign_assets`, `campaign_approvals`, `campaigns`, `campaign_budget_changes`, `campaign_metric_snapshots`, `optimization_proposals`, `budget_cap_reductions`, `conversion_events` |
 | [Conteúdo (P3, proposta)](modelo-de-dados/marketing.md#conteúdo-p3-proposta) | `content`, `marketing`, `policy`, `integrations` | `content_assets`, `avatar_profiles`, `content_items`, `content_item_revisions`, `content_approvals`, `content_publications`, `content_metric_snapshots`, `generation_jobs`, `generation_steps`, `generation_attempts`, `strategy_runs`, `likeness_consents`, `social_account_connections` |
 | [Analytics e projeções](modelo-de-dados/analytics-e-projecoes.md) | `analytics` | `attribution_touches`, `projection_checkpoints`, `appointment_funnel_daily`, `appointment_volume_daily`, `staff_performance_daily`, `channel_metrics_daily`, `campaign_attribution_daily` |
-| [Billing](modelo-de-dados/billing.md) | `billing` | `plans`, `plan_entitlements`, `entitlement_overrides`, `billing_customers`, `subscriptions`, `payments`, `usage_records`, `referral_codes`, `tenant_referrals` |
+| [Billing](modelo-de-dados/billing.md) | `billing` | `plans`, `plan_entitlements`, `entitlement_overrides`, `billing_customers`, `subscriptions`, `subscription_payments`, `usage_records`, `referral_codes`, `tenant_referrals` |
 | [Precificação (P1, proposta)](modelo-de-dados/billing.md#precificação-p1-proposta) | `payments` | `service_costs`, `pricing_defaults` |
 | [DRE gerencial (P1, proposta)](modelo-de-dados/billing.md#dre-gerencial-p1-proposta) | `payments` | `income_statement_entries`; coluna `refunded_at` em `patient_charges` |
 | [Documentos e prontuário](modelo-de-dados/documentos-e-prontuario.md) | `records` | `patient_documents`, `clinical_notes` (P1), `clinical_note_addenda` (P1) |
@@ -113,7 +116,7 @@ No volume do P0, nenhuma tabela precisa de partição. O desenho deixa a partiç
 | `message_contents` | Igual a `messages`, mas expurgada | Expurgo por `DELETE ... WHERE tenant_id = :t AND occurred_at < :cutoff` em lotes de 5 mil, com `messages.content_purged_at` na mesma transação do lote. Se particionada junto com `messages`, o expurgo de um tenant continua por `DELETE` (a partição é por tempo, não por tenant) |
 | `domain_events` | Um evento por mudança selecionada | Sem partição no P0. Mesmo esquema de `RANGE (id)` por mês. Retenção JOURNAL: partição inteira sai com `DETACH` + `DROP`, sem `DELETE` linha a linha. Antes de descartar, as projeções precisam estar reconstruídas além da janela |
 | `agent_turns`, `tool_calls` | Um turno por resposta | Sem partição. Expurgo de `arguments` e `result` por `UPDATE` em lote |
-| `audit_logs` | Moderado | Sem partição. Exportação anual para GCS antes do expurgo legal |
+| `audit_logs` | Moderado | Sem partição. Exportação anual para GCS antes do expurgo legal (destino e prazo no JUR-12). Nenhuma FK aponta para ela |
 | `outbox`, `provider_event_dedup`, `consumer_dedup`, `idempotency_keys`, `inbound_events`, `pending_delivery_status`, `verified_slots`, `oauth_states` | Alto giro | `dedup-cleanup` e `retention-purge` em lotes. `autovacuum` agressivo por tabela (`autovacuum_vacuum_scale_factor = 0.02`) |
 
 Regra para toda nova unique em tabela candidata a partição: ou inclui `id`, ou nasce numa tabela de chaves.
@@ -138,7 +141,7 @@ Regra para toda nova unique em tabela candidata a partição: ou inclui `id`, ou
 | Notas de contato (`patients.notes`) | `notes` com sujeito contato, agendamento ou oportunidade | Uma tabela de texto livre com uma retenção |
 | `calendar_connections.watch_*` | Watch e `sync_token` em `calendar_mappings` | O watch é por agenda, não por conta |
 | Relacionamento (`nps_responses`, `referrals`, `suggestions`) "se mantidos" | `survey_responses`, `referral_codes` + `tenant_referrals`, `product_feedback` | Features F-AUT-09, F-COB-06, F-BAS-03 |
-| — | `verified_slots`, `contact_consents`, `data_subject_requests`, `retention_runs`, `notification_rules`, `notification_deliveries`, `kpi_alert_rules`, `test_allowlist_entries`, `reply_suggestions`, `sandbox_*`, `eval_runs`, `payments`, `whatsapp_rate_cards`, `projection_checkpoints`, `appointment_volume_daily`, `staff_performance_daily`, `oauth_states`, `campaign_brief_revisions`, `campaign_budget_changes`, `conversion_events` | Features do catálogo sem tabela antes |
+| — | `verified_slots`, `contact_consents`, `data_subject_requests`, `retention_runs`, `notification_rules`, `notification_deliveries`, `kpi_alert_rules`, `test_allowlist_entries`, `reply_suggestions`, `sandbox_*`, `eval_runs`, `subscription_payments`, `whatsapp_rate_cards`, `projection_checkpoints`, `appointment_volume_daily`, `staff_performance_daily`, `oauth_states`, `campaign_brief_revisions`, `campaign_budget_changes`, `conversion_events` | Features do catálogo sem tabela antes |
 | PRD 5.2 `clinics`, `service_professionals`, `availability_policies`, `budget_policies` | Não existem. Perfil, vínculos, grade e verba no release | [Configurações](configuracoes.md#documentos-afetados) |
 
 Documentos alinhados a este modelo nesta rodada: [Glossário](../00-visao/glossario.md).
@@ -150,7 +153,7 @@ Status consolidado em [Pendências](../pendencias/README.md).
 | Tema | Dependência |
 |---|---|
 | Bases legais aceitas e registro do contato ativo (JUR-10) | D3, revisão jurídica |
-| Prazos das classes de retenção (JUR-12) | [ADR 0019](../adr/0019-retencao-e-dados-sensiveis.md) |
+| Prazos das classes de retenção e guarda da prova `LEGAL` depois da eliminação do tenant (JUR-12) | [ADR 0019](../adr/0019-retencao-e-dados-sensiveis.md) |
 | `EXCLUDE` de sobreposição em `appointments` com encaixe intencional (VER-13) | Validar com as clínicas |
 | Retenção de `procedure_consents` e do PDF assinado (DEC-37, DEC-51) | JUR-22: base legal, classe SAÚDE e retenção. Feature no M4 |
 | Base legal e retenção de `patient_documents` e do PDF (DEC-52) | JUR-25. Feature no M4 |

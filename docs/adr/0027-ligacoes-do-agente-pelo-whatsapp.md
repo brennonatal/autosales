@@ -39,7 +39,7 @@
 
    A mesma task configura calling e SIP na Meta, e roda de novo quando um release muda `agent.voice`. A ElevenLabs não executa tool, não usa LLM próprio nem base de conhecimento.
 4. **Serviço `voice`, o quinto Cloud Run.** Mesma imagem (`autosales.entrypoints.voice:app`), público via LB (`voice.<dominio>`), autenticado por token por agente no header `Authorization`, comparado por hash em tempo constante; o token não vai para o banco nem para a URL. Em cada fala:
-   - resolve token → tenant e número por função estreita (`resolve_voice_agent_token`). O contato vem do caller id resolvido no servidor (campo exato em VER-61); sem caller id, o agente só responde FAQ e faz handoff. O modelo nunca escolhe contato nem número;
+   - resolve token → tenant e número por função estreita (`resolve_voice_agent_token`). O contato vem do caller id resolvido no servidor (campo exato em VER-61); sem caller id resolvido, a ligação é recusada como inelegível (frase fixa `call_unavailable` e `end_call`), sem `call_sessions` e sem resposta por texto, porque não há conversa. O modelo nunca escolhe contato nem número;
    - checa no instante: kill switch `calls` e `agent`, `ai_mode`, entitlement `module.voice_calls`, `agent.voice.calls.enabled`, teto diário de voz e `limit.concurrent_calls`. Se negar: frase fixa `call_unavailable`, `end_call`, e o `worker` responde por texto;
    - na primeira fala, abre `call_sessions`, a mensagem `call` e o turno `kind = call`, toma a lease da conversa e fixa o `config_release_id`. Texto que chega durante a ligação espera o `call-ended`;
    - usa o nosso histórico. O array enviado pelo provider e o transcrito são dado não confiável;
@@ -55,7 +55,7 @@
    - abre handoff, quando houver;
    - apaga a conversa no provider (redundante com o ZRM; fica como defesa).
 
-   Rede de segurança: o job `call_session_timeout`, em `max_duration_s` mais 10 min.
+   Rede de segurança: o job `call_session_timeout`, em `max_duration_s` mais 10 min. Webhook sem `call_sessions` (ligação recusada antes da primeira fala): descarta o transcrito, registra o uso pelo número do agente e apaga a conversa no provider.
 7. **Handoff sem transferência ao vivo** (proposta, DEC-59). O agente avisa, encerra com `end_call` e abre handoff `call_handoff` com resumo. A equipe responde por mensagem.
 8. **Gravação e LGPD (JUR-28, decidido em 11/11/2026):**
    - a primeira fala, composta por código, avisa que a ligação é transcrita (transparência, LGPD art. 9). A declaração de IA na mesma fala é o DEC-57;
@@ -110,7 +110,7 @@ Status consolidado em [Pendências](../pendencias/README.md).
 
 - [ ] SIP da Meta direto no SIP trunk da ElevenLabs, Custom LLM no Cloud Run e NFR-17 (VAL-46).
 - [ ] WhatsApp Calling no Brasil: tarifa em BRL, permissões no Embedded Signup, janela de 24 h, correio de voz (VER-60).
-- [ ] Autenticação do Custom LLM, caller id e WACID, webhook de início, ZRM com SIP e Custom LLM e delete de conversa na ElevenLabs (VER-61).
+- [ ] Autenticação do Custom LLM, caller id e WACID, webhook de início, ZRM com SIP e Custom LLM e delete de conversa na ElevenLabs (VER-61). Sem caller id não há ligação (item 4).
 - [x] Transcrição e aviso na ligação (JUR-28, decidido em 11/11/2026, item 8).
 - [ ] Ligação feita pelo agente e Decreto do SAC (JUR-29, VAL-47).
 - [ ] Handoff sem transferência (DEC-59); declaração de IA (DEC-57).

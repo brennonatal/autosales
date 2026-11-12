@@ -20,8 +20,8 @@ Módulo `records` · Dados SAÚDE · Retenção a definir (JUR-25)
 
 | Coluna | Tipo | Nulo | Default | Nota |
 |---|---|---|---|---|
-| `contact_id` | uuid | N | | → `contacts` |
-| `appointment_id` | uuid | N | | → `appointments` |
+| `contact_id` | uuid | N | | → `contacts`. Cópia do contato do agendamento, para o índice da tool do agente |
+| `appointment_id` | uuid | N | | → `appointments`, na FK composta `(tenant_id, appointment_id, contact_id)` |
 | `service_id` | uuid | N | | → `services` |
 | `release_id` | uuid | N | | Release de onde veio o modelo |
 | `template_key` | text | N | | `document_templates[].key` |
@@ -47,5 +47,5 @@ Fecha no desenho do EP-58, com JUR-24.
 
 | Tabela | Propósito | Colunas principais | Constraints e índices |
 |---|---|---|---|
-| `clinical_notes` | Evolução do atendimento, escrita por quem atendeu (F-DOC-05) | `appointment_id`; `contact_id`; `professional_id`; `author_user_id` (ligado ao profissional por `professionals.user_id`); `body` (SAÚDE); `status` (`open`, `signed`); `signed_at` | `UNIQUE (tenant_id, appointment_id)`. Trigger recusa `UPDATE` de `body` com `status = 'signed'`. Retenção a definir (JUR-24; mínimo de 20 anos pela Lei 13.787/2018) |
+| `clinical_notes` | Evolução do atendimento, escrita por quem atendeu (F-DOC-05) | `appointment_id`; `contact_id` (na FK composta `(tenant_id, appointment_id, contact_id)`); `professional_id`; `author_user_id` (ligado ao profissional por `professionals.user_id`); `body` (SAÚDE); `status` (`open`, `signed`); `signed_at` | `UNIQUE (tenant_id, appointment_id)`. Trigger recusa `UPDATE` de `body` com `status = 'signed'`. Retenção a definir (JUR-24; mínimo de 20 anos pela Lei 13.787/2018) |
 | `clinical_note_addenda` | Correção de evolução assinada | `clinical_note_id`; `author_user_id`; `body` (SAÚDE) | Append-only |

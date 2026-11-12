@@ -15,7 +15,7 @@ Parte de [Configurações](../configuracoes.md), que traz princípios, mapa dos 
 | Conversa | `ai_mode` (`auto`, `paused`, `handoff`), automações suspensas, release fixado para canary | Colunas da conversa (estado de runtime) | `owner`, `staff`, sistema | Não. Auditado |
 | Usuário | Preferências pessoais (notificação no navegador, som) | `user_preferences` | O próprio usuário | Não |
 
-Controles operacionais (fora da hierarquia, valem na hora): kill switches, inclusive o do agente por canal, pausa de automações, allowlist de teste ([Agent runtime](../agent-runtime.md#controles-de-ativação)), exceções de agenda (bloqueio, férias, feriado), notificações e plantão, redução de teto de verba, conexões, feature flags.
+Controles operacionais (fora da hierarquia, valem na hora): kill switches, inclusive o do agente por canal, pausa de automações, allowlist de teste ([Agent runtime](../agent-runtime.md#controles-de-ativação)), exceções de agenda (feriado, fechamento), notificações e plantão, redução de teto de verba, conexões, feature flags.
 
 ```mermaid
 flowchart TB

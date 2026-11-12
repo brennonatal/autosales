@@ -20,7 +20,7 @@ Módulo `analytics` · Dados PII (`click_id`) · Retenção TRANSACIONAL
 | Coluna | Tipo | Nulo | Default | Nota |
 |---|---|---|---|---|
 | `contact_id` | uuid | N | | → `contacts` |
-| `conversation_id` | uuid | S | | → `conversations` |
+| `conversation_id` | uuid | S | | → `conversations`, na FK composta `(tenant_id, conversation_id, contact_id)`: a conversa é do mesmo contato |
 | `source` | text | N | | [`touch_source`](estados-e-enums.md#analytics) |
 | `capture_method` | text | N | | `ctwa_referral`, `utm`, `message_text`, `staff_action`, `default` |
 | `confidence` | text | N | | `high`, `medium`, `low` |

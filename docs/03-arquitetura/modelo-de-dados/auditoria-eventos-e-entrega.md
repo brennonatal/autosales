@@ -75,7 +75,7 @@ Módulo `core` (cada módulo grava os próprios eventos via `core`) · Dados —
 | `aggregate_type` | text | N | | |
 | `aggregate_id` | uuid | N | | |
 | `payload` | jsonb | N | | IDs e estados |
-| `actor_type` | text | N | | `user`, `platform_user`, `agent`, `system`, `contact` |
+| `actor_type` | text | N | | [`actor_type`](estados-e-enums.md#atores): `staff`, `platform_user`, `agent`, `system`, `contact` |
 | `actor_id` | uuid | S | | |
 | `correlation_id`, `causation_id` | text | S | | |
 | `occurred_at` | timestamptz | N | | |
@@ -93,7 +93,7 @@ Módulo `policy` · Dados — (`metadata_redacted` sem PII) · Retenção LEGAL 
 |---|---|---|---|---|
 | `id` | uuid | N | | |
 | `tenant_id` | uuid | S | | |
-| `actor_type` | text | N | | `user`, `platform_user`, `agent`, `system_worker`, `contact` |
+| `actor_type` | text | N | | [`actor_type`](estados-e-enums.md#atores): `staff`, `platform_user`, `agent`, `system`, `contact` |
 | `actor_id` | uuid | S | | |
 | `support_grant_id` | uuid | S | | → `support_grants` |
 | `action` | text | N | | `appointment.cancel`, `config.publish`, `membership.role_change`, `support.content_read`... |
