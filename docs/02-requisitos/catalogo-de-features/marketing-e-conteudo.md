@@ -11,7 +11,7 @@ Marketing supervisionado: a IA propõe, a clínica aprova, a plataforma executa 
 | ID | Feature | O que o usuário consegue fazer | Ator | Fase | PRD | v0 |
 |---|---|---|---|---|---|---|
 | F-MKT-01 | Conectar Meta Ads | Conectar a conta de anúncios da clínica e revogar o acesso | Dono | P1 | SYS-MKT-04 | Novo |
-| F-MKT-02 | Visão de mídia | Ver gasto, conversas geradas, custo por aquisição e anúncios ativos, marcados como número externo com horário da última sincronização | Dono | P1 | SYS-MKT-08 | Sim |
+| F-MKT-02 | Visão de mídia | Ver gasto, conversas geradas, custo por aquisição e anúncios ativos, marcados como número externo com horário da última sincronização. O gasto é o mesmo número da linha de marketing da DRE gerencial (F-FIN-10, proposta). Alcance do gasto (conta de anúncio inteira ou só campanhas criadas pela plataforma) a validar no ACE-31, no desenho do EP-54 ([ADR 0031](../../adr/0031-dre-gerencial.md)) | Dono | P1 | SYS-MKT-08 | Sim |
 | F-MKT-03 | Limites de verba | Definir custo alvo, custo de alerta, teto diário e por campanha. Receber alertas e parar tudo com um kill switch | Dono | P1 | SYS-MKT-07 | Sim |
 | F-MKT-04 | Sugestões | Receber sugestões de otimização (nível L0) e ver o registro do que foi aceito ou recusado | Dono, Sistema | P1 | PRD 9.2, SYS-MKT-08 | Sim |
 | F-MKT-05 | Briefing | Definir objetivo, região, serviço elegível e teto financeiro de uma campanha, sem gastar | Dono | P1 | SYS-MKT-01 | Novo |

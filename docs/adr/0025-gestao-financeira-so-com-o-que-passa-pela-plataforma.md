@@ -2,7 +2,7 @@
 
 - **Status:** Aceita (DEC-54 e parte do DEC-50, 10/11/2026)
 - **Data:** 10/11/2026
-- **Relacionadas:** [0020](0020-plataforma-do-zero-com-piso-de-features.md), [0022](0022-asaas-como-provider-de-pagamentos.md), [0030](0030-precificacao-por-procedimento.md), DEC-23, DEC-50, DEC-54
+- **Relacionadas:** [0020](0020-plataforma-do-zero-com-piso-de-features.md), [0022](0022-asaas-como-provider-de-pagamentos.md), [0030](0030-precificacao-por-procedimento.md), [0031](0031-dre-gerencial.md), DEC-23, DEC-50, DEC-54
 
 ## Contexto
 
@@ -43,3 +43,4 @@
 
 - [ ] DEC-50: em que plano entram a gestão financeira e a nota fiscal.
 - [ ] Precificação por procedimento (proposta, [ADR 0030](0030-precificacao-por-procedimento.md), ACE-30): a clínica digita parâmetros de custo, comissão entre eles, só para calcular margem e preço sugerido. Se aceita, revê em parte os itens 2 e 5 desta ADR; os números de F-FIN-06 não mudam.
+- [ ] DRE gerencial (proposta, [ADR 0031](0031-dre-gerencial.md), ACE-31): passa a existir lançamento manual de receita recebida por fora e de despesa fixa, só para a DRE, que é uma visão separada. Se aceita, revê em parte os itens 2 e 5 desta ADR. Os números de F-FIN-06 não mudam, o item 3 continua valendo (cobrança confirmada à mão não é somada) e contas a pagar, fluxo de caixa e conciliação bancária seguem fora.

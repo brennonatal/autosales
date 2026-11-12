@@ -71,6 +71,7 @@ Complementam as [convenções gerais](dados-e-tenancy.md#convenções-prd-51).
 | [Analytics e projeções](modelo-de-dados/analytics-e-projecoes.md) | `analytics` | `attribution_touches`, `projection_checkpoints`, `appointment_funnel_daily`, `appointment_volume_daily`, `staff_performance_daily`, `channel_metrics_daily`, `campaign_attribution_daily` |
 | [Billing](modelo-de-dados/billing.md) | `billing` | `plans`, `plan_entitlements`, `entitlement_overrides`, `billing_customers`, `subscriptions`, `payments`, `usage_records`, `referral_codes`, `tenant_referrals` |
 | [Precificação (P1, proposta)](modelo-de-dados/billing.md#precificação-p1-proposta) | `payments` | `service_costs`, `pricing_defaults` |
+| [DRE gerencial (P1, proposta)](modelo-de-dados/billing.md#dre-gerencial-p1-proposta) | `payments` | `income_statement_entries`; coluna `refunded_at` em `patient_charges` |
 | [Documentos e prontuário](modelo-de-dados/documentos-e-prontuario.md) | `records` | `patient_documents`, `clinical_notes` (P1), `clinical_note_addenda` (P1) |
 | [Privacidade](modelo-de-dados/privacidade.md) | `policy` | `consent_records`, `contact_consents`, `procedure_consents`, `data_subject_requests`, `retention_runs`, `voice_clone_consents` (proposta) |
 | [Integrações](modelo-de-dados/integracoes.md) | `integrations` | `integration_credentials`, `calendar_connections`, `ad_account_connections`, `conversion_api_connections`, `oauth_states` |
@@ -158,3 +159,4 @@ Status consolidado em [Pendências](../pendencias/README.md).
 | Tabelas, colunas e enums de voz (proposta) | ACE-28 |
 | Tabelas e enums do Estúdio de conteúdo (P3, proposta) | ACE-29; biometria do avatar em JUR-30 |
 | Tabelas `service_costs` e `pricing_defaults`, enum `commission_kind` e convenção `*_bps` da precificação (P1, proposta) | ACE-30; fase e plano em DEC-67 |
+| Tabela `income_statement_entries`, enums dos lançamentos e coluna `refunded_at` de `patient_charges` da DRE gerencial (P1, proposta) | ACE-31; fase e plano em DEC-68. Estorno parcial (`refunded_amount_minor`) fecha no EP-56; snapshot diário e gasto por conta de anúncio fecham no EP-54 |

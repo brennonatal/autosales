@@ -105,6 +105,7 @@ Depois do go-live, `/setup` redireciona para `/today`. Itens que ficarem pendent
 | `/finance` | Gestão financeira: recebido, a receber, estornos, saldo, só do que passa pela plataforma (ADR 0025), com atalho para configurar a cobrança por serviço. Só com `module.financial` | F-FIN-06 | P1 |
 | `/finance/charges` | Cobranças: estado, reenviar link, cancelar, estornar, confirmar pagamento feito fora do link, emitir e baixar nota fiscal. Também no painel do contato na conversa | F-FIN-03, F-FIN-05, F-FIN-07, F-FIN-08 | P1 |
 | `/finance/pricing` | Precificação: custo, margem atual e preço sugerido por serviço, a partir dos parâmetros de custo que a clínica informa (ADR 0030). Estimativa: não entra nos números de `/finance`. Só com `module.financial` | F-FIN-09 | P1 (proposta, DEC-67) |
+| `/finance/income-statement` | DRE gerencial: receita, custo dos procedimentos, despesas fixas, marketing e resultado por mês, com a procedência de cada linha, e os lançamentos manuais de receita por fora e de despesa fixa (ADR 0031). Visão gerencial: não entra nos números de `/finance`. Só com `module.financial` | F-FIN-10 | P1 (proposta, DEC-68) |
 | `/settings/usage` | Uso e franquia | F-COB-04 | P0 lançamento |
 | `/settings/referrals` | Indicações | F-COB-06 | P0 lançamento |
 | `/settings/privacy` | Finalidades, bases de contato ativo, opt-out, retenção, campos opcionais do contato, pedidos do titular | F-PRV-02, F-PRV-03, F-PRV-05, F-PRV-06, F-CRM-02 | P0 lançamento (mínimo no P0 técnico) |

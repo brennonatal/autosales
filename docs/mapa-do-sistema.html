@@ -142,7 +142,7 @@ footer{margin-top:56px;font-size:12px;color:var(--muted)}
   <p class="lede">SaaS multi-tenant para clínicas de estética: um agente de IA atende o paciente no WhatsApp, tira dúvidas e agenda na agenda real; a equipe acompanha conversas, agenda, CRM e resultados num console. Esta página reúne todos os componentes planejados. Estado dos docs: 11/11/2026, nenhum código escrito ainda. Fonte de verdade: os <a href="README.md">documentos em Markdown</a>.</p>
   <ul class="stats">
     <li><b>6</b>serviços Cloud Run (2 propostos)</li><li><b>14</b>módulos de backend (1 proposto)</li><li><b>8</b>filas Cloud Tasks (2 propostas)</li>
-    <li><b>10</b>crons</li><li><b>15</b>integrações externas</li><li><b>10</b>milestones (M0d a M7)</li><li><b>30</b>ADRs</li>
+    <li><b>10</b>crons</li><li><b>15</b>integrações externas</li><li><b>10</b>milestones (M0d a M7)</li><li><b>31</b>ADRs</li>
   </ul>
 </header>
 
@@ -317,7 +317,7 @@ footer{margin-top:56px;font-size:12px;color:var(--muted)}
 <p class="sub">Equipe: 1 dev com agentes de IA em paralelo. Esforço em semanas de dev é hipótese, sem datas de calendário. <a href="05-planejamento/roadmap.md">roadmap.md</a> · <a href="00-visao/escopo-e-fases.md">escopo-e-fases.md</a></p>
 <div class="road" id="road"></div>
 <div class="card" style="margin-top:12px"><h3>Fora de escopo</h3>
-  <p class="small" style="margin:0">Diagnóstico, prescrição ou orientação clínica · prontuário além da evolução por atendimento · anamnese estruturada · convênios · retargeting ou públicos com dados de pacientes · automação publicitária irrestrita · base de conhecimento por upload · antes e depois por IA · estoque, conciliação bancária, contabilidade, contas a pagar, fluxo de caixa e pagamento de comissão (a precificação proposta usa insumo e comissão só como parâmetro de cálculo, ADR 0030) · simulador financeiro sem dado real · app nativo · trial · WhatsApp não oficial · migração de dados da v0.</p></div>
+  <p class="small" style="margin:0">Diagnóstico, prescrição ou orientação clínica · prontuário além da evolução por atendimento · anamnese estruturada · convênios · retargeting ou públicos com dados de pacientes · automação publicitária irrestrita · base de conhecimento por upload · antes e depois por IA · estoque, conciliação bancária, contabilidade, contas a pagar, fluxo de caixa e pagamento de comissão (a precificação proposta usa insumo e comissão só como parâmetro de cálculo, ADR 0030; a DRE gerencial proposta tem lançamento manual de receita e despesa fixa, sem conciliação nem contas a pagar, ADR 0031) · simulador financeiro sem dado real · app nativo · trial · WhatsApp não oficial · migração de dados da v0.</p></div>
 
 <h2 id="garantias">11. Garantias do sistema</h2>
 <p class="sub">Os 8 invariantes do PRD e o mecanismo que garante cada um.</p>
@@ -565,8 +565,8 @@ const AREAS = [
     ['Clínicas', '/admin/tenants', T], ['Criar clínica', '/admin/tenants/new', T], ['Clínica', '/admin/tenants/[id]', T], ['Saúde operacional', '/admin/health', T],
     ['Acesso de suporte', '/admin/access', T], ['Evals', '/admin/evals', T],
     ['Painel', '/admin', L], ['Recebimentos', '/admin/billing', L], ['Triagem de sugestões', '/admin/feedback', L]]],
-  ['Financeiro', 'Pagamento do paciente pelo chat e gestão financeira por plano, só com o que passa pela plataforma (ADR 0022, ADR 0025). Proposta: precificação por procedimento, calculadora de custo, margem e preço sugerido que não muda o preço sozinha (ADR 0030, ACE-30).', [
-    ['Gestão financeira', '/finance', 'p1'], ['Cobranças', '/finance/charges', 'p1'], ['Precificação (proposta)', '/finance/pricing', 'p1'], ['Conta de recebimento', '/settings/payments', 'p1']]],
+  ['Financeiro', 'Pagamento do paciente pelo chat e gestão financeira por plano, só com o que passa pela plataforma (ADR 0022, ADR 0025). Proposta: precificação por procedimento, calculadora de custo, margem e preço sugerido que não muda o preço sozinha (ADR 0030, ACE-30); DRE gerencial por mês, com receita da plataforma e manual, custo dos procedimentos vindo da precificação, despesas fixas lançadas à mão e marketing lido do Meta Ads, sem mudar os números da gestão financeira (ADR 0031, ACE-31).', [
+    ['Gestão financeira', '/finance', 'p1'], ['Cobranças', '/finance/charges', 'p1'], ['Precificação (proposta)', '/finance/pricing', 'p1'], ['DRE gerencial (proposta)', '/finance/income-statement', 'p1'], ['Conta de recebimento', '/settings/payments', 'p1']]],
   ['Marketing', 'Campanhas Meta supervisionadas. No P3 (proposta): estrategista, geração de imagem e vídeo e posts orgânicos.', [
     ['Visão de mídia', '/marketing', 'p1'], ['Campanhas', '/marketing/campaigns', 'p1'], ['Briefing', '/marketing/campaigns/new', 'p1'],
     ['Campanha', '/marketing/campaigns/[id]', 'p1'], ['Sugestões', '/marketing/suggestions', 'p1'], ['Limites de verba', '/marketing/guardrails', 'p1'],
@@ -623,7 +623,7 @@ $('#road').innerHTML = [
   ['M3a', 'Console novo', 'p0t', '6 a 9 sem.', 'Console e admin com o design system novo; inbox em tempo real'],
   ['M3b', 'Piloto', 'p0t', 'a reestimar', 'Clínica piloto no ar por onboarding assistido, sem migração'],
   ['M4', 'Lançamento público', 'p0l', '4 a 6 sem.', 'Clínica nova se cadastra, paga e conecta o número sozinha. Termo de consentimento e documento de pós-procedimento enviado após o atendimento. Proposta: nota de voz com voz pronta'],
-  ['M5', 'Marketing P1', 'p1', '6 a 8 sem.', 'Campanha Meta aprovada, publicada e pausável pela clínica. Link de pagamento ao paciente pelo chat e gestão financeira. Prontuário mínimo e documento redigido por IA com aprovação do profissional. Proposta: clone de voz e ligações recebidas no WhatsApp; precificação por procedimento (custo, margem atual e preço sugerido)'],
+  ['M5', 'Marketing P1', 'p1', '6 a 8 sem.', 'Campanha Meta aprovada, publicada e pausável pela clínica. Link de pagamento ao paciente pelo chat e gestão financeira. Prontuário mínimo e documento redigido por IA com aprovação do profissional. Proposta: clone de voz e ligações recebidas no WhatsApp; precificação por procedimento (custo, margem atual e preço sugerido); DRE gerencial por mês (receita, custo dos procedimentos, despesas fixas, marketing e resultado)'],
   ['M6', 'P2', 'p2', 'em aberto', 'Google Ads, otimização limitada, várias unidades, widget web, ligação feita pelo agente (proposta)'],
   ['M7', 'Estúdio de conteúdo', 'p3', 'em aberto', 'Proposta: agente estrategista propõe campanhas a partir das métricas; geração de imagem e vídeo com a mídia própria; avatar do profissional com consentimento; posts em Instagram e Facebook. Depende do M5, não do M6'],
 ].map(([m, t, p, e, r]) => `<div class="card ${p}" data-phase="${p}"><b style="font-size:18px">${m}</b> ${tag(p)}<h3 style="margin-top:4px">${t}</h3><span class="small">${r}</span><div class="small" style="margin-top:6px">Esforço: ${e}</div></div>`).join('');

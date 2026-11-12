@@ -84,5 +84,6 @@ Status consolidado em [Pendências](../pendencias/README.md).
 | Voz e ligações (DEC-55, DEC-57) | Fase da voz e das ligações (DEC-55); declaração de IA na voz (DEC-57) (dono) |
 | Estúdio de conteúdo (DEC-62, DEC-66) | Fase e escopo do P3 e autonomia do estrategista (dono). Telas acima são proposta (ACE-29) |
 | Precificação (DEC-67) | Fase e plano da tela `/finance/pricing` (dono). Tela é proposta (ACE-30) |
+| DRE gerencial (DEC-68) | Fase e plano da tela `/finance/income-statement` (dono). Tela é proposta (ACE-31), e o nome na tela ("DRE gerencial" ou "Resultado do mês") fecha no ACE-31 |
 
 Itens resolvidos: seções Resolvidas de [Pendências](../pendencias/README.md).

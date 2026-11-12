@@ -2,7 +2,7 @@
 
 - **Status:** Proposta (desenho em ACE-30; fase e plano em DEC-67)
 - **Data:** 11/11/2026
-- **Relacionadas:** [0022](0022-asaas-como-provider-de-pagamentos.md), [0025](0025-gestao-financeira-so-com-o-que-passa-pela-plataforma.md), DEC-50, PRD seção 3
+- **Relacionadas:** [0022](0022-asaas-como-provider-de-pagamentos.md), [0025](0025-gestao-financeira-so-com-o-que-passa-pela-plataforma.md), [0031](0031-dre-gerencial.md), DEC-50, PRD seção 3
 
 ## Contexto
 
@@ -97,3 +97,4 @@ Status consolidado em [Pendências](../pendencias/README.md).
 - [ ] Rateio de custo fixo da clínica por atendimento: as clínicas pedem? Hoje fora do escopo.
 - [ ] Buffers do serviço entram no tempo do profissional?
 - [ ] Taxa de cartão única ou média ponderada por meio de pagamento, a partir das cobranças da plataforma.
+- [ ] DRE gerencial (proposta, [ADR 0031](0031-dre-gerencial.md), ACE-31): usa o custo total por atendimento desta ADR, multiplicado pelos comparecimentos do mês, como a linha de custo dos procedimentos. Os parâmetros continuam fora dos números de F-FIN-06. O custo por hora e a comissão de quem atende já estão nesse custo e não entram de novo como despesa fixa. Como `service_costs` não guarda histórico e o preço e a duração vêm do release publicado, mudar custo, preço ou duração muda a linha dos meses passados; se as clínicas precisarem fechar o mês, o histórico de custo volta a ser decidido lá.

@@ -128,6 +128,7 @@ Saída em áudio do agente: [Voz](#voz). Ligação: mensagem `call`, ver [Ligaç
 Regras:
 
 - Custo, margem e preço sugerido da precificação (`service_costs`, P1, proposta, [ADR 0030](../adr/0030-precificacao-por-procedimento.md)) não entram em prompt, contexto, memória nem resultado de tool. Preço para o agente é só `services[].price_info`.
+- Nada da DRE gerencial (receita, custo, despesas, resultado e lançamentos de `income_statement_entries`; P1, proposta, [ADR 0031](../adr/0031-dre-gerencial.md)) entra em prompt, contexto, memória nem resultado de tool, e não há tool nova. O estrategista (ADR 0028, proposta) segue lendo métricas de mídia pelo `marketing`, não pela DRE.
 - O modelo não escreve direto no estado. Mudanças passam por tools (`save_contact_name`) ou por extração validada no fim do turno.
 - Estado expirado sai do contexto (ex.: slots ofertados depois do TTL do PRD 8.1).
 - O histórico é a própria tabela de mensagens da conversa, sem chave de sessão. Trocar persona, release ou modelo não apaga nem mistura histórico (lição L6).

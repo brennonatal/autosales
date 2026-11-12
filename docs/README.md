@@ -105,6 +105,7 @@ Plataforma SaaS para clínicas de estética. Um agente de IA atende o paciente n
 - [0028. Estúdio de conteúdo e agente estrategista de campanhas](adr/0028-estudio-de-conteudo-e-estrategista-de-campanhas.md) (proposta, P3)
 - [0029. Geração de imagem, vídeo e avatar por API de fornecedor, atrás de adapter](adr/0029-geracao-de-midia-por-api-de-fornecedor.md) (proposta, P3)
 - [0030. Precificação por procedimento](adr/0030-precificacao-por-procedimento.md) (proposta, P1; revê em parte a 0025 se aceita)
+- [0031. DRE gerencial](adr/0031-dre-gerencial.md) (proposta, P1; revê em parte a 0025 se aceita)
 
 ## Regras deste repositório de docs
 

@@ -148,6 +148,7 @@ class CalendarProvider(Protocol):
 - Por design, conta de anúncios e credencial por tenant (`ad_account_connections`, OAuth da clínica); nunca token global (lição da v0, que usava um token único para todas as clínicas).
 - Execução só com aprovação da revisão imutável (`campaign_approvals`) e `BudgetGuard`; mudança de verba em `campaign_budget_changes`. Pausa tem prioridade sobre qualquer outra mutação.
 - Sync de métricas por cron, respeitando quota; métricas exibidas como "reportado pelo provider" com timestamp.
+- A linha de marketing da DRE gerencial (F-FIN-10, proposta, [ADR 0031](../adr/0031-dre-gerencial.md)) reusa o gasto que esse sync já gravou, lido por `marketing.public`. Não há chamada nova à Meta na leitura. A validar no desenho do EP-54 (ACE-31): o `ads-sync` trazer também o gasto no nível da conta de anúncio, para cobrir campanha criada fora da plataforma; snapshot diário nos dois casos.
 - Até o M5 só existe captura de origem. Briefs e rascunhos entram junto com a Marketing API no M5 ([roadmap](../05-planejamento/roadmap.md#mudanças-em-relação-ao-prd)).
 
 ## Asaas

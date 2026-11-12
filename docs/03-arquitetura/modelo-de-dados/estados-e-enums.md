@@ -215,5 +215,8 @@ stateDiagram-v2
 | `tenant_status` | `onboarding`, `active`, `restricted`, `suspended`, `closed`, `erased`. Estado de acesso, decidido por `identity` a partir de eventos de `billing` e do checklist. A API aplica o bloqueio (F-COB-01) |
 | `subscription_status` | Derivado das cobranças da assinatura no Asaas (ADR 0022; mapeamento exato em VER-56). `incomplete`: criada, primeira cobrança não paga; existe para a conta não operar sem pagamento. `active`: em dia (também cortesia e fatura manual). `past_due`: cobrança vencida; leva o tenant a `restricted`. `cancelled`: assinatura encerrada; a linha fica como histórico. Sem `trialing`: não há trial (DEC-07, 10/11/2026). O Simulador funciona em `onboarding` sem ser trial |
 | `commission_kind` | `percent`, `fixed`. Como a comissão entra no custo do serviço em `service_costs` (P1, proposta, ADR 0030) |
+| `income_statement_entry_type` | `revenue`, `fixed_expense`. Tipo do lançamento manual da DRE em `income_statement_entries` (P1, proposta, ADR 0031). `revenue` é de um mês só; `fixed_expense` pode repetir |
+| `fixed_expense_category` | `rent` (aluguel), `non_clinical_staff` (pessoal que não atende), `utilities` (contas de consumo), `software`, `third_party_services` (serviços de terceiros), `other`. Lista inicial, fecha no ACE-31 (P1, proposta, ADR 0031) |
+| `income_statement_entry_status` | `active`, `archived`. Lançamento não é apagado (P1, proposta, ADR 0031) |
 | `membership_role` | `owner`, `staff`, `read_only` |
 | `platform_role` | `platform_support_scoped`, `platform_billing`, `platform_admin` |

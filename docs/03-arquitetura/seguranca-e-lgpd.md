@@ -21,6 +21,7 @@ Papéis do PRD 10.1, guardados em `memberships` (tenant) e `platform_roles` (pla
 | Rascunho de `clinic`, `locations`, `channels`, `crm`, `privacy`, `marketing` | ✅ | | | Concessão `config` |
 | Rascunho de `consent_terms`, `document_templates` (M4) e `payments` (P1) (proposta, DEC-53) | ✅ | | | Concessão `config` |
 | Precificação: ver e editar custos por serviço e padrões da clínica (P1, proposta, ADR 0030, ACE-30) | ✅ | | | |
+| DRE gerencial: ver a DRE e criar, editar e arquivar lançamentos manuais (P1, proposta, ADR 0031, ACE-31). A descrição do lançamento é PII: fora de log e trace | ✅ | | | |
 | Publicar release e rollback | ✅ | | | Concessão `config`, com registro |
 | `agent.policy.model_profile`, canary | | | | ✅ |
 | Conexões (WhatsApp, Google, Meta) | ✅ | | | ✅ |

@@ -46,6 +46,8 @@ Idempotentes e reconstruíveis por janela ([Dados e tenancy, projeções](../dad
 
 `day` é data local no fuso do tenant. Como dimensões podem ser nulas (ex.: agendamento sem unidade), o grão é `UNIQUE NULLS NOT DISTINCT` e a PK é a padrão `(tenant_id, id)`.
 
+A DRE gerencial (F-FIN-10, P1, proposta, [ADR 0031](../../adr/0031-dre-gerencial.md)) lê por `analytics.public` os `attended` de `appointment_volume_daily` por serviço e mês, se há presença registrada no mês e o frescor da projeção. Mês sem presença registrada volta como indisponível, não como zero.
+
 ## `projection_checkpoints`
 
 Frescor de cada projeção por tenant. O dashboard mostra o atraso a partir daqui.

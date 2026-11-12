@@ -34,7 +34,7 @@ Decidido no [ADR 0022](../../adr/0022-asaas-como-provider-de-pagamentos.md) (DEC
 | Tabela | Propósito | Colunas principais | Constraints e índices |
 |---|---|---|---|
 | `payment_accounts` | Subconta Asaas da clínica | `provider_account_id`; `status` (`pending`, `active`, `rejected`, `disabled`); `credential_ref`; `webhook_token_hash` (hash do token do webhook da subconta; proposta, VER-56) | PK `tenant_id`; `UNIQUE (provider_account_id)`. Lida por `resolve_payment_account`, que devolve `tenant_id` e `webhook_token_hash` |
-| `patient_charges` | Cobrança enviada ao paciente | `contact_id`; `appointment_id` (nulo se avulsa); `service_id`; `kind` (`deposit`, `charge`); `amount_minor`, `currency`; `status` (`pending`, `paid`, `expired`, `refunded`, `cancelled`); `provider_charge_id`; `payment_url`; `expires_at`; `paid_at`; `confirmation_source` (`provider`, `manual`), `confirmed_by_user_id` (pagamento fora do link, F-FIN-07); `invoice_status` (`none`, `pending`, `issued`, `failed`, `cancelled`), `provider_invoice_id` (F-FIN-08) | `UNIQUE (provider_charge_id)`; uma cobrança `pending` de sinal por agendamento. Sem CPF nem dado de cartão |
+| `patient_charges` | Cobrança enviada ao paciente | `contact_id`; `appointment_id` (nulo se avulsa); `service_id`; `kind` (`deposit`, `charge`); `amount_minor`, `currency`; `status` (`pending`, `paid`, `expired`, `refunded`, `cancelled`); `provider_charge_id`; `payment_url`; `expires_at`; `paid_at`; `refunded_at` (proposta, [ADR 0031](../../adr/0031-dre-gerencial.md); ver [DRE gerencial](#dre-gerencial-p1-proposta)); `confirmation_source` (`provider`, `manual`), `confirmed_by_user_id` (pagamento fora do link, F-FIN-07); `invoice_status` (`none`, `pending`, `issued`, `failed`, `cancelled`), `provider_invoice_id` (F-FIN-08) | `UNIQUE (provider_charge_id)`; uma cobrança `pending` de sinal por agendamento. Sem CPF nem dado de cartão |
 
 Cortesia é `subscriptions.billing_mode = 'courtesy'`, fora das métricas de receita (F-OPS-01).
 
@@ -48,3 +48,17 @@ Proposta no [ADR 0030](../../adr/0030-precificacao-por-procedimento.md) (desenho
 | `pricing_defaults` | Padrões da clínica herdados por `service_costs` | `card_fee_bps int NOT NULL DEFAULT 0`; `tax_bps int NOT NULL DEFAULT 0`; `target_margin_bps int` (nulo = sem margem alvo padrão) | PK `tenant_id`; os mesmos `CHECK` de `*_bps` | — | TRANSACIONAL |
 
 Gravação vale na hora e vai para `audit_logs`. O custo por hora é do serviço, não de uma pessoa, por isso não há dado pessoal.
+
+## DRE gerencial (P1, proposta)
+
+Proposta no [ADR 0031](../../adr/0031-dre-gerencial.md) (desenho em ACE-31; fase e plano em DEC-68). Módulo `payments`. A DRE (F-FIN-10) é calculada na leitura e não é gravada: só os lançamentos manuais têm tabela. Eles aparecem só na DRE, não entram nos números de F-FIN-06 e ficam fora do release de configuração. As demais linhas vêm de `patient_charges`, de `service_costs` com `appointment_volume_daily` (`analytics`) e de `campaign_metric_snapshots` (`marketing`). Regras de cada linha no ADR.
+
+| Tabela | Propósito | Colunas principais | Constraints e índices | Dados | Retenção |
+|---|---|---|---|---|---|
+| `income_statement_entries` | Lançamento manual da DRE: receita recebida fora da plataforma ou despesa fixa | `entry_type` ([`income_statement_entry_type`](estados-e-enums.md#identity-billing-e-plataforma)) `NOT NULL`; `category` ([`fixed_expense_category`](estados-e-enums.md#identity-billing-e-plataforma); só em `fixed_expense`); `description text` (opcional, texto livre); `start_month date NOT NULL`, `end_month date` (primeiro dia do mês; `end_month` nulo = despesa fixa que repete sem data para acabar); `amount_minor bigint NOT NULL`, `currency` (= `clinic.currency` do release publicado, validada na gravação); `status` (`active`, `archived`) `NOT NULL DEFAULT 'active'`; `created_by_user_id` → `users` | `CHECK` de que `start_month` e `end_month` são dia 1; `CHECK (end_month >= start_month)`; `CHECK` de que `revenue` tem `end_month = start_month` e `category` nula; `CHECK` de que `fixed_expense` tem `category`; `CHECK (amount_minor > 0)`; índice `(tenant_id, start_month) WHERE status = 'active'`. Sem exclusão física: vai para `archived`. Sem vencimento, fornecedor nem estado de pago (não é contas a pagar) | PII (a descrição pode trazer nome de funcionário ou fornecedor) | TRANSACIONAL |
+
+RLS por tenant, como as demais. Gravação vale na hora e vai para `audit_logs`, sem o texto da descrição. O valor de cada mês de uma despesa que repete é calculado na leitura, sem cron e sem cópia de linha.
+
+Coluna nova em [`patient_charges`](#pagamento-do-paciente-p1-proposta): `refunded_at timestamptz` (nulo até o estorno), para a receita da plataforma descontar o estorno no mês em que ele aconteceu. `refunded_amount_minor` só entra se o desenho do EP-56 permitir estorno parcial. A mesma regra vale para F-FIN-06 e fecha no desenho do EP-56 e do EP-57.
+
+A validar no desenho do EP-54, não decidido: se a linha de marketing cobrir a conta de anúncio inteira, o `marketing` ganha uma tabela de gasto por conta de anúncio e dia; nos dois casos `campaign_metric_snapshots` precisa ser diário ([Marketing](marketing.md)).

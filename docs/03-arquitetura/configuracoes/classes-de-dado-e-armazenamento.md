@@ -14,6 +14,8 @@ Funis e etapas ficam no registro: o quadro do CRM reflete a mudança na hora, co
 
 Os parâmetros de custo da precificação (`service_costs` e `pricing_defaults`, módulo `payments`; P1, proposta, [ADR 0030](../../adr/0030-precificacao-por-procedimento.md)) não são configuração versionada: não mudam o que o agente diz nem o que a agenda oferece, valem na hora e são auditados. O preço do serviço continua em `services[].price_info` e só muda por publicação.
 
+Os lançamentos manuais da DRE gerencial (`income_statement_entries`, módulo `payments`; P1, proposta, [ADR 0031](../../adr/0031-dre-gerencial.md)) também não: são dado operacional, valem na hora e são auditados. A DRE lê do release publicado só o preço e a duração do serviço e `clinic.currency`.
+
 Dono de cada tabela de registro (o módulo que já é dono do domínio):
 
 | Módulo | Tabelas de registro |

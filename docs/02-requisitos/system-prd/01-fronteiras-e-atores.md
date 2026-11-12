@@ -45,6 +45,7 @@ Seção 1 do [System PRD](../system-prd.md) (`autosales`, v1.1). [← 0. Decisõ
 | Capacidade de agenda agregada + otimizações sugeridas |  |  | ✅ |  |
 | Pagamento do paciente pelo chat e gestão financeira por plano, só com o que passa pela plataforma (ADR 0022, ADR 0025, DEC-45) |  |  | ✅ |  |
 | Precificação por procedimento: custo, margem atual e preço sugerido (proposta, ADR 0030, DEC-67) |  |  | ✅ |  |
+| DRE gerencial por mês: receita, custo dos procedimentos, despesas fixas, marketing e resultado; sem conciliação bancária nem contas a pagar (proposta, ADR 0031, DEC-68) |  |  | ✅ |  |
 | Prontuário mínimo (evolução por atendimento) e documento redigido por IA com aprovação do profissional (DEC-38, DEC-52) |  |  | ✅ |  |
 | Clone de voz da equipe com consentimento; agente atende ligação no WhatsApp (proposta, DEC-55) |  |  | ✅ |  |
 | Google Ads + autonomia limitada de otimização |  |  |  | ✅ |

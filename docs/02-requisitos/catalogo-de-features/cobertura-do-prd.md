@@ -65,7 +65,7 @@ Requisitos funcionais da seção 3 do PRD e onde estão.
 | SYS-ANL-03 | F-ANL-08 (fora, DEC-54) |
 | SYS-OPS-01 a SYS-OPS-03 | F-OPS-01 a F-OPS-06 |
 | SYS-DOC-01 a SYS-DOC-06 | F-DOC-01 a F-DOC-06 |
-| SYS-PAY-01 a SYS-PAY-09 | F-FIN-01 a F-FIN-09 (um para um) |
+| SYS-PAY-01 a SYS-PAY-10 | F-FIN-01 a F-FIN-10 (um para um) |
 | SYS-VOZ-01 a SYS-VOZ-10 | F-IAG-15 a F-IAG-17, F-CFG-14, F-CFG-15, F-ATD-17, F-PRV-08 |
 | SYS-MKT-14 | F-MKT-14 |
 | SYS-CNT-01 a SYS-CNT-09 | F-CNT-01 a F-CNT-09, F-PRV-09 |
