@@ -34,7 +34,7 @@ A plataforma é desenhada do zero ([ADR-0020](../adr/0020-plataforma-do-zero-com
 | (dentro do M3) | M4 Lançamento público self-service | Onboarding, billing e Embedded Signup viram milestone próprio |
 | M4 Marketing P1 | M5 Marketing P1 | Renumerado |
 | M5 Optimization P2 | M6 P2 | Renumerado |
-| (não existe) | M7 Estúdio de conteúdo P3 (proposta) | Pedido do dono em 11/11/2026: estrategista de campanhas, geração de imagem e vídeo e posts ([ADR 0028](../adr/0028-estudio-de-conteudo-e-estrategista-de-campanhas.md), DEC-62) |
+| (não existe) | M7 Estúdio de conteúdo P3 (proposta) | Pedido do dono em 11/11/2026: estrategista de campanhas, geração de imagem e vídeo e posts ([ADR 0028](../adr/0028-estudio-de-conteudo-e-estrategista-de-campanhas.md), DEC-62); edição de vídeo ([ADR 0032](../adr/0032-edicao-de-video-por-plano-de-edicao.md), ACE-32) |
 
 O PRD v1.1 (10/11/2026, E30) já usa a numeração deste roadmap.
 
@@ -79,7 +79,7 @@ flowchart LR
 | M4 Lançamento público | 4 a 6 | — | Clínica nova entra sozinha, paga e conecta o número. Proposta: agente responde por nota de voz com voz pronta (DEC-55) |
 | M5 Marketing P1 | 6 a 8 | — | Campanha Meta aprovada, publicada e pausável pela clínica. Proposta: clone de voz da equipe e ligações recebidas no WhatsApp |
 | M6 P2 | Em aberto | — | Google Ads, otimização limitada, integrações sob demanda, ligação feita pelo agente (proposta) |
-| M7 Estúdio de conteúdo P3 (proposta) | Em aberto; estimar depois do piloto VAL-49 | Contrato com fornecedor de geração, App Review da Meta para publicar em Instagram e Página (VER-65), pareceres JUR-30 a JUR-32 | A clínica recebe um plano do estrategista, gera imagem e vídeo com a própria mídia, aprova e publica o post |
+| M7 Estúdio de conteúdo P3 (proposta) | Em aberto; estimar depois do piloto VAL-49 | Contrato com fornecedor de geração, App Review da Meta para publicar em Instagram e Página (VER-65), pareceres JUR-30 a JUR-33 | A clínica recebe um plano do estrategista, gera imagem e vídeo com a própria mídia, edita o vídeo, aprova e publica o post |
 
 Em relação ao plano anterior (porte da v0), o desenho do zero acrescenta o M0d e sobe o M3a de 5 a 7 para 6 a 9 semanas (design system e telas novos em vez de componentes portados). Sem a migração ([ADR 0021](../adr/0021-sem-migracao-da-v0.md)), saem ETL, import de usuários, cutover com seu relógio fixo e o M3c; o esforço do M3b e o caminho crítico ficam a reestimar. Hipótese, como o resto.
 
@@ -304,12 +304,12 @@ Detalhe: [frontend.md](../03-arquitetura/frontend.md).
 
 ## M7 Estúdio de conteúdo (P3)
 
-Proposta ([ADR 0028](../adr/0028-estudio-de-conteudo-e-estrategista-de-campanhas.md), [ADR 0029](../adr/0029-geracao-de-midia-por-api-de-fornecedor.md)). Fase, escopo e ordem em relação ao M6 em DEC-62.
+Proposta ([ADR 0028](../adr/0028-estudio-de-conteudo-e-estrategista-de-campanhas.md), [ADR 0029](../adr/0029-geracao-de-midia-por-api-de-fornecedor.md), [ADR 0032](../adr/0032-edicao-de-video-por-plano-de-edicao.md)). Fase, escopo e ordem em relação ao M6 em DEC-62.
 
-**Objetivo:** a clínica produz e publica conteúdo com a própria mídia, sem agência: um agente estrategista propõe o plano a partir das métricas, a plataforma gera imagem e vídeo, e a clínica aprova e publica.
+**Objetivo:** a clínica produz e publica conteúdo com a própria mídia, sem agência: um agente estrategista propõe o plano a partir das métricas, a plataforma gera imagem e vídeo, a clínica edita o vídeo (gerado ou próprio) sem sair da plataforma, aprova e publica.
 
-**Épicos:** EP-70 a EP-75: biblioteca de mídia e kit de marca, pipeline de geração e imagem, vídeo curto e montagem, avatar do profissional, posts orgânicos, agente estrategista. Ordem de entrega nessa sequência; o estrategista vem por último porque usa as métricas de criativos e posts que os outros épicos passam a gravar.
+**Épicos:** EP-70 a EP-76: biblioteca de mídia e kit de marca, pipeline de geração e imagem, vídeo curto e montagem, avatar do profissional, posts orgânicos, agente estrategista, editor de vídeo. Ordem de entrega: EP-70 a EP-74, EP-76 (editor de vídeo, que grava o plano nas revisões do EP-74) e EP-75; o estrategista vem por último porque usa as métricas de criativos e posts que os outros épicos passam a gravar.
 
-**Critério de pronto:** a clínica aceita um item do plano do estrategista, gera o criativo com a própria mídia, aprova a revisão exata e vê o post publicado e medido (F-MKT-14, F-CNT-01 a F-CNT-09). Vídeo com avatar só publica com o aceite da pessoa retratada, e a revogação apaga o avatar no fornecedor (AT-31). Nenhum dado de paciente chega a fornecedor de geração (AT-32). O estrategista não publica, não gasta e não gera mídia sozinho (AT-33).
+**Critério de pronto:** a clínica aceita um item do plano do estrategista, gera o criativo com a própria mídia, aprova a revisão exata e vê o post publicado e medido (F-MKT-14, F-CNT-01 a F-CNT-09). Vídeo com avatar só publica com o aceite da pessoa retratada, e a revogação apaga o avatar no fornecedor (AT-31). Nenhum dado de paciente chega a fornecedor de geração (AT-32). O estrategista não publica, não gasta e não gera mídia sozinho (AT-33). Edição de vídeo: a clínica corta, junta, põe transição, legenda, trilha e capa em um vídeo gerado ou próprio, exporta em 9:16, 1:1 e 16:9 com o kit de marca, e o que publica é a revisão aprovada; trilha sem declaração de direitos é recusada, e mudar o plano de edição invalida a aprovação (SYS-CNT-10, SYS-CNT-11; AT-36).
 
-**Dependências:** M5 (EP-51 a EP-54: conexão Meta, aprovação, executor e métricas). Não depende do M6. Antes de começar: piloto de geração (VAL-49) e fornecedor por tipo de mídia (DEC-63); itens dos fornecedores (VER-64); permissões da Meta para publicar (VER-65); JUR-30, JUR-31 e JUR-32; ACE-29; planos e franquias (DEC-65). Para o EP-73: DEC-64. Para o EP-72: VAL-50.
+**Dependências:** M5 (EP-51 a EP-54: conexão Meta, aprovação, executor e métricas). Não depende do M6. Antes de começar: piloto de geração (VAL-49) e fornecedor por tipo de mídia (DEC-63); itens dos fornecedores (VER-64); permissões da Meta para publicar (VER-65); JUR-30, JUR-31 e JUR-32; ACE-29; planos e franquias (DEC-65). Para o EP-73: DEC-64. Para o EP-72: VAL-50. Para o EP-76: ACE-32, VAL-51, VER-66, DEC-70, JUR-32 (provider de transcrição) e JUR-33.

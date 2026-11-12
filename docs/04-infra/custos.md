@@ -99,7 +99,7 @@ Gatilho: acima de ~4.000 a 5.000 min/mês na plataforma, um media plane próprio
 
 ### 6. Conteúdo gerado
 
-Proposta ([ADR 0028](../adr/0028-estudio-de-conteudo-e-estrategista-de-campanhas.md), [ADR 0029](../adr/0029-geracao-de-midia-por-api-de-fornecedor.md)), P3. **Nenhum preço foi levantado ainda:** a pesquisa de 11/11/2026 compara arquiteturas, não preços (VER-64). Fica fora do orçamento GCP da ACE-24.
+Proposta ([ADR 0028](../adr/0028-estudio-de-conteudo-e-estrategista-de-campanhas.md), [ADR 0029](../adr/0029-geracao-de-midia-por-api-de-fornecedor.md), [ADR 0032](../adr/0032-edicao-de-video-por-plano-de-edicao.md)), P3. **Nenhum preço foi levantado ainda:** a pesquisa de 11/11/2026 compara arquiteturas, não preços (VER-64). Fica fora do orçamento GCP da ACE-24.
 
 | Item | Como é cobrado | Situação |
 |---|---|---|
@@ -107,10 +107,12 @@ Proposta ([ADR 0028](../adr/0028-estudio-de-conteudo-e-estrategista-de-campanhas
 | Vídeo e avatar | Por segundo ou minuto gerado, com plano mínimo em alguns fornecedores | Preço em VER-64 |
 | LLM do estrategista, do roteiro e da legenda | Por token, no provider de LLM do plano | Uma execução por clínica por período; some no teto de LLM do item 3 |
 | `worker-media` (FFmpeg) | CPU e memória do Cloud Run por segundo de montagem, escala a zero | A medir no VAL-50 |
-| Storage de mídia | GCS por GB, com lifecycle nas versões antigas | Pequeno frente à geração |
+| Render da edição de vídeo (ADR 0032) | Mesma CPU e memória do `worker-media`, por segundo de render; um render por proporção (até três) mais prévias. Medido em `usage_records` (`rendered_video_seconds`) | A medir no VAL-51 |
+| Transcrição para legenda (ADR 0032) | Por segundo ou minuto de áudio, no provider de transcrição; só vídeo enviado ou com fala gravada. Medido em `usage_records` (`transcribed_seconds`) | Preço em VER-66 |
+| Storage de mídia | GCS por GB, com lifecycle nas versões antigas e nas prévias e intermediários da edição | Pequeno frente à geração |
 | GPU self-hosted (backend experimental) | Hora de GPU, inclusive ociosa e de inicialização | Só se o piloto justificar |
 
-A métrica que decide é o **custo por minuto aprovado**: todo o custo (tentativas descartadas, GPU ociosa, CPU, storage e operação) dividido pelos minutos que a clínica aprovou. O mesmo vale por imagem aprovada. Sai do piloto VAL-49 e entra no preço do plano e na franquia (DEC-65). Controles: teto diário por clínica (`content.daily_generation_cost_cap_micros`), franquia mensal e reaproveitamento de etapa pronta.
+A métrica que decide é o **custo por minuto aprovado**: todo o custo (tentativas descartadas, GPU ociosa, CPU, storage e operação) dividido pelos minutos que a clínica aprovou. O mesmo vale por imagem aprovada. Sai do piloto VAL-49 e entra no preço do plano e na franquia (DEC-65). Controles: teto diário por clínica (`content.daily_generation_cost_cap_micros`, que também soma transcrição e render), franquia mensal, duração máxima do vídeo editado (`limit.content_video_max_seconds`) e reaproveitamento de etapa pronta.
 
 ## Comparação com o custo atual
 

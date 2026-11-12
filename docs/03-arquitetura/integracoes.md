@@ -197,7 +197,7 @@ Interface, roteamento por capacidade, budgets e evals em [agent runtime](agent-r
 
 - Chave da plataforma no Secret Manager; nenhuma chave de LLM por tenant.
 - `agent.policy.model_profile` no release, escolhido por eval. Provider do go-live escolhido por eval comparativo no M1 entre OpenAI, Claude e Gemini via Vertex (DEC-29, 10/11/2026); JUR-13 é eliminatório.
-- Transcrição e descrição de imagem pela mesma interface (`transcribe`, `describe_image`); voz (TTS, clone e ligação) é outra interface, `SpeechProvider` ([provider de voz](#provider-de-voz-elevenlabs-proposta)).
+- Transcrição e descrição de imagem pela mesma interface (`transcribe`, `describe_image`); voz (TTS, clone e ligação) é outra interface, `SpeechProvider` ([provider de voz](#provider-de-voz-elevenlabs-proposta)). A transcrição para legenda de vídeo (P3, proposta) tem interface própria, `TranscriptionProvider`, porque devolve segmentos com marcação de tempo ([transcrição para legenda](#transcrição-para-legenda-de-vídeo-p3-proposta)).
 - Tokens e custo por turno em `agent_turns`, base de NFR-12 e `usage_records`.
 
 ## Nota de voz no M4 (Google Cloud TTS, proposta)
@@ -240,6 +240,19 @@ Proposta em [ADR 0029](../adr/0029-geracao-de-midia-por-api-de-fornecedor.md); f
 - **O que o fornecedor recebe:** roteiro, áudio e mídia da biblioteca, com IDs opacos. Nunca dado de paciente (lint de PII antes do envio, AT-32).
 - **Avatar:** `delete_avatar` na revogação, com a resposta guardada em `avatar_profiles`; cron de órfãos apaga avatar sem perfil ativo no banco.
 - **Sandbox:** adapter simulado devolve mídia de exemplo, sem custo.
+- **Montagem e edição:** não são integração. O FFmpeg roda no `worker-media`, sem fornecedor ([ADR 0032](../adr/0032-edicao-de-video-por-plano-de-edicao.md)).
+
+## Transcrição para legenda de vídeo (P3, proposta)
+
+Proposta em [ADR 0032](../adr/0032-edicao-de-video-por-plano-de-edicao.md) item 4 (ACE-32). Provider, preço e DPA em VER-66; qualidade em pt-BR com termos de estética em VAL-51.
+
+- **Contrato:** `TranscriptionProvider.transcribe()` recebe o áudio do vídeo e devolve segmentos com texto e marcação de tempo. Adapter fake para teste e sandbox, sem custo.
+- **Quando é chamado:** só para vídeo enviado ou com fala gravada. Vídeo gerado a partir de roteiro tira a legenda do roteiro aprovado, sem transcrição.
+- **Quem chama:** só o `worker`, pela fila `content` (etapa `transcribe` do job `video_edit`). A `api` grava o plano e enfileira.
+- **Provider:** a capacidade "transcrição" já está no roteamento do provider de LLM (VAL-14, [ADR-0012](../adr/0012-provider-de-llm.md)). Preferência por serviço do Google, que não cria subprocessador novo e usa a identidade do `worker`, sem segredo. Se for outro: conta da plataforma, segredo só no `worker`, nenhuma chave por tenant.
+- **O que o provider recebe:** só a faixa de áudio, com IDs opacos. Pode ter voz da equipe; nunca dado de paciente ([segurança](seguranca-e-lgpd.md#lgpd-prd-102)).
+- **Resultado:** os segmentos são gravados no nosso banco e editáveis. O texto passa pelo policy pack do conselho e pelo lint de PII (SYS-CNT-03) antes do render.
+- **Reaproveitamento e custo:** etapa com o mesmo `input_hash` não é transcrita de novo. Segundos medidos em `usage_records` (`transcribed_seconds`).
 
 ## Publicação orgânica na Meta (P3, proposta)
 
@@ -250,5 +263,6 @@ Proposta em [ADR 0028](../adr/0028-estudio-de-conteudo-e-estrategista-de-campanh
 - Publicação só com aprovação da revisão exata (`content_approvals`) e, quando há avatar, com o aceite da pessoa retratada. Idempotente por `correlation_key`. Conta, permissão ou política inválida: não publica.
 - Agendamento em `scheduled_jobs` (`content_publish`), não no agendador do provider: cancelar ou mover é um `UPDATE` nosso.
 - Conteúdo gerado sai com o rótulo de feito com IA quando a API permitir.
+- Vídeo editado ([ADR 0032](../adr/0032-edicao-de-video-por-plano-de-edicao.md)): capa de Reels, proporções e durações aceitas por formato em VER-66. Trilha da biblioteca de música da Meta não é usada.
 - Métricas de post por cron, respeitando quota; exibidas como "reportado pelo provider", com timestamp.
 - Comentários e mensagens diretas ficam fora: não são lidos nem respondidos.

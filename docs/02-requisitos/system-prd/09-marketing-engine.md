@@ -6,7 +6,7 @@ Seção 9 do [System PRD](../system-prd.md) (`autosales`, v1.1). [← 8. Schedul
 
 - `MarketingGoalService`: objetivo, serviço, região, faixa de orçamento, capacidade operacional agregada.
 - `CampaignPlanner`: estratégia textual, proposta de público e plano de teste, usando apenas conteúdo aprovado.
-- `CreativeService`: geração de copy/CTA e gerenciamento de assets versionados; criativos visuais P1 somente a partir de assets autorizados ou ferramentas dedicadas com revisão. A ferramenta dedicada é o Estúdio de conteúdo do P3 (seção 3.14, proposta).
+- `CreativeService`: geração de copy/CTA e gerenciamento de assets versionados; criativos visuais P1 somente a partir de assets autorizados ou ferramentas dedicadas com revisão. A ferramenta dedicada é o Estúdio de conteúdo do P3 (seção 3.14, proposta), que inclui a edição de vídeo por plano de edição (SYS-CNT-10, SYS-CNT-11).
 - `AdComplianceEngine`: regras por profissão/canal, proibição de alegações inadequadas, sinalização de revisão obrigatória. Usa o policy pack do conselho da clínica (CFM, CFO, CFBM; DEC-14, 10/11/2026), o mesmo aplicado ao texto do agente na conversa (SYS-CFG-11). Revisão jurídica dos três packs antes do piloto e quem aprova material publicitário: pendentes em JUR-07.
 - `ApprovalService`: snapshot imutável com hash de campanha, verba, público, assets, autor e expiração.
 - `BudgetGuard`: valida envelope de gastos, ritmo, automação permitida, reconciliação, alertas, pausa.
@@ -19,7 +19,7 @@ Seção 9 do [System PRD](../system-prd.md) (`autosales`, v1.1). [← 8. Schedul
 | Nível | Ação | Exemplo |
 |---|---|---|
 | L0 — leitura | Sem publicação/gasto | Insights e propostas |
-| L1 — rascunho | IA cria sugestões, requer aprovação | Copy de anúncio; plano do estrategista, imagem, vídeo e post gerados (P3, proposta) |
+| L1 — rascunho | IA cria sugestões, requer aprovação | Copy de anúncio; plano do estrategista, imagem, vídeo e post gerados, vídeo editado (P3, proposta) |
 | L2 — execução aprovada | Publica revisão exatamente aprovada | Campanha de R$ 800 com criativos autorizados; post orgânico agendado (P3, proposta) |
 | L3 — bounded autopilot (P2) | Ajustes dentro de envelope predefinido | Reduzir investimento em campanha ineficiente |
 | L4 — autonomia irrestrita | **Proibido** | Aumentar verba sem limites / públicos sensíveis |

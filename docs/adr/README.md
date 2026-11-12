@@ -93,6 +93,7 @@ Status consolidado em [Pendências](../pendencias/README.md). Os aceites de 10/1
 | [0029](0029-geracao-de-midia-por-api-de-fornecedor.md) | Geração de imagem, vídeo e avatar por API de fornecedor, atrás de adapter | Proposta (fornecedor em DEC-63, depois do VAL-49) |
 | [0030](0030-precificacao-por-procedimento.md) | Precificação por procedimento | Proposta (ACE-30; fase e plano em DEC-67) |
 | [0031](0031-dre-gerencial.md) | DRE gerencial | Proposta (ACE-31; fase e plano em DEC-68) |
+| [0032](0032-edicao-de-video-por-plano-de-edicao.md) | Edição de vídeo por plano de edição, renderizada com FFmpeg | Proposta (ACE-32; trilha em DEC-70) |
 
 ## Mapeamento do backlog de ADRs do PRD
 

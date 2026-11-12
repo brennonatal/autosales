@@ -51,7 +51,7 @@ O papel técnico de cada persona está em [Visão, Para quem](../00-visao/visao-
 | [Mapa de rotas](ux-e-interface/mapa-de-rotas.md) | Rotas por área (pública, ativação, console, admin, widget), com tela, features e fase |
 | [Inventário de telas](ux-e-interface/inventario-de-telas.md) | O que cada tela mostra e faz (Operar, Gerir, Configurações e conta, Admin) e onde cada configuração é editada |
 | [Vocabulário de estados](ux-e-interface/vocabulario-de-estados.md) | Rótulos de UI para estados de agendamento, conversa, mensagem, configuração, conexões e campanhas |
-| [Fluxos críticos](ux-e-interface/fluxos-criticos.md) | Fluxos passo a passo: cadastro até o Simulador, handoff, agendar e remarcar, publicar configuração, campanha, clone de voz, conteúdo |
+| [Fluxos críticos](ux-e-interface/fluxos-criticos.md) | Fluxos passo a passo: cadastro até o Simulador, handoff, agendar e remarcar, publicar configuração, campanha, clone de voz, conteúdo, edição de vídeo |
 | [Padrões de estado](ux-e-interface/padroes-de-estado.md) | Carregando, vazio, erro, defasado, sem permissão, fora do plano, conta em ativação ou inativa, simulação, offline |
 | [Design system](ux-e-interface/design-system.md) | Identidade visual (marca em aberto), fundações (tokens, tipografia, cor, componentes) e base técnica |
 | [Acessibilidade e i18n](ux-e-interface/acessibilidade-e-i18n.md) | Critérios WCAG 2.2 AA e testes; i18n, formatos e glossário de interface |
@@ -83,6 +83,7 @@ Status consolidado em [Pendências](../pendencias/README.md).
 | Marca (DEC-03) | Nome, logotipo, cor, tipografia e tom de voz do produto novo (dono). Prazo: início do piloto em staging (M3b). Até lá, tema neutro provisório |
 | Voz e ligações (DEC-55, DEC-57) | Fase da voz e das ligações (DEC-55); declaração de IA na voz (DEC-57) (dono) |
 | Estúdio de conteúdo (DEC-62, DEC-66) | Fase e escopo do P3 e autonomia do estrategista (dono). Telas acima são proposta (ACE-29) |
+| Edição de vídeo (DEC-70) | Origem da trilha sonora (dono); parecer de direitos autorais no JUR-33. Editor de vídeo é proposta (ADR 0032, ACE-32) |
 | Precificação (DEC-67) | Fase e plano da tela `/finance/pricing` (dono). Tela é proposta (ACE-30) |
 | DRE gerencial (DEC-68) | Fase e plano da tela `/finance/income-statement` (dono). Tela é proposta (ACE-31), e o nome na tela ("DRE gerencial" ou "Resultado do mês") fecha no ACE-31 |
 

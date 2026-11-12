@@ -70,8 +70,9 @@ Depois do go-live, `/setup` redireciona para `/today`. Itens que ficarem pendent
 | `/marketing/guardrails` | Limites de verba (rascunho da seção `marketing`) e kill switch | F-MKT-03 | P1 |
 | `/marketing/strategy` | Plano da IA: itens propostos pelo estrategista, com justificativa e evidência; aceitar, editar, recusar | F-MKT-14 | P3 (proposta, DEC-62) |
 | `/marketing/content` | Conteúdo: calendário e lista de posts e criativos, com estado | F-CNT-06, F-CNT-09 | P3 (proposta) |
-| `/marketing/content/[itemId]` | Item: texto, mídia, roteiro, geração por etapa, revisão, aprovação, publicação, métricas | F-CNT-03, F-CNT-04, F-CNT-07, F-CNT-09 | P3 (proposta) |
-| `/marketing/library` | Biblioteca de mídia e kit de marca (rascunho da seção `content`) | F-CNT-01, F-CNT-02 | P3 (proposta) |
+| `/marketing/content/[itemId]` | Item: texto, mídia, roteiro, geração por etapa, entrada para o editor de vídeo, revisão, aprovação, publicação, métricas | F-CNT-03, F-CNT-04, F-CNT-07, F-CNT-09 | P3 (proposta) |
+| `/marketing/content/[itemId]/edit` | Editor de vídeo, etapa do item: clipes, corte, transições, legenda, trilha, proporções, capa, prévia e exportação | F-CNT-04 | P3 (proposta, ADR 0032, ACE-32) |
+| `/marketing/library` | Biblioteca de mídia (imagem, vídeo e áudio de trilha) e kit de marca (rascunho da seção `content`) | F-CNT-01, F-CNT-02 | P3 (proposta) |
 | `/marketing/avatar` | Avatar: criar o próprio, estado, revogar; aceites pendentes de vídeo | F-CNT-05, F-PRV-09 | P3 (proposta) |
 | `/agent` | Agente: estado, versão publicada, rascunho, pausa do agente e das automações, allowlist de teste | F-IAG-12, F-IAG-14, F-CFG-10 | P0 técnico |
 | `/agent/persona` | Persona | F-CFG-05 | P0 técnico (DEC-15) |

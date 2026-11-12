@@ -145,8 +145,23 @@ flowchart LR
 2. "Aceitar" num item de post abre o rascunho em `/marketing/content/[itemId]`; num item de campanha, abre o briefing do fluxo 5. Recusar pede motivo.
 3. Texto e roteiro marcados "Rascunho gerado por IA", só com fatos aprovados. Termo barrado pelo conselho aparece sublinhado com a regra e bloqueia gerar.
 4. "Gerar imagem" ou "Gerar vídeo": escolher mídia da biblioteca como referência. A tela mostra o custo estimado e o saldo da franquia antes de confirmar. Estado "Gerando (etapa N de M)".
-5. Revisão: prévia no formato do destino. "Refazer" age só na cena ou na legenda escolhida.
+5. Revisão: prévia no formato do destino. "Refazer" age só na cena ou na legenda escolhida. "Editar vídeo" abre o fluxo 8.
 6. "Aprovar revisão N". Com avatar, a pessoa retratada recebe o pedido de aceite em `/marketing/avatar`; sem o aceite, o item fica "Aguardando aceite de {nome}".
-7. Editar texto, mídia ou destino depois de aprovar invalida a aprovação e volta ao passo 5.
+7. Editar texto, mídia, destino ou o plano de edição do vídeo (fluxo 8) depois de aprovar invalida a aprovação e volta ao passo 5.
 8. "Publicar agora" ou "Agendar". Falha de conta, permissão ou política não publica e mostra o motivo.
 9. Publicado: alcance e engajamento com "Sincronizado às HH:MM". "Apagar post" remove no provedor.
+
+## 8. Editar e exportar vídeo (P3, proposta)
+
+Desenho em [ADR 0032](../../adr/0032-edicao-de-video-por-plano-de-edicao.md) (ACE-32). O navegador só edita o plano de edição; prévia e arquivo final saem do render no `worker`. Mutações respondem 202 e o resultado chega por SSE.
+
+1. Em `/marketing/content/[itemId]`, "Editar vídeo" abre `/marketing/content/[itemId]/edit`. Vale para vídeo gerado e para vídeo próprio da Biblioteca. Vídeo acima da duração máxima do plano bloqueia a prévia e a exportação e diz o limite.
+2. Clipes: ordenar, cortar início e fim de cada um e escolher a transição entre eles (corte seco, fade, dissolve). Em vídeo com avatar, a ordem das cenas com fala é fixa e o corte só vale nos limites de cena (remover cena inteira das pontas); reordenar cenas e cortar dentro da fala ficam desabilitados, com o motivo.
+3. Legenda: vídeo feito de roteiro traz a legenda do roteiro aprovado; vídeo enviado ou com fala gravada passa por "Transcrevendo". O resultado é uma lista de falas com tempo e texto editável. Termo barrado pelo conselho ou dado pessoal aparece sublinhado com a regra e bloqueia exportar.
+4. Trilha: escolher um áudio da Biblioteca, o volume e a redução sob a fala. Áudio sem declaração de direitos não pode ser escolhido: "Trilha sem declaração de direitos", com atalho para declarar na Biblioteca. Não há música da Meta nem busca de áudio de terceiros (DEC-70, JUR-33).
+5. Proporções: marcar 9:16, 1:1 e 16:9 e ajustar o ponto focal de cada clipe.
+6. Capa: quadro do vídeo ou imagem da Biblioteca, com título opcional. Marca d'água, fontes e cores vêm do kit de marca publicado quando a revisão é salva e não são editados aqui.
+7. Salvar mudança no plano cria revisão nova. Se o item já estava aprovado, a tela avisa antes de salvar; depois, selo "Aprovação invalidada por edição" e volta ao fluxo 7, passo 5. Vídeo com avatar pede de novo o aceite da pessoa retratada em `/marketing/avatar`.
+8. "Gerar prévia" usa o plano salvo; com mudança pendente, a tela salva antes. "Renderizando prévia" e depois "Prévia pronta", em baixa resolução e com o selo "Prévia: não publicável".
+9. "Exportar" também usa o plano salvo. A tela mostra o custo estimado e o que resta do teto diário antes de confirmar. Estado "Renderizando (etapa N de M)", com uma etapa por proporção. Etapa que falhou mostra o motivo e "Tentar de novo" só nela; as etapas prontas não são refeitas.
+10. Os arquivos exportados aparecem no item e na Biblioteca como "Editado", com marca de IA quando algum insumo foi gerado por IA, e podem ser baixados. Aprovar só fica disponível depois do export concluído das proporções dos destinos; aprovar e publicar seguem o fluxo 7, passos 6 e 8, e cada destino recebe a saída da sua proporção.

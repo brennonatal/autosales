@@ -161,5 +161,6 @@ Status consolidado em [Pendências](../pendencias/README.md).
 | Prazo de guarda da prova de consentimento do clone (`voice_clone_consents`) | JUR-12 |
 | Tabelas, colunas e enums de voz (proposta) | ACE-28 |
 | Tabelas e enums do Estúdio de conteúdo (P3, proposta) | ACE-29; biometria do avatar em JUR-30 |
+| `edit_plan` em `content_item_revisions` e valores novos de `origin`, `kind` e `step` da edição de vídeo (P3, proposta, [ADR 0032](../adr/0032-edicao-de-video-por-plano-de-edicao.md)) | ACE-32; tabela global de trilhas só se o DEC-70 aprovar o catálogo |
 | Tabelas `service_costs` e `pricing_defaults`, enum `commission_kind` e convenção `*_bps` da precificação (P1, proposta) | ACE-30; fase e plano em DEC-67 |
 | Tabela `income_statement_entries`, enums dos lançamentos e coluna `refunded_at` de `patient_charges` da DRE gerencial (P1, proposta) | ACE-31; fase e plano em DEC-68. Estorno parcial (`refunded_amount_minor`) fecha no EP-56; snapshot diário e gasto por conta de anúncio fecham no EP-54 |

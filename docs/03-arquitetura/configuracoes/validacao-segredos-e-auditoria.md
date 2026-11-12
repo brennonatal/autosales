@@ -18,6 +18,8 @@ Aviso exige confirmação na publicação e fica no `validation_report`.
 
 Voz (proposta, ADR 0026): Referencial: `clone:<id>` exige `voice_clones.status = ready`, consentimento vigente em `voice_clone_consents` e locutor com membership ativa. A checagem é composta no entrypoint, porque `clinic_config` não chama `policy`. Limites: `reply_mode ≠ never` exige `module.voice`; `calls.enabled` exige `module.voice_calls`; `outbound_purposes` não vazio exige `module.voice_calls` (M6). Lint: `calls.greeting` precisa conter `{ai_disclosure}` e `{transcription_notice}`.
 
+Edição de vídeo (P3, proposta, ADR 0032): Estrutural: `content.video.default_aspect_ratios` só aceita `9:16`, `1:1` e `16:9`, sem repetição e com ao menos um valor; `content.brand.watermark.position` e `content.video.captions.style` em lista fechada; `content.brand.fonts[]` só aceita fonte da lista fechada do render (ADR 0032 item 1, a fechar no ACE-32). Referencial: `watermark.enabled` exige `content.brand.logo_asset_id` apontando para `content_assets` ativo, de imagem, com declaração de direitos; a checagem é composta no entrypoint, porque `clinic_config` não chama `content`. Limites: as chaves `content.video.*` exigem `module.content`. `limit.content_video_max_seconds` não tem chave no release: é checado pela `api` no pedido de prévia ou de exportação.
+
 Templates obrigatórios: com a feature ligada, o vínculo da finalidade precisa existir e estar `approved`. A mesma lista alimenta o checklist de ativação (F-ONB-02).
 
 | Ligado no release ou no controle operacional | Vínculo exigido |

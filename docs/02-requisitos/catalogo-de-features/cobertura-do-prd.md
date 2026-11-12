@@ -68,6 +68,6 @@ Requisitos funcionais da seção 3 do PRD e onde estão.
 | SYS-PAY-01 a SYS-PAY-10 | F-FIN-01 a F-FIN-10 (um para um) |
 | SYS-VOZ-01 a SYS-VOZ-10 | F-IAG-15 a F-IAG-17, F-CFG-14, F-CFG-15, F-ATD-17, F-PRV-08 |
 | SYS-MKT-14 | F-MKT-14 |
-| SYS-CNT-01 a SYS-CNT-09 | F-CNT-01 a F-CNT-09, F-PRV-09 |
+| SYS-CNT-01 a SYS-CNT-11 | F-CNT-01 a F-CNT-09, F-PRV-09 |
 
 Widget de chat web para o site da clínica (PRD 1.2 e 12.1): F-IAG-13, P2 sob demanda ([Escopo e fases](../../00-visao/escopo-e-fases.md#p2-otimização-limitada-roadmap-m6--prd-m5), EP-64). Itens do backlog da v0 fora do PRD (tempo médio de resposta humana, alerta de lead quente e outros) estão em [Escopo e fases, backlog](../../00-visao/escopo-e-fases.md#backlog-do-glow-hub) e entram aqui quando priorizados. O consumo de voz (caracteres de TTS e minutos de ligação) entra na medição de uso (F-COB-04) e no custo de mensagens (F-ANL-06), sem feature própria (proposta, DEC-58).

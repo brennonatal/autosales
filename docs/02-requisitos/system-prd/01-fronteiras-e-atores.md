@@ -53,7 +53,7 @@ Seção 1 do [System PRD](../system-prd.md) (`autosales`, v1.1). [← 0. Decisõ
 | Integração com ERPs clínicos |  |  | Sob demanda | ✅ |
 | Agente liga para o paciente, só transacional e com permissão; telefone comum sob demanda (proposta, DEC-55) |  |  |  | ✅ |
 
-**P3 (proposta, DEC-62; fora da tabela acima):** Estúdio de conteúdo e agente estrategista de campanhas: biblioteca de mídia própria, geração de imagem e de vídeo, avatar do profissional com consentimento, posts orgânicos em Instagram e Facebook e plano de campanhas proposto pela IA a partir das métricas (seção 3.14; [ADR 0028](../../adr/0028-estudio-de-conteudo-e-estrategista-de-campanhas.md), [ADR 0029](../../adr/0029-geracao-de-midia-por-api-de-fornecedor.md)).
+**P3 (proposta, DEC-62; fora da tabela acima):** Estúdio de conteúdo e agente estrategista de campanhas: biblioteca de mídia própria, geração de imagem e de vídeo, edição de vídeo, avatar do profissional com consentimento, posts orgânicos em Instagram e Facebook e plano de campanhas proposto pela IA a partir das métricas (seção 3.14; [ADR 0028](../../adr/0028-estudio-de-conteudo-e-estrategista-de-campanhas.md), [ADR 0029](../../adr/0029-geracao-de-midia-por-api-de-fornecedor.md), [ADR 0032](../../adr/0032-edicao-de-video-por-plano-de-edicao.md)).
 
 **Critério de fase (DEC-46, 10/11/2026):** P0 técnico é o mínimo para a clínica piloto operar (canal, agente, agenda, CRM básico, inbox, configuração mínima). O resto do P0 vai para o P0 lançamento (M4). A v0 é referência de capacidades, sem precedência nem bloqueio por paridade ([ADR 0021](../../adr/0021-sem-migracao-da-v0.md)). Fase de cada feature no [Catálogo de features](../catalogo-de-features.md).
 

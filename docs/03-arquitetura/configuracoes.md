@@ -65,6 +65,7 @@ Status consolidado em [Pendências](../pendencias/README.md).
 | Fase, planos e declaração de IA da voz (DEC-55, DEC-58, DEC-57) | Dono |
 | Chaves `agent.voice` e entitlements de voz (ACE-28) | Aceite do dono |
 | Seção `content`, `marketing.strategist` e entitlements de conteúdo (P3; ACE-29, DEC-65, DEC-66) | Dono |
+| Chaves `content.video`, `content.brand.watermark` e `limit.content_video_max_seconds` da edição de vídeo (P3; ACE-32) | Dono |
 
 ## Documentos afetados
 

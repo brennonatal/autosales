@@ -30,7 +30,7 @@ Um arquivo por milestone. Épico que muda de milestone muda de arquivo e mantém
 | [M4 Lançamento público self-service](epicos/m4-lancamento-publico.md) | EP-40, EP-41, EP-42, EP-43, EP-44, EP-45, EP-46, EP-47, EP-25, EP-26, EP-39 |
 | [M5 Marketing P1](epicos/m5-marketing-p1.md) | EP-50, EP-51, EP-52, EP-53, EP-54, EP-55, EP-56, EP-57, EP-58, EP-59, EP-96, EP-97 |
 | [M6 P2](epicos/m6-p2.md) | EP-60, EP-61, EP-62, EP-63, EP-64, EP-65 |
-| [M7 Estúdio de conteúdo P3](epicos/m7-estudio-de-conteudo-p3.md) | EP-70, EP-71, EP-72, EP-73, EP-74, EP-75 |
+| [M7 Estúdio de conteúdo P3](epicos/m7-estudio-de-conteudo-p3.md) | EP-70, EP-71, EP-72, EP-73, EP-74, EP-75, EP-76 |
 
 ## Cobertura do PRD
 

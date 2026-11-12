@@ -100,9 +100,12 @@ Convenções:
 | Aprovação | `campaign_approvals`, `audit_logs` | `ads_decisions_log` | |
 | Briefing, Campanha | `campaign_briefs`, `campaign_brief_revisions`, `campaigns` | — | P1 |
 | Envio de conversões | `conversion_api_connections`, `conversion_events` | `send-meta-conversion`, `agent_configs.meta_capi_token` | P0 lançamento, opt-in por clínica, desligado por padrão (DEC-13, 10/11/2026). Depende de JUR-11 |
-| Estúdio de conteúdo | Módulo `content`: `content_assets`, `content_items`, `generation_jobs`, `content_publications` | — | P3, proposta ([ADR 0028](../adr/0028-estudio-de-conteudo-e-estrategista-de-campanhas.md)). Biblioteca de mídia própria, geração de imagem e vídeo, posts orgânicos |
+| Estúdio de conteúdo | Módulo `content`: `content_assets`, `content_items`, `generation_jobs`, `content_publications` | — | P3, proposta ([ADR 0028](../adr/0028-estudio-de-conteudo-e-estrategista-de-campanhas.md)). Biblioteca de mídia própria, geração de imagem e vídeo, edição de vídeo, posts orgânicos |
 | Agente estrategista | Job `strategy_run` do `marketing`; `strategy_runs` | `meta-ads-analyze` (sugestões, sem rotina) | P3, proposta. Propõe plano de campanhas, criativos e posts a partir de agregados; não publica nem gasta |
 | Avatar do profissional | `avatar_profiles`, `likeness_consents` | — | P3, proposta. Só a própria pessoa, com consentimento; dado biométrico (JUR-30) |
+| Plano de edição | `edit_plan` em `content_item_revisions`: clipes, transições, legenda, trilha, saídas e capa | — | P3, proposta ([ADR 0032](../adr/0032-edicao-de-video-por-plano-de-edicao.md)). Documento JSON versionado que descreve a edição do vídeo. O navegador edita o plano; o `worker-media` renderiza. Mudar o plano cria revisão e invalida a aprovação |
+| Trilha (sonora) | `content_assets` com `media_type = audio` e declaração de direitos | — | P3, proposta. Música de fundo do vídeo, com volume e redução automática sob a fala (ducking). Só com direito de uso comprovado (SYS-CNT-11); origem em DEC-70, parecer em JUR-33 |
+| Proporção (de vídeo) | `content.video.default_aspect_ratios`; saídas do plano de edição | — | P3, proposta. Formato de exportação: 9:16 (Reels e Stories), 1:1 (feed) ou 16:9 (paisagem). Corte central com ponto focal por clipe |
 | Custo por minuto aprovado | Todo o custo de geração dividido pelos minutos que a clínica aprovou | — | Métrica do piloto VAL-49 ([ADR 0029](../adr/0029-geracao-de-midia-por-api-de-fornecedor.md)) |
 
 ## Conceitos técnicos

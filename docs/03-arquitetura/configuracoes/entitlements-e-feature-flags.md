@@ -20,7 +20,7 @@ Chaves propostas. Nomes e preços dos planos novos estão em aberto (F-COB-02); 
 | `module.voice` | bool | Nota de voz com voz pronta (F-IAG-15, F-CFG-14; proposta, DEC-58) |
 | `module.voice_clone` | bool | Clone de voz da equipe (F-CFG-15; proposta) |
 | `module.voice_calls` | bool | Ligações pelo WhatsApp (F-IAG-16, F-IAG-17; proposta) |
-| `module.content` | bool | Biblioteca, kit de marca, geração de imagem e de vídeo, posts orgânicos e estrategista (F-CNT-01 a F-CNT-09, F-MKT-14; P3, proposta, DEC-65) |
+| `module.content` | bool | Biblioteca, kit de marca, geração de imagem, geração e edição de vídeo, posts orgânicos e estrategista (F-CNT-01 a F-CNT-09, F-MKT-14; P3, proposta, DEC-65) |
 | `module.content_avatar` | bool | Avatar do profissional (F-CNT-05; P3, proposta) |
 | `seats.max` | int | Membros ativos (F-EQP-03) |
 | `channel_accounts.max` | int | Números de WhatsApp |
@@ -36,6 +36,7 @@ Chaves propostas. Nomes e preços dos planos novos estão em aberto (F-COB-02); 
 | `quota.generated_images_month` | int | Franquia de imagens geradas (P3, proposta, DEC-65) |
 | `quota.generated_video_seconds_month` | int | Franquia de segundos de vídeo gerado (P3, proposta) |
 | `limit.avatars` | int | Avatares ativos por clínica; proposta 1 |
+| `limit.content_video_max_seconds` | int | Duração máxima do vídeo editado (F-CNT-04); proposta 90. Acima disso o pedido de prévia ou de exportação é recusado (P3, proposta, [ADR 0032](../../adr/0032-edicao-de-video-por-plano-de-edicao.md), ACE-32) |
 | `limit.content_cost_daily_micros` | int, micros de USD | Teto de `content.daily_generation_cost_cap_micros` |
 | `marketing.max_autonomy_level` | enum | Teto de `marketing.autonomy_level` |
 | `agent.model_profiles` | lista | Perfis de modelo permitidos |

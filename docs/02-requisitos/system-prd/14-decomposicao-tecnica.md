@@ -46,7 +46,7 @@ Milestones conforme o [Roadmap](../../05-planejamento/roadmap.md), que é a refe
 
 ## Milestone M7 — Estúdio de conteúdo P3 (proposta)
 
-**Épicos:** biblioteca de mídia e kit de marca, pipeline de geração e imagem, vídeo curto e montagem, avatar do profissional, posts orgânicos, agente estrategista (EP-70 a EP-75; DEC-62).  
+**Épicos:** biblioteca de mídia e kit de marca, pipeline de geração e imagem, vídeo curto e montagem, avatar do profissional, posts orgânicos, agente estrategista (EP-70 a EP-75; DEC-62); editor de vídeo (EP-76; [ADR 0032](../../adr/0032-edicao-de-video-por-plano-de-edicao.md), ACE-32).  
 **Done:** a clínica aceita um item do plano do estrategista, gera o criativo com a própria mídia, aprova a revisão e publica; nada sai sem aprovação e nenhum dado de paciente chega a fornecedor de geração.
 
 **Não criar serviços separados ou event sourcing completo por antecipação.** Dividir por limites de domínio claros, contrair interfaces e extrair somente diante de necessidade demonstrada.

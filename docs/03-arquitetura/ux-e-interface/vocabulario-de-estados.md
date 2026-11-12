@@ -47,4 +47,5 @@ Confirmação de presença (F-AGN-05) é um selo separado: "Presença confirmada
 | Template | Em análise · Aprovado · Recusado: {motivo} · Pausado pela Meta. Sempre com hora da última sincronização |
 | Campanha (P1) | Rascunho · Aguardando aprovação · Aprovada (revisão N) · Aprovação invalidada por edição · Publicando · Ativa no provedor · Pausada · Recusada pelo provedor |
 | Item de conteúdo (P3, proposta) | Rascunho · Gerando (etapa N de M) · Precisa de revisão · Aguardando aprovação · Aguardando aceite de {nome} · Aprovado (revisão N) · Aprovação invalidada por edição · Agendado para DD/MM HH:MM · Publicando · Publicado · Recusado pelo provedor |
+| Edição de vídeo (P3, proposta, ADR 0032) | Transcrevendo · Renderizando prévia · Prévia pronta (não publicável) · Renderizando (etapa N de M) · Exportado · Falhou na etapa {etapa}: {motivo} · Trilha sem declaração de direitos · Corte bloqueado: fala do avatar. Depois de salvar, o item volta a "Aprovação invalidada por edição" e, com avatar, a "Aguardando aceite de {nome}" |
 | Avatar (P3, proposta) | Processando · Precisa de verificação · Pronto · Falhou: {motivo} · Revogado |

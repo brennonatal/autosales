@@ -19,6 +19,7 @@ Alvo WCAG 2.2 AA nas telas principais (NFR-13, F-BAS-01). Telas principais: logi
 | Entrada redundante (3.3.7) | Dado já informado é preenchido (ex.: contato da conversa no Agendar) |
 | Formulários (3.3.1, 3.3.3) | Rótulo visível, erro ligado ao campo por `aria-describedby`, resumo de erros no envio |
 | Grade da agenda | Visão "Lista" equivalente para leitor de tela e celular |
+| Editor de vídeo (P3, proposta, [ADR 0032](../../adr/0032-edicao-de-video-por-plano-de-edicao.md)) | Toda operação por teclado, sem depender de arraste (2.5.7): ordem dos clipes por "Mover para cima" e "Mover para baixo"; corte e ponto focal por campo numérico e setas, além das alças. Legenda editada como lista de texto, sem depender do player. Player com controles por teclado e sem som automático. "Transcrevendo", "Prévia pronta" e falha de etapa anunciados em região `polite` (4.1.3) |
 | Tempo (2.2.1) | O contador da janela de 24h é informativo; sessão não expira no meio de uma digitação sem aviso |
 
 Testes: axe nos testes de ponta a ponta das telas principais no CI; checagem manual com teclado e com leitor de tela (VoiceOver no iOS, NVDA no Windows) antes de cada milestone com tela nova.

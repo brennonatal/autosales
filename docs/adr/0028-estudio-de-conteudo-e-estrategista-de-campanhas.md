@@ -2,7 +2,7 @@
 
 - **Status:** Proposta (fase e escopo em DEC-62; arquitetura e dados em ACE-29)
 - **Data:** 11/11/2026
-- **Relacionadas:** [0003](0003-modular-monolith-fastapi.md), [0008](0008-filas-outbox-cloud-tasks.md), [0012](0012-provider-de-llm.md), [0019](0019-retencao-e-dados-sensiveis.md), [0026](0026-voz-do-agente-provider-nota-de-voz-e-clone.md), [0029](0029-geracao-de-midia-por-api-de-fornecedor.md), PRD seções 3.6, 3.14 e 9
+- **Relacionadas:** [0003](0003-modular-monolith-fastapi.md), [0008](0008-filas-outbox-cloud-tasks.md), [0012](0012-provider-de-llm.md), [0019](0019-retencao-e-dados-sensiveis.md), [0026](0026-voz-do-agente-provider-nota-de-voz-e-clone.md), [0029](0029-geracao-de-midia-por-api-de-fornecedor.md), [0032](0032-edicao-de-video-por-plano-de-edicao.md), PRD seções 3.6, 3.14 e 9
 
 ## Contexto
 
@@ -50,7 +50,7 @@
 8. **Aprovação por revisão imutável.** Cada item de conteúdo tem revisões com hash do texto, das mídias e dos destinos. A aprovação vale para a revisão exata; edição material invalida. Mesmo mecanismo de `campaign_approvals`.
 9. **Publicação orgânica por adapter tipado.** Interface `SocialPublisher` em `integrations`, com Instagram e Página do Facebook da clínica, conectados por OAuth da clínica (nunca token global). Publicar agora ou agendar (`scheduled_jobs`, tipo `content_publish`), idempotente por `correlation_key`. Conta, permissão, aprovação ou política inválida: não publica (fail closed). O kill switch `marketing` cobre publicação e estrategista.
 10. **Marca de IA.** Todo conteúdo gerado leva a marca internamente (`ai_generated`) e, no canal, o rótulo de conteúdo feito com IA sempre que a plataforma oferecer (VER-65). Regra final em JUR-31.
-11. **Execução.** `api` grava e enfileira; `worker` chama provider de geração e de publicação; resultado de geração chega por `webhooks`, com consulta de status como recuperação. Fila nova `content`. A montagem de vídeo (FFmpeg) roda num deploy do `worker` com mais CPU e memória (`worker-media`, mesma imagem), dimensionado no VAL-50. Detalhe na [0029](0029-geracao-de-midia-por-api-de-fornecedor.md).
+11. **Execução.** `api` grava e enfileira; `worker` chama provider de geração e de publicação; resultado de geração chega por `webhooks`, com consulta de status como recuperação. Fila nova `content`. A montagem de vídeo (FFmpeg) roda num deploy do `worker` com mais CPU e memória (`worker-media`, mesma imagem), dimensionado no VAL-50. Detalhe na [0029](0029-geracao-de-midia-por-api-de-fornecedor.md); edição de vídeo na [0032](0032-edicao-de-video-por-plano-de-edicao.md).
 12. **Custo sob controle.** Teto diário de custo de geração por clínica, franquia por plano e medição em `usage_records`. Gate `module.content`; avatar em `module.content_avatar`. Planos e preço em DEC-65.
 
 Requisitos em PRD 3.14, features em [Catálogo › Conteúdo](../02-requisitos/catalogo-de-features/marketing-e-conteudo.md#conteúdo-cnt), tabelas em [Modelo de dados](../03-arquitetura/modelo-de-dados/marketing.md#conteúdo-p3-proposta), chaves em [Configurações › Conteúdo](../03-arquitetura/configuracoes/catalogo-marketing-e-conteudo.md#conteúdo-content-p3), telas em [UX e interface](../03-arquitetura/ux-e-interface/mapa-de-rotas.md).
@@ -60,7 +60,7 @@ Requisitos em PRD 3.14, features em [Catálogo › Conteúdo](../02-requisitos/c
 - Responder comentário ou mensagem direta do Instagram (seria um canal novo de atendimento).
 - Outras redes (TikTok, YouTube, LinkedIn, Google Business Profile).
 - Publicação automática de post sem aprovação e ajuste automático de calendário (L3 orgânico).
-- Editor de vídeo livre na tela. O usuário edita roteiro, legenda e ordem das cenas; o resto é nova geração.
+- Editor de vídeo livre na tela. O usuário edita roteiro, legenda e ordem das cenas; o resto é nova geração. A [0032](0032-edicao-de-video-por-plano-de-edicao.md) propõe trazer para o P3 uma edição limitada (cortar, juntar, transição, legenda, trilha, proporções, capa e kit de marca); o editor livre continua fora.
 - Conversa livre com o estrategista. No P3 ele entrega um plano e o dono aceita, edita ou recusa cada item.
 - Público personalizado, lookalike ou segmentação a partir de dado de paciente (já fora, PRD 9.3).
 
@@ -86,7 +86,7 @@ Requisitos em PRD 3.14, features em [Catálogo › Conteúdo](../02-requisitos/c
 - Um módulo, uma fila, um deploy de `worker` e duas integrações novas (geração e publicação orgânica).
 - Custo variável novo por geração, com taxa de reprovação ainda desconhecida ([custos](../04-infra/custos.md#6-conteúdo-gerado)).
 - Avatar traz dado biométrico de rosto e risco de imagem da pessoa retratada (R-33).
-- Depende de aprovação da Meta para publicar em Instagram e Página (VER-65) e de três pareceres jurídicos (JUR-30 a JUR-32).
+- Depende de aprovação da Meta para publicar em Instagram e Página (VER-65) e de três pareceres jurídicos (JUR-30 a JUR-32; a edição de vídeo acrescenta o JUR-33, [ADR 0032](0032-edicao-de-video-por-plano-de-edicao.md)).
 
 ## Pontos a validar
 

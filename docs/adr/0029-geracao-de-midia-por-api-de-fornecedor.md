@@ -2,7 +2,7 @@
 
 - **Status:** Proposta (fornecedor por tipo de mídia em DEC-63, depois do piloto VAL-49)
 - **Data:** 11/11/2026
-- **Relacionadas:** [0002](0002-regiao-e-residencia-de-dados.md), [0008](0008-filas-outbox-cloud-tasks.md), [0011](0011-segredos-kms-e-secret-manager.md), [0019](0019-retencao-e-dados-sensiveis.md), [0026](0026-voz-do-agente-provider-nota-de-voz-e-clone.md), [0028](0028-estudio-de-conteudo-e-estrategista-de-campanhas.md)
+- **Relacionadas:** [0002](0002-regiao-e-residencia-de-dados.md), [0008](0008-filas-outbox-cloud-tasks.md), [0011](0011-segredos-kms-e-secret-manager.md), [0019](0019-retencao-e-dados-sensiveis.md), [0026](0026-voz-do-agente-provider-nota-de-voz-e-clone.md), [0028](0028-estudio-de-conteudo-e-estrategista-de-campanhas.md), [0032](0032-edicao-de-video-por-plano-de-edicao.md)
 
 ## Contexto
 
@@ -29,7 +29,7 @@
    - avatar falante: HeyGen Digital Twin, primeira integração a testar;
    - imagem e cena sem pessoa identificável: modelos da Vertex AI, por não criarem subprocessador novo, e Higgsfield, só depois de confirmar o enquadramento nos termos (§4) e os endpoints da conta (VER-64).
 4. **Pipeline por etapas, com o artefato de cada etapa no nosso storage.** Roteiro aprovado → áudio → cena → montagem → legenda. Se só a cena 3 falhar, o áudio e as outras cenas são reaproveitados; mudar a legenda só refaz a montagem. O resultado do fornecedor é copiado para o bucket `autosales-{env}-assets`; nada é servido a partir da URL do fornecedor.
-5. **Montagem nossa, com FFmpeg**: junção de cenas, legenda, normalização de áudio e exportação. Roda no `worker-media` ([0028](0028-estudio-de-conteudo-e-estrategista-de-campanhas.md) item 11).
+5. **Montagem nossa, com FFmpeg**: junção de cenas, legenda, normalização de áudio e exportação. Roda no `worker-media` ([0028](0028-estudio-de-conteudo-e-estrategista-de-campanhas.md) item 11). A edição pelo usuário (corte, transição, trilha, proporções, capa) usa a mesma montagem e está na [0032](0032-edicao-de-video-por-plano-de-edicao.md).
 6. **Jobs idempotentes.** A tentativa é gravada antes do envio. A chave de idempotência do fornecedor é usada quando existir. Envio incerto é reconciliado por consulta de status antes de reenviar, porque reenviar custa dinheiro.
 7. **Eventos confiáveis.** Webhook do fornecedor em `/webhooks/media/{provider}`, com assinatura verificada antes do parse, dedup em `provider_event_dedup` e consulta de status por job agendado como recuperação.
 8. **Reprodutibilidade.** Cada tentativa guarda fornecedor, modelo e versão, parâmetros, hash dos insumos, duração, latência e custo. Trocar de backend é uma mudança explícita no `platform_bundle`.

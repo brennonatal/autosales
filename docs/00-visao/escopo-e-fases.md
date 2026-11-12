@@ -129,17 +129,17 @@ Pronto quando: gate do Marketing P1 do PRD (seção 17).
 
 ### P3: estúdio de conteúdo e estrategista (roadmap M7, proposta)
 
-Proposta em [ADR 0028](../adr/0028-estudio-de-conteudo-e-estrategista-de-campanhas.md) e [ADR 0029](../adr/0029-geracao-de-midia-por-api-de-fornecedor.md); fase e escopo em DEC-62. Não existe no PRD v1.0. Depende do P1 (conexão Meta, aprovação, métricas), não do P2: a ordem entre P2 e P3 é decisão do dono.
+Proposta em [ADR 0028](../adr/0028-estudio-de-conteudo-e-estrategista-de-campanhas.md), [ADR 0029](../adr/0029-geracao-de-midia-por-api-de-fornecedor.md) e [ADR 0032](../adr/0032-edicao-de-video-por-plano-de-edicao.md) (edição de vídeo, ACE-32); fase e escopo em DEC-62. Não existe no PRD v1.0. Depende do P1 (conexão Meta, aprovação, métricas), não do P2: a ordem entre P2 e P3 é decisão do dono.
 
 | Capacidade | Nota |
 |---|---|
 | Biblioteca de mídia própria e kit de marca (F-CNT-01, F-CNT-02) | Fotos e vídeos da clínica, com declaração de direitos. Sem imagem de paciente |
-| Geração de imagem e de vídeo curto (F-CNT-03, F-CNT-04) | Só com fatos aprovados, mídia própria e regras do conselho. API de fornecedor atrás de adapter; fornecedor em DEC-63, depois do piloto VAL-49 |
+| Geração de imagem; geração e edição de vídeo curto (F-CNT-03, F-CNT-04) | Só com fatos aprovados, mídia própria e regras do conselho. API de fornecedor atrás de adapter; fornecedor em DEC-63, depois do piloto VAL-49. Edição de vídeo gerado ou próprio: cortar, juntar, transições, legenda automática, trilha, exportação em 9:16, 1:1 e 16:9, capa e kit de marca ([ADR 0032](../adr/0032-edicao-de-video-por-plano-de-edicao.md)). Trilha só com direito de uso comprovado (DEC-70, JUR-33) |
 | Avatar do profissional (F-CNT-05, F-PRV-09) | Só a própria pessoa, com termo e gravação de consentimento; cada vídeo exige o aceite dela. Rosto e voz são biometria (JUR-30) |
 | Posts orgânicos em Instagram e Facebook (F-CNT-06 a F-CNT-09) | Calendário, aprovação da revisão exata, publicação na hora ou agendada, métricas. Depende das permissões da Meta (VER-65) |
 | Agente estrategista de campanhas (F-MKT-14) | Lê métricas da Meta, atribuição interna e capacidade agregada; propõe plano de campanhas, criativos e posts. Não publica nem gasta: cada item passa pela aprovação do P1 (DEC-66) |
 
-Pronto quando: a clínica recebe um plano do estrategista, aceita um item, gera o criativo com a própria mídia, aprova a revisão e vê o post publicado e medido; AT-31 a AT-33 passam.
+Pronto quando: a clínica recebe um plano do estrategista, aceita um item, gera o criativo com a própria mídia, aprova a revisão e vê o post publicado e medido; AT-31 a AT-33 passam. Edição de vídeo: AT-36 passa.
 
 ### Backlog do Glow Hub
 
@@ -187,9 +187,11 @@ União do PRD (seção 1.2) com o fora de escopo e as decisões de produto tomad
 | Gravação do áudio da ligação | Fora; exige ADR nova (JUR-28) |
 | Responder comentário ou mensagem direta do Instagram; publicar em outras redes; post automático sem aprovação | [ADR 0028](../adr/0028-estudio-de-conteudo-e-estrategista-de-campanhas.md) |
 | Avatar ou voz sintética de paciente, de terceiro ou de figura pública | [ADR 0028](../adr/0028-estudio-de-conteudo-e-estrategista-de-campanhas.md) |
+| Editor de vídeo livre: timeline com várias faixas, efeitos, filtros de rosto ou de corpo, keyframes, edição colaborativa em tempo real, reenquadramento automático por IA | [ADR 0032](../adr/0032-edicao-de-video-por-plano-de-edicao.md). A edição do P3 fica nas oito operações fechadas |
+| Trilha da biblioteca de música da Meta ou áudio de terceiros sem direito de uso; arquivo de legenda separado (SRT) | [ADR 0032](../adr/0032-edicao-de-video-por-plano-de-edicao.md) |
 
 ## Em aberto
 
 Status consolidado em [Pendências](../pendencias/README.md).
 
-Fases propostas da voz e das ligações: DEC-55. Fase e escopo do Estúdio de conteúdo (P3): DEC-62. Itens resolvidos: seções Resolvidas de [Pendências](../pendencias/README.md).
+Fases propostas da voz e das ligações: DEC-55. Fase e escopo do Estúdio de conteúdo (P3): DEC-62. Edição de vídeo: ACE-32; origem da trilha sonora: DEC-70. Itens resolvidos: seções Resolvidas de [Pendências](../pendencias/README.md).

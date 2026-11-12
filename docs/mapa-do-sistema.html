@@ -142,7 +142,7 @@ footer{margin-top:56px;font-size:12px;color:var(--muted)}
   <p class="lede">SaaS multi-tenant para clínicas de estética: um agente de IA atende o paciente no WhatsApp, tira dúvidas e agenda na agenda real; a equipe acompanha conversas, agenda, CRM e resultados num console. Esta página reúne todos os componentes planejados. Estado dos docs: 11/11/2026, nenhum código escrito ainda. Fonte de verdade: os <a href="README.md">documentos em Markdown</a>.</p>
   <ul class="stats">
     <li><b>6</b>serviços Cloud Run (2 propostos)</li><li><b>14</b>módulos de backend (1 proposto)</li><li><b>8</b>filas Cloud Tasks (2 propostas)</li>
-    <li><b>10</b>crons</li><li><b>15</b>integrações externas</li><li><b>10</b>milestones (M0d a M7)</li><li><b>31</b>ADRs</li>
+    <li><b>10</b>crons</li><li><b>16</b>integrações externas</li><li><b>10</b>milestones (M0d a M7)</li><li><b>32</b>ADRs</li>
   </ul>
 </header>
 
@@ -303,13 +303,13 @@ footer{margin-top:56px;font-size:12px;color:var(--muted)}
     <tr><td><code>webhooks</code></td><td>1 a 4</td><td>Pública via LB, host <code>hooks.</code>; assinatura do provider</td></tr>
     <tr><td><code>worker</code></td><td>0 a 8</td><td>Privada; só Cloud Tasks e Scheduler (OIDC)</td></tr>
     <tr><td><code>voice</code> <span class="tag p1">P1</span></td><td>1 a 2</td><td>Pública via LB, host <code>voice.</code>; token por agente (proposta)</td></tr>
-    <tr data-phase="p3"><td><code>worker-media</code> <span class="tag p3">P3</span></td><td>0 a 2</td><td>Privada; só a fila <code>content-render</code> (FFmpeg, proposta)</td></tr>
+    <tr data-phase="p3"><td><code>worker-media</code> <span class="tag p3">P3</span></td><td>0 a 2</td><td>Privada; só a fila <code>content-render</code>: montagem e edição de vídeo com FFmpeg (render por proporção, capa e prévia; proposta, ADR 0029 e 0032)</td></tr>
     <tr><td>Job <code>migrate</code></td><td>—</td><td>Antes de cada deploy (Alembic)</td></tr></table></div></div>
   <div class="card"><h3>Dados e segredos</h3><ul class="tight small">
     <li><b>Cloud SQL</b> PostgreSQL 16, só IP privado, login por IAM. Papéis de banco: <code>autosales_app</code>, <code>autosales_ingress</code> (webhooks, restrito), <code>autosales_migrator</code>, <code>autosales_readonly</code></li>
-    <li><b>Buckets</b> privados, URL assinada de 15 min, caminho <code>tenants/{tenant_id}/…</code>: <code>media</code>, <code>exports</code>, <code>documents</code> (M4), <code>assets</code> (M5; biblioteca e geração no P3, proposta), <code>voice</code> (M5, proposta: só biometria, amostras apagadas em 7 dias, soft delete desligado)</li>
+    <li><b>Buckets</b> privados, URL assinada de 15 min, caminho <code>tenants/{tenant_id}/…</code>: <code>media</code>, <code>exports</code>, <code>documents</code> (M4), <code>assets</code> (M5; biblioteca, geração e prévias da edição de vídeo no P3, proposta), <code>voice</code> (M5, proposta: só biometria, amostras apagadas em 7 dias, soft delete desligado)</li>
     <li><b>KMS</b>: chave <code>tenant-credentials</code> (tokens por clínica) e <code>pii-fields</code> (telefone, e-mail)</li>
-    <li><b>Secret Manager</b>: só segredos da plataforma (LLM, OAuth Google, Meta, Asaas, Autentique, e-mail, provider de voz (proposta))</li>
+    <li><b>Secret Manager</b>: só segredos da plataforma (LLM, OAuth Google, Meta, Asaas, Autentique, e-mail, provider de voz (proposta), provider de transcrição, só se não for serviço do Google (P3, proposta))</li>
     <li><b>Não criar agora</b>: Pub/Sub, Redis, Cloud NAT, GKE, CMEK, Temporal</li></ul></div>
 </div>
 
@@ -416,7 +416,7 @@ const EXT_NOTE = {
   llm:['Chamado só pelo worker, atrás da interface LLMProvider.','Provider escolhido por eval no M1: OpenAI, Claude ou Gemini','Roteamento por capacidade: geração, transcrição, visão','Circuit breaker e modelo secundário'],
   email:['Convites e avisos à equipe, enviados pelo worker.','Provider a escolher (Resend é candidato)'],
   sign:['Chamado só pelo worker: cria o documento e baixa o PDF assinado.','Webhook em /webhooks/autentique; o worker reconsulta antes de marcar assinado','Conta da plataforma, sem CPF no nosso banco (ADR 0023)'],
-  ads:['Conversions API no M4: opt-in por clínica, sem dado de saúde.','Marketing API no P1: campanha só com aprovação e BudgetGuard','Publicação orgânica no P3 (proposta): post só com aprovação da revisão exata. Geração de imagem e vídeo sai do worker para fornecedores atrás de adapter (ADR 0029)'],
+  ads:['Conversions API no M4: opt-in por clínica, sem dado de saúde.','Marketing API no P1: campanha só com aprovação e BudgetGuard','Publicação orgânica no P3 (proposta): post só com aprovação da revisão exata. Geração de imagem e vídeo sai do worker para fornecedores atrás de adapter (ADR 0029)','Edição de vídeo no P3 (proposta, ADR 0032): render com FFmpeg no worker-media, sem fornecedor; só a transcrição da legenda sai do worker para um provider'],
   voz_in:['O provider de voz chama o serviço voice a cada fala do paciente (Custom LLM, proposta).','A Meta entrega a ligação do WhatsApp por SIP ao provider; as mensagens seguem na nossa Cloud API','Sem a integração WhatsApp nativa do provider (ADR 0013)'],
   voz:['Chamado só pelo worker: nota de voz (TTS), clone, criação do agente por número e exclusão de dados (proposta, ADR 0026).','Áudio só do texto validado; falha vira texto','Só provider sem retenção e sem treino: Google TTS (M4), ElevenLabs Enterprise com ZRM (M5)','Clone: amostras em bucket próprio, apagadas em 7 dias'],
 };
@@ -471,8 +471,8 @@ const M = {
   billing:['Cobrança e uso','Planos, entitlements, assinatura no Asaas, franquias, medição de uso, indicações; medição de voz','plans, plan_entitlements, subscriptions, subscription_payments, usage_records',[]],
   policy:['Policy e compliance','PolicyDecisionService, kill switches, allowlist de teste, consentimento, termo de consentimento do procedimento, pedidos do titular, auditoria','kill_switches, test_allowlist_entries, consent_records, procedure_consents, data_subject_requests, audit_logs, voice_clone_consents',['clinic_config']],
   records:['Documentos e prontuário (M4)','Documentos do paciente a partir de modelos do release, texto e PDF; evolução clínica e rascunho redigido por LLM com aprovação do profissional (P1). O agente lê só documentos enviados (ADR 0024)','patient_documents, clinical_notes (P1), clinical_note_addenda (P1)',['clinic_config','integrations']],
-  content:['Conteúdo (P3, proposta)','Biblioteca de mídia própria, geração de imagem e vídeo por etapas, avatar do profissional com consentimento, itens de conteúdo com revisão imutável, aprovação e publicação orgânica (ADR 0028)','content_assets, avatar_profiles, content_items, content_item_revisions, content_approvals, content_publications, generation_jobs, generation_steps, generation_attempts',['clinic_config','policy','integrations']],
-  integrations:['Integrações','OAuth, credenciais cifradas (credential_ref), adapters de provider (WhatsApp, Calendar, LLM, e-mail, Meta), mapeamento de erros, provider de voz (proposta), geração de mídia e publicação orgânica (P3, proposta)','integration_credentials, calendar_connections, ad_account_connections, oauth_states, social_account_connections',[]],
+  content:['Conteúdo (P3, proposta)','Biblioteca de mídia própria, geração de imagem e vídeo por etapas, edição de vídeo por plano de edição (edit_plan na revisão; ADR 0032), avatar do profissional com consentimento, itens de conteúdo com revisão imutável, aprovação e publicação orgânica (ADR 0028)','content_assets, avatar_profiles, content_items, content_item_revisions, content_approvals, content_publications, generation_jobs, generation_steps, generation_attempts',['clinic_config','policy','integrations']],
+  integrations:['Integrações','OAuth, credenciais cifradas (credential_ref), adapters de provider (WhatsApp, Calendar, LLM, e-mail, Meta), mapeamento de erros, provider de voz (proposta), geração de mídia, publicação orgânica e transcrição para legenda de vídeo (TranscriptionProvider) (P3, proposta)','integration_credentials, calendar_connections, ad_account_connections, oauth_states, social_account_connections',[]],
   core:['Infra compartilhada','Config, sessão de banco e tenancy, IDs, erros, outbox, idempotência, enfileiramento, auth, telemetria, relógio, renderização de PDF. Não é contexto de negócio','outbox, consumer_dedup, idempotency_keys, domain_events, feature_flags',[]],
 };
 function showMod(id) {
@@ -567,11 +567,11 @@ const AREAS = [
     ['Painel', '/admin', L], ['Recebimentos', '/admin/billing', L], ['Triagem de sugestões', '/admin/feedback', L]]],
   ['Financeiro', 'Pagamento do paciente pelo chat e gestão financeira por plano, só com o que passa pela plataforma (ADR 0022, ADR 0025). Proposta: precificação por procedimento, calculadora de custo, margem e preço sugerido que não muda o preço sozinha (ADR 0030, ACE-30); DRE gerencial por mês, com receita da plataforma e manual, custo dos procedimentos vindo da precificação, despesas fixas lançadas à mão e marketing lido do Meta Ads, sem mudar os números da gestão financeira (ADR 0031, ACE-31).', [
     ['Gestão financeira', '/finance', 'p1'], ['Cobranças', '/finance/charges', 'p1'], ['Precificação (proposta)', '/finance/pricing', 'p1'], ['DRE gerencial (proposta)', '/finance/income-statement', 'p1'], ['Conta de recebimento', '/settings/payments', 'p1']]],
-  ['Marketing', 'Campanhas Meta supervisionadas. No P3 (proposta): estrategista, geração de imagem e vídeo e posts orgânicos.', [
+  ['Marketing', 'Campanhas Meta supervisionadas. No P3 (proposta): estrategista, geração de imagem e vídeo, editor de vídeo e posts orgânicos.', [
     ['Visão de mídia', '/marketing', 'p1'], ['Campanhas', '/marketing/campaigns', 'p1'], ['Briefing', '/marketing/campaigns/new', 'p1'],
     ['Campanha', '/marketing/campaigns/[id]', 'p1'], ['Sugestões', '/marketing/suggestions', 'p1'], ['Limites de verba', '/marketing/guardrails', 'p1'],
     ['Google Ads', '', 'p2'],
-    ['Plano da IA', '/marketing/strategy', 'p3'], ['Conteúdo', '/marketing/content', 'p3'], ['Item de conteúdo', '/marketing/content/[id]', 'p3'],
+    ['Plano da IA', '/marketing/strategy', 'p3'], ['Conteúdo', '/marketing/content', 'p3'], ['Item de conteúdo', '/marketing/content/[itemId]', 'p3'], ['Editor de vídeo', '/marketing/content/[itemId]/edit', 'p3'],
     ['Biblioteca e kit de marca', '/marketing/library', 'p3'], ['Avatar', '/marketing/avatar', 'p3']]],
   ['Widget no site da clínica', 'Chat web para o site da clínica, sob demanda.', [['Widget', '', 'p2']]],
 ];
@@ -592,6 +592,7 @@ $('#integ').innerHTML = [
   ['Meta Marketing API', 'p1', 'Publicar, pausar e medir campanhas na conta da clínica. Só com aprovação de revisão imutável e teto de verba.'],
   ['Google Ads', 'p2', 'Segundo canal de mídia, mais ajustes automáticos dentro de envelope aprovado.'],
   ['Geração de mídia (proposta)', 'p3', 'Imagem, vídeo curto e avatar do profissional por API de fornecedor, atrás de adapter (ADR 0029). Pipeline por etapas com artefato no nosso storage; montagem com FFmpeg. Fornecedor escolhido depois de um piloto que mede custo por minuto aprovado. Nenhum dado de paciente; avatar só com consentimento da pessoa.'],
+  ['Transcrição para legenda de vídeo (proposta)', 'p3', 'Legenda automática do editor de vídeo (ADR 0032): TranscriptionProvider devolve falas com marcação de tempo, só para vídeo enviado ou com fala gravada; vídeo gerado de roteiro usa o roteiro aprovado. Chamado só pelo worker, pela fila content. O texto é editável e passa pelo policy pack e pelo lint de PII antes do render. Sem dado de paciente. Provider em VER-66, com preferência por serviço do Google. Corte, transições, trilha, proporções e capa não são integração: FFmpeg no worker-media.'],
   ['Instagram e Facebook: publicação (proposta)', 'p3', 'Post orgânico na conta da clínica, na hora ou agendado, só com aprovação da revisão exata (ADR 0028). Conteúdo gerado sai marcado como feito com IA. Comentários e mensagens diretas ficam fora.'],
   ['Provider de voz (Google TTS no M4, ElevenLabs no M5, proposta)', 'p0l', 'Nota de voz com voz pronta da plataforma pelo Google Cloud TTS (M4) e clone da equipe com consentimento pela ElevenLabs Enterprise (P1). Só renderiza texto validado. Nas ligações, o agente do provider chama o serviço voice (Custom LLM). Nenhum provider guarda conteúdo de paciente (DEC-56, JUR-27; ADR 0026, ADR 0027).'],
   ['WhatsApp Calling (proposta)', 'p1', 'O paciente liga pelo WhatsApp; a Meta entrega a chamada por SIP ao provider de voz e as mensagens seguem na nossa Cloud API. Ligação do usuário é grátis; ligação da empresa (P2) só com permissão. Sem transferência para fixo (ADR 0027).'],
@@ -602,7 +603,7 @@ $('#queues').innerHTML = '<tr><th>Fila</th><th>Conteúdo</th><th>Disp/s</th><th>
   ['agent-turns', 'Turno do agente após o debounce; call-tool da ligação (P1, proposta)', 20, 5], ['messages', 'inbound-process, media-prepare, message-send (com nota de voz); voice-* e call-ended (P1, proposta)', 20, 8],
   ['scheduling', 'Mutações e sync de agenda, reconciliação', 5, 10], ['automation', 'Lembretes, follow-ups, reações de CRM, documento pós-atendimento, rascunho por LLM (document-draft, P1)', 10, 5],
   ['default', 'Projeções, Meta CAPI, demais consumidores', 10, 10], ['marketing', 'Publicação e sync de Meta Ads', 2, 10, 'p1'],
-  ['content', 'Geração de mídia, publicação orgânica, estrategista (proposta)', 2, 8, 'p3'], ['content-render', 'Montagem de vídeo com FFmpeg no worker-media (proposta)', 1, 3, 'p3'],
+  ['content', 'Geração de mídia, publicação orgânica, estrategista; transcrição para legenda (content-transcribe) (proposta)', 2, 8, 'p3'], ['content-render', 'Montagem de vídeo com FFmpeg no worker-media; render por proporção, capa e prévia da edição de vídeo (proposta)', 1, 3, 'p3'],
 ].map(r => `<tr ${r[4] ? `data-phase="${r[4]}"` : ''}><td><code>${r[0]}</code> ${r[4] ? tag(r[4]) : ''}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('');
 $('#crons').innerHTML = '<tr><th>Cron</th><th>Quando</th><th>O que faz</th></tr>' + [
   ['outbox-sweep', '1/min', 'Reenfileira outbox pendente ou perdida'], ['scheduled-jobs-sweep', '1/min', 'Move jobs vencidos para a outbox'],
@@ -625,7 +626,7 @@ $('#road').innerHTML = [
   ['M4', 'Lançamento público', 'p0l', '4 a 6 sem.', 'Clínica nova se cadastra, paga e conecta o número sozinha. Termo de consentimento e documento de pós-procedimento enviado após o atendimento. Proposta: nota de voz com voz pronta'],
   ['M5', 'Marketing P1', 'p1', '6 a 8 sem.', 'Campanha Meta aprovada, publicada e pausável pela clínica. Link de pagamento ao paciente pelo chat e gestão financeira. Prontuário mínimo e documento redigido por IA com aprovação do profissional. Proposta: clone de voz e ligações recebidas no WhatsApp; precificação por procedimento (custo, margem atual e preço sugerido); DRE gerencial por mês (receita, custo dos procedimentos, despesas fixas, marketing e resultado)'],
   ['M6', 'P2', 'p2', 'em aberto', 'Google Ads, otimização limitada, várias unidades, widget web, ligação feita pelo agente (proposta)'],
-  ['M7', 'Estúdio de conteúdo', 'p3', 'em aberto', 'Proposta: agente estrategista propõe campanhas a partir das métricas; geração de imagem e vídeo com a mídia própria; avatar do profissional com consentimento; posts em Instagram e Facebook. Depende do M5, não do M6'],
+  ['M7', 'Estúdio de conteúdo', 'p3', 'em aberto', 'Proposta: agente estrategista propõe campanhas a partir das métricas; geração de imagem e vídeo com a mídia própria; editor de vídeo (cortar, juntar, transições, legenda automática, trilha, exportação em 9:16, 1:1 e 16:9, capa e kit de marca; ADR 0032); avatar do profissional com consentimento; posts em Instagram e Facebook. Depende do M5, não do M6'],
 ].map(([m, t, p, e, r]) => `<div class="card ${p}" data-phase="${p}"><b style="font-size:18px">${m}</b> ${tag(p)}<h3 style="margin-top:4px">${t}</h3><span class="small">${r}</span><div class="small" style="margin-top:6px">Esforço: ${e}</div></div>`).join('');
 
 /* invariantes */
