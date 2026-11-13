@@ -105,7 +105,7 @@ Chaves em [Configurações › Voz do agente](../03-arquitetura/configuracoes/ca
 - O ZRM não cobre o clone: o modelo da voz fica no provider até ser apagado.
 - Dois providers de voz a partir do M5, com as vozes prontas mapeadas nos dois.
 - O clone fica preso ao provider, e o plano do provider tem teto de slots.
-- Custo variável novo, fora do orçamento GCP da ACE-24 ([custos](../04-infra/custos.md#5-voz)).
+- Custo variável novo, fora do orçamento GCP da ACE-24 ([custos](../04-infra/custos.md#6-voz)).
 
 ## Pontos a validar
 

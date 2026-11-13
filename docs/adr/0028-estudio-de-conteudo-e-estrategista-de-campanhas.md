@@ -84,7 +84,7 @@ Requisitos em PRD 3.14, features em [Catálogo › Conteúdo](../02-requisitos/c
 
 **Negativas**
 - Um módulo, uma fila, um deploy de `worker` e duas integrações novas (geração e publicação orgânica).
-- Custo variável novo por geração, com taxa de reprovação ainda desconhecida ([custos](../04-infra/custos.md#6-conteúdo-gerado)).
+- Custo variável novo por geração, com taxa de reprovação ainda desconhecida ([custos](../04-infra/custos.md#7-conteúdo-gerado)).
 - Avatar traz dado biométrico de rosto e risco de imagem da pessoa retratada (R-33).
 - Depende de aprovação da Meta para publicar em Instagram e Página (VER-65) e de três pareceres jurídicos (JUR-30 a JUR-32; a edição de vídeo acrescenta o JUR-33, [ADR 0032](0032-edicao-de-video-por-plano-de-edicao.md)).
 

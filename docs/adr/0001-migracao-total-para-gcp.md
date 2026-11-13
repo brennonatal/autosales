@@ -50,7 +50,7 @@ Mapa de substituição:
 | Alternativa | Por que não |
 |---|---|
 | Manter Supabase como banco/auth e trocar só n8n e frontend | Continua com duas plataformas, dois modelos de permissão e Realtime acoplado ao schema. O PRD pede worker durável, fila gerenciada e IaC que o Supabase cobre só em parte |
-| AWS | Sem vantagem técnica para o caso. No GCP, o OAuth do Google Calendar e o Vertex AI (Gemini e Claude) ficam na mesma conta e no mesmo IAM |
+| AWS | Sem vantagem técnica para o caso. No GCP, o OAuth do Google Calendar e o Vertex AI (Gemini e Claude) ficam na mesma conta e no mesmo IAM. Reavaliada por custo em 13/11/2026: a AWS sai mais cara em staging e no prod com 2 clínicas e empata com ~50 clínicas ([pesquisa](../pesquisa/custos-gcp-vs-aws.md)) |
 | Vercel (frontend) + GCP (backend) | Mais um fornecedor e mais uma superfície de segredos. Next.js standalone roda em Cloud Run |
 | n8n self-hosted no GCP | Mantém o modelo de um workflow por clínica e a duplicação de correções. Ver [0018](0018-substituicao-do-n8n.md) |
 

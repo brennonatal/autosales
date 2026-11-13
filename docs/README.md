@@ -28,6 +28,7 @@ Plataforma SaaS para clínicas de estética. Um agente de IA atende o paciente n
 | O que a v0 ensinou e como o desenho evita | [Operação e lições](01-estado-atual/operacao-e-licoes.md) e [Dívidas e riscos](01-estado-atual/dividas-e-riscos.md) |
 | O que vem primeiro | [Roadmap](05-planejamento/roadmap.md) e [Épicos](05-planejamento/epicos.md) |
 | Por que algo foi decidido | [ADRs](adr/README.md) |
+| Levantamentos datados (preços, fornecedores, alternativas) | [Pesquisas](pesquisa/README.md) |
 
 ## Índice
 
@@ -73,6 +74,9 @@ Plataforma SaaS para clínicas de estética. Um agente de IA atende o paciente n
 - [Roadmap](05-planejamento/roadmap.md)
 - [Épicos](05-planejamento/epicos.md) (um arquivo por milestone em `epicos/`)
 - [Riscos](05-planejamento/riscos.md)
+
+**Pesquisas** ([índice e regras](pesquisa/README.md))
+- [Custos GCP × AWS](pesquisa/custos-gcp-vs-aws.md) (13/11/2026)
 
 **ADRs** ([índice, template e mapeamento dos ADRs do PRD](adr/README.md))
 - [0001. Migração total para GCP](adr/0001-migracao-total-para-gcp.md)

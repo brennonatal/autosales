@@ -34,7 +34,7 @@ Estado: 12/11/2026. Em ordem de quando trava o plano. Comece pela primeira linha
 | Bloqueia | IDs |
 |---|---|
 | Agora, no legado (não espera o plano) | VER-15, VER-16, VER-20, VER-48, VER-53 |
-| Início do M0d/M0 (contas, acessos, estimativa) | VER-01, VER-04, VER-05, VAL-41 |
+| Início do M0d/M0 (contas, acessos, estimativa) | VER-01, VER-04, VER-05, VER-75, VAL-41 |
 | Base de vários itens jurídicos (decidir cedo) | JUR-01 |
 | M0d: discovery, modelo de dados, UX e design system | VER-07, VER-10, VER-11, VER-13, VER-55 |
 | M0: infra, bootstrap e fundação | JUR-02, VER-02, VER-03, VER-54, VAL-01 a VAL-08, VAL-10 a VAL-13, ACE-33, ACE-37, ACE-38, ACE-39 (chaves KMS), ACE-42, ACE-43, VAL-55, VAL-56, VER-71, VER-72, VER-73 |
