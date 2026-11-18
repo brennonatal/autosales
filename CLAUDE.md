@@ -76,6 +76,16 @@ Detalhe em `docs/03-arquitetura/visao-geral.md`. O essencial para não contradiz
 
 O layout do monorepo, as ferramentas e os comandos planejados estão em `docs/04-infra/monorepo.md` (uv workspace + pnpm, `uvx ruff`, pytest contra Postgres real, `compose.yaml` para dependências locais). São plano, não realidade: confirme que os arquivos existem antes de rodar qualquer comando, e atualize este CLAUDE.md com os comandos reais quando o M0 criar o monorepo.
 
+## Gerenciamento de projeto (Linear)
+
+O acompanhamento de tarefas fica no Linear, acessado pelo servidor MCP `linear-autosales` (tools `mcp__linear-autosales__*`), time `AUT`.
+
+- Use **somente** `linear-autosales` neste repositório. Outros servidores Linear configurados na máquina (ex.: `linear-tensorcare`) pertencem a outros projetos.
+- O servidor está configurado no escopo de usuário do Claude Code, não no repositório. Se as tools não aparecerem, confira com `claude mcp get linear-autosales`.
+- O Linear acompanha a execução (issues, status, responsável). O plano continua nos docs: a regra "um assunto, um dono" vale, e a issue aponta para o ID (`EP-*`, `F-*`, `DEC-*` etc.) em vez de repetir o conteúdo.
+- Antes de criar uma issue, procure uma existente com `list_issues` para não duplicar.
+- As regras de "O que nunca entra neste repositório" valem também para issues e comentários. IDs e URLs do workspace do Linear não entram nos docs.
+
 ## Git
 
 Trunk-based: branch a partir da `main`, PR, squash merge. Mensagens de commit curtas no padrão do histórico (`Docs: <o que mudou>`).
