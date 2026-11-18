@@ -81,7 +81,7 @@ O layout do monorepo, as ferramentas e os comandos planejados estão em `docs/04
 O acompanhamento de tarefas fica no Linear, acessado pelo servidor MCP `linear-autosales` (tools `mcp__linear-autosales__*`), time `AUT`.
 
 - Use **somente** `linear-autosales` neste repositório. Outros servidores Linear configurados na máquina (ex.: `linear-tensorcare`) pertencem a outros projetos.
-- O servidor está configurado no escopo de usuário do Claude Code, não no repositório. Se as tools não aparecerem, confira com `claude mcp get linear-autosales`.
+- O servidor está declarado em `.mcp.json` na raiz do repositório (só a URL genérica do Linear; a autenticação é OAuth por pessoa, feita em `/mcp`). Se as tools não aparecerem, confira com `claude mcp get linear-autosales`.
 - O Linear acompanha a execução (issues, status, responsável). O plano continua nos docs: a regra "um assunto, um dono" vale, e a issue aponta para o ID (`EP-*`, `F-*`, `DEC-*` etc.) em vez de repetir o conteúdo.
 - Antes de criar uma issue, procure uma existente com `list_issues` para não duplicar.
 - As regras de "O que nunca entra neste repositório" valem também para issues e comentários. IDs e URLs do workspace do Linear não entram nos docs.
