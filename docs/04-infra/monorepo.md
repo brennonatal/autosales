@@ -94,7 +94,7 @@ pnpm --filter api-client generate        # regenera o cliente a partir do OpenAP
 - **Portas locais:** `web` 3000, `api` 8000, `webhooks` 8001, `worker` 8002, Postgres 5432.
 - **Fronteiras de módulo:** um contexto não importa internals de outro, só o `public.py`. `import-linter` no CI desde o início ([backend-e-modulos.md](../03-arquitetura/backend-e-modulos.md#regras-de-dependência)).
 - **Contrato api ↔ web:** o OpenAPI gerado pelo FastAPI é a fonte. O CI falha se `packages/api-client` estiver desatualizado.
-- **Branches:** trunk-based. PR para `main`, squash merge, PR pequeno.
+- **Branches:** trunk-based. PR para `main`, squash merge, PR pequeno. Imposto pelo ruleset da `main` ([Checks de PR](ambientes-e-deploy.md#checks-de-pr)).
 - **Migrações:** expand/contract. Uma migração nunca quebra a versão anterior do código; a migração contract declara `requires_deployed` ([ambientes-e-deploy.md](ambientes-e-deploy.md#migrações)).
 - **Segredos e dados reais:** nunca no repositório. Fixtures de webhook e datasets de eval só com dados sintéticos ou anonimizados.
 
@@ -118,12 +118,14 @@ Dependências sem emulador oficial usam implementações locais escolhidas por v
 | WhatsApp, Google Calendar, Meta | Fakes que gravam chamadas e devolvem respostas de fixtures | Idem |
 | LLM | Provider real com chave de dev, ou fake com respostas gravadas | Fake |
 
+Guarda de ambiente (decidido em 25/11/2026): só com `AUTOSALES_ENV=local` e nos testes o `worker` aceita chamada sem token OIDC (backend `http` do Cloud Tasks e loop local do Scheduler) e deixa de conferir o claim `email` ([Cloud Tasks](gcp-topologia.md#cloud-tasks)). Fora do ambiente local, a validação de configuração na partida, no `core`, recusa subir com `AUTOSALES_KMS_BACKEND=local`, com `AUTOSALES_TASKS_BACKEND` diferente de `cloud_tasks` ou com adapter fake ou emulador escolhido por variável de ambiente (Auth, GCS, WhatsApp, Google, Meta, LLM). Os adapters simulados que o Simulador e os evals injetam por turno (`agent_turns.kind` `sandbox` ou `eval`) não entram nessa regra ([Sandbox](../03-arquitetura/agent-runtime.md#sandbox)). O Terraform declara `AUTOSALES_ENV` (`staging`, `production`), `AUTOSALES_TASKS_BACKEND=cloud_tasks` e `AUTOSALES_KMS_BACKEND=cloud_kms` em cada serviço e job. Assim, uma revisão com configuração local falha na partida e o deploy para.
+
 Fluxo:
 
 ```bash
 docker compose up -d
 uv run --package autosales python -m autosales.entrypoints.jobs.migrate
-uv run --package autosales python -m autosales.entrypoints.jobs.seed   # tenant demo, serviços, profissionais fictícios
+uv run --package autosales python -m autosales.entrypoints.jobs.seed   # tenant demo, serviços, profissionais fictícios, release v1 publicado
 uv run --package autosales uvicorn autosales.entrypoints.api:app --port 8000 --reload
 uv run --package autosales uvicorn autosales.entrypoints.webhooks:app --port 8001 --reload
 uv run --package autosales uvicorn autosales.entrypoints.worker:app --port 8002 --reload
@@ -143,6 +145,6 @@ Para testar com o número de teste da Meta, expor `webhooks` por um túnel (clou
 | Pub/Sub | Sem fan-out real hoje | Evento com mais de um consumidor independente |
 | Microsserviços, repositórios separados | Modular monolith ([ADR-0003](../adr/0003-modular-monolith-fastapi.md)) | Necessidade demonstrada de deploy ou escala independentes |
 | Helm, Kubernetes | Cloud Run | Não previsto |
-| Widget de chat web (`apps/widget`) | O PRD prevê, mas a fase depende de [escopo-e-fases.md](../00-visao/escopo-e-fases.md). Criar a pasta antes do épico é scaffolding sem uso | No épico do chat web |
+| Widget de chat web (`apps/widget`) | O PRD prevê, mas a fase depende de [escopo-e-fases.md](../00-visao/escopo-e-fases.md). Criar a pasta antes do milestone é scaffolding sem uso | No milestone do chat web |
 | Pacote TS de UI compartilhado | Só existe um app web | Segundo app consumindo os mesmos componentes |
 | Dockerfile por entrypoint | Mesma imagem serve todos | Se a imagem do worker precisar de dependências pesadas que a api não usa |

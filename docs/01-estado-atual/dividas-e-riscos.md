@@ -80,10 +80,12 @@ Itens que não esperam o sistema novo:
 
 1. Rotacionar as credenciais de S1.
 2. Trocar as senhas iniciais (S2).
-3. Desativar ou proteger os webhooks públicos do n8n chamados pelo painel (S6), ao menos com segredo compartilhado.
-4. Criar um alerta mínimo de agente silencioso no sistema atual (A2), já que a v0 segue rodando por meses enquanto o sistema novo é construído.
+3. Desativar os webhooks públicos do n8n chamados pelo painel que não têm uso e exigir o JWT do Supabase nos demais, com a clínica tirada do token e não do corpo (S6; regra no [MS-00](../05-planejamento/iniciativas/1-fundacao/proj-0-foundation/ms-00-higiene-do-legado.md), decidido em 25/11/2026).
+4. Criar um alerta mínimo de agente silencioso no sistema atual (A2), já que a v0 segue rodando por meses enquanto o sistema novo é construído. Regras do alerta (onde roda, limiar e canal) no MS-00.
 5. Confirmar se alguma clínica usa CPF e RG e para quê (D1), como insumo de um eventual ADR próprio (JUR-05, VER-12).
 6. Confirmar no código se `kpi-alert-check` aceita chamada sem `x-cron-key` (S14). Se aceitar, exigir a chave ou tirar o botão de teste.
+
+As ações e verificações na v0 são executadas no [MS-00](../05-planejamento/iniciativas/1-fundacao/proj-0-foundation/ms-00-higiene-do-legado.md), que traz a lista completa. O resultado de cada uma é escrito na linha do item, nas tabelas acima, com a data e a fonte (verificação na v0), e a pendência em [verificações](../pendencias/verificacoes.md) passa a apontar para a linha. A exceção é a causa do silêncio do agente de outubro de 2026 (VER-48), registrada em [observabilidade](../04-infra/observabilidade.md#alertas), como diz o MS-00. Valem as [regras deste repositório](../README.md#regras-deste-repositório-de-docs): nenhum valor de segredo, nome de clínica, preço ou regra comercial entra aqui.
 
 ## Ver também
 

@@ -2,7 +2,7 @@
 
 Catálogo funcional da plataforma nova (`autosales`). Diz o que cada ator consegue fazer, em que fase, quais requisitos do [System PRD](system-prd.md) a feature cobre e se a v0 (Glow Hub), usada como referência, já tem a capacidade.
 
-Estado: **oficial** (ACE-08, 10/11/2026), com as fases ajustadas pelo DEC-46 ([decisões resolvidas](../pendencias/decisoes.md#resolvidas)). Base: [ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md) e [ADR 0021](../adr/0021-sem-migracao-da-v0.md).
+Estado: **oficial** (ACE-08, 10/11/2026), com as fases ajustadas pelo DEC-46 ([decisões resolvidas](../pendencias/resolvidas/decisoes.md)). Base: [ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md) e [ADR 0021](../adr/0021-sem-migracao-da-v0.md).
 
 ## Como ler
 
@@ -21,7 +21,7 @@ Onde cada feature vive:
 | O que é configurável e como versiona | [Configurações](../03-arquitetura/configuracoes.md) |
 | Entidades e estados | [Modelo de dados](../03-arquitetura/modelo-de-dados.md) |
 | Comportamento do agente | [Agent runtime](../03-arquitetura/agent-runtime.md) |
-| Ordem e esforço | [Roadmap](../05-planejamento/roadmap.md) e [Épicos](../05-planejamento/epicos.md) |
+| Ordem e esforço | [Roadmap](../05-planejamento/roadmap.md) e [Planejamento](../05-planejamento/README.md) |
 
 ### Legenda
 
@@ -38,18 +38,19 @@ Onde cada feature vive:
 | Operação | Operação da plataforma | `platform_support_scoped` e papéis de plataforma |
 | Sistema | Agente ou worker agindo sozinho | `sales_agent`, `marketing_agent`, `system_worker` (PRD 1.1) |
 
-**Fase** (alinhada a [Escopo e fases](../00-visao/escopo-e-fases.md) e ao [Roadmap](../05-planejamento/roadmap.md))
+**Fase** (alinhada a [Escopo e fases](../00-visao/escopo-e-fases.md) e ao [Roadmap](../05-planejamento/roadmap.md)). Cada fase é uma iniciativa do [Planejamento](../05-planejamento/README.md#iniciativas-projetos-e-milestones), com o mesmo nome.
 
-| Valor | Milestone |
-|---|---|
-| Fundação | M0d (design) e M0 |
-| P0 técnico | M1, M2, M3a |
-| P0 lançamento | M4 |
-| P1 | M5 |
-| P2 | M6 |
-| P3 | M7 (proposta, DEC-62) |
+| Valor | Iniciativa | Projetos |
+|---|---|---|
+| Fundação | `INI-1` | PROJ-0d (design) e PROJ-0 |
+| P0 técnico | `INI-2` | PROJ-1, PROJ-2, PROJ-3a |
+| Piloto | `INI-3` | PROJ-3b |
+| P0 lançamento | `INI-4` | PROJ-4 |
+| P1 | `INI-5` | PROJ-5 |
+| P2 | `INI-6` | PROJ-6 |
+| P3 | `INI-7` | PROJ-7 (proposta, DEC-62) |
 
-Critério de fase (DEC-46, 10/11/2026): P0 técnico é o mínimo para a clínica piloto operar (canal, agente, agenda, CRM básico, inbox, configuração mínima). O resto vai para P0 lançamento ou depois. Ter a capacidade na v0 não define fase nem bloqueia o go-live. O marcador `*` (uso a confirmar na v0, VER-06) deixou de ser usado: esses itens foram para P0 lançamento. Os IDs `DEC-*`, `ACE-*`, `JUR-*`, `VER-*` e `VAL-*` estão em [Pendências](../pendencias/README.md), que vale para o status.
+Critério de fase (DEC-46, 10/11/2026): P0 técnico é o mínimo para a clínica piloto operar (canal, agente, agenda, CRM básico, inbox, configuração mínima). Piloto tem só o que se usa no onboarding e go-live da clínica piloto: controles de ativação e prontidão operacional e jurídica. O resto vai para P0 lançamento ou depois. Ter a capacidade na v0 não define fase nem bloqueia o go-live. O marcador `*` (uso a confirmar na v0, VER-06) deixou de ser usado: esses itens foram para P0 lançamento. Os IDs `DEC-*`, `ACE-*`, `JUR-*`, `VER-*` e `VAL-*` estão em [Pendências](../pendencias/README.md), que vale para o status.
 
 **PRD:** IDs `SYS-*`, `NFR-*` ou seção. "—" quando o PRD não cobre.
 

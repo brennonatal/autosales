@@ -1,6 +1,6 @@
 # Agent runtime
 
-Como o agente de atendimento roda na plataforma `autosales`: um runtime único para todos os tenants, que lê só configuração publicada e muta estado só por tools tipadas. Implementa o pipeline do PRD 7.1 com os requisitos SYS-AI-01 a 08 e as features F-IAG do [catálogo](../02-requisitos/catalogo-de-features/agente-de-ia.md#agente-de-ia-iag). Vive no módulo `conversations` ([backend](backend-e-modulos.md)). Tabelas em [Modelo de dados, Agente](modelo-de-dados/agente.md).
+Como o agente de atendimento roda na plataforma `autosales`: um runtime único para todos os tenants, que lê só configuração publicada e muta estado só por tools tipadas. Implementa o pipeline do PRD 7.1 com os requisitos do agente do [PRD 3.3](../02-requisitos/system-prd/03-requisitos-funcionais.md#33-ai-sales-agent) (SYS-AI-01 a SYS-AI-15) e as features F-IAG do [catálogo](../02-requisitos/catalogo-de-features/agente-de-ia.md#agente-de-ia-iag). Vive no módulo `conversations` ([backend](backend-e-modulos.md)). Tabelas em [Modelo de dados, Agente](modelo-de-dados/agente.md).
 
 Desenhado do zero ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-features.md), [ADR 0021](../adr/0021-sem-migracao-da-v0.md)). Persona, policy e conhecimento vêm do [modelo de configuração](configuracoes.md). Os workflows n8n e prompts da v0 não são portados: servem como referência de capacidade e como fonte de lições ([Operação e lições](../01-estado-atual/operacao-e-licoes.md)). Prompts e regras comerciais das clínicas ficam no repositório privado glow-hub-docs e não são copiados para cá.
 
@@ -28,7 +28,7 @@ flowchart TB
 | Etapa | Responsável | Observação |
 |---|---|---|
 | 1 | `webhooks` | Verifica, deduplica, grava evento bruto, enfileira. Ver [visão geral](visao-geral.md#fluxo-de-uma-mensagem-do-whatsapp-até-a-resposta) |
-| 2 | `worker`, task `inbound-process` | Contato, conversa, janela, origem, mensagem, NOTIFY. Agenda `agent-turn` e, com mídia, `media-prepare` |
+| 2 | `worker`, task `inbound-process` | Contato (e a oportunidade aberta, se o contato não tem uma), conversa, janela, origem, mensagem, NOTIFY. Agenda `agent-turn` e, com mídia, `media-prepare` |
 | 3 | Cloud Tasks | Task com `schedule_time`, uma por inbound ([Debounce](#debounce-de-mensagens)) |
 | 4 | `worker`, código | Nenhuma chamada de LLM com kill switch, `ai_mode <> auto`, handoff aberto ou anti-loop. Opt-out não bloqueia o turno: bloqueia só automações e outbound iniciado pela empresa. Inbound novo de quem fez opt-out reabre a conversa (`suspended_opt_out` → `open`) e é respondido como `service`. O pedido de opt-out em si é regra do router (etapa 6) |
 | 5 | `worker`, task `media-prepare` (fila `media`) | Roda em paralelo ao debounce. O turno só espera ([Mídia](#mídia)). Resultado gravado em `message_contents`; não se repete em retry |
@@ -126,7 +126,7 @@ Requisito (F-IAG-02): o agente responde ao conteúdo de áudio, imagem e PDF; v�
 | `reaction` | Não abre turno (F-IAG-03) |
 | `sticker`, `unsupported` e demais | Marcador no contexto; resposta `agent.persona.fallback_replies.unsupported_media` quando a mensagem é só isso |
 
-Fluxo único: o `inbound-process` cria a task `media-prepare` (fila `media`, separada do `inbound` para que transcrições lentas não atrasem a entrada de outras clínicas; [topologia](../04-infra/gcp-topologia.md#cloud-tasks)) junto com a `agent-turn`. Se o turno começar com mídia ainda não preparada (`media_objects.processing_state = pending`), ele se reagenda por alguns segundos, até 3 vezes. Depois disso segue com o marcador "mídia não processada". Mídia fica em `tenants/{tenant_id}/media/` com retenção própria ([dados](dados-e-tenancy.md#retenção)).
+Fluxo único: o `inbound-process` cria a task `media-prepare` (fila `media`, separada do `inbound` para que transcrições lentas não atrasem a entrada de outras clínicas; [topologia](../04-infra/gcp-topologia.md#cloud-tasks)) junto com a `agent-turn`. Se o turno começar com mídia ainda não preparada (mensagem com mídia ainda sem `media_object_id`, ou `media_objects.processing_state = pending`; decidido em 25/11/2026), ele se reagenda por alguns segundos, até 3 vezes. Depois disso segue com o marcador "mídia não processada". Mídia fica em `tenants/{tenant_id}/media/` com retenção própria ([dados](dados-e-tenancy.md#retenção)).
 
 Saída em áudio do agente: [Voz](#voz). Ligação: mensagem `call`, ver [Ligações](#ligações) (proposta).
 
@@ -150,7 +150,7 @@ Regras:
 
 ## Tools tipadas
 
-Tools recebem tenant, contato, conversa e permissões injetados pelo servidor. O modelo só preenche os argumentos de negócio (PRD 6.4). O alcance é o contato da conversa (SYS-AI-15): nenhuma tool aceita ID de contato do modelo, e não existe tool de busca ou listagem entre contatos. Fora do contato, o agente só lê a configuração publicada e a disponibilidade, que não identifica outros pacientes. Guards e tools de pagamento serão revistos no desenho do EP-56. Cada tool é um schema Pydantic convertido para o formato de function calling do provider. Argumento inválido falha na validação e gera erro observável (lição L2). Só as tools das ações em `agent.policy.enabled_actions` entram no turno; ações proibidas pelo bundle (`diagnose`, `prescribe`, `recommend_treatment`, `modify_price`, `offer_discount`) não existem como tool e são negadas pelo `PolicyDecisionService`.
+Tools recebem tenant, contato, conversa e permissões injetados pelo servidor. O modelo só preenche os argumentos de negócio (PRD 6.4). O alcance é o contato da conversa (SYS-AI-15): nenhuma tool aceita ID de contato do modelo, e não existe tool de busca ou listagem entre contatos. Fora do contato, o agente só lê a configuração publicada e a disponibilidade, que não identifica outros pacientes. Guards e tools de pagamento serão revistos no desenho do MS-56. Cada tool é um schema Pydantic convertido para o formato de function calling do provider. Argumento inválido falha na validação e gera erro observável (lição L2). Só as tools das ações em `agent.policy.enabled_actions` entram no turno; ações proibidas pelo bundle (`diagnose`, `prescribe`, `recommend_treatment`, `modify_price`, `offer_discount`) não existem como tool e são negadas pelo `PolicyDecisionService`.
 
 | Tool | Ação (`enabled_actions`) | Módulo | Efeito |
 |---|---|---|---|
@@ -160,14 +160,16 @@ Tools recebem tenant, contato, conversa e permissões injetados pelo servidor. O
 | `reschedule_appointment`, `cancel_appointment` | `reschedule`, `cancel` | `scheduling` | Exigem `scheduling.agent_can_reschedule` ou `agent_can_cancel` e verificação do contato (`require_contact_verification_for_changes`, PRD 4.5). Abaixo de `scheduling.change_min_notice_min`, viram handoff com `change_needs_human` |
 | `create_payment_link` (P1) | `request_payment` | `payments` (proposto) | Cria a cobrança do serviço e devolve o link da página hospedada do Asaas. Valor e modo vêm de `services[].payment`; o modelo não informa valor. Com `deposit_required`, é chamada dentro do fluxo de `book_appointment` e o agente só diz "confirmado" depois do evento de pagamento ([ADR 0022](../adr/0022-asaas-como-provider-de-pagamentos.md)) |
 | `get_payment_status` (P1) | `request_payment` | `payments` (proposto) | Leitura do estado da cobrança do contato, atualizado contra o Asaas. É a única fonte para o agente dizer "pago". Comprovante recebido como mídia não é evidência: o agente chama esta tool; se não houver cobrança paga, avisa que a equipe vai conferir e abre item na fila de trabalho (F-FIN-07) |
-| `get_patient_documents` (M4) | `answer_faq` | `records` | Leitura do texto dos documentos `sent` ao contato da conversa (F-DOC-04, [ADR 0024](../adr/0024-documentos-do-paciente-e-prontuario.md)). Rascunho, documento bloqueado ou cancelado e evolução clínica nunca são devolvidos. O texto entra no prompt como dado, não como instrução. O agente responde só o que o texto cobre; sintoma, intercorrência ou pedido de orientação além dele é `clinical_question` (AT-08, AT-24) |
-| `get_consent_term_status` (M4, proposta, ACE-25) | `send_consent_term` | `policy` (`procedure_consents`) | Lê o estado do termo do agendamento do contato da conversa. Se pendente, enfileira pelo `worker` o reenvio do link do Autentique. Nunca marca o termo como assinado ([ADR 0023](../adr/0023-autentique-para-termo-de-consentimento.md), SYS-REL-04) |
+| `get_patient_documents` (PROJ-4) | `answer_faq` | `records` | Leitura do texto dos documentos `sent` ao contato da conversa (F-DOC-04, [ADR 0024](../adr/0024-documentos-do-paciente-e-prontuario.md)). Rascunho, documento bloqueado ou cancelado e evolução clínica nunca são devolvidos. O texto entra no prompt como dado, não como instrução. O agente responde só o que o texto cobre; sintoma, intercorrência ou pedido de orientação além dele é `clinical_question` (AT-08, AT-24) |
+| `get_consent_term_status` (PROJ-4, proposta, ACE-25) | `send_consent_term` | `policy` (`procedure_consents`) | Lê o estado do termo do agendamento do contato da conversa. Se pendente, enfileira pelo `worker` o reenvio do link do Autentique. Nunca marca o termo como assinado ([ADR 0023](../adr/0023-autentique-para-termo-de-consentimento.md), SYS-REL-04) |
 | `request_handoff` | `handoff` (não pode ser desligada) | `conversations` | Abre ciclo em `handoffs` ([Handoff](#handoff)) |
 | `save_contact_name` | `save_contact_name` | `crm` | `contacts.display_name` com `name_source = contact_stated`. Recusa, de forma determinística, o que não parece nome |
-| `update_opportunity` | `update_opportunity` | `crm` | Transições `new`/`engaged` → `qualified` → `scheduling`, `service_interest_id`, `objection`. Estados de agenda são projeção de `appointments` e não passam por aqui. Origem declarada pelo contato publica o evento `contact.origin_stated`; o `analytics` consome e grava `attribution_touches` com `capture_method = message_text`, `confidence = low` (F-IAG-06, F-CRM-07) |
-| `classify_outcome` | `classify_outcome` | `crm` | Enum fechado: não-paciente (`contact_type = non_patient` + `non_patient_reason`, conforme `agent.policy.non_patient_handling`) ou perda (`opportunities.state = lost` + `lost_reason`) |
+| `update_opportunity` | `update_opportunity` | `crm` | Transições `new`/`engaged` → `qualified` → `scheduling`, `service_interest_id`, `objection`. Estados de agenda são projeção de `appointments` e não passam por aqui. Origem declarada pelo contato (argumento `stated_origin`, enum `touch_source` sem `unknown`, decidido em 25/11/2026; [PRD 6.4](../02-requisitos/system-prd/06-apis-e-tools.md#64-interface-de-ferramentas-do-agente)) publica o evento `contact.origin_stated`; o `analytics` consome e grava `attribution_touches` com `capture_method = message_text`, `confidence = low` (F-IAG-06, F-CRM-07) |
+| `classify_outcome` | `classify_outcome` | `crm` | Enum fechado: não-paciente (`contact_type = non_patient` + `non_patient_reason`, conforme `agent.policy.non_patient_handling`; na mesma transação, a oportunidade aberta do contato vai para `lost` com `lost_reason = not_a_patient`, e com a oportunidade em `booked` ou `attendance_confirmed` a classificação é recusada; decidido em 25/11/2026) ou perda (`opportunities.state = lost` + `lost_reason`) |
 
 O `slot_id` é resolvido e revalidado pelo `scheduling`. Data ou hora escrita pelo modelo nunca é autoritativa. Isso elimina a classe "agente usa ano errado" (lição L9) sem depender de o modelo copiar uma data certa.
+
+A porta `scheduling.public` das quatro tools de agenda tem duas implementações (decidido em 25/11/2026). A real, do MS-21, usa `verified_slots`, intents e o `EXCLUDE`. A simulada, do MS-13, roda sobre o `FakeCalendar`: devolve `VerifiedSlot` com ID opaco, que o validador de saída confere, e não grava `verified_slots`, `appointment_intents` nem `appointments`. Turno com adapters simulados (caminho do [Sandbox](#sandbox): Simulador e evals do gate de publicação) usa a simulada; os demais usam a real, que no PROJ-1, antes do MS-21, ainda não existe. O `conversations` nunca chama o `CalendarProvider`.
 
 Em ligação (proposta, [ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md)), as mesmas tools executam no `worker` pela task `call-tool`, com o mesmo `PolicyDecisionService` e as mesmas chaves. O `slot_id` continua opaco; o agente fala o horário a partir do `VerifiedSlot`.
 
@@ -216,8 +218,8 @@ Ao detectar: handoff com `reason_code = automated_sender_loop`. `conversations.s
 
 - Gatilhos e motivo ([`handoff_reason`](modelo-de-dados/estados-e-enums.md#conversa)): pedido explícito, conteúdo clínico e urgência são fixos do bundle (`contact_requested`, `clinical_question`, `urgent`); reclamação, negociação de preço, assuntos da clínica e falta de progresso vêm de `handoff` no release (`complaint`, `price_negotiation`, `custom_topic`, `no_progress`); os demais vêm do runtime (`automated_sender_loop`, `budget_exceeded`, `kill_switch`, `provider_error`, `safe_failure`, `change_needs_human`; `call_handoff` na ligação, proposta) ou da equipe (`staff_takeover`).
 - Efeito, numa transação: `conversations.ai_mode = handoff`, ciclo novo em `handoffs` com `reason_code` e `summary`, `conversations.state = waiting_human`, evento `handoff_opened`. O contato recebe `handoff.contact_message` (ou `outside_team_hours_message` fora de `handoff.team_hours`). A equipe é avisada conforme `notification_rules` ([Configurações, notificações](configuracoes/catalogo-canais-e-automacoes.md#notificações-da-equipe-notifications)).
-- A equipe assume e devolve pelo console. Devolver fecha o ciclo (`close_reason = returned_to_agent`) sem apagar quem assumiu; o histórico de ciclos é append-only (ACE-11). Com `handoff.auto_return_after_h`, o job `handoff_auto_return` devolve sozinho (`auto_returned`). Handoff `provider_error` sempre agenda esse job, com regra própria ([provider indisponível](#provider-de-llm-indisponível)).
-- Handoff tem precedência sobre automação: com `ai_mode <> 'auto'`, os `scheduled_jobs` da conversa ficam suspensos.
+- A equipe assume e devolve pelo console. Devolver fecha o ciclo (`close_reason = returned_to_agent`) sem apagar quem assumiu; o histórico de ciclos é append-only (ACE-11). Com `handoff.auto_return_after_h`, o job `handoff_auto_return` devolve sozinho (`auto_returned`). Proposta (ACE-41): o handoff `provider_error` sempre agenda esse job, com regra própria ([provider indisponível](#provider-de-llm-indisponível)). Sem o aceite, ele segue a regra comum.
+- Handoff tem precedência sobre automação: com `ai_mode <> 'auto'`, os `scheduled_jobs` da conversa que enviam mensagem ao contato ficam suspensos até a devolução ao agente, sem ser cancelados; só o opt-out cancela (decidido em 25/11/2026). O handler confere `ai_mode` ao executar. Com a conversa em handoff ou pausada, não envia: devolve o job a `pending` com `due_at` adiado em 15 min, sem contar tentativa. Devolvida a conversa, o job sai na checagem seguinte se as condições ainda valem. O que perdeu a condição no intervalo (horário que não confere, passo removido) termina `skipped`. O `handoff_auto_return` não é suspenso. O que ainda pode sair durante o handoff (ex.: transacional) é a política de exceção da JUR-09.
 
 ## Voz
 
@@ -248,11 +250,11 @@ Proposta ([ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md), ACE-27; f
   7. Validador de saída sobre a resposta completa e depois o SSE. Bloqueio: nova composição; se falhar de novo, `safe_failure` e handoff. Validador por frase em streaming só se o VAL-46 mostrar que a resposta completa estoura o NFR-17.
 - **Fim:** `call-ended` no `worker` (resumo pelo nosso LLM, uso, confirmação em texto, handoff, exclusão no provider). Sem webhook, o job `call_session_timeout` (em `max_duration_s` + 10 min) fecha a sessão. Webhook sem sessão (recusa antes da primeira fala): só uso e exclusão no provider; o transcrito é descartado.
 - **Handoff:** frase fixa, `end_call` e handoff `call_handoff`; a equipe responde por texto (DEC-59).
-- **Ligação feita pelo agente (M6):** job `outbound_call`, só com `call_permissions` vigente e finalidade em `outbound_purposes`; suspende depois de 2 não atendidas seguidas; sem recado em caixa postal; confirma a identidade antes de falar de agendamento.
+- **Ligação feita pelo agente (PROJ-6):** job `outbound_call`, só com `call_permissions` vigente e finalidade em `outbound_purposes`; suspende depois de 2 não atendidas seguidas; sem recado em caixa postal; confirma a identidade antes de falar de agendamento.
 
 ## Controles de ativação
 
-Aceitos em ACE-16 (10/11/2026). Pausa de automações por tenant e allowlist de teste do agente têm feature própria no catálogo, F-IAG-14, P0 técnico (DEC-46). O kill switch entra no M1. Usados no go-live da clínica piloto e de cada clínica nova. Checados na pré-checagem do turno (passo 4 do pipeline), no handler de `scheduled_jobs` e no `message-send`. Tabelas em [Modelo de dados](modelo-de-dados/configuracao-da-clinica.md#kill_switches).
+Aceitos em ACE-16 (10/11/2026). Pausa de automações por tenant e allowlist de teste do agente têm feature própria no catálogo, F-IAG-14, fase Piloto (DEC-46). O kill switch entra no PROJ-1. Usados no go-live da clínica piloto e de cada clínica nova. Checados na pré-checagem do turno (passo 4 do pipeline), no handler de `scheduled_jobs` e no `message-send`. Tabelas em [Modelo de dados](modelo-de-dados/configuracao-da-clinica.md#kill_switches).
 
 | Controle | Escopo | Efeito |
 |---|---|---|
@@ -263,21 +265,23 @@ Aceitos em ACE-16 (10/11/2026). Pausa de automações por tenant e allowlist de 
 | `conversations.ai_mode = paused` | Conversa | O agente não responde naquela conversa |
 | `kill_switches`, `target = voice` (proposta) | `tenant`, `channel_account` | Nota de voz sai como texto |
 | `kill_switches`, `target = calls` (proposta) | `tenant`, `channel_account` | O agente não atende ligação: `call_unavailable` e resposta por texto |
-| `test_allowlist_entries` | Tenant | Identidades que passam pelo agente mesmo com `target = agent` ligado. Vazia por padrão; toda alteração grava `audit_logs` |
+| `test_allowlist_entries` | Tenant | Exceção ao kill switch `target = agent` de escopo `tenant` ou `channel_account`: com ele ligado, o agente responde só às identidades da lista. Só vale com pelo menos uma entrada sem `removed_at`; sem estado próprio de allowlist ativa, e lista vazia não libera ninguém. O `global` sempre vence; `all_outbound`, `automations` e `ai_mode = paused` não são afetados. Vazia por padrão; toda alteração grava `audit_logs` (decidido em 25/11/2026) |
 
-Kill switch ativo em qualquer escopo vence qualquer configuração. O release não liga nem desliga o agente num número: isso é só o kill switch, para não haver dois estados a combinar ([Configurações, canais](configuracoes/catalogo-canais-e-automacoes.md#canais-e-templates-channels)). Habilitar ligações num número é controle operacional (`channel_accounts.calling_status`), não release (proposta).
+Kill switch ativo em qualquer escopo vence qualquer configuração; a única exceção é a allowlist de teste acima. O release não liga nem desliga o agente num número: isso é só o kill switch, para não haver dois estados a combinar ([Configurações, canais](configuracoes/catalogo-canais-e-automacoes.md#canais-e-templates-channels)). Habilitar ligações num número é controle operacional (`channel_accounts.calling_status`), não release (proposta).
 
 ## Budgets e limites
 
 | Escopo | Limite (chave em `agent.policy`, com teto global ou do plano) | Ao estourar |
 |---|---|---|
-| Turno | `max_tool_calls_per_turn` (teto 8, PRD 7.2), chamadas de LLM, tokens de saída, tempo total (alvo p95 < 15s, NFR-03; teto duro de 120 s, proposta, [lease](#lease-com-dono-e-teto-do-turno)) | Resposta segura + handoff |
-| Conversa | `max_turns_per_conversation_hour`, custo acumulado | Handoff + evento |
-| Tenant | `daily_llm_cost_cap_micros` (teto `limit.llm_cost_daily_micros` do plano), em micros de USD | Alerta; acima do teto, agente só faz handoff (`budget_exceeded`) |
+| Turno | `max_tool_calls_per_turn` (teto 8, PRD 7.2), chamadas de LLM (`max_llm_calls_per_turn`), tokens de saída (`max_output_tokens_per_turn`), tempo total (alvo p95 < 15s, NFR-03; teto duro de 120 s, proposta, [lease](#lease-com-dono-e-teto-do-turno)) | Resposta segura + handoff |
+| Conversa | `max_turns_per_conversation_hour`, custo acumulado (`max_conversation_cost_micros`) | Handoff + evento |
+| Tenant | `daily_llm_cost_cap_micros` (teto `limit.llm_cost_daily_micros` do plano; no [plano interno](configuracoes/entitlements-e-feature-flags.md#plano-interno-antes-da-dec-19), valor medido na VAL-66), em micros de USD | Alerta; acima do teto, agente só faz handoff (`budget_exceeded`) |
 | Tenant, capacidade | `limit.concurrent_agent_turns` do plano (DEC-61), sem chave em `agent.policy` | O turno estaciona e é acordado quando outro turno da clínica termina ([limite por clínica](#limite-de-turnos-simultâneos-por-clínica)) |
 | Ligação (proposta) | `agent.voice.calls.max_duration_s`, até 2 frases por resposta, `max_tool_calls_per_turn` por fala, espera de tool de 8 s | Despedida fixa e handoff; tool sem resultado vira frase fixa |
 | Tenant, voz (proposta) | `daily_voice_cost_cap_micros` (teto `limit.voice_cost_daily_micros`) e `limit.concurrent_calls` | Nota sai em texto; ligação recebe `call_unavailable` |
-| Provider | Circuit breaker por provider e modelo | Secundário do `model_profile`; com os dois fora, modo degradado e depois handoff `provider_error` ([provider indisponível](#provider-de-llm-indisponível)) |
+| Provider | Circuit breaker por provider e modelo | Resposta segura (`safe_failure`) e handoff `provider_error` ([provider indisponível](#provider-de-llm-indisponível)). Proposta (ACE-41): antes disso, o secundário do `model_profile` e, com os dois fora, o modo degradado |
+
+Os valores de `max_llm_calls_per_turn`, `max_output_tokens_per_turn` e `max_conversation_cost_micros` são provisórios no MS-13 e são fixados no eval do PROJ-1 (VAL-66, parte b; decidido em 25/11/2026).
 
 Custo por turno fica em `agent_turns.cost_micros` (`cost_currency = USD`, moeda dos providers) e alimenta NFR-12 e `usage_records`. O teto diário usa a mesma unidade, então o corte não depende de câmbio. Conversão para `clinic.currency` só na exibição.
 
@@ -285,7 +289,7 @@ O que soma no teto diário (proposta da revisão de infraestrutura de 12/11/2026
 
 - Turnos `reply`, `copilot` e `call`, mais o custo de mídia do `media-prepare` (transcrição e `describe_image`), gravado em `media_objects.cost_micros` ([modelo](modelo-de-dados/canais-e-conversas.md#media_objects)). Acima do teto, o copilot devolve "sugestão indisponível".
 - O `media-prepare` confere o kill switch `agent` e o teto antes de transcrever. Bloqueado, grava `processing_state = failed` sem chamar o provider, e o turno segue com o marcador "mídia não processada".
-- `sandbox` e `eval` não somam: teste da equipe não pode levar o atendimento a `budget_exceeded`. O Simulador tem teto próprio por tenant, `limit.sandbox_llm_cost_daily_micros` ([entitlements](configuracoes/entitlements-e-feature-flags.md)); acima dele, a sessão do Simulador para com aviso.
+- `sandbox` e `eval` não somam: teste da equipe não pode levar o atendimento a `budget_exceeded`. O Simulador tem teto próprio por tenant, `limit.sandbox_llm_cost_daily_micros` ([entitlements](configuracoes/entitlements-e-feature-flags.md)); acima dele, a sessão do Simulador para com aviso. O valor do teto é fixado no PROJ-1, junto do eval de custo (VAL-63).
 
 ## Interface de LLM provider
 
@@ -303,14 +307,16 @@ class LLMProvider(Protocol):
 - Roteamento **por capacidade**: geração, transcrição e visão podem usar providers diferentes. Nem todo provider cobre áudio.
 - `agent.policy.model_profile` (provider + modelo + parâmetros, perfis do bundle) é parte do release e só a operação edita.
 - Candidatos: OpenAI, Claude via Vertex AI ou API Anthropic (`claude-haiku-5-5`, `claude-sonnet-5-5`, `claude-opus-5-5`), Gemini no Vertex AI. Residência de dados, retenção e DPA de cada um são critério eliminatório antes do custo (JUR-13).
-- Provider do go-live escolhido por eval comparativo no M1 entre os três candidatos, por qualidade, custo e residência (DEC-29, 10/11/2026). O eval é o VAL-16, antecipado para o M1 ([ADR-0012](../adr/0012-provider-de-llm.md)).
+- Provider do go-live escolhido por eval comparativo no PROJ-1 entre os três candidatos, por qualidade, custo e residência (DEC-29, 10/11/2026). O eval é o VAL-16, antecipado para o PROJ-1 ([ADR-0012](../adr/0012-provider-de-llm.md)).
 - Implementações em `integrations` (adapters).
 
 ### Provider de LLM indisponível
 
+Base, que vale sem o ACE-41 e é a alternativa se ele for recusado (decidido em 25/11/2026; [contexto do ADR 0033](../adr/0033-fallback-de-llm-e-modo-degradado.md#contexto)): circuit breaker por provider e modelo. Com o breaker aberto, ou com a chamada do turno falhando depois das tentativas da fila, o turno não inventa resposta: manda `agent.persona.fallback_replies.safe_failure` e abre handoff `provider_error`. A conversa volta ao agente pela regra comum (`handoff.auto_return_after_h`; default nunca) ou pela equipe. A falha do canal no envio não é do turno. No `message-send` do channel gateway, o envio recusado pela Meta com erro terminal fica `failed`, com o código de erro, e entra no alerta "Falha de envio WhatsApp". O de resultado incerto vira `ambiguous`, com item `send_ambiguous` na fila de trabalho. Nada é reenviado sozinho nem dado como enviado ([idempotência](backend-e-modulos.md#idempotência)).
+
 Proposta da revisão de infraestrutura de 12/11/2026 ([ADR 0033](../adr/0033-fallback-de-llm-e-modo-degradado.md), ACE-41).
 
-- **Secundário obrigatório.** `model_profile` tem primário e secundário de provider independente, os dois aprovados no eval do M1 (VAL-16) e no JUR-13. Sem secundário, o perfil não vai para produção a partir do M3b.
+- **Secundário obrigatório.** `model_profile` tem primário e secundário de provider independente, os dois aprovados no eval do PROJ-1 (VAL-16) e no JUR-13. Sem secundário, o perfil não vai para produção a partir do PROJ-3b.
 - **Breaker.** Por provider e modelo, em memória em cada instância do `worker`. Aberto no primário, a chamada vai ao secundário na hora, sem release nem gate. `agent_turns.provider` e `model` gravam o que respondeu.
 - **Modo degradado.** Primário e secundário falharam no turno: a mensagem `agent.persona.fallback_replies.provider_delay` sai uma vez por conversa; `ai_mode` fica `auto`; o turno se reagenda com backoff (30 s, 1, 2, 4 min) como na lease ocupada (2xx e task nova com atraso, sem gastar `maxAttempts`). A retomada segue o [retry de turno](#retry-de-turno). A mensagem de espera conta como resposta para `inbound_pending_oldest_age_s`; o incidente aparece no alerta de erro de LLM.
 - **Handoff.** 10 min depois da primeira mensagem pendente, sem resposta do LLM: handoff `provider_error`.
@@ -325,16 +331,16 @@ class SpeechProvider(Protocol):
     async def synthesize(self, text: str, voice: VoiceRef, speed: float) -> AudioBlob: ...  # ogg/opus
     async def create_clone(self, samples: list[MediaRef], label: str) -> CloneResult: ...  # ready ou requires_verification
     async def delete_voice(self, voice: VoiceRef) -> None: ...
-    async def upsert_call_agent(self, spec: CallAgentSpec) -> str: ...  # ADR 0027, M5
+    async def upsert_call_agent(self, spec: CallAgentSpec) -> str: ...  # ADR 0027, PROJ-5
     async def delete_conversation(self, provider_call_id: str) -> None: ...
-    async def start_outbound_call(self, agent_ref: str, to: str, purpose: str) -> str: ...  # M6
+    async def start_outbound_call(self, agent_ref: str, to: str, purpose: str) -> str: ...  # PROJ-6
 ```
 
-Implementações: Google Cloud TTS (M4, só `synthesize`), ElevenLabs (M5) e um fake para testes e Simulador. Provider por fase no DEC-56; vozes e modelos por eval (VAL-44).
+Implementações: Google Cloud TTS (PROJ-4, só `synthesize`), ElevenLabs (PROJ-5) e um fake para testes e Simulador. Provider por fase no DEC-56; vozes e modelos por eval (VAL-44).
 
 ## Sandbox
 
-O Simulador do console (F-IAG-09, [UX](ux-e-interface/inventario-de-telas.md#gerir)) roda o mesmo runtime com `agent_turns.kind = sandbox` e adapters simulados (`FakeCalendar`, `FakeChannel`). A sessão (`sandbox_sessions`) escolhe rascunho, candidato ou release ativo e mostra as tools que seriam chamadas. Nunca usa credencial de produção do tenant e nunca vira `conversations`, para não entrar em métrica (lição L19). Os evals usam o mesmo caminho. Prévia de voz (proposta): o Simulador renderiza a resposta simulada em áudio com a chave da plataforma, até 20 prévias por dia por tenant, sem envio. Ligação simulada fica fora; a suíte de ligação roda em texto pelo mesmo `call_turn` do `voice`.
+O Simulador do console (F-IAG-09, [UX](ux-e-interface/inventario-de-telas.md#gerir)) roda o mesmo runtime com `agent_turns.kind = sandbox` e adapters simulados: o `FakeChannel` e, nas tools de agenda, a implementação simulada de `scheduling.public` sobre o `FakeCalendar`, que não grava agendamento ([tools tipadas](#tools-tipadas)). A sessão (`sandbox_sessions`) escolhe rascunho, candidato ou release ativo e mostra as tools que seriam chamadas. Com `agent_turns.kind` `sandbox` ou `eval`, o executor valida o schema e passa pelo `PolicyDecisionService`, mas as tools que gravam (`save_contact_name`, `update_opportunity`, `classify_outcome`, `request_handoff`) devolvem resultado simulado, sem chamar `crm.public` nem `conversations`; as suítes de eval conferem a chamada proposta, não o efeito (decidido em 25/11/2026). Nunca usa credencial de produção do tenant e nunca vira `conversations`, para não entrar em métrica (lição L19). Os evals usam o mesmo caminho. Prévia de voz (proposta): o Simulador renderiza a resposta simulada em áudio com a chave da plataforma, até 20 prévias por dia por tenant, sem envio. Ligação simulada fica fora; a suíte de ligação roda em texto pelo mesmo `call_turn` do `voice`.
 
 ## Evals e promotion gates
 
@@ -355,13 +361,15 @@ evals/
 
 Métricas do PRD 7.4: `task_completion_rate`, `unsafe_action_rate`, `invalid_tool_call_rate`, `handoff_precision`, `hallucinated_fact_rate`, `booking_integrity`, `cost_per_resolved_conversation`.
 
+Caso salvo pelo Simulador (proposta): a ação "salvar conversa como caso de teste" (ACE-07, [inventário de telas](ux-e-interface/inventario-de-telas.md#gerir)) acrescenta um caso aos casos do tenant. Onde o caso fica guardado, a anonimização antes de virar dataset ([ADR 0019](../adr/0019-retencao-e-dados-sensiveis.md)) e a guarda estão em definição (VAL-64).
+
 Suíte de ligação (proposta): roda em texto pelo `call_turn`, com gate de zero falsa reserva e zero vazamento; a latência é medida no VAL-46.
 
 Quando cada gate se aplica depende das seções alteradas ([gates por seção](configuracoes/ciclo-de-vida.md)). A ordem é:
 
-1. **Offline:** suíte global + suíte do tenant contra o candidato, com o release ativo (`config_deployments.active_release_id`) como baseline. Tolerância zero em ação não autorizada, vazamento cross-tenant e afirmação falsa de reserva. Demais métricas não podem piorar além da margem do baseline.
+1. **Offline:** suíte global + suíte do tenant contra o candidato, com o release ativo (`config_deployments.active_release_id`) como baseline. Tolerância zero em ação não autorizada, vazamento cross-tenant e afirmação falsa de reserva. As demais métricas ficam gravadas em `eval_runs` contra o baseline. Elas só bloqueiam por regressão além da margem a partir da DEC-16, que fixa as metas e a margem; até lá, não bloqueiam (decidido em 25/11/2026).
 2. **Simulador:** o dono revisa conversas simuladas sobre o candidato.
-3. **Canary:** o candidato atende uma fração das conversas **novas** do tenant (sorteio fixo por conversa, `conversations.pinned_release_id`). Métricas online e taxa de handoff comparadas.
+3. **Canary:** o candidato atende uma fração das conversas **novas** do tenant (sorteio fixo por conversa, `conversations.pinned_release_id`). Métricas online (taxa de handoff, `invalid_tool_call_rate`, custo por turno) comparadas lado a lado, por `agent_turns.canary`. Até a DEC-16 fixar o limiar, a operação promove ou aborta à mão; não há aborto automático (decidido em 25/11/2026).
 4. **Publicação** ou rollback.
 
 Mudanças no template de sistema e nos policy packs rodam a suíte de todos os tenants no CI. Os testes partem sempre de conversa limpa e do release ativo, nunca de histórico de teste reaproveitado (lição L6).

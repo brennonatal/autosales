@@ -55,7 +55,7 @@ Opt-out leva qualquer estado a `suspended_opt_out` (omitido no diagrama). `faile
 | `handoff_status` | `open` (sem responsável), `assigned`, `closed` |
 | `handoff_reason` | `contact_requested`, `clinical_question`, `urgent`, `complaint`, `price_negotiation`, `custom_topic`, `no_progress`, `automated_sender_loop`, `budget_exceeded`, `kill_switch`, `provider_error`, `safe_failure`, `staff_takeover`, `change_needs_human`, `call_handoff` (proposta) |
 
-`ai_mode` e `state` são independentes: `ai_mode` diz quem responde; `state` diz em que ponto está o atendimento. Handoff tem precedência sobre automação: com `ai_mode <> 'auto'`, jobs da conversa ficam suspensos.
+`ai_mode` e `state` são independentes: `ai_mode` diz quem responde; `state` diz em que ponto está o atendimento. Handoff tem precedência sobre automação: com `ai_mode <> 'auto'`, jobs da conversa que enviam mensagem ficam suspensos até a devolução ao agente, sem cancelamento ([handoff](../agent-runtime.md#handoff)).
 
 ## Oportunidade
 
@@ -65,6 +65,8 @@ Opt-out leva qualquer estado a `suspended_opt_out` (omitido no diagrama). `faile
 stateDiagram-v2
   [*] --> new
   new --> engaged: houve troca
+  new --> qualified: qualificado (agente ou equipe)
+  new --> scheduling: pediu ou recebeu horários
   engaged --> qualified: qualificado (agente ou equipe)
   engaged --> scheduling: pediu ou recebeu horários
   qualified --> scheduling: pediu ou recebeu horários
@@ -77,6 +79,8 @@ stateDiagram-v2
   attendance_confirmed --> attended: comparecimento verificado
   booked --> no_show
   attendance_confirmed --> no_show
+  attended --> no_show: comparecimento corrigido (DEC-77)
+  no_show --> attended: comparecimento corrigido (DEC-77)
   booked --> cancelled: reserva cancelada
   attendance_confirmed --> cancelled
   cancelled --> scheduling: nova tentativa
@@ -100,12 +104,15 @@ stateDiagram-v2
 
 Desvios do PRD 4.2 (aceitos em ACE-04, 10/11/2026):
 
-- `booked` = reserva verificada (`appointments.status = confirmed`). `attendance_confirmed` = paciente confirmou presença (`attendance_confirmed_at`). Resolve C3 sem estado duplicado. O nome `confirmed` existe só em `appointment_status`, para query, evento e log não confundirem os dois fatos.
+- `booked` = reserva verificada (`appointments.status = confirmed`). `attendance_confirmed` = paciente confirmou presença (`attendance_confirmed_at`). Fecha esse ponto do ACE-04 sem estado duplicado. O nome `confirmed` existe só em `appointment_status`, para query, evento e log não confundirem os dois fatos.
 - `qualified` novo: lead qualificado pela tool de funil do agente ou pela equipe. Grava `qualified_at` e o evento `opportunity.qualified`. Fonte do marco de F-ANL-05. Reserva direta pula o estado, mas grava `qualified_at`.
 - `won` novo: venda do tratamento após a avaliação. Cobre o registro de venda que as clínicas fazem no funil da v0. Só a partir de `attended` (DEC-06).
 - `needs_human` removido: handoff é da conversa (`ai_mode`, `handoffs`). Ter o mesmo fato na oportunidade criaria duas fontes.
-- Terminais: `won`, `lost`. Contato que volta depois de terminal abre oportunidade nova.
+- Terminais: `won`, `lost`. Contato que volta depois de terminal abre oportunidade nova, em `crm.public.upsert_contact()` na mensagem seguinte, salvo o `non_patient` ([funil de entrada](crm.md#funnels-e-funnel_stages); decidido em 25/11/2026).
 - Estados de agenda (`booked`, `attendance_confirmed`, `attended`, `no_show`, `cancelled`) e `current_appointment_id` são projeção eventual de `appointments` ([princípio 3](../modelo-de-dados.md#princípios)): só mudam pelo consumidor de `appointment.*`, idempotente, e o rebuild por janela reconcilia a partir de `appointments`. O quadro não aceita arraste para eles (F-CRM-04).
+- A troca entre `attended` e `no_show` só acontece pelo evento `appointment.attendance_corrected` e só se a oportunidade ainda estiver num desses dois estados; em `won`, `lost` ou depois de nova tentativa, a correção não move a oportunidade (DEC-77, decidido em 25/11/2026).
+
+Transições a partir de `new` (decidido em 25/11/2026): `new` → `qualified` e `new` → `scheduling` existem porque a tool `update_opportunity` pode qualificar ou pedir horários antes de o CRM automático registrar a troca (`new` → `engaged`, MS-22), como já vale para a reserva direta.
 
 ## Agenda
 
@@ -140,10 +147,10 @@ stateDiagram-v2
 | `message_content_type` | `text`, `image`, `audio`, `video`, `document`, `sticker`, `location`, `contacts`, `template`, `interactive`, `reaction`, `unsupported`, `call` (proposta, ADR 0027) |
 | `template_status` | `draft`, `submitted`, `approved`, `rejected`, `paused`, `disabled` |
 | `pricing_category` | `marketing`, `utility`, `authentication`, `service`, `referral_conversion` |
-| `call_status` | `queued` (M6), `ringing` (M6), `in_progress`, `completed`, `missed` (M6), `rejected`, `failed` (proposta, ADR 0027) |
-| `call_direction` | `inbound`, `outbound` (M6) |
+| `call_status` | `queued` (PROJ-6), `ringing` (PROJ-6), `in_progress`, `completed`, `missed` (PROJ-6), `rejected`, `failed` (proposta, ADR 0027) |
+| `call_direction` | `inbound`, `outbound` (PROJ-6) |
 | `calling_status` | `disabled`, `enabling`, `enabled`, `restricted` (restrição da Meta), `disabling` |
-| `call_permission_status` | `granted`, `expired`, `revoked` (M6) |
+| `call_permission_status` | `granted`, `expired`, `revoked` (PROJ-6) |
 
 ## Agente
 
@@ -158,7 +165,7 @@ stateDiagram-v2
 | Enum | Valores |
 |---|---|
 | `contact_type` | `prospect`, `non_patient`, `test` |
-| `work_item_kind` | `handoff_open`, `appointment_reconciliation`, `attendance_confirmation`, `unanswered_conversation`, `connection_broken`, `send_ambiguous`, `data_subject_request`, `patient_document` (envio bloqueado no M4; rascunho aguardando aprovação no P1), `consent_term_pending` (termo não assinado na véspera; M4, proposta, ACE-26) |
+| `work_item_kind` | `handoff_open`, `appointment_reconciliation`, `attendance_confirmation`, `unanswered_conversation`, `connection_broken`, `send_ambiguous`, `data_subject_request`, `patient_document` (envio bloqueado no PROJ-4; rascunho aguardando aprovação no P1), `consent_term_pending` (termo não assinado na véspera; PROJ-4, proposta, ACE-26), `payment_verification` (paciente diz que pagou fora do link e a equipe confere e registra a confirmação manual, F-FIN-07; P1, proposta, [ADR 0022](../../adr/0022-asaas-como-provider-de-pagamentos.md), fecha no MS-56), `avatar_content_review` (conteúdo com avatar revogado a revisar; P3, proposta, [ADR 0028](../../adr/0028-estudio-de-conteudo-e-estrategista-de-campanhas.md), ACE-29) |
 | `work_item_status` | `open`, `done`, `dismissed`, `expired` |
 
 ## Documentos e prontuário
@@ -171,7 +178,7 @@ stateDiagram-v2
 
 | Enum | Valores |
 |---|---|
-| `job_kind` | `reengagement_in_window`, `reengagement_after_window`, `appointment_reminder`, `attendance_confirmation_due`, `inactivity_close`, `birthday`, `satisfaction_survey`, `reactivation`, `handoff_auto_return`, `kpi_alert_evaluation`, `post_care_document` (M4), `consent_term_check` (M4, proposta, ACE-26), `call_session_timeout` (M5), `outbound_call` (M6) (proposta) |
+| `job_kind` | `reengagement_in_window`, `reengagement_after_window`, `appointment_reminder`, `attendance_confirmation_due`, `inactivity_close`, `birthday`, `satisfaction_survey`, `reactivation`, `handoff_auto_return`, `kpi_alert_evaluation`, `post_care_document` (PROJ-4), `consent_term_check` (PROJ-4, proposta, ACE-26), `call_session_timeout` (PROJ-5), `outbound_call` (PROJ-6) (proposta); no P3 (proposta, [ADR 0028](../../adr/0028-estudio-de-conteudo-e-estrategista-de-campanhas.md) e [ADR 0029](../../adr/0029-geracao-de-midia-por-api-de-fornecedor.md), ACE-29): `strategy_run`, `content_publish`, `generation_poll` |
 | `job_status` | `pending`, `enqueued`, `done`, `skipped` (condição mudou), `cancelled`, `failed` |
 | `outbox_status` | `pending`, `enqueued`, `done`, `dead` |
 
@@ -192,7 +199,7 @@ stateDiagram-v2
 | Enum | Valores |
 |---|---|
 | `touch_source` | `meta_ads`, `google_ads`, `website`, `organic`, `outbound`, `referral`, `unknown` |
-| `capture_method` | `ctwa_referral`, `utm`, `message_text`, `staff_action`, `default` |
+| `capture_method` | `ctwa_referral`, `utm` (P2, widget de chat web), `message_text`, `staff_action`. Sem observação não há linha: `origin_touch_id` nulo é lido como `unknown` (`default` saiu do enum; decidido em 25/11/2026) |
 | `confidence` | `high`, `medium`, `low` |
 
 ## Privacidade
@@ -200,7 +207,7 @@ stateDiagram-v2
 | Enum | Valores |
 |---|---|
 | `consent_purpose` | `service`, `relationship`, `marketing` |
-| `legal_basis` | `consent`, `contract`, `legitimate_interest`, `health_protection`, `legal_obligation`. Lista final depende de revisão jurídica (ADR-009 do PRD, D3) |
+| `legal_basis` | `consent`, `contract`, `legitimate_interest`, `health_protection`, `legal_obligation`. Lista final depende de revisão jurídica (ADR-009 do PRD, JUR-10) |
 
 ## Registro e conexões
 
@@ -221,16 +228,18 @@ stateDiagram-v2
   active --> suspended: operação
   restricted --> suspended: operação
   suspended --> active: operação
-  active --> closed: assinatura cancelled
-  restricted --> closed
-  suspended --> closed
+  suspended --> restricted: operação, com assinatura past_due
+  onboarding --> closed: encerramento pela operação
+  active --> closed: assinatura cancelled ou encerramento pela operação
+  restricted --> closed: assinatura cancelled ou encerramento pela operação
+  suspended --> closed: assinatura cancelled ou encerramento pela operação
   closed --> erased: prazo contratual
 ```
 
 | Enum | Valores |
 |---|---|
-| `tenant_status` | `onboarding`, `active`, `restricted`, `suspended`, `closed`, `erased`. Estado de acesso, decidido por `identity` a partir de eventos de `billing` e do checklist. A API aplica o bloqueio (F-COB-01) |
-| `subscription_status` | Derivado das cobranças da assinatura no Asaas (ADR 0022; mapeamento exato em VER-56). `incomplete`: criada, primeira cobrança não paga; existe para a conta não operar sem pagamento. `active`: em dia (também cortesia e fatura manual). `past_due`: cobrança vencida; leva o tenant a `restricted` depois de reconsulta ao Asaas ([reconciliação](../integracoes.md#webhook-parado-e-reconciliação-m4), proposta). `cancelled`: assinatura encerrada; a linha fica como histórico. Sem `trialing`: não há trial (DEC-07, 10/11/2026). O Simulador funciona em `onboarding` sem ser trial |
+| `tenant_status` | `onboarding`, `active`, `restricted`, `suspended`, `closed`, `erased`. Estado de acesso, decidido por `identity` a partir dos eventos `subscription.status_changed` (`billing`) e `channel_account.connected` (`channels`), num handler do `worker` composto no entrypoint que lê o estado atual dos dois ([composições](../backend-e-modulos.md#regras-de-dependência); decidido em 25/11/2026). O checklist de ativação é gate do go-live do agente, não do estado. A API aplica o bloqueio (F-COB-01): responde `PLAN_INACTIVE` (tela Conta inativa) com o tenant em `restricted`, `suspended` ou `closed`, e em `onboarding` valem as rotas da conta em ativação (DEC-80, decidido em 25/11/2026; MS-33). O "pagamento" da transição `onboarding` → `active` (DEC-07) é ter assinatura em `active`, que inclui cortesia e fatura manual (ver `subscription_status`); antes do checkout do PROJ-4, a única forma é a cortesia marcada pela operação, entregue no MS-33 (atribuído na revisão de 24/11/2026). Suspender e reativar é ação do `platform_admin` na tela Clínica (MS-33, DEC-80); a reativação volta ao estado que a assinatura dá: `active`, ou `restricted` se a assinatura estiver `past_due`, este só a partir do MS-42 (decidido em 25/11/2026). `closed` vem da assinatura `cancelled` (billing, MS-42) ou da ação "encerrar contrato" da operação na tela Clínica do admin, a partir de qualquer estado anterior, só `platform_admin`, com step-up, motivo em `status_reason` e `audit_logs` (MS-43). A ação leva também a assinatura cortesia a `cancelled`. Na transição para `closed`, o `identity` grava `closed_at` e `erasure_due_at` = encerramento + prazo contratual (termos da JUR-18; para a clínica piloto, o contrato do MS-38) (decidido em 25/11/2026) |
+| `subscription_status` | Derivado das cobranças da assinatura no Asaas (ADR 0022; mapeamento exato em VER-56). `incomplete`: criada, primeira cobrança não paga; existe para a conta não operar sem pagamento. `active`: em dia (também cortesia e fatura manual). `past_due`: cobrança vencida; leva o tenant a `restricted` depois de reconsulta ao Asaas ([reconciliação](../integracoes.md#webhook-parado-e-reconciliação-proj-4), proposta). `cancelled`: assinatura encerrada; a linha fica como histórico. Sem `trialing`: não há trial (DEC-07, 10/11/2026). O Simulador funciona em `onboarding` sem ser trial |
 | `usage_meter` | Coluna `meter` de `usage_records`; a unidade é fixa por valor. `conversations`, `business_initiated_messages`, `llm_cost_micros`; `tts_characters`, `call_seconds`, `voice_cost_micros` (proposta, ADR 0026); `generated_images`, `generated_video_seconds`, `content_cost_micros`, `transcribed_seconds`, `rendered_video_seconds` (P3, proposta, ADR 0028, ADR 0029, ADR 0032) |
 | `commission_kind` | `percent`, `fixed`. Como a comissão entra no custo do serviço em `service_costs` (P1, proposta, ADR 0030) |
 | `income_statement_entry_type` | `revenue`, `fixed_expense`. Tipo do lançamento manual da DRE em `income_statement_entries` (P1, proposta, ADR 0031). `revenue` é de um mês só; `fixed_expense` pode repetir |

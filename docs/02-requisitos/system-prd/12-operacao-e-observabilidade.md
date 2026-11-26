@@ -10,7 +10,7 @@ Topologia alvo no Cloud Run ([ADR 0006](../../adr/0006-cloud-run-como-compute.md
 - `api` (FastAPI modular monolith com módulos por contexto).
 - `webhooks` (ingress de providers, isolado da API autenticada).
 - `worker` único (mensagens, agent jobs, reconciliação, lembretes, sync, marketing P1). Workers separados só quando a escala pedir.
-- `voice` (proposta, [ADR 0027](../../adr/0027-ligacoes-do-agente-pelo-whatsapp.md), ACE-27, M5): endpoint do agente em ligação, chamado pelo provider de voz (Custom LLM). Chama o LLM; as tools ficam no worker.
+- `voice` (proposta, [ADR 0027](../../adr/0027-ligacoes-do-agente-pelo-whatsapp.md), ACE-27, PROJ-5): endpoint do agente em ligação, chamado pelo provider de voz (Custom LLM). Chama o LLM; as tools ficam no worker.
 - Cloud SQL (PostgreSQL), storage privado, Secret Manager com KMS, Cloud Tasks e logs/metrics/traces.
 - Sem Redis no P0 ([ADR 0008](../../adr/0008-filas-outbox-cloud-tasks.md)); estado crítico só no Postgres.
 - Orçamentos GCP: staging US$ 100/mês, prod US$ 500/mês sem LLM, alertas em 50, 90 e 100% (ACE-24, 10/11/2026). O custo de voz também fica fora desses tetos ([custos](../../04-infra/custos.md#6-voz)).
@@ -44,4 +44,4 @@ Ambientes independentes: `local`, `staging`, `production`; provedores externos c
 11. Template aprovado na Meta sem sync de status.
 12. WABA sem forma de pagamento (erro 141006).
 
-**Gate do go-live da clínica piloto:** app OAuth do Google publicado e verificado para os escopos de Calendar (em modo Testing o refresh token expira em 7 dias). Pedido iniciado no M1, como o do Tech Provider (DEC-31).
+**Gate do go-live da clínica piloto:** app OAuth do Google publicado e verificado para os escopos de Calendar (em modo Testing o refresh token expira em 7 dias). Pedido iniciado no PROJ-1, como o do Tech Provider (DEC-31).

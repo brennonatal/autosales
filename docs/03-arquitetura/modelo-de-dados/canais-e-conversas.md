@@ -38,6 +38,7 @@ Módulo `channels` · Dados SEGREDO-REF · Retenção TRANSACIONAL · `UNIQUE (i
 | `display_phone_masked` | text | S | | Últimos 4 dígitos |
 | `credential_ref` | uuid | S | | → `integration_credentials` (token). `ON DELETE SET NULL (credential_ref)` |
 | `app_secret_ref` | uuid | S | | → `integration_credentials` (assinatura do webhook). Só `own_app`. `ON DELETE SET NULL (app_secret_ref)` |
+| `previous_app_secret_ref` | uuid | S | | → `integration_credentials`. App Secret anterior, aceito até o `revoked_at` dele, na janela de 24 h da rotação ([rotação e revogação](integracoes.md#rotação-e-revogação); proposta, ACE-43 item h; decidido em 25/11/2026). Só `own_app`. `ON DELETE SET NULL (previous_app_secret_ref)` |
 | `verify_token_hash` | bytea | S | | SHA-256 do `hub.verify_token` do desafio `GET`. Só `own_app` |
 | `status` | text | N | `'pending'` | [`connection_status`](estados-e-enums.md#registro-e-conexões) |
 | `status_reason` | text | S | | Código estável (`PROVIDER_AUTH_REVOKED`...) |
@@ -316,7 +317,7 @@ Constraints: `UNIQUE (tenant_id, conversation_id) WHERE status <> 'closed'` (um 
 
 ## `call_sessions`
 
-Ligação de voz atendida ou feita pelo agente (proposta, [ADR 0027](../../adr/0027-ligacoes-do-agente-pelo-whatsapp.md), ACE-28, M5).
+Ligação de voz atendida ou feita pelo agente (proposta, [ADR 0027](../../adr/0027-ligacoes-do-agente-pelo-whatsapp.md), ACE-28, PROJ-5).
 
 Módulo `conversations` · Dados PII · Retenção TRANSACIONAL
 
@@ -329,7 +330,7 @@ Módulo `conversations` · Dados PII · Retenção TRANSACIONAL
 | `meta_call_id` | text | S | | WACID, quando o provider repassa |
 | `status` | text | N | | [`call_status`](estados-e-enums.md#canais-e-mensagens) |
 | `call_message_id` | uuid | S | | → `messages` (`content_type = call`): cartão na conversa. Transcrito em `message_contents.transcript`, resumo em `message_contents.body` |
-| `turn_id` | uuid | S | | → `agent_turns` (`kind = call`). Release, `effective_hash` e custo de LLM ficam no turno. Nulo só antes da primeira fala (ligação feita pelo agente e não atendida, M6) |
+| `turn_id` | uuid | S | | → `agent_turns` (`kind = call`). Release, `effective_hash` e custo de LLM ficam no turno. Nulo só antes da primeira fala (ligação feita pelo agente e não atendida, PROJ-6) |
 | `voice_ref` | text | N | | `preset:<key>` ou `clone:<id>` usado |
 | `started_at`, `answered_at`, `ended_at` | timestamptz | S | | |
 | `duration_s` | int | S | | |
@@ -341,6 +342,6 @@ Módulo `conversations` · Dados PII · Retenção TRANSACIONAL
 
 Constraints: `UNIQUE (tenant_id, provider, provider_call_id)`; `CHECK (status NOT IN ('in_progress','completed') OR turn_id IS NOT NULL)`. Índice parcial `(tenant_id) WHERE status = 'in_progress'` (limite de ligações simultâneas). A ligação toma a lease da conversa; o turno de texto espera o `call-ended`. Contato e número vêm da conversa. Ligação sem caller id resolvido não abre sessão ([ADR 0027](../../adr/0027-ligacoes-do-agente-pelo-whatsapp.md), item 4).
 
-## `call_permissions` (M6, proposta)
+## `call_permissions` (PROJ-6, proposta)
 
 Permissão da Meta para a empresa ligar para um contato, por número ([ADR 0027](../../adr/0027-ligacoes-do-agente-pelo-whatsapp.md)). Módulo `channels` · Dados PII · Retenção TRANSACIONAL. Colunas: `channel_account_id` → `channel_accounts`, `contact_identity_id` → `contact_channel_identities`, `kind` (`temporary`, `permanent`), `status` ([`call_permission_status`](estados-e-enums.md#canais-e-mensagens)), `source` (`request_accepted`, `callback`, `profile`), `granted_at`, `expires_at`, `consecutive_missed smallint NOT NULL DEFAULT 0`. `UNIQUE (tenant_id, channel_account_id, contact_identity_id)`. Duas não atendidas seguidas suspendem novas ligações antes de a Meta revogar com 4.

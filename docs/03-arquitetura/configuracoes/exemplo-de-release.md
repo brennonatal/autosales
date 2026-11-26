@@ -108,7 +108,7 @@ document:
           good: "<resposta que remete à avaliação, com placeholder {service.name}>"
           avoid: "<resposta que inventa preço>"
     policy:
-      enabled_actions: [answer_faq, offer_slots, book, reschedule, cancel, save_contact_name, update_opportunity, classify_outcome, handoff]  # P0; send_consent_term (M4) e request_payment (P1) entram na fase deles
+      enabled_actions: [answer_faq, offer_slots, book, reschedule, cancel, save_contact_name, update_opportunity, classify_outcome, handoff]  # P0; send_consent_term (PROJ-4) e request_payment (P1) entram na fase deles
       collect_fields: [name, service_interest]
       non_patient_handling: classify_and_stop
       inbound_debounce_s: 10
@@ -118,7 +118,7 @@ document:
       max_turns_per_conversation_hour: 20
       daily_llm_cost_cap_micros: <micros de USD>
       model_profile: <model_profile_id>
-    voice:                          # proposta: ADR 0026 (M4) e ADR 0027 (ligações, P1)
+    voice:                          # proposta: ADR 0026 (PROJ-4) e ADR 0027 (ligações, P1)
       voice_ref: "preset:<key>"
       speed: 1.0
       reply_mode: mirror

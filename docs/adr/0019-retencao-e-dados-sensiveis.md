@@ -56,7 +56,7 @@ As classes técnicas `JOURNAL`, `PROJEÇÃO`, `OPERACIONAL`, `HORAS` e `CREDENCI
 
 ### Recomendação
 
-Implementar o mecanismo (itens 1 a 7) no P0, com prazos configuráveis e as propostas da tabela como default provisório. Fixar os prazos com o parecer jurídico antes do go-live da clínica piloto (M3b). Até lá, o job de expurgo roda sem apagar nada (só relatório).
+Implementar o mecanismo (itens 1 a 7) no P0, com prazos configuráveis e as propostas da tabela como default provisório. Fixar os prazos com o parecer jurídico antes do go-live da clínica piloto (PROJ-3b). Até lá, o job de expurgo roda sem apagar nada (só relatório).
 
 ## Alternativas consideradas
 

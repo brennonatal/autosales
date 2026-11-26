@@ -8,7 +8,7 @@
 
 No as-is não há infra como código nem pipeline. Cada camada publica de um jeito (glow-hub-docs, `docs/03-operacao/deploy-e-mudancas.md`): editor do Lovable, deploy de edge function que vale na hora, migration no Supabase, salvar e publicar no n8n. Uma correção ficou 2 semanas em rascunho no n8n sem ninguém notar.
 
-O PRD pede IaC, migrações versionadas, ambientes separados, feature flags e rollback (NFR-14, NFR-15). M0 inclui CI/CD e deploy com rollback.
+O PRD pede IaC, migrações versionadas, ambientes separados, feature flags e rollback (NFR-14, NFR-15). PROJ-0 inclui CI/CD e deploy com rollback.
 
 ## Decisão
 
@@ -67,8 +67,8 @@ infra/terraform/
 Status consolidado em [Pendências](../pendencias/README.md).
 
 - [ ] Versão de Terraform e provider `google` fixadas.
-- [ ] Gestão de feature flags (tabela no Postgres por tenant ou serviço externo). Começar por tabela.
-- [ ] Canary automático por métrica de erro ou manual no início.
+- [x] Gestão de feature flags (tabela no Postgres por tenant ou serviço externo). Começar por tabela. Decidido: tabela (VAL-12, 25/11/2026).
+- [x] Canary automático por métrica de erro ou manual no início. Decidido: automático por métrica, com amostra mínima e promoção manual quando falta amostra (VAL-12, 25/11/2026).
 
 ## Complemento de 12/11/2026
 

@@ -30,7 +30,7 @@ Aceita em 10/11/2026 (ACE-19). Modelo da clínica piloto (DEC-31).
 
 ### Parte 2: modelo para novas clínicas
 
-Decidida em 10/11/2026 (DEC-31; registro em [decisões resolvidas](../pendencias/decisoes.md#resolvidas)).
+Decidida em 10/11/2026 (DEC-31; registro em [decisões resolvidas](../pendencias/resolvidas/decisoes.md)).
 
 | Opção | Como funciona | Prós | Contras |
 |---|---|---|---|
@@ -41,7 +41,7 @@ Decidida em 10/11/2026 (DEC-31; registro em [decisões resolvidas](../pendencias
 
 Critérios: tempo de onboarding, viabilidade de self-service e trial (PRD 17, item 1), custo por mensagem, subprocessadores com acesso a conteúdo, prazo e requisitos da Meta, passagem de clínicas do modelo A para o B.
 
-**Decisão (DEC-31, 10/11/2026):** B para clínicas novas, com o pedido de Tech Provider já no M1, porque depende de prazo externo da Meta (a validar). O as-is registra 6 semanas de WABA pendente quando criada antes da verificação da empresa. A clínica piloto entra no modelo A. Sem aprovação a tempo, conexão assistida. Clínicas em A continuam em A até haver motivo para passar ao B. C e D descartados nesta fase.
+**Decisão (DEC-31, 10/11/2026):** B para clínicas novas, com o pedido de Tech Provider já no PROJ-1, porque depende de prazo externo da Meta (a validar). O as-is registra 6 semanas de WABA pendente quando criada antes da verificação da empresa. A clínica piloto entra no modelo A. Sem aprovação a tempo, conexão assistida. Clínicas em A continuam em A até haver motivo para passar ao B. C e D descartados nesta fase.
 
 ## Alternativas consideradas
 
@@ -66,7 +66,7 @@ Status consolidado em [Pendências](../pendencias/README.md).
 
 - [ ] Requisitos e prazo vigentes do programa Tech Provider e do Embedded Signup para WhatsApp.
 - [ ] Permissões e revisão de app necessárias (gestão e mensagens do WhatsApp Business).
-- [ ] Cobrança por mensagem de template e forma de pagamento da WABA no modelo B.
+- [ ] Cobrança por mensagem de template e forma de pagamento da WABA no modelo B (VER-46).
 - [ ] Conformidade com a política de IA dos termos da WhatsApp Business Solution (restrição a provedores de IA de propósito geral desde 15/01/2026). Descrever o uso como atendimento e agendamento da própria clínica na submissão do app Tech Provider.
 - [ ] Se uma clínica do modelo A pode passar ao B sem trocar número nem perder templates aprovados.
 - [ ] Ligações (WhatsApp Calling) no modelo A e no B: permissões de calling no Embedded Signup, limite de 2.000 destinatários por dia, SIP por número e efeito da troca A → B nas configurações de calling (proposta, [ADR 0027](0027-ligacoes-do-agente-pelo-whatsapp.md), VER-60). A política de IA dos termos também vale para chamadas (JUR-29).

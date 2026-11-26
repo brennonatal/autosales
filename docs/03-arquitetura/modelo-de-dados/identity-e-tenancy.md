@@ -30,7 +30,7 @@ Módulo `identity` · Dados — · Retenção TRANSACIONAL · PK `id` (é o pró
 | `status_reason` | text | S | | Código do motivo |
 | `timezone` | text | N | `'America/Sao_Paulo'` | Projeção de `clinic.timezone` do release ativo, gravada na publicação ([Configurações](../configuracoes/classes-de-dado-e-armazenamento.md#armazenamento)) |
 | `activated_at`, `closed_at` | timestamptz | S | | |
-| `erasure_due_at` | timestamptz | S | | Prazo contratual após `closed` |
+| `erasure_due_at` | timestamptz | S | | Prazo contratual após `closed`. Gravado pelo `identity` na transição para `closed`: data do encerramento + prazo contratual (JUR-18) ([`tenant_status`](estados-e-enums.md#identity-billing-e-plataforma); decidido em 25/11/2026) |
 | `version` | int | N | 1 | |
 | `created_at`, `updated_at` | timestamptz | N | now() | |
 
@@ -83,12 +83,14 @@ Módulo `identity` · Dados PII · Retenção OPERACIONAL (90 dias após aceite,
 | `role` | text | N | | Mesmo enum de `memberships.role` |
 | `token_hash` | bytea | N | | SHA-256 do token do link. `UNIQUE` |
 | `status` | text | N | `'pending'` | `pending`, `accepted`, `revoked`, `expired` |
-| `expires_at` | timestamptz | N | | |
+| `expires_at` | timestamptz | N | | Emissão + 7 dias. O reenvio gera token novo (troca `token_hash`) e renova o prazo (decidido em 25/11/2026) |
 | `invited_by_user_id` | uuid | N | | → `users` |
 | `accepted_user_id` | uuid | S | | → `users` |
 | `accepted_at`, `revoked_at` | timestamptz | S | | |
 
 Constraints: `UNIQUE (tenant_id, email) WHERE status = 'pending'`.
+
+Token de uso único: o link deixa de valer no aceite, na revogação, no reenvio e depois de `expires_at`. Convite `pending` com `expires_at` vencido conta como `expired`. O caso de uso grava o status quando encontra o convite (aceite, reenvio, listagem ou novo convite para o mesmo e-mail), e o `dedup-cleanup` trata o que ninguém tocou como terminal, contando a retenção a partir de `expires_at` (decidido em 25/11/2026).
 
 ## `platform_roles` (global)
 
@@ -101,7 +103,7 @@ Módulo `identity` · Dados — · Retenção TRANSACIONAL
 | `id` | uuid | N | | PK |
 | `user_id` | uuid | N | | → `users` |
 | `role` | text | N | | `platform_support_scoped`, `platform_billing`, `platform_admin` (ACE-10, 10/11/2026) |
-| `granted_by_user_id` | uuid | N | | → `users` |
+| `granted_by_user_id` | uuid | N | | → `users`. No primeiro `platform_admin` do ambiente, criado pelo job `bootstrap-platform-admin` ([Seeds](../../04-infra/ambientes-e-deploy.md#seeds)), é o próprio `user_id` (decidido em 25/11/2026) |
 | `granted_at` | timestamptz | N | now() | |
 | `revoked_at` | timestamptz | S | | |
 
@@ -119,11 +121,11 @@ Módulo `identity` · Dados — · Retenção LEGAL · Append-only, exceto `revo
 | `scope` | text | N | | `config` (configurar e publicar), `content_read` (conversas e contatos). Não há escopo de escrita em conteúdo: o suporte não responde conversa nem edita contato |
 | `include_health_content` | boolean | N | false | Sem isso, notas e conteúdo de mensagem ficam ocultos |
 | `reason` | text | N | | |
-| `approved_by_user_id` | uuid | N | | → `users`. Dono do tenant ou papel de plataforma, conforme o escopo |
+| `approved_by_user_id` | uuid | N | | → `users` com papel `platform_admin`, diferente de `grantee_user_id`, em qualquer escopo (decidido em 25/11/2026). O dono vê a concessão na auditoria (F-PRV-04) |
 | `starts_at`, `expires_at` | timestamptz | N | | Expiração curta |
 | `revoked_at` | timestamptz | S | | |
 
-Índice `(tenant_id, grantee_user_id, expires_at)`. Concessão ativa: `now() BETWEEN starts_at AND expires_at AND revoked_at IS NULL`.
+Índice `(tenant_id, grantee_user_id, expires_at)`. Concessão ativa: `now() BETWEEN starts_at AND expires_at AND revoked_at IS NULL`. `CHECK (approved_by_user_id <> grantee_user_id)`; o papel do aprovador é conferido pela `api`.
 
 ## `user_preferences` (global)
 

@@ -63,7 +63,7 @@ Valores são exemplos a configurar por clínica; políticas de segurança globai
 
 - Dataset versionado de português brasileiro, com diálogos sintéticos e reais **adequadamente anonimizados e permitidos**.
 - Cenários: agendar/cancelar/remarcar, slot perdido, mensagem duplicada, horários DST/timezone, perguntas clínicas, opt-out, urgência, desconto indevido, prompt injection e API falhando. Vindos da operação: mensagens em rajada, áudio, vídeo, reação, bot de operadora, data com ano errado, pedido fora da janela do agente, campanha vencida, vocabulário vetado pelo conselho, contato não-paciente.
-- Eval por persona é gate do M1 (EP-16): zero falsa reserva e zero vazamento. O mesmo eval escolhe o provider de LLM do go-live entre OpenAI, Claude e Gemini (via Vertex), por qualidade, custo e residência; JUR-13 é eliminatório (DEC-29, 10/11/2026).
+- Eval por persona é gate do PROJ-1 (MS-16): zero falsa reserva e zero vazamento. O mesmo eval escolhe o provider de LLM do go-live entre OpenAI, Claude e Gemini (via Vertex), por qualidade, custo e residência; JUR-13 é eliminatório (DEC-29, 10/11/2026).
 - Métricas: `task_completion_rate`, `unsafe_action_rate`, `invalid_tool_call_rate`, `handoff_precision`, `hallucinated_fact_rate`, `booking_integrity`, `cost_per_resolved_conversation`.
 - Releases de prompt/modelo passam por suites offline e *canary* com rollback. Metas numéricas serão fixadas após baseline piloto; **zero** tolerância em testes obrigatórios para ação não autorizada, vazamento cross-tenant e afirmação falsa de reserva.
 - A/B tests de copy de conversas usam somente variações previamente aprovadas e sem manipulação clínica.

@@ -42,7 +42,7 @@
    - Receita da plataforma: recebido menos estornos do mês, na mesma base de F-FIN-06, que é a cobrança validada no provider (`confirmation_source = provider`).
      - Recebido do mês: cobranças com `paid_at` no mês, em `paid` ou `refunded`. A cobrança estornada depois continua no recebido do mês em que foi paga.
      - Estornos do mês: cobranças com data de estorno no mês. Assim o estorno não é descontado duas vezes e não muda mês passado.
-     - Para isso `patient_charges` ganha `refunded_at` (proposta). Hoje a tabela só tem `paid_at` e o estado `refunded`, e o mês do estorno não é calculável. O estorno é do valor inteiro da cobrança; se o desenho do EP-56 permitir estorno parcial, entra também `refunded_amount_minor`. A regra é a mesma para F-FIN-06 e fecha no desenho do EP-56 e do EP-57.
+     - Para isso `patient_charges` ganha `refunded_at` (proposta). Hoje a tabela só tem `paid_at` e o estado `refunded`, e o mês do estorno não é calculável. O estorno é do valor inteiro da cobrança; se o desenho do MS-56 permitir estorno parcial, entra também `refunded_amount_minor`. A regra é a mesma para F-FIN-06 e fecha no desenho do MS-56 e do MS-57.
    - Receita manual: soma dos lançamentos de receita do mês. É o que a clínica recebeu por fora (balcão, maquininha, Pix direto).
    - Cobrança confirmada à mão (`confirmation_source = manual`, item 3 do ADR 0025, SYS-PAY-07): não é somada. Segue fora da receita da plataforma, e esse dinheiro entra pelo lançamento manual, como todo o resto recebido por fora. Assim o sistema nunca conta o mesmo pagamento duas vezes. A tela mostra o total das cobranças confirmadas à mão no mês como aviso ("não somado; inclua na receita manual, se ainda não incluiu"), para a clínica não esquecer nem lançar em dobro.
    - Cobertura: o custo dos procedimentos conta todo comparecimento, e a receita só o que foi cobrado pela plataforma ou lançado. Em mês com comparecimento e sem nenhum lançamento de receita manual, a tela avisa que a receita pode estar incompleta. Só aviso, sem bloquear.
@@ -62,8 +62,8 @@
    - Receita manual não repete: o mês final é sempre igual ao inicial (`CHECK`).
 8. **Marketing.** É o gasto reportado pela Meta no mês, lido de `marketing.public`, que devolve o total, a moeda, a hora da última sincronização, o alcance do número e se há conta conectada. É o mesmo número de F-MKT-02. A DRE não faz chamada externa: lê o que o `ads-sync` gravou.
    - Fonte: soma de `campaign_metric_snapshots.spend_minor` dos dias do mês. Hoje isso cobre só campanha criada pela plataforma (`campaigns` nasce de briefing aprovado). Campanha criada direto no Gerenciador de Anúncios fica fora, e a tela diz o alcance ("só campanhas criadas pela plataforma").
-   - Cobrir a conta de anúncio inteira é ponto a validar, e é o recomendado: o `ads-sync`, que já roda no `worker`, passa a trazer também o gasto no nível da conta, e o `marketing` ganha uma tabela de gasto por conta e dia. Vale para a DRE e para F-MKT-02, e fecha no desenho do EP-54.
-   - A soma por mês exige snapshot diário (um por campanha e dia, `period_start = period_end`), como a projeção `campaign_attribution_daily` já supõe. Snapshot que cruza a virada do mês não tem como ser repartido. Fecha no EP-54.
+   - Cobrir a conta de anúncio inteira é ponto a validar, e é o recomendado: o `ads-sync`, que já roda no `worker`, passa a trazer também o gasto no nível da conta, e o `marketing` ganha uma tabela de gasto por conta e dia. Vale para a DRE e para F-MKT-02, e fecha no desenho do MS-54.
+   - A soma por mês exige snapshot diário (um por campanha e dia, `period_start = period_end`), como a projeção `campaign_attribution_daily` já supõe. Snapshot que cruza a virada do mês não tem como ser repartido. Fecha no MS-54.
    - O dia é o que a Meta reporta, no fuso da conta de anúncio, que pode ser diferente do fuso da clínica. A tela diz isso junto da procedência.
    - Sem conta Meta conectada, ou sem `module.marketing` no plano, a linha fica vazia (não zero), com convite para conectar (F-MKT-01), e o resultado sai marcado como "sem marketing".
    - Sincronização `stale` mostra o último número, com a marca.
@@ -88,11 +88,11 @@
     - `payments` → `analytics`: comparecimentos por serviço e mês (`appointment_volume_daily`), se há presença registrada no mês e o frescor da projeção;
     - `payments` → `marketing`: gasto reportado do mês, alcance, última sincronização e estado da conexão.
 
-    A aresta `payments` → `clinic_config` (preço e duração do serviço, moeda da clínica) já vem do ADR 0030. Nenhuma cria ciclo: `analytics` só depende do `core`, e `marketing` não chama `payments`. Entram no grafo junto com as demais do módulo (EP-56).
+    A aresta `payments` → `clinic_config` (preço e duração do serviço, moeda da clínica) já vem do ADR 0030. Nenhuma cria ciclo: `analytics` só depende do `core`, e `marketing` não chama `payments`. Entram no grafo junto com as demais do módulo (MS-56).
 13. **O agente de conversa não vê nada da DRE.** Receita, custo, despesas, resultado e lançamentos não entram em prompt, contexto, memória nem resultado de tool, e não há tool nova. O estrategista ([ADR 0028](0028-estudio-de-conteudo-e-estrategista-de-campanhas.md), proposta) continua lendo métricas de mídia pelo `marketing`, não pela DRE, e não lê `income_statement_entries` nem `service_costs`.
 14. **Quem vê e quem edita.** Só o `owner` vê a DRE e edita os lançamentos, como em F-FIN-09 e na linha do que o DEC-53 recomenda para dado financeiro.
 
-Requisito em [PRD seção 3](../02-requisitos/system-prd/03-requisitos-funcionais.md) (SYS-PAY-10, AT-35), feature em [Catálogo › Pagamentos e financeiro](../02-requisitos/catalogo-de-features/pagamentos-e-documentos.md#pagamentos-e-financeiro-fin) (F-FIN-10), tabela em [Modelo de dados](../03-arquitetura/modelo-de-dados/billing.md#dre-gerencial-p1-proposta), rota em [Mapa de rotas](../03-arquitetura/ux-e-interface/mapa-de-rotas.md) e tela em [Inventário de telas](../03-arquitetura/ux-e-interface/inventario-de-telas.md), épico EP-97 em [Épicos › M5](../05-planejamento/epicos/m5-marketing-p1.md).
+Requisito em [PRD seção 3](../02-requisitos/system-prd/03-requisitos-funcionais.md) (SYS-PAY-10, AT-35), feature em [Catálogo › Pagamentos e financeiro](../02-requisitos/catalogo-de-features/pagamentos-e-documentos.md#pagamentos-e-financeiro-fin) (F-FIN-10), tabela em [Modelo de dados](../03-arquitetura/modelo-de-dados/billing.md#dre-gerencial-p1-proposta), rota em [Mapa de rotas](../03-arquitetura/ux-e-interface/mapa-de-rotas.md) e tela em [Inventário de telas](../03-arquitetura/ux-e-interface/inventario-de-telas.md), milestone MS-97 em [Planejamento › PROJ-5b](../05-planejamento/iniciativas/5-p1/proj-5b-pagamento-e-financeiro/README.md).
 
 ## Fora do escopo
 
@@ -131,7 +131,7 @@ Requisito em [PRD seção 3](../02-requisitos/system-prd/03-requisitos-funcionai
 
 **Positivas**
 - O dono vê num lugar só se o mês deu resultado, com custo fixo e marketing, sem planilha. Completa a margem por procedimento do ADR 0030.
-- Uma tabela e uma tela no `payments`, mais uma coluna em `patient_charges`. Nenhum provider, fila, cron ou módulo novo. Se a linha de marketing cobrir a conta de anúncio inteira, o `ads-sync` muda e o `marketing` ganha uma tabela (EP-54).
+- Uma tabela e uma tela no `payments`, mais uma coluna em `patient_charges`. Nenhum provider, fila, cron ou módulo novo. Se a linha de marketing cobrir a conta de anúncio inteira, o `ads-sync` muda e o `marketing` ganha uma tabela (MS-54).
 - Os números de `/finance` continuam todos validados no provider.
 - Mais um motivo para conectar o Meta Ads e preencher a precificação.
 
@@ -152,12 +152,12 @@ Requisito em [PRD seção 3](../02-requisitos/system-prd/03-requisitos-funcionai
 Status consolidado em [Pendências](../pendencias/README.md).
 
 - [ ] Desenho da DRE: linhas, procedência, tabela, recorrência, arestas e quem vê e edita (ACE-31).
-- [ ] Fase, milestone e plano (DEC-68); em que plano entra `module.financial` segue em DEC-50.
-- [ ] Linha de marketing: gasto da conta de anúncio inteira (recomendado; muda o `ads-sync` e cria uma tabela de gasto por conta e dia no `marketing`) ou só das campanhas criadas pela plataforma, que é o que `campaign_metric_snapshots` tem hoje? Nos dois casos o snapshot precisa ser diário. Fecha no desenho do EP-54 (ACE-31).
+- [ ] Fase, projeto e plano (DEC-68); em que plano entra `module.financial` segue em DEC-50.
+- [ ] Linha de marketing: gasto da conta de anúncio inteira (recomendado; muda o `ads-sync` e cria uma tabela de gasto por conta e dia no `marketing`) ou só das campanhas criadas pela plataforma, que é o que `campaign_metric_snapshots` tem hoje? Nos dois casos o snapshot precisa ser diário. Fecha no desenho do MS-54 (ACE-31).
 - [ ] Cobrança confirmada à mão: aviso sem somar (recomendado) ou sublinha própria somada à receita?
-- [ ] Estorno: `refunded_at` em `patient_charges` e estorno sempre do valor inteiro (recomendado), ou estorno parcial com `refunded_amount_minor`? Fecha no desenho do EP-56.
+- [ ] Estorno: `refunded_at` em `patient_charges` e estorno sempre do valor inteiro (recomendado), ou estorno parcial com `refunded_amount_minor`? Fecha no desenho do MS-56.
 - [ ] Linha de custo com o custo, o preço e a duração de hoje: basta, ou as clínicas precisam fechar o mês?
 - [ ] Lista de categorias de despesa fixa. Marketing fora do Meta Ads (agência, outros canais) fica em "serviços de terceiros" ou "outros" (recomendado), ou ganha sublinha manual na linha de marketing?
 - [ ] Tarifa do Asaas e eventual taxa da plataforma (DEC-49): linha própria com o valor real, ou ficam na taxa de cartão estimada da precificação?
 - [ ] Nome na tela: "DRE gerencial" com o aviso, ou "Resultado do mês", para não parecer documento contábil?
-- [ ] Vários meses lado a lado na tela (desenho no EP-97).
+- [ ] Vários meses lado a lado na tela (desenho no MS-97).

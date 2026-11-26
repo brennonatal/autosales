@@ -27,6 +27,7 @@ Módulo `policy` · Dados PII (por referência) · Retenção LEGAL
 | `evidence_message_id` | uuid | S | | → `messages` |
 | `recorded_by_type` | text | N | | [`actor_type`](estados-e-enums.md#atores): `contact`, `staff`, `agent`, `system` |
 | `recorded_by_user_id` | uuid | S | | → `users` |
+| `config_release_id` | uuid | S | | → `config_releases`. Release vigente na gravação (policy version do NFR-07; [`policy_version` em cada decisão](../configuracoes/ciclo-de-vida.md#policy_version-em-cada-decisão); decidido em 25/11/2026). Nulo só antes do primeiro release publicado do tenant |
 | `occurred_at` | timestamptz | N | | |
 
 Índice `(tenant_id, contact_id, purpose, occurred_at DESC)`.
@@ -49,7 +50,7 @@ Colunas: `id`; `appointment_id` → `appointments`; `contact_id` → `contacts`,
 
 ## `voice_clone_consents`
 
-Evento de consentimento do locutor para o clone da própria voz (proposta, [ADR 0026](../../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md), M5). Append-only. `consent_records` não serve: exige `contact_id`.
+Evento de consentimento do locutor para o clone da própria voz (proposta, [ADR 0026](../../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md), PROJ-5). Append-only. `consent_records` não serve: exige `contact_id`.
 
 Módulo `policy` · Dados PII · Retenção LEGAL
 

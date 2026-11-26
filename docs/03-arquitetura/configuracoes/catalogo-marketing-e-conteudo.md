@@ -15,7 +15,7 @@ Gate `module.marketing`. P1, salvo F-MKT-11.
 | `marketing.budget.telemetry_stale_after_h` | int 1..48 | 6 | G, T (`clamp`) | Sim | Telemetria defasada bloqueia aumento (PRD 9.4) |
 | `marketing.service_area` | `{cities[], radius_km}` | null | T | Sim | Região de campanha |
 | `marketing.eligible_service_ids` | `Ref<services>[]` | [] | T | Sim | Serviços anunciáveis |
-| `marketing.conversions_api` | `{enabled, connection_id, events[]}`; `events` em lista fechada sem procedimento nem dado de saúde; gatilho `appointment.booked` | desligado (DEC-13) | T | Sim | Envio de conversão à Meta (F-MKT-11), opt-in por clínica, no P0 lançamento (M4) (DEC-13, 10/11/2026). Depende do parecer JUR-11 |
+| `marketing.conversions_api` | `{enabled, connection_id, events[]}`; `events` em lista fechada sem procedimento nem dado de saúde; gatilho `appointment.booked` | desligado (DEC-13) | T | Sim | Envio de conversão à Meta (F-MKT-11), opt-in por clínica, no P0 lançamento (PROJ-4) (DEC-13, 10/11/2026). Depende do parecer JUR-11 |
 
 O kill switch de marketing (tenant e campanha) e a redução de teto de verba são controle operacional e valem na hora ([Ciclo de vida](ciclo-de-vida.md)).
 

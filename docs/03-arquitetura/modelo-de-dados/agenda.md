@@ -133,10 +133,10 @@ Módulo `scheduling` · Dados — · Retenção TRANSACIONAL
 | `last_verified_at` | timestamptz | S | | Exibido como "Verificado às" |
 | `idempotency_key` | text | N | | Do intent que criou |
 | `attendance_confirmed_at` | timestamptz | S | | Paciente confirmou que vem (F-AGN-05) |
-| `attendance_confirmation_source` | text | S | | `staff`, `contact_reply` |
-| `attendance_source` | text | S | | `manual_verified`, `check_in`, `trusted_provider` (PRD 5.4). Exigido em `attended`, `no_show` |
-| `attendance_recorded_by_user_id` | uuid | S | | → `users` |
-| `attendance_recorded_at` | timestamptz | S | | |
+| `attendance_confirmation_source` | text | S | | `staff`, `contact_reply`. No P0 técnico só `staff` é gravado; `contact_reply` entra no P0 lançamento, gravado pelo botão "Confirmo presença" do lembrete de consulta, só com o agendamento em `confirmed` (DEC-76, decidido em 25/11/2026) |
+| `attendance_source` | text | S | | `manual_verified`, `check_in`, `trusted_provider` (PRD 5.4). Exigido em `attended`, `no_show`. No P0 técnico só `manual_verified` é gravado ([escopo](../../00-visao/escopo-e-fases.md#p0-técnico-núcleo--capacidades-da-v0)); `check_in` e `trusted_provider` estão reservados, sem feature no catálogo |
+| `attendance_recorded_by_user_id` | uuid | S | | → `users`. Na correção de comparecimento (DEC-77), quem corrigiu; o valor anterior e o motivo ficam em `audit_logs` |
+| `attendance_recorded_at` | timestamptz | S | | Na correção, quando corrigiu. A correção só é aceita até 7 dias depois de `starts_at` |
 | `cancel_reason` | text | S | | Código |
 | `cancelled_by_type` | text | S | | [`actor_type`](estados-e-enums.md#atores): `contact`, `staff`, `agent`, `system`, mais `external_calendar`. A pessoa da equipe é o `requested_by_user_id` do intent `cancel` |
 | `config_release_id` | uuid | S | | Release do slot |
@@ -148,7 +148,7 @@ Constraints:
 - `UNIQUE (tenant_id, id, contact_id)`: alvo das FKs compostas de quem copia o contato do agendamento (`appointment_intents`, `patient_documents`, `procedure_consents`, `clinical_notes`).
 - `UNIQUE (tenant_id, calendar_mapping_id, provider_event_id) WHERE provider_event_id IS NOT NULL`.
 - `CHECK (status NOT IN ('attended','no_show') OR attendance_source IS NOT NULL)`.
-- Sem sobreposição no mesmo profissional entre reservas vivas: `EXCLUDE USING gist (tenant_id WITH =, professional_id WITH =, tstzrange(blocked_from, blocked_until) WITH &&) WHERE (status IN ('requested','pending_provider','confirmed','reschedule_pending','cancel_pending','needs_reconciliation'))`. Aceito em ACE-03 (10/11/2026): barreira de exclusividade no banco, junto da intent idempotente e da revalidação no provider; não há advisory lock de agenda ([ADR 0014](../../adr/0014-calendar-provider-google.md)). Encaixe intencional, se a clínica precisar, vira flag do serviço e entra por ADR.
+- Sem sobreposição no mesmo profissional entre reservas vivas: `EXCLUDE USING gist (tenant_id WITH =, professional_id WITH =, tstzrange(blocked_from, blocked_until) WITH &&) WHERE (status IN ('requested','pending_provider','confirmed','reschedule_pending','cancel_pending','needs_reconciliation'))`. Aceito em ACE-03 (10/11/2026): barreira de exclusividade no banco, junto da intent idempotente e da revalidação no provider; não há advisory lock de agenda ([ADR 0014](../../adr/0014-calendar-provider-google.md)). Encaixe intencional, se a clínica precisar, vira flag do serviço e entra por ADR. A pergunta é a VER-13, respondida no MS-90; o ADR, se houver, é escrito no MS-94.
 
 Índices: `(tenant_id, professional_id, starts_at)`; `(tenant_id, starts_at)` (agenda do dia); `(tenant_id, contact_id, starts_at DESC)`; `(tenant_id, status) WHERE status = 'needs_reconciliation'`.
 

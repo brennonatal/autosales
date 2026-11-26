@@ -1,6 +1,6 @@
 # Pesquisas
 
-Levantamentos datados que informam decisões: comparação de fornecedores, preços, alternativas de arquitetura. Uma pesquisa registra o que foi encontrado numa data e com quais fontes. Ela **não decide nada** e não é dona de nenhum fato do plano:
+Levantamentos datados que informam decisões: comparação de fornecedores, preços, alternativas de arquitetura e a síntese da discovery com as clínicas (MS-90), esta sem dados de clínica. Uma pesquisa registra o que foi encontrado numa data e com quais fontes. Ela **não decide nada** e não é dona de nenhum fato do plano:
 
 - O número ou a regra que o plano adota vai para o doc dono (por exemplo, preços para [custos.md](../04-infra/custos.md)), que cita a pesquisa como fonte.
 - O que ficou sem confirmar vira item em [Pendências](../pendencias/README.md).

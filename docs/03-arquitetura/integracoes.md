@@ -7,11 +7,11 @@ Como a v0 integra hoje está em [arquitetura atual](../01-estado-atual/arquitetu
 ## Regras comuns
 
 - Credencial por tenant cifrada com KMS e referenciada por `credential_ref` ([segurança](seguranca-e-lgpd.md#segredos-e-credenciais)). Nunca em log.
-- Toda chamada a provider de integração sai do `worker`. Exceção: a troca do código no callback OAuth, feita pela `api`, que só cifra e grava a credencial ([ADR-0011](../adr/0011-segredos-kms-e-secret-manager.md)). Só o `worker` decifra credencial de integração ([segurança](seguranca-e-lgpd.md#segredos-e-credenciais)); o `webhooks` decifra apenas o App Secret de verificação, que recebe da função de resolução ([dados](dados-e-tenancy.md#operações-cross-tenant)). Ações de agenda do console viram task no `worker` (202 + resultado por SSE).
+- Toda chamada a provider de integração sai do `worker`. Exceção: a troca do código no callback OAuth, feita pela `api`, que só cifra e grava a credencial ([ADR-0011](../adr/0011-segredos-kms-e-secret-manager.md)). Só o `worker` decifra credencial de integração ([segurança](seguranca-e-lgpd.md#segredos-e-credenciais)); o `webhooks` decifra apenas o App Secret de verificação, que recebe da função de resolução ([dados](dados-e-tenancy.md#operações-cross-tenant)). Ações de agenda do console passam primeiro pelas checagens de banco na `api`, que respondem 409 ou 422 na hora, e depois viram task no `worker` (202 + resultado por SSE; [PRD 6.3](../02-requisitos/system-prd/06-apis-e-tools.md)).
 - Timeout explícito, retry com backoff e jitter só em erro retryable, circuit breaker por escopo de falha.
 - **Uma camada de retry por tipo de erro** (proposta da revisão de infraestrutura de 12/11/2026, ACE-33). O backoff do Cloud Tasks não tem jitter, e retry no adapter somado ao da fila multiplica as chamadas. Dentro do handler, no máximo 1 retry rápido, só para erro de rede. Rate limit (429, 503 com `Retry-After`, códigos de limite da Meta em VER-67): o handler não devolve 5xx; volta a linha da outbox a `pending` com `schedule_at = agora + Retry-After + jitter` e nova geração, e responde 2xx. O resto é retry da fila.
 - **Chave do breaker** (proposta da revisão de infraestrutura de 12/11/2026, ACE-34). Um breaker só por provider deixaria a falha de uma clínica derrubar a integração de todas. A chave segue quem causou o erro:
-  - erro da credencial ou da cota de um tenant (401/403, `invalid_grant`, 429 de cota por usuário do Google, erro de conta ou pagamento da WABA): breaker da conexão (`calendar_connection`, `channel_account`, `ad_account_connection`). Não conta para o breaker do provider;
+  - erro da credencial ou da cota de um tenant (401/403, `invalid_grant`, 429 de cota por usuário do Google, erro de conta ou pagamento da WABA): breaker da conexão (`calendar_connection`, `channel_account`, `ad_account_connection`, `conversion_api_connection`). Não conta para o breaker do provider;
   - 5xx ou timeout em conexões de vários tenants: breaker do provider (e do endpoint, quando o provider tem cotas por endpoint);
   - LLM: por provider e modelo, com a chave da plataforma ([provider indisponível](agent-runtime.md#provider-de-llm-indisponível)).
   - O estado fica em memória em cada instância do `worker`, como no LLM ([ADR 0033](../adr/0033-fallback-de-llm-e-modo-degradado.md)). Limiares (erros para abrir, janela, meia-abertura) medidos no teste de carga do go-live, junto do VAL-48 (VAL-54). Credencial revogada continua com o tratamento próprio da conexão (`status = broken`, abaixo).
@@ -21,7 +21,7 @@ Como a v0 integra hoje está em [arquitetura atual](../01-estado-atual/arquitetu
 
 ## WhatsApp Cloud API
 
-Decisão sobre API direta e Tech Provider em [ADR-0013](../adr/0013-whatsapp-cloud-api-direta-e-tech-provider.md). Clínicas novas usam o modelo B (Tech Provider + Embedded Signup, `tech_provider`), com pedido à Meta já no M1; a clínica piloto usa o modelo A (`own_app`). Sem aprovação a tempo, conexão assistida (DEC-31, 10/11/2026).
+Decisão sobre API direta e Tech Provider em [ADR-0013](../adr/0013-whatsapp-cloud-api-direta-e-tech-provider.md). Clínicas novas usam o modelo B (Tech Provider + Embedded Signup, `tech_provider`), com pedido à Meta já no PROJ-1; a clínica piloto usa o modelo A (`own_app`). Sem aprovação a tempo, conexão assistida (DEC-31, 10/11/2026).
 
 ### Contrato
 
@@ -38,7 +38,7 @@ class ChannelAdapter(Protocol):
 
 `ctx` carrega a conta de canal e a credencial já decifrada para aquela chamada.
 
-Ligações (proposta, ADR 0027): `update_call_settings(phone_number_id, calling, sip)`, `get_call_settings(phone_number_id)`; `request_call_permission` por template `call_permission_request` (M6).
+Ligações (proposta, ADR 0027): `update_call_settings(phone_number_id, calling, sip)`, `get_call_settings(phone_number_id)`; `request_call_permission` por template `call_permission_request` (PROJ-6).
 
 ### Webhooks
 
@@ -48,13 +48,18 @@ Ligações (proposta, ADR 0027): `update_call_settings(phone_number_id, calling,
   - `tech_provider` (app da plataforma): uma URL e um App Secret da plataforma. Depois da assinatura, cada `change` é roteado por `metadata.phone_number_id`.
 - Requisito (lição L4): o tenant vem só dessa resolução, nunca de valor configurado em fluxo.
 - Eventos tratados: mensagem recebida, status de entrega, atualização de status de template e atualização de qualidade e limite do número (proposta, [limites da Meta](#limites-de-envio-da-meta)).
-- O `webhooks` só grava o evento bruto e enfileira `inbound-process` (mensagem, fila `inbound`) ou `delivery-status` (status, fila `delivery-status`; proposta da revisão de infraestrutura de 12/11/2026, ACE-33, [topologia](../04-infra/gcp-topologia.md#cloud-tasks)); contato, conversa e mensagem são resolvidos no `worker` ([backend](backend-e-modulos.md#regras-de-dependência)).
+- O `webhooks` só grava o evento bruto e enfileira `inbound-process` (mensagem, fila `inbound`) ou `delivery-status` (status de entrega, status de template e atualização de qualidade e limite do número, fila `delivery-status`; proposta da revisão de infraestrutura de 12/11/2026, ACE-33, [topologia](../04-infra/gcp-topologia.md#cloud-tasks)); contato, conversa e mensagem são resolvidos no `worker` ([backend](backend-e-modulos.md#regras-de-dependência)). O handler `delivery-status` aplica o status de template em `message_templates` e a atualização de conta (`inbound_events.kind = account_update`) em `channel_accounts`, pelos casos de uso de `channels.public` (decidido em 25/11/2026).
 - `delivery_state` é monotônico: `accepted` < `sent` < `delivered` < `read`; transição para trás é ignorada; `failed` só a partir de `accepted` ou `sent`, com o código Meta mapeado em `delivery_error_code` ([Modelo de dados](modelo-de-dados/estados-e-enums.md#canais-e-mensagens)).
 - Status pode chegar antes de o `wamid` ser gravado. Status com `wamid` desconhecido vai para `pending_delivery_status` e é aplicado quando o envio gravar o `wamid`.
+- O status traz o objeto `pricing`. O handler `delivery-status` passa o `pricing`, inclusive o guardado em `pending_delivery_status`, a `conversations.public.apply_delivery_status()`, que grava `messages.pricing_category` e `messages.pricing_billable` desde o PROJ-1, para que a categoria das mensagens do piloto não se perca. O custo e a projeção a partir deles são do billing (F-ANL-06) (decidido em 25/11/2026).
 
 ### Envio sem idempotência no provider
 
 A Cloud API não aceita chave de idempotência. Se a Meta aceitar o envio e o worker cair antes de gravar o `wamid`, um retry mandaria a mensagem de novo. O `message-send` grava `send_state = sending` antes da chamada; em retry, `sending` sem `wamid` e com a lease do envio vencida vira `ambiguous` e não é reenviado sozinho; `wamid` que chega depois volta a linha para `sent` (proposta, ACE-35; regra em [backend](backend-e-modulos.md#idempotência)).
+
+### Conexão quebrada
+
+Decidido em 25/11/2026, como na [agenda](#comportamento) (lição L7). Erro de autenticação da Cloud API num envio (token inválido, expirado ou revogado) e evento de conta da Meta que desativa o número ou a WABA levam `channel_accounts.status` a `broken`, com `status_reason` (ex.: `PROVIDER_AUTH_REVOKED`). Com isso, abre-se item `connection_broken` em `work_items`, a equipe é avisada pela regra `connection_broken` de `notification_rules` (por padrão, e-mail e navegador ao `owner`, porque o WhatsApp está fora) e a operação é alertada ("WhatsApp desconectado", [observabilidade](../04-infra/observabilidade.md#alertas)). A conta volta a `connected` quando a credencial é recadastrada (F-OPS-02) ou o dono reconecta pelo Embedded Signup em `/settings/connections` (F-ONB-04, conta `tech_provider`) e um envio passa; o item fecha quando a causa some. Quais códigos de erro e eventos da Meta entram nessa regra, e como se classifica o 141006 (WABA sem forma de pagamento): VER-77.
 
 ### Janela de 24h
 
@@ -65,13 +70,13 @@ A Cloud API não aceita chave de idempotência. Se a Meta aceitar o envio e o wo
 
 - `channel_sessions.window_expires_at` (módulo `channels`) atualizado a cada inbound pelo `inbound-process`.
 - A checagem acontece no `message-send`, no momento do envio. Fora da janela, texto livre retorna `WINDOW_EXPIRED` e o console oferece template.
-- Opt-out, consentimento e kill switch também são checados ali (`CHANNEL_POLICY_BLOCKED`). Mensagem do agente também exige `ai_mode = auto` no instante do envio; a checagem é composta no handler ([backend](backend-e-modulos.md#regras-de-dependência)).
+- Opt-out, consentimento e kill switch também são checados ali, por `policy.public` (`CHANNEL_POLICY_BLOCKED`). Mensagem do agente também exige `ai_mode = auto` no instante do envio; a checagem é composta no handler ([backend](backend-e-modulos.md#regras-de-dependência)).
 
 ### Templates
 
 - Criação, submissão e acompanhamento pelo console (F-CFG-12). `message_templates` é registro sincronizado da Meta.
 - Status sincronizado pelo webhook de template e pelo cron `templates-sync`. A tela mostra `last_synced_at`. Requisito da lição L12 (template aprovado aparecendo como pendente).
-- Envio iniciado pela empresa sem forma de pagamento na WABA (erro Meta 141006) vira `CHANNEL_BILLING_MISSING`, com aviso no admin.
+- Envio iniciado pela empresa sem forma de pagamento na WABA (erro Meta 141006) vira `CHANNEL_BILLING_MISSING`, mapeado no adapter e gravado em `delivery_error_code`, com aviso na saúde operacional do admin (F-OPS-07) e no alerta "Falha de envio WhatsApp" ([observabilidade](../04-infra/observabilidade.md#alertas)). O código da Meta está por confirmar na VER-77 (decidido em 25/11/2026).
 - Templates usados pelo sistema são escolhidos por finalidade no release (`channels.template_bindings.<purpose>`), nunca por nome em código. Finalidade ligada sem template `approved` bloqueia a publicação ([Configurações, validação](configuracoes/validacao-segredos-e-auditoria.md#validação)).
 
 ### Limites de envio da Meta
@@ -93,7 +98,7 @@ Proposta da revisão de infraestrutura de 12/11/2026 (ACE-34). A Meta limita, po
 
 ### Origem de anúncio
 
-Em Click-to-WhatsApp, `messages[0].referral` (`ctwa_clid`, `source_id`, `headline`, `body`) vira `attribution_touches` com `capture_method=ctwa_referral`. Sem referral, origem é `unknown` (SYS-MKT-03). Origem declarada pelo contato na conversa é observação: a tool `update_opportunity` publica `contact.origin_stated` e o `analytics` grava o toque com `capture_method = message_text` e `confidence = low` ([agent runtime](agent-runtime.md#tools-tipadas)). Nada é inferido.
+Em Click-to-WhatsApp, `messages[0].referral` (`ctwa_clid`, `source_id`, `headline`, `body`) vira `attribution_touches` com `capture_method=ctwa_referral`. Sem referral, origem é `unknown` (SYS-MKT-03). Origem declarada pelo contato na conversa é observação: a tool `update_opportunity`, com `stated_origin` do enum `touch_source` sem `unknown`, publica `contact.origin_stated` e o `analytics` grava o toque com `capture_method = message_text` e `confidence = low` ([agent runtime](agent-runtime.md#tools-tipadas)). Nada é inferido. Site e orgânico (decidido em 25/11/2026): no P0, só como origem declarada na conversa; a captura por UTM (`capture_method = utm`) chega com o widget de chat web (P2, MS-64). Contato ativo (decidido em 25/11/2026): a nova conversa pela equipe grava o toque `outbound` com `capture_method = staff_action` e `confidence = high`, na transação da base legal, só se o contato ainda não tem toque ([composições](backend-e-modulos.md#regras-de-dependência)).
 
 ### Lições da v0 aplicadas
 
@@ -102,7 +107,7 @@ Em Click-to-WhatsApp, `messages[0].referral` (`ctwa_clid`, `source_id`, `headlin
 | L4: mensagem caiu em outra clínica | Tenant resolvido pela conta de canal, antes do parse de negócio |
 | S3: token em texto puro no banco | `credential_ref` para `integration_credentials`, cifrado com KMS ([segurança](seguranca-e-lgpd.md#segredos-e-credenciais)) |
 | L20: conexão manual com pré-requisitos fora de ordem | Checklist de ativação com pré-requisitos bloqueantes (F-ONB-02); Embedded Signup como objetivo (F-ONB-04) |
-| L22: assinatura de webhook gerida por efeito colateral | Assinatura do app gerida explicitamente pela plataforma (Graph API ou runbook) |
+| L22: assinatura de webhook gerida por efeito colateral | Assinatura do app gerida explicitamente pela plataforma (Graph API ou runbook; VAL-28, respondida no MS-11) |
 
 ### Ligações (WhatsApp Calling, proposta)
 
@@ -147,13 +152,14 @@ class CalendarProvider(Protocol):
 - **Link de vídeo:** quando `appointments.mode = online` e `scheduling.create_video_link_online`, `conferenceData.createRequest` com `requestId = correlation_id` e o parâmetro `conferenceDataVersion=1` na chamada. A conferência pode voltar com status `pending` e sem link; nesse caso o worker relê o evento antes de enviar o link ao paciente. Link em `appointments.meeting_url`.
 - **Título neutro** (`scheduling.calendar_event_title`, PRD 8.3), sem nome de procedimento nem de pessoa.
 - **Sync incremental:** `syncToken` por agenda em `calendar_mappings.sync_token`. Resposta `410` dispara full sync seguro, que não apaga estado de negócio (AT-15). Um sync por agenda de cada vez (proposta da revisão de infraestrutura de 12/11/2026, ACE-44): a task de sync tem `dedup_key = calendar-sync:{mapping_id}:{minuto}`, que junta a rajada de notificações do watch, e grava as mudanças e o token novo na mesma transação, com compare-and-set sobre o token lido (`WHERE sync_token IS NOT DISTINCT FROM :lido`). Se outro sync já avançou o token, a transação é desfeita e a task termina sem efeito. Assim, watch e `calendar-reconcile` concorrentes não regridem o token nem gravam versão antiga do evento.
+- **Mudança externa no evento** (SYS-SCH-07; decidido em 25/11/2026). O sync lê a mudança e atualiza `calendar_busy_blocks`; o efeito no agendamento é do `scheduling`. Quando o evento de um agendamento `confirmed` é cancelado ou apagado direto no Google, o agendamento vai a `cancelled`, com `cancelled_by_type = external_calendar`. Sai `appointment.cancelled`, que cancela os jobs do agendamento, e a equipe vê a mudança pelo `appointment.updated`. Quando o evento muda de horário ou de agenda, o agendamento não muda e abre item `appointment_reconciliation`, como no conflito externo ([ADR-0014](../adr/0014-calendar-provider-google.md)).
 - **Watch:** `events.watch` aponta para `POST /webhooks/google/calendar`. O `webhooks` resolve a agenda por `resolve_watch_channel`, valida `X-Goog-Channel-Token` contra o `watch_token_hash` que a função devolve e enfileira um sync daquela agenda. Canais renovados por cron antes de expirar, com folga para mais de uma execução ([crons](../04-infra/gcp-topologia.md#cloud-scheduler)); depois de gravar o canal novo, o `worker` chama `channels.stop` no antigo. Notificação de canal desconhecido (antigo, ainda não parado) recebe 2xx e é descartada; não conta em `webhook_rejected_total` (proposta da revisão de infraestrutura de 12/11/2026, ACE-33). Watch acelera, mas não substitui a reconciliação periódica.
 - **Token revogado ou expirado** (lição L7: credencial expirada parou todos os agendamentos sem aviso): `calendar_connections.status = broken` com `status_reason = PROVIDER_AUTH_REVOKED`, `work_items` do tipo `connection_broken`, aviso pela regra `connection_broken` de `notification_rules` e alerta para a operação. O agente para de oferecer horário daquele profissional e faz handoff.
 - **Sem leitura, sem oferta** (lição L8): sem leitura bem-sucedida do provider, `get_availability` falha com `PROVIDER_UNAVAILABLE` em vez de oferecer horário não verificado.
 
 ## Meta Conversions API
 
-- P0 lançamento (M4), opt-in por tenant, desligada por padrão (F-MKT-11, `marketing.conversions_api`; DEC-13, 10/11/2026). Depende do parecer JUR-11. Consumidor, no módulo `marketing`, do evento `appointment.booked`; adapter em `integrations`. Cada envio grava `conversion_events` com `event_id` determinístico e só os nomes dos campos enviados. Pixel e token em `conversion_api_connections`, com `credential_ref`.
+- P0 lançamento (PROJ-4), opt-in por tenant, desligada por padrão (F-MKT-11, `marketing.conversions_api`; DEC-13, 10/11/2026). Depende do parecer JUR-11. Consumidor, no módulo `marketing`, do evento `appointment.booked`; adapter em `integrations`. Cada envio grava `conversion_events` com `event_id` determinístico e só os nomes dos campos enviados. Pixel e token em `conversion_api_connections`, com `credential_ref`.
 - Na v0, o evento sai quando a equipe confirma o agendamento na véspera, o que não prova comparecimento (invariante 7). Por isso o nome do evento é genérico e não afirma comparecimento.
 - Hash dos identificadores enviados: SHA-256 sem chave, formato exigido pela Meta. É o único lugar onde esse hash é usado ([dados](dados-e-tenancy.md#convenções-prd-51)).
 - Payload por allowlist: nome de evento genérico, `event_id` para dedup, identificadores em hash permitidos pela política, origem. **Nunca** nome de serviço, procedimento ou qualquer dado de saúde (invariante 3, PRD 9.3).
@@ -165,21 +171,21 @@ class CalendarProvider(Protocol):
 - Por design, conta de anúncios e credencial por tenant (`ad_account_connections`, OAuth da clínica); nunca token global (lição da v0, que usava um token único para todas as clínicas).
 - Execução só com aprovação da revisão imutável (`campaign_approvals`) e `BudgetGuard`; mudança de verba em `campaign_budget_changes`. Pausa tem prioridade sobre qualquer outra mutação.
 - Sync de métricas por cron, respeitando quota; métricas exibidas como "reportado pelo provider" com timestamp.
-- A linha de marketing da DRE gerencial (F-FIN-10, proposta, [ADR 0031](../adr/0031-dre-gerencial.md)) reusa o gasto que esse sync já gravou, lido por `marketing.public`. Não há chamada nova à Meta na leitura. A validar no desenho do EP-54 (ACE-31): o `ads-sync` trazer também o gasto no nível da conta de anúncio, para cobrir campanha criada fora da plataforma; snapshot diário nos dois casos.
-- Até o M5 só existe captura de origem. Briefs e rascunhos entram junto com a Marketing API no M5 ([roadmap](../05-planejamento/roadmap.md#mudanças-em-relação-ao-prd)).
+- A linha de marketing da DRE gerencial (F-FIN-10, proposta, [ADR 0031](../adr/0031-dre-gerencial.md)) reusa o gasto que esse sync já gravou, lido por `marketing.public`. Não há chamada nova à Meta na leitura. A validar no desenho do MS-54 (ACE-31): o `ads-sync` trazer também o gasto no nível da conta de anúncio, para cobrir campanha criada fora da plataforma; snapshot diário nos dois casos.
+- Até o PROJ-5 só existe captura de origem. Briefs e rascunhos entram junto com a Marketing API no PROJ-5 ([roadmap](../05-planejamento/roadmap.md#mudanças-em-relação-ao-prd)).
 
 ## Asaas
 
 Provider único de pagamentos ([ADR 0022](../adr/0022-asaas-como-provider-de-pagamentos.md), DEC-47, 10/11/2026). Substitui o Stripe do plano anterior. Detalhes da API a confirmar em VER-56.
 
-### Assinatura da plataforma (M4)
+### Assinatura da plataforma (PROJ-4)
 
 - Planos e preços do produto novo estão em aberto (F-COB-02, DEC-19). Referência da v0: Start R$ 449, Pro R$ 647, Clínica R$ 997, Enterprise sob consulta, sem trial.
 - Alvo: módulo `billing` ([Modelo de dados, billing](modelo-de-dados/billing.md)).
   - Assinatura recorrente na conta Asaas da plataforma. Cliente Asaas em `billing_customers`. Assinar, trocar plano e ver faturas em `/settings/billing`, tela própria; o pagamento acontece na página hospedada do Asaas (Pix, boleto ou cartão). NFS-e da assinatura emitida pela conta da plataforma a cada cobrança paga (VER-57).
   - Webhook em `POST /webhooks/asaas`, autenticado pelo token do cabeçalho `asaas-access-token` (comparação em tempo constante) e deduplicado pelo ID do evento em `provider_event_dedup`. O token não protege contra replay: antes de qualquer efeito, o `worker` reconsulta a cobrança na API.
-  - `subscriptions.status` vem dos eventos de cobrança e de assinatura. `tenants.status` sai de `onboarding` para `active` com WhatsApp conectado e pagamento; não há trial (DEC-07, 10/11/2026); `past_due` leva a `restricted` ([estados](modelo-de-dados/estados-e-enums.md#identity-billing-e-plataforma)), depois de reconsultar o Asaas ([reconciliação](#webhook-parado-e-reconciliação-m4), proposta).
-  - Cortesia é `subscriptions.billing_mode = courtesy`, fora do Asaas e das métricas de receita.
+  - `subscriptions.status` vem dos eventos de cobrança e de assinatura. `tenants.status` sai de `onboarding` para `active` com WhatsApp conectado e pagamento, pelo consumidor dos eventos `subscription.status_changed` e `channel_account.connected` ([composições](backend-e-modulos.md#regras-de-dependência)); não há trial (DEC-07, 10/11/2026); `past_due` leva a `restricted` ([estados](modelo-de-dados/estados-e-enums.md#identity-billing-e-plataforma)), depois de reconsultar o Asaas ([reconciliação](#webhook-parado-e-reconciliação-proj-4), proposta).
+  - Cortesia é `subscriptions.billing_mode = courtesy`, fora do Asaas e das métricas de receita. Por não depender do Asaas, é entregue antes do PROJ-4, no [MS-33](../05-planejamento/iniciativas/2-p0-tecnico/proj-3a-console-novo/ms-33-admin-da-plataforma-e-estado-do-tenant.md), e é o que dá assinatura `active` a uma clínica antes do checkout, caso da clínica piloto (atribuído na revisão de 24/11/2026).
 - Uso medido (`usage_records`) fica pronto para franquias. Acima de `quota.conversations_month`, cobrança de excedente por conversa (DEC-33, 10/11/2026); a definição de conversa não faturada segue em DEC-36. Créditos pré-pagos no lugar do excedente estão em DEC-48.
 
 ### Pagamento do paciente (P1)
@@ -190,9 +196,9 @@ Provider único de pagamentos ([ADR 0022](../adr/0022-asaas-como-provider-de-pag
 - Webhook da subconta na mesma rota, com token próprio; o tenant é resolvido por `resolve_payment_account`. Evento de pagamento confirmado atualiza `patient_charges` e publica `payment.confirmed` na outbox; `scheduling` confirma a reserva que esperava o sinal.
 - Sem evento não há "pago": o agente não confirma pagamento por comprovante enviado na conversa. A tool `get_payment_status` lê `patient_charges`; se a cobrança está pendente há mais que o atraso normal do webhook, o `worker` reconsulta o Asaas (`get_charge`) antes de responder.
 - Nota fiscal (F-FIN-08, VER-57): `PaymentProvider.issue_invoice` e `cancel_invoice`, chamados pelo `worker` depois de `payment.confirmed` quando `payments.invoice_mode = on_payment`, ou por ação da equipe. A subconta da clínica é a emitente; os dados do tomador ficam no Asaas.
-- **Chave vazada não movimenta dinheiro** (proposta da revisão de infraestrutura de 12/11/2026, ACE-43). A chave da plataforma administra as subcontas, e a de cada subconta faz transferência e Pix de saída. A cifra por envelope protege a chave em repouso, mas não depois de um SSRF ou RCE no `worker`, que a decifra. Se o Asaas oferecer allowlist de IP por chave e autorização de saque por webhook (VER-74, complementa a VER-56), antes do pagamento do paciente: o `worker` sai por IP estático ([Cloud NAT](../04-infra/gcp-topologia.md#rede)), todas as chaves ficam presas a esse IP e todo saque ou transferência pede autorização a um webhook nosso, que só aprova o que tem origem registrada antes (pedido da clínica pelo console ou da plataforma). Como a clínica saca o saldo da subconta é desenho do EP-56.
+- **Chave vazada não movimenta dinheiro** (proposta da revisão de infraestrutura de 12/11/2026, ACE-43). A chave da plataforma administra as subcontas, e a de cada subconta faz transferência e Pix de saída. A cifra por envelope protege a chave em repouso, mas não depois de um SSRF ou RCE no `worker`, que a decifra. Se o Asaas oferecer allowlist de IP por chave e autorização de saque por webhook (VER-74, complementa a VER-56), antes do pagamento do paciente: o `worker` sai por IP estático ([Cloud NAT](../04-infra/gcp-topologia.md#rede)), todas as chaves ficam presas a esse IP e todo saque ou transferência pede autorização a um webhook nosso, que só aprova o que tem origem registrada antes (pedido da clínica pelo console ou da plataforma). Como a clínica saca o saldo da subconta é desenho do MS-56.
 
-### Webhook parado e reconciliação (M4)
+### Webhook parado e reconciliação (PROJ-4)
 
 Proposta da revisão de infraestrutura de 12/11/2026 (ACE-36). Webhook sozinho não basta. Pela documentação do Asaas, toda resposta fora de 2xx, timeout ou erro de conexão conta como falha; depois de 15 falhas seguidas o Asaas interrompe a fila de webhooks da conta, e evento parado há mais de 14 dias é apagado (números a confirmar em VER-69, complementa a VER-56). Um deploy sem o segredo, um token rotacionado de um lado só ou uma queda do Cloud SQL bastam para parar a fila. Daí em diante nada chega: a assinatura fica no último estado, a reserva com sinal (P1) não é confirmada e o termo do Autentique aparece como pendente. Por isso:
 
@@ -201,14 +207,14 @@ Proposta da revisão de infraestrutura de 12/11/2026 (ACE-36). Webhook sozinho n
 - **Restrição só com reconsulta.** O `worker` reconsulta a assinatura no Asaas no momento de levar o tenant de `active` para `restricted`; se a API mostra a cobrança paga, aplica o pagamento em vez de restringir.
 - **Divergência é sinal de fila parada.** Mudança achada pelo `billing-reconcile` sem evento correspondente conta em `billing_reconcile_drift_total` e tem alerta e runbook em [observabilidade](../04-infra/observabilidade.md#alertas). Reativar a fila no painel do Asaas faz parte do runbook.
 
-## Autentique (M4)
+## Autentique (PROJ-4)
 
 Assinatura eletrônica do termo de consentimento do procedimento (F-PRV-07, [ADR 0023](../adr/0023-autentique-para-termo-de-consentimento.md), DEC-51). Detalhes da API a confirmar em VER-58.
 
 - Conta da plataforma; token em `autentique-api-token`. Nenhuma credencial por tenant.
 - Adapter `SignatureProvider` no módulo `integrations`, chamado só no `worker`: `create_document` (devolve o link de assinatura), `get_document`, `cancel_document`, `download_signed`. Chave de idempotência derivada de `procedure_consents.id`, se a API aceitar (a confirmar em VER-58). Se não aceitar (proposta da revisão de infraestrutura de 12/11/2026): o ID interno vai como referência externa do documento e, em retry, o adapter procura o documento por ela antes de criar outro.
 - `appointment.booked` de serviço com `services[].consent_term` → task `consent-term-send`: grava `procedure_consents`, gera o PDF do texto publicado, cria o documento e envia o link pelo WhatsApp, com a elegibilidade de envio de sempre (SYS-CH-04). Signatário por nome e telefone; sem CPF no nosso banco (JUR-05).
-- Webhook em `POST /webhooks/autentique`, autenticado conforme VER-58 e deduplicado em `provider_event_dedup`. O `worker` (task `consent-term-sync`) reconsulta o documento antes de mudar o estado e guarda o PDF assinado em `autosales-{env}-documents`. Documento pendente também é relido pelo `billing-reconcile`, com a mesma regra de resposta do webhook ([reconciliação](#webhook-parado-e-reconciliação-m4), proposta, ACE-36); se o Autentique também pausa a entrega depois de falhas, fica em VER-69.
+- Webhook em `POST /webhooks/autentique`, autenticado conforme VER-58 e deduplicado em `provider_event_dedup`. O `worker` (task `consent-term-sync`) reconsulta o documento antes de mudar o estado e guarda o PDF assinado em `autosales-{env}-documents`. Documento pendente também é relido pelo `billing-reconcile`, com a mesma regra de resposta do webhook ([reconciliação](#webhook-parado-e-reconciliação-proj-4), proposta, ACE-36); se o Autentique também pausa a entrega depois de falhas, fica em VER-69.
 - O agente lê o estado e reenvia o link (tool `get_consent_term_status`, proposta, ACE-25; [tools tipadas](agent-runtime.md#tools-tipadas)); não marca termo como assinado. Na véspera, termo não assinado abre item na fila de trabalho (job `consent_term_check` → item `consent_term_pending`, proposta, ACE-26; [modelo](modelo-de-dados/estados-e-enums.md#crm)).
 - Tenant do webhook resolvido por `provider_document_id` em `procedure_consents` (`UNIQUE (provider, provider_document_id)`). A função de resolução ([operações cross-tenant](dados-e-tenancy.md#operações-cross-tenant)) é definida depois que VER-58 confirmar o formato do evento.
 
@@ -223,24 +229,24 @@ Assinatura eletrônica do termo de consentimento do procedimento (F-PRV-07, [ADR
 Interface, roteamento por capacidade, budgets e evals em [agent runtime](agent-runtime.md#interface-de-llm-provider). Seleção em [ADR-0012](../adr/0012-provider-de-llm.md).
 
 - Chave da plataforma no Secret Manager; nenhuma chave de LLM por tenant.
-- `agent.policy.model_profile` no release, escolhido por eval. Provider do go-live escolhido por eval comparativo no M1 entre OpenAI, Claude e Gemini via Vertex (DEC-29, 10/11/2026); JUR-13 é eliminatório.
+- `agent.policy.model_profile` no release, escolhido por eval. Provider do go-live escolhido por eval comparativo no PROJ-1 entre OpenAI, Claude e Gemini via Vertex (DEC-29, 10/11/2026); JUR-13 é eliminatório.
 - Secundário de provider independente, breaker por instância, modo degradado e quota separada do copilot: [provider indisponível](agent-runtime.md#provider-de-llm-indisponível) (proposta, [ADR 0033](../adr/0033-fallback-de-llm-e-modo-degradado.md)).
 - Transcrição e descrição de imagem pela mesma interface (`transcribe`, `describe_image`); voz (TTS, clone e ligação) é outra interface, `SpeechProvider` ([provider de voz](#provider-de-voz-elevenlabs-proposta)). A transcrição para legenda de vídeo (P3, proposta) tem interface própria, `TranscriptionProvider`, porque devolve segmentos com marcação de tempo ([transcrição para legenda](#transcrição-para-legenda-de-vídeo-p3-proposta)).
 - Tokens e custo por turno em `agent_turns`, base de NFR-12 e `usage_records`.
 
-## Nota de voz no M4 (Google Cloud TTS, proposta)
+## Nota de voz no PROJ-4 (Google Cloud TTS, proposta)
 
 Decidido no DEC-56 (11/11/2026), [ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md). Itens não confirmados em VER-63.
 
 - **Conta:** API do Cloud TTS ligada no projeto do ambiente, chamada pela identidade do `worker`. Sem segredo. Endpoint regional (`us` ou `eu`), nunca `global`.
 - **TTS:** vozes Chirp 3 HD `pt-BR` do `platform_bundle`, saída `OGG_OPUS` (VAL-45).
-- **Sem clone nem ligação:** isso é da ElevenLabs, a partir do M5.
+- **Sem clone nem ligação:** isso é da ElevenLabs, a partir do PROJ-5.
 
 ## Provider de voz (ElevenLabs, proposta)
 
 Proposta em [ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md) e [ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md); escolha final em DEC-56. Fonte: elevenlabs.io/docs e elevenlabs.io/pricing, lidos em 11/11/2026. Itens não confirmados em VER-61.
 
-- **Conta (M5):** um workspace Enterprise da plataforma, com Zero Retention Mode imposto no workspace e opt-out de treino ligados antes do primeiro uso (DEC-56, JUR-27). Segredo `elevenlabs-api-key` (só `worker`) e `elevenlabs-webhook-secret` (só `webhooks`). Nenhuma chave por tenant.
+- **Conta (PROJ-5):** um workspace Enterprise da plataforma, com Zero Retention Mode imposto no workspace e opt-out de treino ligados antes do primeiro uso (DEC-56, JUR-27). Segredo `elevenlabs-api-key` (só `worker`) e `elevenlabs-webhook-secret` (só `webhooks`). Nenhuma chave por tenant.
 - **TTS:** `eleven_v4_turbo` (ou `eleven_flash_v2_5`) por padrão; `eleven_v4` se o eval pedir. `language_code=pt`, saída `opus_48000_64`, `voice_settings.speed` de `agent.voice.speed`.
 - **Vozes prontas:** equivalentes às do Google, criadas por Voice Design no workspace da plataforma. Voz da Voice Library só com aviso prévio de remoção de pelo menos 1 ano; `disable_at_unix` e o webhook de remoção abrem alerta.
 - **Clone:** IVC com `remove_background_noise`, 1 a 2 min de áudio. `requires_verification = true` → `needs_verification`. Delete da voz com evidência gravada em `voice_clones`. Teto de vozes do plano (Pro: 160) com alerta em 80%.

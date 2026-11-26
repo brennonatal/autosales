@@ -41,11 +41,11 @@ Constraints: `CHECK ((contact_type = 'non_patient') = (non_patient_reason IS NOT
 
 "Paciente" não é coluna: é quem tem agendamento `attended`. Opt-out não é coluna: é `contact_consents`. E-mail do contato, quando `privacy.contact_optional_fields` contém `email`, é identidade `provider = 'email'` em `contact_channel_identities`.
 
-Anonimização (F-PRV-05), numa transação por contato, nesta ordem:
+Anonimização (F-PRV-05), executada pela task `contact-anonymize` no `worker` ([composições](../backend-e-modulos.md#regras-de-dependência)), numa transação por contato, nesta ordem:
 
 1. Apaga `channel_sessions` e `test_allowlist_entries` das identidades do contato.
 2. Anonimiza as identidades sem apagá-las (`conversations.contact_identity_id` aponta para elas): `external_id_ciphertext`, `display_hint`, `provider_profile_name` nulos; `external_id_hash` trocado por valor aleatório; `status = 'archived'`.
-3. Apaga `message_contents` das conversas do contato e marca `messages.content_purged_at`.
+3. Apaga `message_contents` das conversas do contato e marca `messages.content_purged_at`. Marca `retention_until = now()` nos `media_objects` dessas mensagens (`messages.media_object_id`) ainda sem `purged_at`, por `channels.public`. Na execução seguinte, em até 24 h, o `retention-purge` apaga o objeto do bucket e grava `purged_at` ([retenção](../dados-e-tenancy.md#retenção)). Com o expurgo ainda em `report_only`, o objeto só sai quando ele passa a `purge`, o que acontece antes de entrarem dados reais (MS-38) (decidido em 25/11/2026).
 4. Apaga `notes` do contato, dos agendamentos e das oportunidades dele, `agent_memory` das conversas dele e `survey_responses` dos agendamentos dele; anula `reply_suggestions.text`, `tool_calls.arguments` e `result` dos turnos das conversas, `handoffs.summary` e `return_note`, `opportunities.objection`, `work_items.resolution_note`.
 5. Anula `display_name`, `birth_date`, `city`; grava `anonymized_at`.
 
@@ -97,9 +97,9 @@ Módulo `crm` · Dados — · Retenção TRANSACIONAL
 | | `canonical_state` | text | N | Um valor de [`opportunity_state`](estados-e-enums.md#oportunidade) |
 | | `status` | text | N | `registry_status` |
 
-Constraints: `UNIQUE (tenant_id, funnel_id, position) DEFERRABLE INITIALLY DEFERRED` (reordenar numa transação). Todo funil ativo tem etapa ativa para `new`, `engaged`, `booked`, `attended` e `lost`: validado no caso de uso. Funil de entrada: `crm.intake_funnel_id` no release.
+Constraints: `UNIQUE (tenant_id, funnel_id, position) DEFERRABLE INITIALLY DEFERRED` (reordenar numa transação). Todo funil ativo tem etapa ativa para `new`, `engaged`, `booked`, `attended` e `lost`: validado no caso de uso. Funil de entrada: `crm.intake_funnel_id` no release, resolvido no entrypoint e passado a `crm.public.upsert_contact()`, que abre a oportunidade nesse funil quando o contato não tem oportunidade aberta e não é `non_patient` (contato novo ou que volta depois de oportunidade terminal). Sem valor publicado, o `crm` usa o funil ativo de menor `position`, que no tenant novo é o funil padrão (decidido em 25/11/2026).
 
-Quando o estado muda, a oportunidade vai para a etapa ativa de menor `position` com o primeiro `canonical_state` da lista que o funil tiver. O cartão mostra o estado real, mesmo numa etapa de fallback. Funil padrão criado com o tenant: uma etapa para cada estado de `new`, `engaged`, `qualified`, `booked`, `attended`, `won` e `lost`, nessa ordem. Motivo: são os cinco estados obrigatórios mais os dois marcos que a clínica acompanha no quadro (`qualified`, marco de F-ANL-05; `won`, desfecho após a avaliação). Os demais estados caem em fallback por esta tabela e o cartão mostra o estado real. Os nomes exibidos das etapas são texto de produto, definidos em [UX e interface](../ux-e-interface.md). Restrições aceitas em DEC-06 (10/11/2026): estado canônico fixo com etapas de exibição configuráveis, etapas obrigatórias, uma oportunidade aberta por contato, `won` só após comparecimento, sem arraste para etapas de agenda.
+Quando o estado muda, a oportunidade vai para a etapa ativa de menor `position` com o primeiro `canonical_state` da lista que o funil tiver. O cartão mostra o estado real, mesmo numa etapa de fallback. Funil padrão criado com o tenant pelo caso de uso idempotente `crm.public.ensure_default_funnel()` (só cria se o tenant não tem funil), composto no entrypoint da criação do tenant e chamado pelo job `seed` no tenant demo (decidido em 25/11/2026): uma etapa para cada estado de `new`, `engaged`, `qualified`, `booked`, `attended`, `won` e `lost`, nessa ordem. Motivo: são os cinco estados obrigatórios mais os dois marcos que a clínica acompanha no quadro (`qualified`, marco de F-ANL-05; `won`, desfecho após a avaliação). Os demais estados caem em fallback por esta tabela e o cartão mostra o estado real. Os nomes exibidos das etapas são texto de produto, definidos em [UX e interface](../ux-e-interface.md). Restrições aceitas em DEC-06 (10/11/2026): estado canônico fixo com etapas de exibição configuráveis, etapas obrigatórias, uma oportunidade aberta por contato, `won` só após comparecimento, sem arraste para etapas de agenda.
 
 | Estado | Busca de etapa |
 |---|---|
@@ -122,7 +122,7 @@ Módulo `crm` · Dados SAÚDE (`objection`, texto livre) · Retenção TRANSACIO
 | `stage_id` | uuid | N | | → `funnel_stages`. O funil é o da etapa |
 | `state` | text | N | `'new'` | [`opportunity_state`](estados-e-enums.md#oportunidade) |
 | `state_changed_at` | timestamptz | N | now() | Projeção síncrona de `opportunity_state_history` |
-| `lost_reason` | text | S | | [`lost_reason`](estados-e-enums.md#oportunidade). Exigido em `lost` |
+| `lost_reason` | text | S | | [`lost_reason`](estados-e-enums.md#oportunidade). Exigido em `lost`. `not_a_patient` só pela classificação de não-paciente (`classify_outcome`), na mesma transação que marca o contato (decidido em 25/11/2026) |
 | `service_interest_id` | uuid | S | | → `services` |
 | `estimated_value_minor` | bigint | S | | |
 | `currency` | char(3) | N | `'BRL'` | |
@@ -139,6 +139,8 @@ Módulo `crm` · Dados SAÚDE (`objection`, texto livre) · Retenção TRANSACIO
 
 Constraints: `UNIQUE (tenant_id, id, contact_id)` (alvo da FK composta de `appointments`); `UNIQUE (tenant_id, contact_id) WHERE state NOT IN ('won','lost')` (uma oportunidade aberta por contato, em qualquer funil); `CHECK ((state = 'lost') = (lost_reason IS NOT NULL))`; `CHECK (estimated_value_minor IS NULL OR estimated_value_minor >= 0)`.
 Índices: `(tenant_id, stage_id)` (quadro: as etapas do funil); `(tenant_id, state, state_changed_at)` (inatividade, relatórios); `(tenant_id, priority_score DESC) WHERE state NOT IN ('won','lost')`.
+
+Migrações (decidido em 25/11/2026): a tabela nasce no MS-14, já com o `UNIQUE (tenant_id, id, contact_id)`, e sem `current_appointment_id` nem `origin_touch_id`. O MS-21, que cria `appointments`, acrescenta `current_appointment_id` com a FK composta. O MS-22, que cria `attribution_touches`, acrescenta `origin_touch_id` com a FK composta. Cada FK entra em duas etapas (`NOT VALID` e `VALIDATE`; [ambientes e deploy](../../04-infra/ambientes-e-deploy.md#migrações)). É a regra de coluna para tabela de outro milestone, caso (1) ([convenções](../modelo-de-dados.md#convenções-deste-schema)).
 
 ## `opportunity_state_history`
 
@@ -178,7 +180,7 @@ Nota do agendamento é uma nota com `appointment_id`; o agendamento não tem col
 
 ## `work_items`
 
-Fila de trabalho (F-ATD-16): o que precisa de ação humana. Criada por consumidores de eventos de `conversations`, `scheduling`, `integrations` e por job de confirmação.
+Fila de trabalho (F-ATD-16): o que precisa de ação humana. Criada por consumidores de eventos de `conversations`, `channels` (conexão do WhatsApp quebrada, envio ambíguo), `scheduling`, `integrations`, por job de confirmação e pelo cron `unanswered-sweep` (conversa sem resposta, DEC-74).
 
 Módulo `crm` · Dados — (`resolution_note` em SAÚDE) · Retenção TRANSACIONAL (`resolution_note` em CONTEÚDO)
 
@@ -204,11 +206,13 @@ Módulo `crm` · Dados — (`resolution_note` em SAÚDE) · Retenção TRANSACIO
 
 Constraints: `UNIQUE (tenant_id, dedup_key) WHERE status = 'open'`; `CHECK (num_nonnulls(channel_account_id, calendar_connection_id, ad_account_connection_id) <= 1)`. Índice `(tenant_id, status, priority, created_at) WHERE status = 'open'`.
 
+Ordem de criação (decidido em 25/11/2026; regra geral nas [convenções do schema](../modelo-de-dados.md#convenções-deste-schema)). O MS-14 cria a tabela com as FKs para tabelas que já existem (`contact_id`, `assignee_user_id`, `resolved_by_user_id`) e com `kind` sem CHECK. `channel_account_id` (MS-11) e `calendar_connection_id` (MS-20) nascem anuláveis com a tabela, porque esses milestones não têm ordem com o MS-14 (`soft_depends_on`); a FK composta de cada uma é criada por quem fechar por último entre o MS-14 e o dono da tabela de destino. `conversation_id` (MS-12), `handoff_id` (MS-13), `appointment_id` (MS-21) e `ad_account_connection_id` (MS-51) vêm de milestones posteriores: cada um acrescenta a coluna com a FK composta. O CHECK `num_nonnulls` nasce no MS-14 com as duas colunas de conexão que já existem e é refeito no MS-51. O primeiro milestone que produz um tipo cria o CHECK de `kind` ([`work_item_kind`](estados-e-enums.md#crm)), e cada um dos seguintes o refaz com o seu tipo.
+
 Itens se fecham sozinhos quando a causa some (handoff fechado, reconciliação resolvida): `status = done`, `resolution = resolved`.
 
 ## `survey_responses`
 
-Pesquisa de satisfação após a consulta (F-AUT-09). P0 lançamento (M4), desligada por padrão (DEC-23, 10/11/2026). Gate `module.relationship`.
+Pesquisa de satisfação após a consulta (F-AUT-09). P0 lançamento (PROJ-4), desligada por padrão (DEC-23, 10/11/2026). Gate `module.relationship`.
 
 Módulo `crm` · Dados SAÚDE (`comment`) · Retenção TRANSACIONAL (`comment` em CONTEÚDO)
 

@@ -27,7 +27,7 @@
 
 ## Decisão
 
-1. **Escopo do P3 (M7), chamado Estúdio de conteúdo.** Quatro capacidades, entregues nesta ordem: biblioteca de mídia própria e kit de marca; geração de imagem e de vídeo; posts orgânicos em Instagram e Facebook; agente estrategista. Depende do M5 (conexão Meta, aprovação, métricas), não do M6. A ordem entre M6 e M7 é decisão do dono (DEC-62).
+1. **Escopo do P3 (PROJ-7), chamado Estúdio de conteúdo.** Quatro capacidades, entregues nesta ordem: biblioteca de mídia própria e kit de marca; geração de imagem e de vídeo; posts orgânicos em Instagram e Facebook; agente estrategista. Depende do PROJ-5a (conexão Meta, aprovação, métricas), não do PROJ-6. A ordem entre PROJ-6 e PROJ-7 é decisão do dono (DEC-62).
 2. **É marketing supervisionado, com a mesma política de autonomia.** No P3 a IA fica em L1 (propõe e rascunha) e a plataforma em L2 (executa a revisão exatamente aprovada). Post orgânico entra na invariante 6: nada é publicado sem aprovação da revisão. Publicação automática de post (L3 orgânico) fica fora (DEC-66).
 3. **O estrategista é o `CampaignPlanner` e o `OptimizationPlanner` do PRD 9.1 rodando como agente em lote**, no módulo `marketing`. Não é o runtime de conversa e não fala com paciente.
    - Roda por período (semanal, proposta) ou a pedido, como job `strategy_run` em `scheduled_jobs`.
@@ -50,7 +50,7 @@
 8. **Aprovação por revisão imutável.** Cada item de conteúdo tem revisões com hash do texto, das mídias e dos destinos. A aprovação vale para a revisão exata; edição material invalida. Mesmo mecanismo de `campaign_approvals`.
 9. **Publicação orgânica por adapter tipado.** Interface `SocialPublisher` em `integrations`, com Instagram e Página do Facebook da clínica, conectados por OAuth da clínica (nunca token global). Publicar agora ou agendar (`scheduled_jobs`, tipo `content_publish`), idempotente por `correlation_key`. Conta, permissão, aprovação ou política inválida: não publica (fail closed). O kill switch `marketing` cobre publicação e estrategista.
 10. **Marca de IA.** Todo conteúdo gerado leva a marca internamente (`ai_generated`) e, no canal, o rótulo de conteúdo feito com IA sempre que a plataforma oferecer (VER-65). Regra final em JUR-31.
-11. **Execução.** `api` grava e enfileira; `worker` chama provider de geração e de publicação; resultado de geração chega por `webhooks`, com consulta de status como recuperação. Fila nova `content`. A montagem de vídeo (FFmpeg) roda num deploy do `worker` com mais CPU e memória (`worker-media`, mesma imagem), dimensionado no VAL-50. Detalhe na [0029](0029-geracao-de-midia-por-api-de-fornecedor.md); edição de vídeo na [0032](0032-edicao-de-video-por-plano-de-edicao.md).
+11. **Execução.** `api` grava e enfileira; `worker` chama provider de geração e de publicação; resultado de geração chega por `webhooks`, com consulta de status como recuperação. Filas novas `content` e `content-render`. A montagem de vídeo (FFmpeg) roda num deploy do `worker` com mais CPU e memória (`worker-media`, mesma imagem), que só recebe a fila `content-render`, dimensionado no VAL-50. Detalhe na [0029](0029-geracao-de-midia-por-api-de-fornecedor.md); edição de vídeo na [0032](0032-edicao-de-video-por-plano-de-edicao.md).
 12. **Custo sob controle.** Teto diário de custo de geração por clínica, franquia por plano e medição em `usage_records`. Gate `module.content`; avatar em `module.content_avatar`. Planos e preço em DEC-65.
 
 Requisitos em PRD 3.14, features em [Catálogo › Conteúdo](../02-requisitos/catalogo-de-features/marketing-e-conteudo.md#conteúdo-cnt), tabelas em [Modelo de dados](../03-arquitetura/modelo-de-dados/marketing.md#conteúdo-p3-proposta), chaves em [Configurações › Conteúdo](../03-arquitetura/configuracoes/catalogo-marketing-e-conteudo.md#conteúdo-content-p3), telas em [UX e interface](../03-arquitetura/ux-e-interface/mapa-de-rotas.md).
@@ -83,7 +83,7 @@ Requisitos em PRD 3.14, features em [Catálogo › Conteúdo](../02-requisitos/c
 - O estrategista só lê agregados e só escreve proposta: o pior caso é um plano ruim, que o dono recusa.
 
 **Negativas**
-- Um módulo, uma fila, um deploy de `worker` e duas integrações novas (geração e publicação orgânica).
+- Um módulo, duas filas (`content` e `content-render`), um deploy de `worker` e duas integrações novas (geração e publicação orgânica).
 - Custo variável novo por geração, com taxa de reprovação ainda desconhecida ([custos](../04-infra/custos.md#7-conteúdo-gerado)).
 - Avatar traz dado biométrico de rosto e risco de imagem da pessoa retratada (R-33).
 - Depende de aprovação da Meta para publicar em Instagram e Página (VER-65) e de três pareceres jurídicos (JUR-30 a JUR-32; a edição de vídeo acrescenta o JUR-33, [ADR 0032](0032-edicao-de-video-por-plano-de-edicao.md)).
@@ -92,7 +92,7 @@ Requisitos em PRD 3.14, features em [Catálogo › Conteúdo](../02-requisitos/c
 
 Status consolidado em [Pendências](../pendencias/README.md).
 
-- [ ] Fase, escopo e ordem em relação ao M6 (DEC-62); autonomia e cadência do estrategista (DEC-66); planos e franquias (DEC-65).
+- [ ] Fase, escopo e ordem em relação ao PROJ-6 (DEC-62); autonomia e cadência do estrategista (DEC-66); planos e franquias (DEC-65).
 - [ ] Arquitetura, tabelas e configuração do estúdio (ACE-29).
 - [ ] Avatar: biometria, direito de imagem, termo e conteúdo já publicado na revogação (JUR-30).
 - [ ] Publicidade com conteúdo gerado por IA, rótulo de IA e quem aprova (JUR-31, com JUR-07).

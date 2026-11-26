@@ -4,14 +4,14 @@ Seção 17 do [System PRD](../system-prd.md) (`autosales`, v1.1). [← 16. Refer
 
 O P0 estará tecnicamente completo quando uma clínica puder:
 
-1. Criar tenant e configurar serviços, políticas, profissionais e conexão de agenda sem suporte de engenharia (no P0 técnico, a clínica piloto entra por onboarding assistido).
+1. Criar tenant e configurar serviços, políticas, profissionais e conexão de agenda sem suporte de engenharia (no Piloto, a clínica piloto entra por onboarding assistido).
 2. Simular conversas sem acionar provedores de produção.
 3. Ativar o WhatsApp, receber contato e permitir que o agente responda só sobre fatos aprovados. A ativação é por conexão assistida até haver Embedded Signup (DEC-31).
 4. Consultar slots reais, efetivar agendamento e conferir o resultado verificável no calendário.
 5. Cancelar e remarcar com idempotência, segurança, reconciliação e rastreabilidade.
 6. Visualizar contato/oportunidade/agenda em CRM atualizado automaticamente por eventos.
 7. Aplicar handoff, opt-out e registros de comparecimento confiáveis. Lembrete automático de consulta só no P0 lançamento (DEC-17).
-8. Ver origem observada do lead e métricas, **sem publicação paga no P0**. Rascunho de campanha fica no Marketing P1 (M5).
+8. Ver origem observada do lead e métricas, **sem publicação paga no P0**. Rascunho de campanha fica no Marketing P1 (PROJ-5).
 9. Identificar e resolver falhas de provider via status, alertas e runbooks sem gerar ações duplas.
 10. Garantir tenant isolation, regras de dados sensíveis, auditoria e limites de execução/custos nos testes de segurança.
 

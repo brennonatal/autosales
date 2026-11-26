@@ -16,7 +16,7 @@ Fonte da verdade: modelos Pydantic v2 em `clinic_config/domain/config_schema/`. 
 
 Aviso exige confirmação na publicação e fica no `validation_report`.
 
-Voz (proposta, ADR 0026): Referencial: `clone:<id>` exige `voice_clones.status = ready`, consentimento vigente em `voice_clone_consents` e locutor com membership ativa. A checagem é composta no entrypoint, porque `clinic_config` não chama `policy`. Limites: `reply_mode ≠ never` exige `module.voice`; `calls.enabled` exige `module.voice_calls`; `outbound_purposes` não vazio exige `module.voice_calls` (M6). Lint: `calls.greeting` precisa conter `{ai_disclosure}` e `{transcription_notice}`.
+Voz (proposta, ADR 0026): Referencial: `clone:<id>` exige `voice_clones.status = ready`, consentimento vigente em `voice_clone_consents` e locutor com membership ativa. A checagem é composta no entrypoint, porque `clinic_config` não chama `policy`. Limites: `reply_mode ≠ never` exige `module.voice`; `calls.enabled` exige `module.voice_calls`; `outbound_purposes` não vazio exige `module.voice_calls` (PROJ-6). Lint: `calls.greeting` precisa conter `{ai_disclosure}` e `{transcription_notice}`.
 
 Edição de vídeo (P3, proposta, ADR 0032): Estrutural: `content.video.default_aspect_ratios` só aceita `9:16`, `1:1` e `16:9`, sem repetição e com ao menos um valor; `content.brand.watermark.position` e `content.video.captions.style` em lista fechada; `content.brand.fonts[]` só aceita fonte da lista fechada do render (ADR 0032 item 1, a fechar no ACE-32). Referencial: `watermark.enabled` exige `content.brand.logo_asset_id` apontando para `content_assets` ativo, de imagem, com declaração de direitos; a checagem é composta no entrypoint, porque `clinic_config` não chama `content`. Limites: as chaves `content.video.*` exigem `module.content`. `limit.content_video_max_seconds` não tem chave no release: é checado pela `api` no pedido de prévia ou de exportação.
 
@@ -26,13 +26,13 @@ Templates obrigatórios: com a feature ligada, o vínculo da finalidade precisa 
 |---|---|
 | Regra de `notifications.rules` com canal `whatsapp_template` para `handoff_opened` | `team_handoff_alert` |
 | `automations.reengagement_after_window.enabled` | `template_purpose` de cada passo |
-| `automations.appointment_reminder.enabled` | `appointment_reminder` |
+| `automations.appointment_reminder.enabled` | `appointment_reminder`, com os botões de resposta rápida "Confirmo presença" e "Preciso remarcar" (DEC-76) |
 | `automations.birthday.enabled` | `birthday` |
 | `automations.satisfaction_survey.enabled` | `satisfaction_survey` |
 | `automations.reactivation.enabled` | `reactivation` |
 | `notifications.kpi_alerts[]` com `enabled` | `kpi_alert` |
 | Algum `services[].post_care_document` não nulo | `post_care_document` |
-| `agent.voice.calls.outbound_purposes` não vazio (M6, proposta) | `call_permission_request` |
+| `agent.voice.calls.outbound_purposes` não vazio (PROJ-6, proposta) | `call_permission_request` |
 
 Como `notifications` é controle operacional, ligar uma regra ou um alerta que exige template sem vínculo aprovado no release ativo é recusado na hora, com o mesmo motivo.
 
@@ -48,7 +48,8 @@ Como `notifications` é controle operacional, ligar uma regra ou um alerta que e
 | Evento | Registro |
 |---|---|
 | Salvamento de rascunho | `audit_logs` com ator, seção e JSON Patch (RFC 6902) da mudança. Cabe guardar o patch porque o documento não tem campo de pessoa (nomes de profissionais e destinatários ficam no registro) e o lint barra dado pessoal em texto livre |
-| Candidato, eval, publicação, canary, rollback | `audit_logs` + `config_deployment_log`, com IDs de release, `eval_run_id`, motivo e se houve step-up |
+| Candidato e eval | `audit_logs`, com ID do release e `eval_run_id`; o resultado fica em `config_releases.status` |
+| Publicação, canary, rollback | `audit_logs` + `config_deployment_log`, com IDs de release, `eval_run_id`, motivo e se houve step-up |
 | Ação da operação em nome da clínica | Igual, mais o `support_grant_id` |
 | Kill switch, pausa, allowlist, plantão, notificações | `audit_logs` com valor anterior e novo |
 | Override de entitlement e de feature flag | `audit_logs` com motivo e expiração |

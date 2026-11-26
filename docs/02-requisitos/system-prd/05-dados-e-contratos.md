@@ -51,9 +51,11 @@ Fonte do schema: [Modelo de dados](../../03-arquitetura/modelo-de-dados.md) (ACE
 | `outbox` / `consumer_dedup` | delivery state, `event_id`, unique delivery key, retries, last error code |
 | `subscriptions` / `usage_records` | `tenant_id`, `plan_id`, `status`, `current_period_start`, `current_period_end`; `meter`, `quantity`, `source_event_id` (a unidade é fixa por `meter`) |
 
-Persona fica no release de configuração, sem tabela. A entidade do termo de consentimento do procedimento é `procedure_consents` (DEC-51, [ADR 0023](../../adr/0023-autentique-para-termo-de-consentimento.md)); campos de retenção dependem de JUR-22. Documentos do paciente ficam em `patient_documents` (M4) e a evolução clínica em `clinical_notes` e `clinical_note_addenda` (P1), no módulo `records` ([ADR 0024](../../adr/0024-documentos-do-paciente-e-prontuario.md)).
+Persona fica no release de configuração, sem tabela. A entidade do termo de consentimento do procedimento é `procedure_consents` (DEC-51, [ADR 0023](../../adr/0023-autentique-para-termo-de-consentimento.md)); campos de retenção dependem de JUR-22. Documentos do paciente ficam em `patient_documents` (PROJ-4) e a evolução clínica em `clinical_notes` e `clinical_note_addenda` (P1), no módulo `records` ([ADR 0024](../../adr/0024-documentos-do-paciente-e-prontuario.md)).
 
-## 5.3 Entidades de marketing (P0 foundations / P1 activation)
+## 5.3 Entidades de marketing (Meta CAPI no P0 lançamento; resto no P1)
+
+A origem do lead (SYS-MKT-03) é gravada desde o P0 técnico, em `attribution_touches` (5.2). As entidades abaixo entram no P1, salvo a Meta CAPI, que entra no P0 lançamento.
 
 | Entidade | Campos relevantes |
 |---|---|

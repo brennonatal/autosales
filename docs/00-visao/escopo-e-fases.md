@@ -2,7 +2,7 @@
 
 O que entra em cada fase da plataforma nova e o que fica fora. Ajusta as fases do [PRD](../02-requisitos/system-prd.md) (seções 1.2, 14 e 17) ao fato de a v0 já operar no WhatsApp e de a clínica piloto entrar por ele.
 
-Datas, épicos e sequência estão em [Roadmap](../05-planejamento/roadmap.md) e [Épicos](../05-planejamento/epicos.md). Este documento define só o escopo. A correspondência entre estas fases e os milestones M0 a M7 está no [Roadmap](../05-planejamento/roadmap.md). Os rótulos PRD-Mx abaixo seguem a numeração do PRD v1.0; o PRD v1.1 adota a do roadmap.
+Sequência, gates, critério de pronto e estimativas estão no [Roadmap](../05-planejamento/roadmap.md); os milestones e as dependências entre eles, nos arquivos de [Planejamento](../05-planejamento/README.md) (dependências no frontmatter). Este documento define só o escopo. O "Pronto quando" de cada fase resume o critério de pronto do roadmap, que vale em caso de divergência. Cada fase descrita aqui é uma iniciativa do [Planejamento](../05-planejamento/README.md#iniciativas-projetos-e-milestones), com o mesmo nome e na mesma ordem: Fundação (`INI-1`), P0 técnico (`INI-2`), Piloto (`INI-3`), P0 lançamento (`INI-4`), P1 (`INI-5`), P2 (`INI-6`) e P3 (`INI-7`). A correspondência entre iniciativas e os projetos PROJ-0d a PROJ-7 está no [Roadmap](../05-planejamento/roadmap.md#correspondência-entre-iniciativas-e-projetos). Os rótulos PRD-Mx abaixo seguem a numeração do PRD v1.0; o PRD v1.1 adota a do roadmap.
 
 ## O ajuste principal
 
@@ -20,7 +20,7 @@ A v0 é **referência** ([ADR 0020](../adr/0020-plataforma-do-zero-com-piso-de-f
 
 ```mermaid
 flowchart LR
-  F[Fundação<br/>M0d design + M0] --> P0T[P0 técnico<br/>mínimo para o piloto]
+  F[Fundação<br/>PROJ-0d design + PROJ-0] --> P0T[P0 técnico<br/>mínimo para o piloto]
   P0T --> PIL[Piloto<br/>clínica piloto]
   PIL --> P0L[P0 lançamento<br/>novas clínicas]
   P0L --> P1[P1<br/>Meta Ads supervisionado]
@@ -28,15 +28,15 @@ flowchart LR
   P1 --> P3[P3<br/>estúdio de conteúdo<br/>proposta]
 ```
 
-### Fundação (roadmap M0d e M0; PRD-M0)
+### Fundação (roadmap PROJ-0d e PROJ-0; PRD-M0)
 
-M0d: discovery, produto e UX, design system, marca, modelo de dados e modelo de configuração ([roadmap](../05-planejamento/roadmap.md#m0d-design-do-produto)). M0: monorepo, CI/CD, Terraform, projetos GCP, Cloud SQL, auth e RBAC, tenants, migrações, outbox, tracing, segredos, feature flags.
+PROJ-0d: discovery, produto e UX, design system, marca, modelo de dados e modelo de configuração ([roadmap](../05-planejamento/roadmap.md#proj-0d-design-do-produto)). PROJ-0: monorepo, CI/CD, Terraform, projetos GCP, Cloud SQL, auth e RBAC, tenants, migrações, outbox, tracing, segredos, feature flags.
 
-Pronto quando: staging reproduzível, testes cross-tenant, audit log, deploy com rollback. Detalhe em [04-infra](../04-infra/gcp-topologia.md).
+Pronto quando (resumo; critério no roadmap, [PROJ-0d](../05-planejamento/roadmap.md#proj-0d-design-do-produto) e [PROJ-0](../05-planejamento/roadmap.md#proj-0-foundation)): catálogo, modelo de dados, configurações e UX aceitos e design system com tema neutro (PROJ-0d); staging reproduzível, testes cross-tenant, audit log, deploy com rollback (PROJ-0). Detalhe técnico em [04-infra](../04-infra/gcp-topologia.md).
 
 ### P0 técnico: núcleo + capacidades da v0
 
-Roadmap M1, M2 e M3a (PRD-M1 e PRD-M2). Traz o WhatsApp para cá.
+Roadmap PROJ-1, PROJ-2 e PROJ-3a (PRD-M1 e PRD-M2). Traz o WhatsApp para cá.
 
 | Capacidade | Origem | Nota |
 |---|---|---|
@@ -45,63 +45,67 @@ Roadmap M1, M2 e M3a (PRD-M1 e PRD-M2). Traz o WhatsApp para cá.
 | Policy packs CFM, CFO e CFBM | PRD ADR-011 | Os três no P0 técnico (DEC-14, 10/11/2026). Revisão jurídica dos três antes do piloto (JUR-07, [R-26](../05-planejamento/riscos.md#registro)) |
 | Persona por clínica como configuração versionada | Novo (ACE-09) | A persona é escrita nas seções do release; prompts da v0 são só referência, não convertidos. Ver [Agent runtime](../03-arquitetura/agent-runtime.md) |
 | Sandbox do agente (chat web interno) | PRD | Usado para validar cada clínica antes do go-live |
-| **WhatsApp Cloud API** (inbound, outbound, mídia, templates, status, janela de 24h) | PRD P0 lançamento → **P0 técnico** | A clínica piloto opera no WhatsApp |
+| **WhatsApp Cloud API** (inbound, outbound, mídia, templates, status, janela de 24h) | P0 lançamento no PRD v1.0 → **P0 técnico** | A clínica piloto opera no WhatsApp |
 | Áudio transcrito, imagem descrita, PDF | v0 (referência) | Já em produção na v0 |
 | Buffer de mensagens em sequência, anti-loop com outros robôs | v0 (referência) | Já em produção na v0 |
 | Google Calendar: disponibilidade, reservar, remarcar, cancelar, link do Meet, reconciliação | PRD + v0 (referência) | `needs_reconciliation` é novo |
 | Handoff, opt-out, kill switch | PRD | Hoje o handoff é `ai_paused` |
-| Controles de ativação: pausa de automações por tenant, allowlist de teste do agente (F-IAG-14) | Novo | Usados no go-live da clínica piloto (DEC-46) |
 | Checagem de elegibilidade no envio (janela, template, opt-out, consentimento mínimo) | PRD invariante 8, SYS-CH-04, SYS-AUT-02 | Vale desde a clínica piloto, porque o sistema envia follow-ups e templates por conta própria. Consentimento por finalidade completo fica no P0 lançamento |
 | Reengajamento na janela e fora da janela (F-AUT-01, F-AUT-02) | v0 (referência) | Na v0: nudges e follow-ups (`send-nudges`, `send-followups`, pg_cron). No novo: `scheduled_jobs` |
-| Registro de comparecimento (`attended`/`no_show`, `attendance_source=manual_verified`) pela equipe | PRD invariante 7, SYS-SCH-08 + v0 (referência) | EP-24. Base dos indicadores de comparecimento e de origem (F-ANL-02, F-ANL-05). Na v0: marco de `vw_lead_marcos` e relatório semanal em SQL manual |
-| CRM automático (contato, oportunidade, funil) | PRD + v0 (referência) | Funis configuráveis; cada etapa mapeia para um estado canônico de oportunidade (F-CRM-03, C5) |
+| Registro de comparecimento (`attended`/`no_show`, `attendance_source=manual_verified`) pela equipe | PRD invariante 7, SYS-SCH-08 + v0 (referência) | MS-24. Base dos indicadores de comparecimento e de origem (F-ANL-02, F-ANL-05). Na v0: marco de `vw_lead_marcos` e relatório semanal em SQL manual |
+| CRM automático (contato, oportunidade, funil) | PRD + v0 (referência) | Funis configuráveis; cada etapa mapeia para um estado canônico de oportunidade (F-CRM-03, DEC-06) |
 | Origem do lead (incluindo `ctwa_clid`) | PRD + v0 (referência) | Na v0 desde 06/11/2026 |
 | Console da clínica com o que o piloto precisa: atendimento, agenda, funil, contatos, configuração do agente, templates, indicadores | v0 (referência) | Interface nova em Next.js, sem replicar telas nem menu da v0. Ver [UX e interface](../03-arquitetura/ux-e-interface.md) e [Frontend](../03-arquitetura/frontend.md) |
 | Admin da plataforma: clínicas, usuários, conexões, onboarding | v0 (referência) | Área do mesmo app `web` |
-| Alerta de agente silencioso, backlog de filas, sync de agenda | Lição operacional | Ver [Observabilidade](../04-infra/observabilidade.md) |
-| Evals do agente com dataset versionado | PRD 7.4 | Gate do M1 por segurança (zero falsa reserva, zero vazamento) e pela escolha do provider de LLM (DEC-29, DEC-46). Gate antes de ligar o agente em cada clínica |
+| Alerta de agente silencioso, backlog de filas, sync de agenda | Lição operacional | Ver [Observabilidade](../04-infra/observabilidade.md). Agente silencioso: policy no MS-07 e métrica no MS-13; backlog de filas: MS-07; sync de agenda: MS-20 ([cobertura da observabilidade](../05-planejamento/README.md#cobertura-da-observabilidade)) |
+| Evals do agente com dataset versionado | PRD 7.4 | Gate do PROJ-1 por segurança (zero falsa reserva, zero vazamento) e pela escolha do provider de LLM (DEC-29, DEC-46). Gate antes de ligar o agente em cada clínica |
 
 Os itens `*` do catálogo (copilot, alertas de KPI, reativação, gating por plano), o checkout, a Meta CAPI e o lembrete de consulta saíram do P0 técnico (DEC-13, DEC-17, DEC-46, 10/11/2026). Ver P0 lançamento.
 
-Pronto quando:
+Pronto quando (resumo; critério no roadmap, [PROJ-1](../05-planejamento/roadmap.md#proj-1-core--agente), [PROJ-2](../05-planejamento/roadmap.md#proj-2-agenda--crm) e "PROJ-3a pronto" em [PROJ-3](../05-planejamento/roadmap.md#proj-3-console-novo--piloto)):
 
 - a clínica de teste em staging opera ponta a ponta no WhatsApp;
-- as features P0 técnico do [catálogo](../02-requisitos/catalogo-de-features.md) estão entregues. O teste compara resultado, não tela;
+- as features P0 técnico do [catálogo](../02-requisitos/catalogo-de-features.md) estão entregues no console novo, com inbox em tempo real e estado do tenant aplicado (PROJ-3a). O teste compara resultado, não tela;
 - o app OAuth do Google está publicado em produção (não Testing) e a verificação dos scopes de Calendar foi iniciada ou concluída ([ADR 0014](../adr/0014-calendar-provider-google.md)). Em Testing, o refresh token expira em 7 dias.
 
-### Piloto (roadmap M3b)
+### Piloto (roadmap PROJ-3b)
 
 Onboarding e go-live da clínica piloto (estética), como qualquer cliente: cadastro assistido pela operação, configuração do zero no console, conexão do WhatsApp, OAuth do Google feito pela clínica e eval antes de ligar o agente. Sem migração de dados da v0 ([ADR 0021](../adr/0021-sem-migracao-da-v0.md)). A prontidão operacional e jurídica (runbooks, restore testado, RPO e RTO, retenção, DPAs) vem antes do go-live; ver [Roadmap](../05-planejamento/roadmap.md). Clínicas da v0 entram depois pelo mesmo onboarding. O desligamento da v0 fica fora deste plano.
 
-### P0 lançamento: novas clínicas (roadmap M4 = PRD-M3, ajustado)
+Features desta fase no [catálogo](../02-requisitos/catalogo-de-features.md): controles de ativação, com pausa de automações por tenant e allowlist de teste do agente, usados no go-live (F-IAG-14, DEC-46); atendimento mínimo de pedido do titular pela operação, com registro do pedido e anonimização do contato (F-PRV-05, MS-38); mecanismo de retenção, com expurgo em modo relatório até a JUR-12 fixar os prazos, antes do go-live, e expurgo por prazo a partir daí (F-PRV-06, MS-38, [ADR 0019](../adr/0019-retencao-e-dados-sensiveis.md)).
+
+Pronto quando (resumo; critério no roadmap, "PROJ-3b pronto" em [PROJ-3](../05-planejamento/roadmap.md#proj-3-console-novo--piloto)): piloto em staging ensaiado e equipe treinada; runbooks escritos, restore testado contra RPO e RTO, policy packs revisados, retenção e DPAs fechados; configuração da clínica piloto publicada com eval; clínica piloto no ar na plataforma nova.
+
+### P0 lançamento: novas clínicas (roadmap PROJ-4 = PRD-M3, ajustado)
 
 Abrir a plataforma para clínicas novas.
 
 | Capacidade | Nota |
 |---|---|
 | Cobrança self-service e medição de uso para clínicas novas | Checkout de assinatura (Asaas, DEC-47), plano e gating por plano (F-COB-02, F-COB-03) entram aqui (DEC-46, 10/11/2026). Sem trial (DEC-07, 10/11/2026). Excedente de `quota.conversations_month` cobrado por conversa (DEC-33, 10/11/2026), com DEC-36 fechado antes |
-| Onboarding self-service (SYS-ID-01) com Embedded Signup | Modelo B (Tech Provider + Embedded Signup) para clínicas novas, pedido no M1; a clínica piloto fica no modelo A (DEC-31, 10/11/2026; [ADR 0013](../adr/0013-whatsapp-cloud-api-direta-e-tech-provider.md)). Sem aprovação a tempo, conexão assistida (DEC-31) |
-| Consentimento por finalidade (EP-43) e revisão jurídica das bases legais | Antes de abrir (PRD ADR-009). A checagem de elegibilidade no envio já vem do P0 técnico |
-| Runbooks e testes de segurança | PRD 12.3 e 13 |
+| Onboarding self-service (SYS-ID-01) com Embedded Signup | Modelo B (Tech Provider + Embedded Signup) para clínicas novas, pedido no PROJ-1; a clínica piloto fica no modelo A (DEC-31, 10/11/2026; [ADR 0013](../adr/0013-whatsapp-cloud-api-direta-e-tech-provider.md)). Sem aprovação a tempo, conexão assistida (DEC-31) |
+| Consentimento por finalidade (MS-43) e revisão jurídica das bases legais | Antes de abrir (PRD ADR-009). A checagem de elegibilidade no envio já vem do P0 técnico |
+| Pedido do titular pelo console da clínica (F-PRV-05) e eliminação do tenant encerrado (F-PRV-06), no MS-43 | O registro do pedido pela operação, a anonimização do contato e o expurgo por prazo já vêm do Piloto (MS-38). Atribuído na revisão de 24/11/2026 |
+| Testes de segurança e critério de liberação | Testes do modelo de ameaças (PRD 10.3, MS-43) e critério de liberação do PRD 13.1. Os runbooks do PRD 12.3 já vêm do Piloto (MS-38), menos o R5 (campanha), escrito no P1 (MS-54); aqui entram o R10, webhook de pagamento ou de termo parado (MS-42), e, se o DEC-55 confirmar, a parte de nota de voz do R9 (MS-47) (atribuído na revisão de 24/11/2026) |
 | Itens que saíram do P0 técnico: copilot (F-ATD-12), alertas de KPI (F-ANL-07), reativação (F-AUT-08), unidades (F-AGN-10, salvo VER-55), agendamentos por especialista (F-ANL-03), desempenho da equipe (F-ANL-04), restante do painel do contato (F-ATD-13) | DEC-46, 10/11/2026: o piloto opera sem eles |
 | Meta CAPI (F-MKT-11) | Opt-in por clínica, desligada por padrão, sem procedimento nem dado de saúde, dados por hash, gatilho `appointment.booked`, outbox com `event_id` determinístico (DEC-13, 10/11/2026). Depende do parecer JUR-11 |
 | Lembrete automático de consulta (F-AUT-03, SYS-AUT-01/02) | Depois do go-live da clínica piloto, até o lançamento. Desligado por padrão, 1 lembrete 24 h antes (DEC-17, 10/11/2026) |
 | Pesquisa NPS (F-AUT-09) | DEC-23, 10/11/2026. Desligada por padrão. O simulador financeiro da v0 (F-ANL-08) saiu do plano (DEC-54) |
 | Termo de consentimento do procedimento (F-PRV-07) | DEC-37, 10/11/2026. Assinatura pelo Autentique (DEC-51, [ADR 0023](../adr/0023-autentique-para-termo-de-consentimento.md)). Base legal, classe de dado (saúde) e retenção em JUR-22, que bloqueia a feature |
 | Documentos do paciente (F-DOC-01 a F-DOC-04) | DEC-52, 10/11/2026, [ADR 0024](../adr/0024-documentos-do-paciente-e-prontuario.md). Modelos por serviço só com variáveis, PDF enviado pelo WhatsApp depois de `attended`, reenvio pela equipe, agente lê só os documentos enviados. Base legal e retenção em JUR-25 |
-| Nota de voz do agente com voz pronta (F-IAG-15, F-CFG-14) | Proposta (DEC-55, [ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md)). Desligada por padrão (`agent.voice.reply_mode = never`). Google Cloud TTS com vozes Chirp 3 HD (DEC-56, 11/11/2026) |
+| Nota de voz do agente com voz pronta (F-IAG-15, F-CFG-14, F-ATD-17 nas notas) | Proposta (DEC-55, [ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md)). Desligada por padrão (`agent.voice.reply_mode = never`). Google Cloud TTS com vozes Chirp 3 HD (DEC-56, 11/11/2026; provider em revisão no DEC-60) |
 
-Dois itens P0 do PRD saem desta fase (mantido no DEC-46, 10/11/2026): briefing de campanha e rascunho de textos (SYS-MKT-01, SYS-MKT-02) vão para o P1, e o widget de chat web para o site da clínica vai para o P2, sob demanda. Ver [Roadmap](../05-planejamento/roadmap.md#mudanças-em-relação-ao-prd).
+Dois itens que o PRD v1.0 punha no P0 saem desta fase (mantido no DEC-46, 10/11/2026): briefing de campanha e rascunho de textos (SYS-MKT-01, SYS-MKT-02) vão para o P1, e o widget de chat web para o site da clínica vai para o P2, sob demanda. Ver [Roadmap](../05-planejamento/roadmap.md#mudanças-em-relação-ao-prd).
 
 Entram aqui também capacidades da v0 que o [catálogo](../02-requisitos/catalogo-de-features.md) põe no P0 lançamento: cadastro self-service, score de lead, custo de envio por template, aniversários e NPS, cupom, indicações, sugestões, pagamentos e calculadora e dashboard da plataforma. O checklist de ativação (F-ONB-02) fica no P0 técnico, porque é o gate que impede ligar o agente do piloto sem agenda, WhatsApp e teste (DEC-46). A importação do site como rascunho saiu (DEC-34).
 
-Pronto quando: itens 1 a 10 da Definition of Done do PRD (seção 17), exceto a parte de campanha do item 8, que vai para o P1. Ver [Roadmap, M4](../05-planejamento/roadmap.md#m4-lançamento-público-self-service).
+Pronto quando (resumo; critério no [roadmap, PROJ-4](../05-planejamento/roadmap.md#proj-4-lançamento-público)): itens 1 a 10 da Definition of Done do PRD (seção 17), exceto a parte de campanha do item 8, que vai para o P1.
 
-### P1: marketing supervisionado e capacidade (roadmap M5 = PRD-M4)
+### P1: marketing supervisionado e capacidade (roadmap PROJ-5 = PRD-M4)
 
 | Capacidade | Nota |
 |---|---|
-| Briefing de campanha e rascunho de textos | PRD P0, movido para cá. Copy só com fatos aprovados |
+| Briefing de campanha e rascunho de textos | P0 no PRD v1.0, movido para cá. Copy só com fatos aprovados |
 | Meta Ads: conectar conta, aprovar revisão exata e verba, publicar, pausar, sincronizar métricas | PRD-M4. A Gestão de Tráfego atual só lê métricas e sugere, e o sync nunca foi agendado |
 | Teto de verba, alertas e kill switch de campanha | PRD SYS-MKT-07 |
 | Capacidade de agenda agregada para planejar campanhas | Sem identificar pacientes |
@@ -112,11 +116,11 @@ Pronto quando: itens 1 a 10 da Definition of Done do PRD (seção 17), exceto a 
 | Gestão financeira (F-FIN-06) e nota fiscal ao paciente (F-FIN-08) | Recebimentos, a receber, estornos e saldo, só do que passa pela plataforma ([ADR 0025](../adr/0025-gestao-financeira-so-com-o-que-passa-pela-plataforma.md)), liberada por plano (DEC-50). NFS-e pela subconta da clínica (VER-57) |
 | Precificação por procedimento (F-FIN-09) | Proposta ([ADR 0030](../adr/0030-precificacao-por-procedimento.md), ACE-30; fase e plano em DEC-67). Custo por procedimento a partir de parâmetros que a clínica informa (insumos, tempo do profissional, comissão, taxa de cartão, imposto), margem atual e preço sugerido por margem alvo. É estimativa: não entra nos números da gestão financeira e não muda preço sozinha |
 | DRE gerencial (F-FIN-10) | Proposta ([ADR 0031](../adr/0031-dre-gerencial.md), ACE-31; fase e plano em DEC-68). Resultado do mês em quatro linhas: receita (a da plataforma mais lançamento manual), custo dos procedimentos (da precificação), despesas fixas (lançamento manual) e marketing (gasto sincronizado do Meta Ads). É visão gerencial, não contábil nem fiscal; não muda os números da gestão financeira. Sem conciliação bancária nem contas a pagar |
-| Clone de voz da equipe e ligações recebidas no WhatsApp (F-CFG-15, F-IAG-16, F-ATD-17, F-PRV-08) | Proposta (DEC-55, [ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md)). WhatsApp Calling com mídia na ElevenLabs Enterprise, com retenção zero (DEC-56), e cérebro no runtime único; sem transferência ao vivo (DEC-59); só transcrito |
+| Clone de voz da equipe e ligações recebidas no WhatsApp (F-CFG-15, F-IAG-16, F-ATD-17 nas ligações, F-PRV-08) | Proposta (DEC-55, [ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md)). WhatsApp Calling com mídia na ElevenLabs Enterprise, com retenção zero (DEC-56), e cérebro no runtime único; sem transferência ao vivo (DEC-59); só transcrito |
 
-Pronto quando: gate do Marketing P1 do PRD (seção 17).
+Pronto quando (resumo; critério no [roadmap, PROJ-5](../05-planejamento/roadmap.md#proj-5-marketing-p1)): gate do Marketing P1 do PRD (seção 17), com campanha Meta aprovada, publicada e pausável e atribuição com dados reais; o paciente paga pelo link do agente, o sinal obrigatório só confirma o horário com o evento do Asaas e a clínica vê recebimentos e emite nota fiscal (F-FIN-01 a F-FIN-08); o documento do prontuário só sai com a aprovação do profissional (F-DOC-05, F-DOC-06). Propostas: voz, precificação por procedimento e DRE gerencial, cada uma com o seu teste de aceite.
 
-### P2: otimização limitada (roadmap M6 = PRD-M5)
+### P2: otimização limitada (roadmap PROJ-6 = PRD-M5)
 
 | Capacidade | Nota |
 |---|---|
@@ -124,12 +128,16 @@ Pronto quando: gate do Marketing P1 do PRD (seção 17).
 | Ajustes automáticos dentro de envelope aprovado (L3) | L4 proibido |
 | Múltiplas unidades por tenant | PRD. O atendimento presencial por unidade fica no P0 lançamento, salvo VER-55 (DEC-46, 10/11/2026); P2 é a gestão de várias unidades |
 | Integração com ERPs clínicos | Sob demanda |
-| Widget de chat web para o site da clínica | PRD P0, movido para cá. Sob demanda |
+| Widget de chat web para o site da clínica | P0 no PRD v1.0, movido para cá. Sob demanda |
 | Ligação feita pelo agente (F-IAG-17) e telefone comum | Proposta (DEC-55). Só transacional, com permissão de ligação. Telefone comum (PSTN) sob demanda (VER-62) |
 
-### P3: estúdio de conteúdo e estrategista (roadmap M7, proposta)
+Sob demanda quer dizer que o item só é criado e executado com cliente pedindo: integração com ERP, widget de chat web e telefone comum. O resto da tabela é planejado no PROJ-6, inclusive a ligação feita pelo agente, que segue proposta (DEC-55). Decidido em 21/11/2026; escopo e esforço de cada milestone seguem no DEC-44.
 
-Proposta em [ADR 0028](../adr/0028-estudio-de-conteudo-e-estrategista-de-campanhas.md), [ADR 0029](../adr/0029-geracao-de-midia-por-api-de-fornecedor.md) e [ADR 0032](../adr/0032-edicao-de-video-por-plano-de-edicao.md) (edição de vídeo, ACE-32); fase e escopo em DEC-62. Não existe no PRD v1.0. Depende do P1 (conexão Meta, aprovação, métricas), não do P2: a ordem entre P2 e P3 é decisão do dono.
+O tema escuro do console não está na tabela: só tema claro no lançamento e escuro depois da marca (DEC-39, 10/11/2026). Fica no PROJ-6, sob demanda e sem milestone próprio (atribuído na revisão de 24/11/2026; não fazia parte da decisão de 21/11/2026).
+
+### P3: estúdio de conteúdo e estrategista (roadmap PROJ-7, proposta)
+
+Proposta em [ADR 0028](../adr/0028-estudio-de-conteudo-e-estrategista-de-campanhas.md), [ADR 0029](../adr/0029-geracao-de-midia-por-api-de-fornecedor.md) e [ADR 0032](../adr/0032-edicao-de-video-por-plano-de-edicao.md) (edição de vídeo, ACE-32); fase e escopo em DEC-62. Não existe no PRD v1.0. Depende do P1 (conexão Meta, aprovação, métricas e recomendação por capacidade agregada), não do P2: a ordem entre P2 e P3 é decisão do dono.
 
 | Capacidade | Nota |
 |---|---|
@@ -139,11 +147,11 @@ Proposta em [ADR 0028](../adr/0028-estudio-de-conteudo-e-estrategista-de-campanh
 | Posts orgânicos em Instagram e Facebook (F-CNT-06 a F-CNT-09) | Calendário, aprovação da revisão exata, publicação na hora ou agendada, métricas. Depende das permissões da Meta (VER-65) |
 | Agente estrategista de campanhas (F-MKT-14) | Lê métricas da Meta, atribuição interna e capacidade agregada; propõe plano de campanhas, criativos e posts. Não publica nem gasta: cada item passa pela aprovação do P1 (DEC-66) |
 
-Pronto quando: a clínica recebe um plano do estrategista, aceita um item, gera o criativo com a própria mídia, aprova a revisão e vê o post publicado e medido; AT-31 a AT-33 passam. Edição de vídeo: AT-36 passa.
+Pronto quando (resumo; critério no [roadmap, PROJ-7](../05-planejamento/roadmap.md#proj-7-estúdio-de-conteúdo-p3)): a clínica recebe um plano do estrategista, aceita um item, gera o criativo com a própria mídia, aprova a revisão e vê o post publicado e medido; AT-31 a AT-33 passam. Edição de vídeo: AT-36 passa.
 
 ### Backlog do Glow Hub
 
-Itens do backlog atual (repositório privado `glow-hub-docs`, `docs/01-produto/backlog.md`) que não estão no PRD. Ficam para depois do P0 técnico e são priorizados em [Épicos](../05-planejamento/epicos.md):
+Itens do backlog atual (repositório privado `glow-hub-docs`, `docs/01-produto/backlog.md`) que não estão no PRD. Ficam para depois do P0 técnico e são priorizados em [Planejamento](../05-planejamento/README.md):
 
 - Tempo médio de resposta humana por atendente.
 - Alerta de lead quente.
@@ -152,7 +160,7 @@ Itens do backlog atual (repositório privado `glow-hub-docs`, `docs/01-produto/b
 - Alerta de margem no orçamento.
 - Ignorar agradecimentos repetidos depois de encerrada a conversa.
 - Score de lead com refinamento por IA. O score da v0 vai para o backend no P0 lançamento.
-- Modo em que a IA observa o humano antes de assumir (grande escopo). P2, sob demanda.
+- Modo em que a IA observa o humano antes de assumir (grande escopo). Candidato ao P2; sem feature até ser priorizado (DEC-43).
 
 "Ativar Gestão de Tráfego" (alta prioridade no backlog) é coberto pelo P1. Termo de consentimento entra no P0 lançamento (DEC-37). Evolução clínica (prontuário mínimo) entra no P1 (DEC-38); anamnese e vertical cirúrgico seguem fora.
 
@@ -194,4 +202,4 @@ União do PRD (seção 1.2) com o fora de escopo e as decisões de produto tomad
 
 Status consolidado em [Pendências](../pendencias/README.md).
 
-Fases propostas da voz e das ligações: DEC-55. Fase e escopo do Estúdio de conteúdo (P3): DEC-62. Edição de vídeo: ACE-32; origem da trilha sonora: DEC-70. Itens resolvidos: seções Resolvidas de [Pendências](../pendencias/README.md).
+Fases propostas da voz e das ligações: DEC-55. Fase e plano da precificação por procedimento e da DRE gerencial (P1): DEC-67 e DEC-68. Fase e escopo do Estúdio de conteúdo (P3): DEC-62. Edição de vídeo: ACE-32; origem da trilha sonora: DEC-70. Itens resolvidos: arquivos de resolvidas de [Pendências](../pendencias/README.md) (`pendencias/resolvidas/`).

@@ -26,12 +26,12 @@ flowchart LR
 3. `/setup/clinic`: cidade, fuso (sugerido pela cidade), endereço e horário de funcionamento da unidade principal (gravados na unidade, U6).
 4. `/setup/services`: pelo menos um serviço. Importar dados do site como rascunho de configuração fica fora (DEC-34, 10/11/2026).
 5. `/setup/professionals`: pelo menos um profissional com grade. Conectar o Google é opcional neste ponto; sem agenda conectada o checklist avisa que o agente não agenda sozinho (F-ONB-02).
-6. `/setup/agent`: escolher ponto de partida (ex.: "agenda avaliações", "só qualifica"), nome e tom. O formulário mostra o piso de declaração de IA (`when_asked`, DEC-15).
+6. `/setup/agent`: escolher ponto de partida (ex.: "agenda avaliações", "só qualifica"), nome e tom. O formulário mostra o piso de declaração de IA (`when_asked`, DEC-15). Cada ponto de partida é um modelo de valores de `agent.*` versionado no `platform_bundle` e avaliado pela suíte de eval. Quando escolhido, é copiado para o rascunho da clínica, que edita e publica como qualquer rascunho. Até o P0 lançamento só existe "agenda avaliações" (MS-16); os demais entram no MS-40 (decidido em 25/11/2026).
 7. `/setup/try`: Simulador abre com a mensagem "Oi, quanto custa?" sugerida. Rótulo "Simulação: nada é enviado nem reservado". Ferramentas chamadas aparecem ao lado.
 8. O checklist mostra o restante: WhatsApp (com a verificação do negócio na Meta antes, L20), Google por profissional, templates obrigatórios, plano. Cada item diz se bloqueia o go-live e de qual item depende.
 9. `/setup/go-live`: revisão, publicação (step-up) e ativação. Se faltar pagamento ou WhatsApp, o botão fica desabilitado com o motivo (F-COB-01).
 
-Até o P0 lançamento, os passos 1 e 2 são da operação (`/admin/tenants/new`) e o dono entra por convite. Os passos 3 em diante são iguais, feitos pelo dono ou pela operação em modo suporte.
+Até o P0 lançamento, os passos 1 e 2 são da operação (`/admin/tenants/new`) e o dono entra por convite. Os passos 3 em diante são iguais, feitos pelo dono ou pela operação em modo suporte. A exceção é o plano (passos 8 e 9): o checkout e `/setup/plan` só chegam no P0 lançamento (DEC-46). Até lá a operação marca a conta como cortesia na área admin (F-OPS-01, MS-33), e a assinatura `active` que isso cria conta como o pagamento do passo 9 ([estados](../modelo-de-dados/estados-e-enums.md#identity-billing-e-plataforma); atribuído na revisão de 24/11/2026).
 
 ## 2. Atendimento com handoff e devolução ao agente
 
@@ -65,7 +65,7 @@ sequenceDiagram
 
 ## 3. Agendar, remarcar e cancelar
 
-Mutações respondem 202 e o resultado chega por SSE, com polling de reserva enquanto o cartão está pendente ([Frontend](../frontend.md#inbox-em-tempo-real-sse)).
+Horário já reservado pela plataforma, regra descumprida e chave de idempotência repetida voltam na própria request (409 ou 422), e a tela mostra o erro na hora. As outras respostas são 202, e o resultado chega por SSE, com polling de reserva enquanto o cartão está pendente ([Frontend](../frontend.md#inbox-em-tempo-real-sse); [PRD 6.3](../../02-requisitos/system-prd/06-apis-e-tools.md); decidido em 25/11/2026).
 
 **Agendar**
 
@@ -75,7 +75,7 @@ Mutações respondem 202 e o resultado chega por SSE, com polling de reserva enq
 4. "Reservar" gera `Idempotency-Key`. O cartão vira "Verificando na agenda".
 5. Resultado:
    - `confirmed`: "Confirmado pelo calendário · verificado às HH:MM". Só aqui a UI oferece "Enviar confirmação ao paciente".
-   - Horário tomado na revalidação: "Esse horário acabou de ser ocupado", com a grade atualizada.
+   - Horário tomado (na hora, por outra reserva da plataforma, ou depois, na revalidação no calendário): "Esse horário acabou de ser ocupado", com a grade atualizada.
    - `failed`: motivo e o que fazer (ex.: "Agenda de {profissional} desconectada. Reconectar").
    - `needs_reconciliation`: "Precisa de conferência", item em Hoje, ações "Conferir de novo no calendário" e "Abrir no Google Calendar". A UI não sugere reservar de novo, para não duplicar evento.
 
@@ -153,7 +153,7 @@ flowchart LR
 
 ## 8. Editar e exportar vídeo (P3, proposta)
 
-Desenho em [ADR 0032](../../adr/0032-edicao-de-video-por-plano-de-edicao.md) (ACE-32). O navegador só edita o plano de edição; prévia e arquivo final saem do render no `worker`. Mutações respondem 202 e o resultado chega por SSE.
+Desenho em [ADR 0032](../../adr/0032-edicao-de-video-por-plano-de-edicao.md) (ACE-32). O navegador só edita o plano de edição; prévia e arquivo final saem do render no `worker-media` (fila `content-render`); a transcrição da legenda roda no `worker`. Mutações respondem 202 e o resultado chega por SSE.
 
 1. Em `/marketing/content/[itemId]`, "Editar vídeo" abre `/marketing/content/[itemId]/edit`. Vale para vídeo gerado e para vídeo próprio da Biblioteca. Vídeo acima da duração máxima do plano bloqueia a prévia e a exportação e diz o limite.
 2. Clipes: ordenar, cortar início e fim de cada um e escolher a transição entre eles (corte seco, fade, dissolve). Em vídeo com avatar, a ordem das cenas com fala é fixa e o corte só vale nos limites de cena (remover cena inteira das pontas); reordenar cenas e cortar dentro da fala ficam desabilitados, com o motivo.
@@ -165,3 +165,12 @@ Desenho em [ADR 0032](../../adr/0032-edicao-de-video-por-plano-de-edicao.md) (AC
 8. "Gerar prévia" usa o plano salvo; com mudança pendente, a tela salva antes. "Renderizando prévia" e depois "Prévia pronta", em baixa resolução e com o selo "Prévia: não publicável".
 9. "Exportar" também usa o plano salvo. A tela mostra o custo estimado e o que resta do teto diário antes de confirmar. Estado "Renderizando (etapa N de M)", com uma etapa por proporção. Etapa que falhou mostra o motivo e "Tentar de novo" só nela; as etapas prontas não são refeitas.
 10. Os arquivos exportados aparecem no item e na Biblioteca como "Editado", com marca de IA quando algum insumo foi gerado por IA, e podem ser baixados. Aprovar só fica disponível depois do export concluído das proporções dos destinos; aprovar e publicar seguem o fluxo 7, passos 6 e 8, e cada destino recebe a saída da sua proporção.
+
+## Protótipos e teste com as clínicas
+
+Decidido em 25/11/2026 (MS-92, VER-11). Os fluxos 2, 3 e 4 são testados com as equipes das clínicas A e B antes de o PROJ-3a construir as telas deles. O fluxo 1 é testado no MS-40, com usuários de fora.
+
+- Formato: protótipo navegável em HTML estático, gerado com agentes de IA (DEC-02), sem backend e só com dados fictícios. Mostra as telas e os estados do fluxo como estão neste doc, no [Inventário de telas](inventario-de-telas.md) e nos [Padrões de estado](padroes-de-estado.md).
+- Quem testa: por clínica, ao menos uma pessoa de cada persona que usa o fluxo ([Personas e jobs](../ux-e-interface.md#personas-e-jobs)): recepção/atendente nos fluxos 2 e 3, profissional no fluxo 3, dono no fluxo 4.
+- Passa quando: cada pessoa conclui as tarefas do fluxo sem ajuda. O que travar vira ajuste neste doc, e o passo ajustado é testado de novo antes da construção.
+- Registro: síntese sem dados de clínica na linha Resolvida da VER-11 ([verificações](../../pendencias/verificacoes.md)). O link do protótipo vai na issue da área do MS-92 no Linear.

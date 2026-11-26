@@ -1,6 +1,6 @@
 # 0002. Região e residência de dados
 
-- **Status:** Aceita (10/11/2026, ACE-02; cópia de backup fora da região: opção A até o M4, DEC-35)
+- **Status:** Aceita (10/11/2026, ACE-02; cópia de backup fora da região: opção A até o PROJ-4, DEC-35)
 - **Data:** 08/11/2026
 - **Relacionadas:** [0001](0001-migracao-total-para-gcp.md), [0007](0007-cloud-sql-postgres-e-rls.md), [0011](0011-segredos-kms-e-secret-manager.md), [0012](0012-provider-de-llm.md), [0019](0019-retencao-e-dados-sensiveis.md), PRD ADR-001 e ADR-010
 
@@ -27,11 +27,11 @@
    - **Ordem (passo 0 do Terraform em `ops`):** Organization ativa (Cloud Identity ou Workspace), local padrão do Logging na org, org policy de localização e só então criação dos projetos `autosales-*`. O local padrão da org vale só para projetos criados depois.
    - **Sem Organization:** org policy e local padrão não existem. Local explícito em todo recurso do Terraform e check no CI que rejeita recurso sem local ou fora de `southamerica-east1`.
 3. **Alta disponibilidade:** dentro da região, via HA regional do Cloud SQL (duas zonas, a partir do go-live da clínica piloto, DEC-05) e Cloud Run regional.
-4. **Cópia fora da região:** opção A, só `southamerica-east1`, até o M4 (DEC-35, 10/11/2026). Ver abaixo.
+4. **Cópia fora da região:** opção A, só `southamerica-east1`, até o PROJ-4 (DEC-35, 10/11/2026). Ver abaixo.
 
 ### Cópia de backup fora da região
 
-Decidido no DEC-35 (10/11/2026): opção A até o M4 (ver **Decisão** abaixo; histórico em [decisões resolvidas](../pendencias/decisoes.md#resolvidas)). A tabela fica como base da reavaliação no M4.
+Decidido no DEC-35 (10/11/2026): opção A até o PROJ-4 (ver **Decisão** abaixo; histórico em [decisões resolvidas](../pendencias/resolvidas/decisoes.md)). A tabela fica como base da reavaliação no PROJ-4.
 
 | Opção | Protege contra | Transferência internacional | Custo/complexidade |
 |---|---|---|---|
@@ -43,7 +43,7 @@ Decidido no DEC-35 (10/11/2026): opção A até o M4 (ver **Decisão** abaixo; h
 
 Critérios: RPO/RTO acordados (RPO 5 min, RTO 1 h, DEC-28, em [0007](0007-cloud-sql-postgres-e-rls.md)), parecer jurídico sobre art. 33 e cláusulas-padrão com o Google, custo, histórico de indisponibilidade regional.
 
-**Decisão (DEC-35, 10/11/2026):** opção A no P0 e até o lançamento público (M4 do [roadmap](../05-planejamento/roadmap.md) e do PRD v1.1). Reavaliar B no M4, com o parecer jurídico (JUR-13). Perda total de uma região é improvável perto dos riscos já observados no as-is (erro de configuração, credencial expirada).
+**Decisão (DEC-35, 10/11/2026):** opção A no P0 e até o lançamento público (PROJ-4 do [roadmap](../05-planejamento/roadmap.md) e do PRD v1.1). Reavaliar B no PROJ-4, com o parecer jurídico (JUR-13). Perda total de uma região é improvável perto dos riscos já observados no as-is (erro de configuração, credencial expirada).
 
 ## Alternativas consideradas
 
@@ -74,6 +74,6 @@ Status consolidado em [Pendências](../pendencias/README.md).
 - [ ] Existe Organization GCP (Cloud Identity ou Workspace) para aplicar org policies e local padrão de logs. Sem ela, vale o fallback da Decisão.
 - [ ] Bucket Lock no bucket de backup impede apagar o projeto de prod enquanto houver objeto retido (lien).
 - [ ] Parecer jurídico sobre transferência internacional para backup e para LLM.
-- [ ] Reavaliar a cópia fora da região (opção B) no M4 (DEC-35). Uma cópia de backup sozinha não sobe em Santiago. Pré-requisitos a avaliar junto (proposta da revisão de infraestrutura de 12/11/2026, ACE-39): chave KMS para `pii-fields` e `tenant-credentials` acessível fora de São Paulo, réplica do Artifact Registry, tfstate fora da região e Terraform parametrizado por região.
+- [ ] Reavaliar a cópia fora da região (opção B) no PROJ-4 (DEC-35; reavaliação no DEC-73, MS-43). Uma cópia de backup sozinha não sobe em Santiago. Pré-requisitos a avaliar junto (proposta da revisão de infraestrutura de 12/11/2026, ACE-39): chave KMS para `pii-fields` e `tenant-credentials` acessível fora de São Paulo, réplica do Artifact Registry, tfstate fora da região e Terraform parametrizado por região.
 - [ ] Fornecedores de geração de mídia do P3 (proposta) processam fora do Brasil roteiro, mídia da clínica e rosto e voz da equipe, sem dado de paciente: exceção a aceitar com as salvaguardas da [ADR 0029](0029-geracao-de-midia-por-api-de-fornecedor.md) item 9 (JUR-30, JUR-32).
-- [x] Provider de voz processa fora do Brasil: exceção aceita com salvaguardas, sem retenção e sem treino (Google Cloud TTS em endpoint regional no M4; ElevenLabs nos EUA com ZRM e DPA no M5) ([ADR 0026](0026-voz-do-agente-provider-nota-de-voz-e-clone.md) item 10, JUR-27, 11/11/2026).
+- [x] Provider de voz processa fora do Brasil: exceção aceita com salvaguardas, sem retenção e sem treino (Google Cloud TTS em endpoint regional no PROJ-4; ElevenLabs nos EUA com ZRM e DPA no PROJ-5) ([ADR 0026](0026-voz-do-agente-provider-nota-de-voz-e-clone.md) item 10, JUR-27, 11/11/2026).

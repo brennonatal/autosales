@@ -45,7 +45,7 @@ flowchart TB
 | Lista e detalhe | Lista e detalhe lado a lado; painel do contato como terceira coluna | Lista e detalhe em duas colunas; painel do contato abre em gaveta | Lista e detalhe em telas separadas |
 | Barra superior | Clínica ativa (no P0, uma clínica por usuário, DEC-09; seletor só quando houver mais de uma), busca global, estado do agente, estado da conexão em tempo real, notificações, menu do usuário | Igual ao desktop, busca como ícone | Título da tela, busca, estado do agente |
 | Contadores | Hoje: itens da fila. Conversas: não lidas e "precisa de humano" | Iguais, nos ícones | Iguais, na barra inferior |
-| Busca global | `Ctrl/⌘ K`: contato por nome ou telefone, conversa, agendamento, tela de configuração | Igual | Ícone de busca abre a mesma busca em tela cheia |
+| Busca global | `Ctrl/⌘ K`: contato por nome ou telefone, conversa, agendamento, tela de configuração. Sem rota própria na `api`: o `web` consulta em paralelo as buscas das listagens (conversas pelo nome ou telefone do contato, como na lista de `/inbox`; contatos pelo nome ou telefone, como em `/contacts`; próximos agendamentos dos contatos achados) e busca as telas de configuração localmente; cada consulta aplica o tenant da sessão e o RBAC da sua rota, e não há busca por texto de mensagem (DEC-40) (decidido em 25/11/2026) | Igual | Ícone de busca abre a mesma busca em tela cheia |
 | Item fora do plano | Aparece com cadeado. Dono vê o que libera e como assinar; demais papéis veem "Disponível em outro plano, fale com o dono" | Igual | Igual |
 | Item sem permissão | Não aparece no menu. Acesso direto por URL mostra o estado "Sem permissão" | Igual | Igual |
 
@@ -54,7 +54,7 @@ Cadeado por entitlement (chaves em [Configurações, entitlements por plano](../
 | Entitlement | Onde aparece o cadeado |
 |---|---|
 | `module.marketing` | Área Marketing inteira; envio de conversões em Conexões |
-| `module.relationship` | Automações de aniversário e pesquisa de satisfação; aba Satisfação de Resultados; segmento "Aniversariantes" |
+| `module.relationship` | Automações de aniversário, pesquisa de satisfação e reativação automática (F-AUT-08; a ação manual pela lista de reativação existe sem a automação); aba Satisfação de Resultados; segmento "Aniversariantes" |
 | `module.advanced_analytics` | Abas Equipe e Origem de Resultados |
 | `module.voice`, `module.voice_clone`, `module.voice_calls` (proposta) | Voz do agente: modo de resposta por voz, Clone de voz e bloco de ligações; ligações por número em Conexões |
 | `module.content`, `module.content_avatar` (P3, proposta) | Conteúdo, Biblioteca, Plano da IA e Avatar em Marketing; Instagram e Página em Conexões |
@@ -78,4 +78,4 @@ Referência para o menu. Quem aplica é a `api` ([RBAC](../seguranca-e-lgpd.md#r
 
 Documentos do paciente (P0 lançamento) não aparecem para `read_only`. Evolução clínica (P1) aparece só para o profissional vinculado ao agendamento e para o `owner` (JUR-24).
 
-Publicar, Conexões, Equipe, Plano, Privacidade e Auditoria ficam com `owner` ([RBAC](../seguranca-e-lgpd.md#rbac)). O texto do termo de consentimento e os modelos de documento (M4) e Pagamentos (P1) também: só o `owner` edita e publica; `staff` vê em leitura (proposta, DEC-53; [Quem edita](../configuracoes/ciclo-de-vida.md#quem-edita)). Os parâmetros de custo da Precificação (`/finance/pricing`, P1, proposta, ACE-30) seguem a mesma linha: só o `owner` vê e edita (ADR 0030). A DRE gerencial (`/finance/income-statement`, P1, proposta, ACE-31) também: só o `owner` vê a tela e edita os lançamentos manuais (ADR 0031).
+Publicar, Conexões, Equipe, Plano, Privacidade e Auditoria ficam com `owner` ([RBAC](../seguranca-e-lgpd.md#rbac)). O texto do termo de consentimento e os modelos de documento (PROJ-4) e Pagamentos (P1) também: só o `owner` edita e publica; `staff` vê em leitura (proposta, DEC-53; [Quem edita](../configuracoes/ciclo-de-vida.md#quem-edita)). Os parâmetros de custo da Precificação (`/finance/pricing`, P1, proposta, ACE-30) seguem a mesma linha: só o `owner` vê e edita (ADR 0030). A DRE gerencial (`/finance/income-statement`, P1, proposta, ACE-31) também: só o `owner` vê a tela e edita os lançamentos manuais (ADR 0031).

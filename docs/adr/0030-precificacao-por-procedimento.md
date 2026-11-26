@@ -49,10 +49,10 @@
    Buffers de antes e depois não entram no tempo. Serviço sem linha em `service_costs`, ou com custo direto igual a 0, aparece como "sem custo informado".
 8. **O preço sugerido não muda preço.** A tela oferece um atalho para editar o preço do serviço no rascunho da configuração. O caminho de sempre continua: rascunho, validação e publicação, e só o publicado tem efeito.
 9. **O agente não vê nada disso.** Custo, margem e preço sugerido não entram em prompt, contexto, memória nem resultado de tool, e não há tool nova. O agente segue lendo preço só de `services[].price_info` do release publicado.
-10. **Cálculo síncrono e puro na `api`**, feito na leitura; o resultado não é gravado. Sem efeito externo, fila, cron nem recurso GCP novo. `payments` passa a ler `clinic_config.public` de forma síncrona; a aresta entra no grafo junto com as demais do módulo (EP-56).
+10. **Cálculo síncrono e puro na `api`**, feito na leitura; o resultado não é gravado. Sem efeito externo, fila, cron nem recurso GCP novo. `payments` passa a ler `clinic_config.public` de forma síncrona; a aresta entra no grafo junto com as demais do módulo (MS-56).
 11. **Quem vê e quem edita.** Só o `owner` vê e edita, na linha do que o DEC-53 recomenda para dado financeiro: é o único papel que vê `/finance` hoje (ator de F-FIN-06; [Visibilidade por papel](../03-arquitetura/ux-e-interface/arquitetura-de-informacao.md#visibilidade-por-papel)).
 
-Requisito em [PRD seção 3](../02-requisitos/system-prd/03-requisitos-funcionais.md) (SYS-PAY-09, AT-34), feature em [Catálogo › Pagamentos e financeiro](../02-requisitos/catalogo-de-features/pagamentos-e-documentos.md#pagamentos-e-financeiro-fin) (F-FIN-09), tabelas em [Modelo de dados](../03-arquitetura/modelo-de-dados/billing.md#precificação-p1-proposta), rota em [Mapa de rotas](../03-arquitetura/ux-e-interface/mapa-de-rotas.md) e tela em [Inventário de telas](../03-arquitetura/ux-e-interface/inventario-de-telas.md), épico EP-96 em [Épicos › M5](../05-planejamento/epicos/m5-marketing-p1.md).
+Requisito em [PRD seção 3](../02-requisitos/system-prd/03-requisitos-funcionais.md) (SYS-PAY-09, AT-34), feature em [Catálogo › Pagamentos e financeiro](../02-requisitos/catalogo-de-features/pagamentos-e-documentos.md#pagamentos-e-financeiro-fin) (F-FIN-09), tabelas em [Modelo de dados](../03-arquitetura/modelo-de-dados/billing.md#precificação-p1-proposta), rota em [Mapa de rotas](../03-arquitetura/ux-e-interface/mapa-de-rotas.md) e tela em [Inventário de telas](../03-arquitetura/ux-e-interface/inventario-de-telas.md), milestone MS-96 em [Planejamento › PROJ-5b](../05-planejamento/iniciativas/5-p1/proj-5b-pagamento-e-financeiro/README.md).
 
 ## Fora do escopo
 
@@ -93,7 +93,7 @@ Requisito em [PRD seção 3](../02-requisitos/system-prd/03-requisitos-funcionai
 Status consolidado em [Pendências](../pendencias/README.md).
 
 - [ ] Desenho da precificação: tabelas, fórmula, padrões da clínica e quem vê e edita (ACE-30).
-- [ ] Fase, milestone e plano (DEC-67); em que plano entra `module.financial` segue em DEC-50.
+- [ ] Fase, projeto e plano (DEC-67); em que plano entra `module.financial` segue em DEC-50.
 - [ ] Rateio de custo fixo da clínica por atendimento: as clínicas pedem? Hoje fora do escopo.
 - [ ] Buffers do serviço entram no tempo do profissional?
 - [ ] Taxa de cartão única ou média ponderada por meio de pagamento, a partir das cobranças da plataforma.

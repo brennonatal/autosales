@@ -57,7 +57,7 @@ Módulo `core` · Dados — · Retenção OPERACIONAL (24 h)
 | `idempotency_key` | text | N | | |
 | `request_hash` | bytea | N | | Corpo diferente com a mesma chave: 409 `IDEMPOTENCY_CONFLICT` |
 | `user_id` | uuid | S | | → `users` |
-| `status` | text | N | `'in_progress'` | `in_progress`, `completed` |
+| `status` | text | N | `'in_progress'` | `in_progress`, `completed`. Repetição com a original em `in_progress`: 409 `IDEMPOTENCY_IN_PROGRESS`; `in_progress` com `updated_at` de mais de 60 s é órfã e pode ser retomada ([backend](../backend-e-modulos.md#idempotência); decidido em 25/11/2026) |
 | `response_status` | smallint | S | | |
 | `response_body` | jsonb | S | | Só IDs e estados; nada de conteúdo |
 | `expires_at` | timestamptz | N | | |
@@ -95,7 +95,7 @@ Módulo `core` (cada módulo grava os próprios eventos via `core`) · Dados —
 
 ## `audit_logs`
 
-Quem fez o quê (NFR-07, F-PRV-04). Append-only: o papel de runtime só tem `INSERT` e `SELECT`.
+Quem fez o quê (NFR-07, F-PRV-04). Append-only: o papel de runtime só tem `INSERT` e `SELECT`. A policy version do NFR-07 fica no registro mutado ([`policy_version` em cada decisão](../configuracoes/ciclo-de-vida.md#policy_version-em-cada-decisão)), não nesta tabela (decidido em 25/11/2026).
 
 Módulo `policy` · Dados — (`metadata_redacted` sem PII) · Retenção LEGAL · `tenant_id` nulo só em ação de plataforma sem tenant · PK `id`
 

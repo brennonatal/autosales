@@ -84,7 +84,7 @@ Convenções:
 | Origem | `attribution_touches` (enum `touch_source`); `opportunities.origin_touch_id` | `conversations.lead_source`, `ctwa_clid` | Sem origem observada: `unknown`, exibido como "Desconhecido" |
 | Reengajamento na janela | `automations.reengagement_in_window`; `scheduled_jobs` | `send-nudges` (pg_cron) | F-AUT-01. O painel da v0 chama de "lembrete" |
 | Reengajamento fora da janela | `automations.reengagement_after_window`; `scheduled_jobs` | `send-followups` (pg_cron) | F-AUT-02, por template |
-| Lembrete de consulta | `scheduled_jobs` (SYS-AUT-01/02) | — (confirmação manual no D-1) | Novo. P0 lançamento (M4), desligado por padrão (DEC-17, 10/11/2026) |
+| Lembrete de consulta | `scheduled_jobs` (SYS-AUT-01/02) | — (confirmação manual no D-1) | Novo. P0 lançamento (PROJ-4), desligado por padrão (DEC-17, 10/11/2026) |
 | Aniversários, reativação | Segmentos de Contatos + `automations` | `patients`, `appointments` | F-AUT-07 (data de nascimento como campo opcional, DEC-10), F-AUT-08 |
 | Pesquisa de satisfação | `survey_responses` | `nps_responses` | F-AUT-09. P0 lançamento, desligada por padrão (DEC-23, 10/11/2026) |
 
@@ -141,8 +141,8 @@ Convenções:
 | Tech Provider / Embedded Signup | Modelo da Meta em que a própria clínica conecta o número pela plataforma ([ADR 0013](../adr/0013-whatsapp-cloud-api-direta-e-tech-provider.md)) |
 | CAPI | Meta Conversions API |
 | `ctwa_clid` | Identificador de clique em anúncio click-to-WhatsApp |
-| Clínica piloto | Primeira clínica (estética) na plataforma nova. Entra por onboarding normal, configurada do zero, sem dados da v0 (M3b, [ADR 0021](../adr/0021-sem-migracao-da-v0.md)) |
-| TTS | Texto em fala. Google Cloud TTS no M4 e ElevenLabs no M5 (DEC-56, [ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md)) |
+| Clínica piloto | Primeira clínica (estética) na plataforma nova. Entra por onboarding normal, configurada do zero, sem dados da v0 (PROJ-3b, [ADR 0021](../adr/0021-sem-migracao-da-v0.md)) |
+| TTS | Texto em fala. Google Cloud TTS no PROJ-4 e ElevenLabs no PROJ-5 (DEC-56, [ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md)) |
 | WhatsApp Calling | Ligações de voz pela Cloud API, ligadas por número; a Meta entrega a chamada por SIP ao provider de voz ([ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md)) |
 | SIP | Protocolo de sinalização de chamada usado entre a Meta e o provider de voz |
 | Custom LLM | Modo do agente de voz em que o provider chama o nosso serviço `voice` a cada fala; cérebro e tools ficam no `autosales` |

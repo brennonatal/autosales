@@ -13,7 +13,7 @@ erDiagram
 
 ## `attribution_touches`
 
-Origem observada do lead (SYS-MKT-03). Gravada uma vez por observação; nada é inferido. Substitui `lead_sources` do PRD 5.2, que vira o enum `source`.
+Origem observada do lead (SYS-MKT-03). Gravada uma vez por observação; nada é inferido. Sem observação não há linha: `opportunities.origin_touch_id` fica nulo e é lido como `unknown` (decidido em 25/11/2026). Substitui `lead_sources` do PRD 5.2, que vira o enum `source`.
 
 Módulo `analytics` · Dados PII (`click_id`) · Retenção TRANSACIONAL
 
@@ -22,7 +22,7 @@ Módulo `analytics` · Dados PII (`click_id`) · Retenção TRANSACIONAL
 | `contact_id` | uuid | N | | → `contacts` |
 | `conversation_id` | uuid | S | | → `conversations`, na FK composta `(tenant_id, conversation_id, contact_id)`: a conversa é do mesmo contato |
 | `source` | text | N | | [`touch_source`](estados-e-enums.md#analytics) |
-| `capture_method` | text | N | | `ctwa_referral`, `utm`, `message_text`, `staff_action`, `default` |
+| `capture_method` | text | N | | [`capture_method`](estados-e-enums.md#analytics): `ctwa_referral`, `utm`, `message_text`, `staff_action` |
 | `confidence` | text | N | | `high`, `medium`, `low` |
 | `is_first_touch` | boolean | N | false | |
 | `external_campaign_id`, `external_ad_id` | text | S | | Do referral |
@@ -38,7 +38,7 @@ Idempotentes e reconstruíveis por janela ([Dados e tenancy, projeções](../dad
 
 | Tabela | Grão (único) | Medidas | Fonte | Features |
 |---|---|---|---|---|
-| `appointment_funnel_daily` | `(tenant_id, day, source, service_id, location_id)` | `leads`, `engaged`, `qualified`, `booked`, `attendance_confirmed`, `attended`, `no_show`, `lost`, `non_patients`. `qualified` conta pelo dia de `opportunities.qualified_at` | `opportunity_state_history`, `opportunities`, `appointments`, `attribution_touches` | F-ANL-02, F-ANL-05 |
+| `appointment_funnel_daily` | `(tenant_id, day, source, service_id, location_id)` | `leads`, `engaged`, `qualified`, `booked`, `attendance_confirmed`, `attended`, `no_show`, `lost`, `non_patients`. `qualified` conta pelo dia de `opportunities.qualified_at`. A oportunidade fechada com `lost_reason = not_a_patient` não conta em `leads` nem em `lost`; conta em `non_patients` (decidido em 25/11/2026) | `opportunity_state_history`, `opportunities`, `appointments`, `attribution_touches` | F-ANL-02, F-ANL-05 |
 | `appointment_volume_daily` | `(tenant_id, day, professional_id, service_id, location_id)` | `created`, `cancelled`, `attended`, `no_show`, `by_agent`, `by_staff` | `appointments` | F-ANL-03 |
 | `staff_performance_daily` | `(tenant_id, day, user_id)` | `handoffs_assigned`, `booked_after_handoff`, `attended_after_handoff`, `first_reply_count`, `first_reply_sum_s`, `first_reply_le_5m`, `first_reply_le_30m`. Medidas somáveis: o período sai das linhas diárias (média e faixas, sem mediana) | `handoffs`, `messages`, `appointments` | F-ANL-04 |
 | `channel_metrics_daily` | `(tenant_id, day, channel_account_id, message_template_id)` | `inbound`, `outbound`, `delivered`, `read`, `failed`, `billable`, `cost_micros`, `currency` | `messages`, `whatsapp_rate_cards` | F-ANL-06 |

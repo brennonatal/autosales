@@ -15,7 +15,7 @@ Os requisitos vêm do [System PRD](../02-requisitos/system-prd.md) e do [Catálo
 | [configuracoes.md](configuracoes.md) | Modelo de configuração: escopos, release, publicação, `policy_version` |
 | [ux-e-interface.md](ux-e-interface.md) | Arquitetura de informação, telas, fluxos, design system |
 | [frontend.md](frontend.md) | Next.js, auth, SSE, área admin, widget |
-| [integracoes.md](integracoes.md) | WhatsApp, Google Calendar, Meta, Asaas, Autentique (M4), e-mail, LLM, provider de voz (proposta), geração de mídia e publicação orgânica (P3, proposta) |
+| [integracoes.md](integracoes.md) | WhatsApp, Google Calendar, Meta, Asaas, Autentique (PROJ-4), e-mail, LLM, provider de voz (proposta), geração de mídia e publicação orgânica (P3, proposta) |
 | [seguranca-e-lgpd.md](seguranca-e-lgpd.md) | RBAC, MFA, KMS, LGPD, modelo de ameaças |
 
 Infra (projetos, rede, deploy, custos) fica em [04-infra](../04-infra/gcp-topologia.md).
@@ -36,7 +36,7 @@ flowchart LR
   META[Meta CAPI e<br/>Marketing API]
   LLM[Provider de LLM<br/>OpenAI / Vertex AI / Anthropic]
   STR[Asaas]
-  AUT[Autentique<br/>M4]
+  AUT[Autentique<br/>PROJ-4]
   EM[E-mail transacional]
   VOZ[Provider de voz<br/>Google TTS e ElevenLabs, proposta]
   GEN[Fornecedores de geração de mídia<br/>P3, proposta]
@@ -46,7 +46,7 @@ flowchart LR
   ST -->|console| AS
   OP -->|área admin| AS
   PA <-->|mensagens| WA
-  PA -.->|widget web, M6| AS
+  PA -.->|widget web, PROJ-6| AS
   WA <-->|webhooks / envio| AS
   AS <-->|free/busy, eventos, watch| GC
   AS -->|conversões, campanhas P1,<br/>posts orgânicos P3| META
@@ -94,7 +94,7 @@ flowchart TB
   Meta((Meta)) --> LB
   Google((Google)) --> LB
   Asaas((Asaas)) --> LB
-  Autentique((Autentique<br/>M4)) --> LB
+  Autentique((Autentique<br/>PROJ-4)) --> LB
   LB -->|app.dominio /*| WEB
   LB -->|app.dominio /api/*| API
   LB -->|hooks.dominio| WH
@@ -129,9 +129,9 @@ flowchart TB
 |---|---|---|
 | `web` | Console da clínica e área admin da plataforma. Sem segredos de negócio | Público via LB |
 | `api` | API `/api/v1` autenticada (sessão Identity Platform), RBAC, SSE do inbox. Não chama provider externo, exceto a troca do código OAuth no callback. E-mail de convite sai pela outbox (`invitation-send`, no `worker`) | Público via LB, só path `/api/*` |
-| `webhooks` | Ingress de WhatsApp, Google, Meta, Asaas e Autentique (M4). Valida assinatura, deduplica, grava o evento bruto e enfileira. Não lê conversa, não chama LLM | Público via LB, host separado |
+| `webhooks` | Ingress de WhatsApp, Google, Meta, Asaas e Autentique (PROJ-4). Valida assinatura, deduplica, grava o evento bruto e enfileira. Não lê conversa, não chama LLM | Público via LB, host separado |
 | `worker` | Turnos do agente, envio de mensagens, agenda, lembretes, sync, reconciliação | Privado. Só Cloud Tasks e Cloud Scheduler invocam (IAM) |
-| `voice` (proposta, [ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md), M5) | Endpoint do agente em ligação: recebe cada fala do provider de voz (Custom LLM), chama o LLM, enfileira as tools para o `worker` e devolve a resposta validada. Não chama Google, Meta nem provider de voz; não decifra credencial | Público via LB, host `voice.<dominio>`; token por agente |
+| `voice` (proposta, [ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md), PROJ-5) | Endpoint do agente em ligação: recebe cada fala do provider de voz (Custom LLM), chama o LLM, enfileira as tools para o `worker` e devolve a resposta validada. Não chama Google, Meta nem provider de voz; não decifra credencial | Público via LB, host `voice.<dominio>`; token por agente |
 | Cloud Run Jobs | `alembic upgrade`; `db-export`, export lógico diário do banco de prod (proposta, ACE-39, [topologia](../04-infra/gcp-topologia.md#cloud-run-jobs)) | Execução manual ou pelo pipeline; `db-export` pelo Cloud Scheduler |
 
 `api`, `webhooks` e `worker` são **a mesma imagem** (o `voice` proposto também) com entrypoints diferentes ([backend-e-modulos.md](backend-e-modulos.md#entrypoints)). A separação em `worker-inbound`, `worker-scheduling` e `worker-marketing` (PRD 12.1) só acontece quando a escala pedir; as filas já nascem separadas, então a divisão é configuração de destino da fila. Decisão em [ADR-0006](../adr/0006-cloud-run-como-compute.md).
@@ -160,7 +160,7 @@ sequenceDiagram
   H->>Q: task inbound-process (nome = hash de dedup_key:geração)
   H-->>M: 200 (alvo p95 < 2s)
   Q->>W: POST /tasks/inbound-process
-  W->>DB: tx: contato, conversa, janela 24h, origem, mensagem,<br/>outbox (agent-turn, media-prepare se houver), NOTIFY
+  W->>DB: tx: contato (e oportunidade, se não há aberta), conversa, janela 24h, origem, mensagem,<br/>outbox (agent-turn, media-prepare se houver), NOTIFY
   W->>Q: task agent-turn (schedule = agora + debounce)<br/>e media-prepare
   DB-->>A: NOTIFY (ids) → SSE para o inbox
   Note over Q: novas mensagens no intervalo geram nova task;<br/>a anterior vira no-op
@@ -209,7 +209,7 @@ Lições da v0 que este fluxo trata por design ([Operação e lições](../01-es
 | 5 | Dedup e idempotência em evento externo e mutação crítica | `provider_event_dedup`, `Idempotency-Key`, `consumer_dedup` por consumidor, `agent_turns.trigger_key` por turno; nome de task só no curto prazo ([backend](backend-e-modulos.md#idempotência)); evento pós-chamada deduplicado por `(provider, provider_call_id, event)` (proposta) |
 | 6 | Marketing propõe, mas não publica ou gasta fora da política | Aprovação de revisão imutável com hash; `BudgetGuard` no executor (P1) |
 | 7 | `appointment.confirmed` não prova comparecimento | `attended`/`no_show` exigem `attendance_source` confiável |
-| 8 | Consentimento e elegibilidade validados antes do envio | Checagem no `message-send`, no instante do envio, não no momento do agendamento do job; ligação: elegibilidade checada a cada fala e, na ligação ativa (M6), permissão de ligação vigente |
+| 8 | Consentimento e elegibilidade validados antes do envio | Checagem no `message-send`, no instante do envio, não no momento do agendamento do job; ligação: elegibilidade checada a cada fala e, na ligação ativa (PROJ-6), permissão de ligação vigente |
 
 ### Princípios de construção
 

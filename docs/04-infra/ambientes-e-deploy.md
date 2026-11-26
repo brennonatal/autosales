@@ -77,9 +77,12 @@ flowchart LR
 | `pytest` com Postgres em container, incluindo testes cross-tenant e de RLS | Mudança em `apps/api` |
 | Migração aplica do zero e sobre o schema anterior | Mudança em `apps/api/migrations` |
 | ESLint, `tsc --noEmit`, build do Next.js | Mudança em `apps/web` ou `packages` |
+| Lint de CSS que barra cor literal fora de `styles/tokens.css` e script de contraste dos pares de token ([frontend.md](../03-arquitetura/frontend.md#convenções)) | Mudança em `apps/web` |
 | Cliente OpenAPI atualizado | Mudança em `apps/api` ou `packages/api-client` |
 | Suite de evals do agente | Mudança no runtime do agente, tools, policies padrão ou `evals/`. Testes de tolerância zero (ação não autorizada, vazamento cross-tenant, falsa confirmação de reserva) bloqueiam o merge |
 | `terraform fmt`, `validate` e `plan` de staging (com `sa-terraform-plan`, só leitura), com o plan no comentário do PR. O `plan` de prod roda só na `main`, antes do `apply` ([Aplicação](#aplicação)) | Mudança em `infra/` |
+
+Proteção da `main` (decidido em 25/11/2026; entregue no [MS-03](../05-planejamento/iniciativas/1-fundacao/proj-0-foundation/ms-03-ci-cd.md)). Um ruleset do GitHub na `main` exige pull request, permite só squash merge, recusa push direto e não tem lista de bypass. Os checks da tabela são filtrados por caminho, e um check obrigatório que não roda deixaria o PR travado. Por isso o único check obrigatório é um agregador (ex.: `ci-ok`), que sempre roda e só passa se todos os checks disparados pelo PR passaram. É o que faz o "bloqueiam o merge" valer para a suíte de evals, que entra no agregador no MS-16. O ruleset em repositório privado depende do plano do GitHub (VER-01).
 
 ### Build de imagens
 
@@ -121,7 +124,7 @@ gcloud run services update-traffic api --to-tags=sha-${SHORT_SHA}=100   # após 
 
 - O tráfego fica sempre fixo numa revisão com nome ou tag, nunca em `--to-latest` (proposta da revisão de infraestrutura de 12/11/2026, ACE-38). Mudança de variável ou segredo pelo Terraform cria revisão nova ([ADR-0015](../adr/0015-terraform-e-github-actions.md)); com tráfego fixo ela nasce com 0% e não pula smoke nem canary. O workflow `terraform-prod` dá tag a essa revisão e a promove pelo mesmo caminho: smoke, canary e 100%.
 
-- A URL da tag (`run.app`) obedece ao ingress do serviço: com `internal-and-cloud-load-balancing` ou `internal`, o runner do GitHub não alcança. Proposta, **a validar no M0**: o smoke roda como Cloud Run Job (`smoke`) com Direct VPC egress `all-traffic` e Private Google Access na sub-rede, o que conta como tráfego interno, chamando a URL da tag (no `worker`, com token OIDC de uma SA com `run.invoker`). Alternativa: rota no Load Balancer por cabeçalho para a revisão com tag.
+- A URL da tag (`run.app`) obedece ao ingress do serviço: com `internal-and-cloud-load-balancing` ou `internal`, o runner do GitHub não alcança. Proposta, **a validar no PROJ-0**: o smoke roda como Cloud Run Job (`smoke`) com Direct VPC egress `all-traffic` e Private Google Access na sub-rede, o que conta como tráfego interno, chamando a URL da tag (no `worker`, com token OIDC de uma SA com `run.invoker`). Alternativa: rota no Load Balancer por cabeçalho para a revisão com tag.
 - Staging vai direto a 100% após o smoke.
 - Prod: smoke na URL da tag, depois 15 min em 10%. O workflow consulta Cloud Monitoring (`monitoring.viewer` de `sa-deployer-prod`): taxa de 5xx da revisão nova, latência p95 e erros de provider. Acima dos limiares de [observabilidade.md](observabilidade.md), o tráfego volta para a revisão anterior.
 - Amostra mínima: a decisão automática só vale com pelo menos 200 requests na revisão nova (valor inicial). Abaixo disso, o workflow estende a janela por mais 15 min e, se ainda faltar amostra, pede promoção manual.
@@ -135,7 +138,7 @@ Proposta da revisão de infraestrutura de 12/11/2026 (ACE-38). Vale para payload
 
 1. Deploy K aprende a ler a versão nova (ou o `kind` novo) e continua gravando a antiga.
 2. Deploy K+1 passa a gravar a nova, atrás de uma flag em `feature_flags`. A flag só liga depois que K+1 está em 100%. Desligar a flag volta a gravar o formato antigo sem deploy.
-3. O leitor da versão antiga só sai quando não resta nenhuma linha dela em `outbox` (`pending`, `enqueued` ou `dead`) nem release ou rascunho que dependa dele sem upgrade. Quem confere é um teste de pré-deploy contra prod, não a contagem de deploys.
+3. O leitor da versão antiga só sai quando não resta nenhuma linha dela em `outbox` (`pending`, `enqueued` ou `dead`), nenhum evento dela em `domain_events` nem release ou rascunho que dependa dele sem upgrade. Quem confere é um teste de pré-deploy contra prod, não a contagem de deploys. Onde o teste roda e com qual service account e papel de banco está em aberto (VAL-61, [validações](../pendencias/validacoes.md)).
 
 Com a flag ligada, o [piso do rollback](#migrações) é o deploy K. Para voltar abaixo dele, desligar a flag antes. Task com `kind` ou `schema_version` que a revisão não conhece responde 5xx (retentável), nunca `dead` por erro de negócio: a próxima tentativa tende a cair na revisão nova. Regra do documento de configuração em [Configurações](../03-arquitetura/configuracoes/classes-de-dado-e-armazenamento.md).
 
@@ -152,11 +155,17 @@ Com a flag ligada, o [piso do rollback](#migrações) é o deploy K. Para voltar
 
 | Ambiente | Seed |
 |---|---|
-| `local` | Job `seed` (`python -m autosales.entrypoints.jobs.seed`): tenant demo, owner e staff de teste, serviços, profissionais, horários, conversas fictícias |
-| `staging` | O mesmo seed, executado pelo job `seed` sob demanda. Usuários de teste com e-mails de domínio de teste |
-| `production` | Só dados de referência obrigatórios por migração (ex.: planos). Nenhum dado fictício |
+| `local` | Job `seed` (`python -m autosales.entrypoints.jobs.seed`): tenant demo, owner e staff de teste, serviços, profissionais, horários, release v1 publicado, assinatura cortesia do tenant demo no [plano interno](../03-arquitetura/configuracoes/entitlements-e-feature-flags.md#plano-interno-antes-da-dec-19) (DEC-75), funil padrão, conversas fictícias |
+| `staging` | O mesmo seed, executado pelo job `seed` sob demanda, com a SA `sa-seed`, que cria os usuários de teste no Identity Platform de staging (decidido em 25/11/2026; papel mínimo na VAL-08). Usuários de teste com e-mails de domínio de teste; o owner e o staff de teste cadastram o TOTP no primeiro login (MFA obrigatório para os dois, [ADR 0034](../adr/0034-mfa-obrigatorio-para-staff.md)) |
+| `production` | Só dados de referência obrigatórios por migração (ex.: o plano interno da DEC-75, criado por migração no MS-10). Nenhum dado fictício. O primeiro `platform_admin` nasce pelo job `bootstrap-platform-admin`, nunca por seed nem por migração |
+
+Primeiro `platform_admin` (staging e prod; decidido em 25/11/2026): job Cloud Run `bootstrap-platform-admin` (`python -m autosales.entrypoints.jobs.bootstrap_platform_admin`), executado uma vez por ambiente e entregue no [MS-04](../05-planejamento/iniciativas/1-fundacao/proj-0-foundation/ms-04-auth-e-rbac.md). O e-mail vai como argumento da execução, nunca no repositório; em prod, quem executa usa a elevação temporária de [Mudanças manuais](#mudanças-manuais), onde a execução está entre as exceções permanentes. O job cria o usuário no Identity Platform pelo Admin SDK, sem senha, ou reaproveita o usuário se ele já existe, e grava `users`, `platform_roles` (`platform_admin`, com `granted_by_user_id` igual ao próprio usuário) e `audit_logs` (ator `system`) pela função `platform_bootstrap_admin` ([operações cross-tenant](../03-arquitetura/dados-e-tenancy.md#operações-cross-tenant)), que recusa se já houver `platform_admin` ativo. A pessoa define a senha por "Esqueci a senha" e cadastra o TOTP no primeiro login. O job roda com a `sa-api`. O primeiro `owner` de cada clínica nasce por convite da área admin ([MS-33](../05-planejamento/iniciativas/2-p0-tecnico/proj-3a-console-novo/ms-33-admin-da-plataforma-e-estado-do-tenant.md)) e, do P0 lançamento em diante, também pelo cadastro (MS-40); em local e staging, também pelo `seed`.
 
 Dados de produção nunca são copiados para staging. Para reproduzir um caso real, criar fixture sintética equivalente.
+
+Release do tenant demo (decidido em 25/11/2026): o seed grava no tenant demo um release v1 já publicado, para o agente responder em local e staging. É a única publicação fora dos gates do [ciclo de vida](../03-arquitetura/configuracoes/ciclo-de-vida.md): sem Simulador, eval e step-up, com `status = approved`, `eval_run_id`, `created_by_user_id` e `published_by_user_id` nulos, e `config_deployment_log` com `action = publish`, `actor_type = system` e `reason = seed`. Só grava se o tenant demo ainda não tem release. O seed nunca roda em produção.
+
+Tenant de demonstração do go-live (decidido em 25/11/2026): não é o tenant demo. É um tenant próprio em staging, criado pela operação na área admin ([MS-33](../05-planejamento/iniciativas/2-p0-tecnico/proj-3a-console-novo/ms-33-admin-da-plataforma-e-estado-do-tenant.md)) e configurado como a clínica piloto, só com contatos e dados fictícios, a agenda Google de teste e o número de teste do WhatsApp ([contas de teste](#contas-de-teste-dos-providers)). O seed não toca nele, porque pode rodar de novo no tenant demo. A operação convida a pessoa da clínica piloto, que testa nele as tarefas do dia a dia antes do go-live (MS-36; R-22, R-23). É o mesmo tenant do ensaio em staging (VAL-31) e do treino da equipe por papel.
 
 ## Contas de teste dos providers
 
@@ -181,7 +190,7 @@ infra/terraform/
 ├── modules/
 │   ├── network/            VPC, sub-rede, Private Services Access
 │   ├── cloud-run-service/  Serviço, SA, IAM de invoker, Direct VPC egress
-│   ├── cloud-run-job/      Job (migrate, seed), SA, Direct VPC egress para o Cloud SQL
+│   ├── cloud-run-job/      Job (migrate, seed, bootstrap-platform-admin), SA, Direct VPC egress para o Cloud SQL
 │   ├── cloud-sql/          Instância, bancos, usuários IAM, backups
 │   ├── tasks/              Filas do Cloud Tasks
 │   ├── scheduler/          Jobs do Cloud Scheduler
@@ -199,6 +208,7 @@ infra/terraform/
 
 - Bucket `autosales-ops-tfstate`, versionamento ligado, prefixo por ambiente. Lock nativo do backend GCS.
 - `ops/` é aplicado uma vez de forma manual (bootstrap) com state local, depois migrado para o bucket que ele mesmo criou.
+- `envs/staging` e `envs/prod` nunca são aplicados à mão, nem no primeiro `apply`: os workflows de apply (`terraform-staging` e `terraform-prod`) e os environments `staging` e `prod` do GitHub nascem com o `ops/`, no MS-02, e fazem o primeiro `apply` de cada ambiente (decidido em 25/11/2026).
 - Projetos GCP e vínculo de faturamento: criados no bootstrap.
 
 ### Divisão Terraform × CI
@@ -206,14 +216,16 @@ infra/terraform/
 | Recurso | Terraform controla | CI controla | `lifecycle.ignore_changes` |
 |---|---|---|---|
 | Serviços Cloud Run (`web`, `api`, `webhooks`, `worker`; `voice`, proposta) | Existência e configuração (SA, recursos, escala, VPC, variáveis, segredos montados) | Imagem e distribuição de tráfego entre revisões | `template[0].containers[0].image`, `traffic`, anotações do cliente de deploy |
-| Jobs Cloud Run (`migrate`, `seed`) | Existência e configuração (SA, recursos, VPC, segredos) | Imagem | `template[0].template[0].containers[0].image`, anotações do cliente de deploy |
+| Jobs Cloud Run (`migrate`, `seed`, `bootstrap-platform-admin`) | Existência e configuração (SA, recursos, VPC, segredos) | Imagem | `template[0].template[0].containers[0].image`, anotações do cliente de deploy |
 
 Sem isso, cada `apply` desfaz o deploy do CI, e um `apply` no meio de um deploy faria o próximo `migrate` rodar com imagem antiga.
+
+Na criação, no bootstrap do [MS-02](../05-planejamento/iniciativas/1-fundacao/proj-0-foundation/ms-02-infra-gcp-com-terraform.md), o Terraform aponta serviços e jobs para uma imagem pública de placeholder, porque o Artifact Registry ainda não tem imagem do produto. O primeiro deploy do CI troca a imagem, e o `ignore_changes` mantém a troca. Não há deploy manual de imagem (decidido em 25/11/2026).
 
 ### Aplicação
 
 - PR com mudança em `infra/` mostra o `plan` de staging (`sa-terraform-plan`). O `plan` de prod roda só na `main`, com `sa-terraform-plan-prod` (proposta, ACE-38).
-- `apply` em staging após merge, automático.
+- `apply` em staging após merge, automático, pelo workflow `terraform-staging`, no environment `staging` e no grupo `staging-mutation` (nome e entrega no MS-02 decididos em 25/11/2026).
 - `apply` em prod pelo workflow `terraform-prod`, com aprovação manual no environment `prod` do GitHub.
 - `terraform-prod` usa o grupo de concurrency `prod-mutation`, o mesmo do deploy, e promove a revisão que o `apply` criar por smoke e canary ([traffic split](#deploy-por-revisão-e-traffic-split)). O `rollback` fica fora do grupo e cancela os dois antes de agir ([Pipeline](#pipeline)).
 - Drift: workflow semanal, na `main`, roda `plan` de staging com `sa-terraform-plan` e de prod com `sa-terraform-plan-prod`, e abre issue se houver diferença.
@@ -231,7 +243,7 @@ Segredos novos seguem esta ordem, porque revisão que monta segredo sem versão 
 |---|---|
 | Padrão | Nenhuma mudança manual em staging ou prod pelo console ou `gcloud` |
 | Break-glass | Permitido em incidente. Quem fizer registra no canal de incidente o que mudou e abre PR no Terraform em até 24 h |
-| Exceções permanentes | Valores de segredos (`gcloud secrets versions add`), execução do job `seed`, rollback de tráfego |
+| Exceções permanentes | Valores de segredos (`gcloud secrets versions add`), execução do job `seed`, execução única do job `bootstrap-platform-admin` por ambiente ([Seeds](#seeds)), rollback de tráfego |
 | Acesso humano a prod | Grupo de plantão com papel de leitura. Escrita via elevação temporária (IAM condition com expiração), registrada |
 | Acesso a dados de prod | Só via ferramenta auditada; consulta direta ao banco com Cloud SQL Studio ou proxy, com registro do motivo ([seguranca-e-lgpd.md](../03-arquitetura/seguranca-e-lgpd.md)) e das queries pelo pgAudit (proposta, ACE-43, [gcp-topologia.md](gcp-topologia.md#cloud-sql)) |
 

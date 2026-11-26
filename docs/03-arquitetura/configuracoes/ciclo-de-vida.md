@@ -18,10 +18,10 @@ stateDiagram-v2
 |---|---|---|
 | Rascunho | Edição por seção. Cada salvamento roda validação estrutural e mostra erros no campo. O rascunho guarda `base_release_id` | Por seção ([Quem edita](#quem-edita)); operação com concessão |
 | Candidato | Quem publica escolhe as seções do diff que vão agora. O candidato é o release ativo com essas seções trocadas pelas do rascunho; `sections` grava quais foram. As demais seções ficam no rascunho, sem depender do eval desta. Roda a validação completa ([Validação](validacao-segredos-e-auditoria.md#validação)) | Sistema, ao pedir "revisar para publicar" |
-| Sandbox | O sandbox (F-IAG-09) conversa com o candidato ou com o rascunho, sem envio nem reserva real ([Agent runtime](../agent-runtime.md#sandbox)). A tela mostra as tools que seriam chamadas. A simulação de automação (F-AUT-06) mostra quem receberia o quê | Quem edita |
+| Sandbox | O sandbox (F-IAG-09) conversa com o candidato ou com o rascunho, sem envio nem reserva real ([Agent runtime](../agent-runtime.md#sandbox)). A tela mostra as tools que seriam chamadas. A simulação de automação (F-AUT-06) mostra quem receberia o quê, pelo caso de uso de leitura `simulate()` do `messaging_automation` (`POST /v1/automations/simulations`, [composições](../backend-e-modulos.md#regras-de-dependência); decidido em 25/11/2026) | Quem edita |
 | Eval | Só quando a tabela de gates exige. Suíte do tenant e suíte de segurança global contra o candidato, comparadas ao release ativo ([Agent runtime](../agent-runtime.md#evals-e-promotion-gates)). Tolerância zero em ação não autorizada, vazamento entre tenants e afirmação falsa de reserva | Sistema (task no `worker`) |
 | Publicação | Exige `candidate.parent_release_id = config_deployments.active_release_id`. Se outro release foi publicado no meio, recusa com 409 e oferece rebase (abaixo). Diff por seção contra o ativo, resumo da mudança obrigatório, step-up de MFA quando o gate pede ([Segurança](../seguranca-e-lgpd.md#mfa)). `config_deployments.active_release_id` muda numa transação com `audit_logs`, `config_deployment_log`, a projeção `tenants.timezone` e NOTIFY | `owner`; operação com `support_grants` |
-| Canary | Fração das conversas **novas** usa o candidato (sorteio fixo por `conversation_id`; a conversa grava `pinned_release_id`). Promover ou abortar. Promover segue a mesma regra de base e o mesmo step-up da publicação. A clínica vê o canary em curso, só leitura | Operação |
+| Canary | Fração das conversas **novas** usa o candidato (sorteio fixo por `conversation_id`; a conversa grava `pinned_release_id`). Promover ou abortar. Até a DEC-16 fixar o limiar, promover ou abortar é decisão manual da operação, com as métricas do candidato e do ativo lado a lado (decidido em 25/11/2026). Promover segue a mesma regra de base e o mesmo step-up da publicação. A clínica vê o canary em curso, só leitura | Operação |
 | Rollback | Aponta `active_release_id` para um release anterior, com as checagens abaixo. O rascunho não muda; a tela avisa que ele parte de outro release | `owner` + step-up; operação |
 
 Rebase: o sistema faz merge de três vias por seção entre a base comum (`parent_release_id`), o ativo atual e o candidato. Seção alterada só de um lado entra sem conflito; seção alterada dos dois lados vai para resolução manual na tela de diff. O resultado é um candidato novo, com validação e eval de novo.
@@ -47,6 +47,8 @@ Gates por seção alterada:
 
 Um candidato com seções de mais de uma linha segue o gate mais forte entre elas.
 
+Exceção do seed: em local e staging, o job `seed` grava o release v1 do tenant demo já publicado, sem os gates ([Seeds](../../04-infra/ambientes-e-deploy.md#seeds); decidido em 25/11/2026). Em produção não há exceção.
+
 `agent.voice` (proposta) segue a linha de `agent.*`. O sandbox é obrigatório na primeira publicação com voz.
 
 Redução de teto de verba não espera release (PRD 9.4): é controle operacional (`budget_cap_reductions`, módulo `marketing`), vale na hora e o `BudgetGuard` aplica o menor entre o release e a redução vigente. A redução fica registrada até um release publicar teto igual ou menor. Aumento só por release.
@@ -68,8 +70,8 @@ Cada seção declara `x-edit-roles` no schema. O `PATCH` do rascunho recusa com 
 | `clinic`, `locations`, `channels`, `crm` | `owner` | `owner` | Configurações |
 | `privacy` (inclui `retention.*`, só para menos) | `owner` | `owner` | Configurações › Privacidade |
 | `marketing` | `owner` | `owner` | Marketing › Guardrails |
-| `consent_terms[]` (M4) | `owner` (proposta, DEC-53) | `owner` (proposta, DEC-53) | Configurações › Serviços |
-| `document_templates[]` (M4) | `owner` (proposta, DEC-53) | `owner` (proposta, DEC-53) | Configurações › Modelos de documento |
+| `consent_terms[]` (PROJ-4) | `owner` (proposta, DEC-53) | `owner` (proposta, DEC-53) | Configurações › Serviços |
+| `document_templates[]` (PROJ-4) | `owner` (proposta, DEC-53) | `owner` (proposta, DEC-53) | Configurações › Modelos de documento |
 | `payments` (P1) | `owner` (proposta, DEC-53) | `owner` (proposta, DEC-53) | Configurações › Pagamentos |
 
 Nas três últimas linhas, `staff` só lê: o texto do termo e dos modelos tem efeito jurídico e `payments` é dado financeiro (DEC-53).
@@ -98,6 +100,9 @@ A versão gravada é a tupla `(config_release_id, platform_bundle_version)`, mai
 | `VerifiedSlot` e `appointment_intents` | `config_release_id` (PRD 8.1: slot carrega a versão da configuração) |
 | Execução de `scheduled_jobs` | `config_release_id` no momento do envio |
 | Aprovação de campanha (P1) | `config_release_id` da política de verba vigente |
+| Mutação de consentimento (`consent_records`) | `config_release_id` vigente na gravação (decidido em 25/11/2026) |
 | Sugestão de resposta (copilot) | Igual a `agent_turns` |
+
+A policy version do NFR-07 é esta, gravada no registro mutado. `audit_logs` não tem coluna de versão e chega ao registro por `resource_type` e `resource_id` (decidido em 25/11/2026).
 
 Com a tupla, um turno é reconstruível: o release dá o documento, o bundle dá template, policy pack e tetos.

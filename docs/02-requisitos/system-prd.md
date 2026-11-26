@@ -23,12 +23,12 @@
 | Estado transacional | PostgreSQL; `tenant_id` em todas as entidades de negócio; RLS quando aplicável | Consistência e isolamento |
 | Execução assíncrona | Outbox no PostgreSQL + worker durável e fila gerenciada | Entrega *at least once*, com retries e deduplicação |
 | Agent runtime | Orquestrador de conversas stateful, LLM com structured outputs e tools com schemas | IA decide intenção, **não** executa efeitos sem políticas |
-| Provider de LLM | Escolhido por eval no M1 entre OpenAI, Claude e Gemini (via Vertex), por qualidade, custo e residência; JUR-13 é eliminatório (DEC-29, 10/11/2026; [ADR 0012](../adr/0012-provider-de-llm.md)) | Decisão por dado, sem herdar o modelo da v0 |
+| Provider de LLM | Escolhido por eval no PROJ-1 entre OpenAI, Claude e Gemini (via Vertex), por qualidade, custo e residência; JUR-13 é eliminatório (DEC-29, 10/11/2026; [ADR 0012](../adr/0012-provider-de-llm.md)) | Decisão por dado, sem herdar o modelo da v0 |
 | CRM | Projeções transacionais e eventos de domínio | Histórico auditável com leitura eficiente |
 | Agendamento P0 | Google Calendar direto, sem intermediário; contrato `CalendarProvider` ([ADR 0014](../adr/0014-calendar-provider-google.md)) | Evitar acoplamento com um software de clínica |
-| Mensageria P0 | WhatsApp Cloud API oficial; chat web como sandbox interno. Piloto com app por clínica; clínicas novas por Tech Provider + Embedded Signup, pedido no M1; sem aprovação, conexão assistida (DEC-31, 10/11/2026; [ADR 0013](../adr/0013-whatsapp-cloud-api-direta-e-tech-provider.md)) | A operação é WhatsApp-first; a clínica piloto precisa do canal |
-| Voz e ligações | Nota de voz com voz pronta ou clone da equipe e ligações pelo WhatsApp Calling. Google Cloud TTS para a nota com voz pronta no M4 e ElevenLabs Enterprise com retenção zero para clone e ligações no M5 (DEC-56, 11/11/2026, [ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md)). Cérebro no runtime único por Custom LLM e serviço `voice` (proposta, [ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md), ACE-27). Fases em DEC-55 | A voz só fala texto validado; tools continuam no worker com o `PolicyDecisionService` |
-| Campanhas | Planejamento/atribuição no P0; Meta Ads supervisionado P1; Google Ads P2 | Controle progressivo do risco financeiro e regulatório |
+| Mensageria P0 | WhatsApp Cloud API oficial; chat web como sandbox interno. Piloto com app por clínica; clínicas novas por Tech Provider + Embedded Signup, pedido no PROJ-1; sem aprovação, conexão assistida (DEC-31, 10/11/2026; [ADR 0013](../adr/0013-whatsapp-cloud-api-direta-e-tech-provider.md)) | A operação é WhatsApp-first; a clínica piloto precisa do canal |
+| Voz e ligações | Nota de voz com voz pronta ou clone da equipe e ligações pelo WhatsApp Calling. Google Cloud TTS para a nota com voz pronta no PROJ-4 e ElevenLabs Enterprise com retenção zero para clone e ligações no PROJ-5 (DEC-56, 11/11/2026, [ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md)). Cérebro no runtime único por Custom LLM e serviço `voice` (proposta, [ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md), ACE-27). Fases em DEC-55 | A voz só fala texto validado; tools continuam no worker com o `PolicyDecisionService` |
+| Campanhas | Origem do lead no P0 técnico; Meta CAPI no P0 lançamento; briefing, Meta Ads supervisionado e atribuição no P1; Google Ads P2 | Controle progressivo do risco financeiro e regulatório |
 | Arquivos e assets | Object storage privado, URLs assinadas e versionamento de criativos | Segurança e rastreabilidade |
 | Auth | OIDC compatível + sessões curtas e RBAC | Self-service sem reinventar identidade |
 | Observabilidade | OpenTelemetry + logs estruturados sem PII + métricas e alertas | Debug de eventos, modelos e integrações |
@@ -56,7 +56,7 @@ O PRD é dividido em um arquivo por seção, em [`system-prd/`](system-prd/). A 
 | 2 | [Contextos de domínio e responsabilidades](system-prd/02-contextos-de-dominio.md) | 2.1 Diagrama de arquitetura lógica |
 | 3 | [Requisitos funcionais por subsistema](system-prd/03-requisitos-funcionais.md) | 3.1 Identity, Tenancy e configuração; 3.2 Channel Gateway e mensagens; 3.3 AI Sales Agent; 3.4 Scheduling; 3.5 CRM e automações; 3.6 Marketing Autopilot; 3.7 Inbox humano; 3.8 Relacionamento; 3.9 Relatórios; 3.10 Admin da plataforma; 3.11 Pagamento do paciente e financeiro (P1); 3.12 Documentos do paciente e prontuário; 3.13 Voz e ligações; 3.14 Estúdio de conteúdo (P3) |
 | 4 | [State machines e fluxos de execução](system-prd/04-estados-e-fluxos.md) | 4.1 Conversa; 4.2 Oportunidade; 4.3 Agendamento; 4.4 Fluxo A — Nova mensagem até agendamento; 4.5 Fluxo B — Remarcação confiável; 4.6 Fluxo C — Campanha aprovada |
-| 5 | [Modelo de dados e contratos internos](system-prd/05-dados-e-contratos.md) | 5.1 Normas gerais de persistência; 5.2 Entidades centrais e campos mínimos; 5.3 Entidades de marketing (P0 foundations / P1 activation); 5.4 Projeções e consistência |
+| 5 | [Modelo de dados e contratos internos](system-prd/05-dados-e-contratos.md) | 5.1 Normas gerais de persistência; 5.2 Entidades centrais e campos mínimos; 5.3 Entidades de marketing (Meta CAPI no P0 lançamento; resto no P1); 5.4 Projeções e consistência |
 | 6 | [APIs públicas e contratos das tools](system-prd/06-apis-e-tools.md) | 6.1 Convenções de API; 6.2 Superfície de API proposta; 6.3 Exemplo — comando de agendamento; 6.4 Interface de ferramentas do agente; 6.5 Eventos de domínio |
 | 7 | [Agent runtime, policies e avaliação](system-prd/07-agent-runtime.md) | 7.1 Pipeline de uma interação; 7.2 Policies de exemplo; 7.3 Riscos de IA e mitigação; 7.4 Eval framework e promotion gates |
 | 8 | [Scheduling engine: regras de consistência](system-prd/08-scheduling-engine.md) | 8.1 Calculadora de disponibilidade; 8.2 Reserva e falha parcial; 8.3 Segurança das mensagens de agenda |
@@ -65,7 +65,7 @@ O PRD é dividido em um arquivo por seção, em [`system-prd/`](system-prd/). A 
 | 11 | [Requisitos não funcionais (NFRs)](system-prd/11-requisitos-nao-funcionais.md) | — |
 | 12 | [Operação, deployment e observabilidade](system-prd/12-operacao-e-observabilidade.md) | 12.1 Topologia proposta; 12.2 Observabilidade mínima; 12.3 Manual runbooks indispensáveis |
 | 13 | [Testes de aceitação e gates de release](system-prd/13-testes-de-aceitacao.md) | 13.1 Matriz mínima; 13.2 Qualidade de integrações |
-| 14 | [Decomposição técnica para desenvolvimento](system-prd/14-decomposicao-tecnica.md) | Milestones M0d a M7 |
+| 14 | [Decomposição técnica para desenvolvimento](system-prd/14-decomposicao-tecnica.md) | Projetos PROJ-0d a PROJ-7 |
 | 15 | [Decisões em aberto / ADR backlog](system-prd/15-decisoes-em-aberto.md) | — |
 | 16 | [Referências técnicas para implementação](system-prd/16-referencias-tecnicas.md) | — |
 | 17 | [Definition of Done do sistema P0](system-prd/17-definition-of-done.md) | — |

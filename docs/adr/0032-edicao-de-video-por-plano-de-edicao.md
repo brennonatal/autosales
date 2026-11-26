@@ -7,7 +7,7 @@
 ## Contexto
 
 - Pedido do dono (11/11/2026): "Edição de vídeo (amplia F-CNT-04): cortar, juntar, transições, legendar automaticamente, pôr trilha, exportar em 9:16, 1:1 e 16:9, aplicar capa e o kit de marca."
-- O que o plano já tem para vídeo, tudo no P3 (M7) e como proposta:
+- O que o plano já tem para vídeo, tudo no P3 (PROJ-7) e como proposta:
   - a [0028](0028-estudio-de-conteudo-e-estrategista-de-campanhas.md) deixou "editor de vídeo livre na tela" fora do P3: o usuário edita roteiro, legenda e ordem das cenas, e o resto é nova geração;
   - a [0029](0029-geracao-de-midia-por-api-de-fornecedor.md) item 5 prevê montagem nossa com FFmpeg (junção de cenas, legenda, normalização de áudio e exportação) no `worker-media`, pela fila `content-render`;
   - `generation_jobs` e `generation_steps` com reaproveitamento de etapa por `input_hash`; revisão imutável com hash em `content_item_revisions`; kit de marca em `content.brand`; biblioteca em `content_assets`, que já aceita `media_type = audio`.
@@ -85,11 +85,11 @@
     - A edição não consome `quota.generated_video_seconds_month`. Franquia própria de render ou de transcrição, se houver, é chave nova e decisão do DEC-65.
     - Chaves novas no release: `content.video.default_aspect_ratios` (lista, padrão `["9:16"]`) e `content.video.captions` (`{enabled, style}`). `content.brand` ganha `watermark` (`{enabled, position}`).
 11. **UX: editor simples, dentro da tela do item.** Rota proposta `/marketing/content/[itemId]/edit`, como etapa de `/marketing/content/[itemId]`. Lista de clipes arrastável, corte por alças, transição entre clipes, legenda como lista de falas editável, seletor de trilha, proporções com prévia e ponto focal, e capa. Acessível por teclado. Não é uma timeline profissional.
-12. **Entrega.** Épico novo EP-76 "Editor de vídeo" no M7, depois de EP-72 (geração e montagem), de EP-70 (biblioteca e kit de marca) e de EP-74 (revisões e aprovação). A regra de avatar do item 8 depende do EP-73. Requisitos SYS-CNT-10 e SYS-CNT-11; teste de aceite AT-36. Antes de construir: validação técnica VAL-51.
+12. **Entrega.** Milestone novo MS-76 "Editor de vídeo" no PROJ-7, depois de MS-72 (geração e montagem), de MS-70 (biblioteca e kit de marca) e de MS-74 (revisões e aprovação). A regra de avatar do item 8 depende do MS-73. Requisitos SYS-CNT-10 e SYS-CNT-11; teste de aceite AT-36. Antes de construir: validação técnica VAL-51.
 
 Esta ADR revê em parte o item "Editor de vídeo livre na tela" de "Fora do P3" da [0028](0028-estudio-de-conteudo-e-estrategista-de-campanhas.md#fora-do-p3): a edição limitada às oito operações do item 1 entra no P3; o editor livre continua fora. A montagem da [0029](0029-geracao-de-midia-por-api-de-fornecedor.md) item 5 não muda: a edição usa o mesmo FFmpeg, o mesmo deploy e a mesma fila.
 
-Requisitos em PRD 3.14, features em [Catálogo › Conteúdo](../02-requisitos/catalogo-de-features/marketing-e-conteudo.md#conteúdo-cnt), tabelas em [Modelo de dados](../03-arquitetura/modelo-de-dados/marketing.md#conteúdo-p3-proposta), chaves em [Configurações › Conteúdo](../03-arquitetura/configuracoes/catalogo-marketing-e-conteudo.md#conteúdo-content-p3), telas em [UX e interface](../03-arquitetura/ux-e-interface/mapa-de-rotas.md), épicos em [M7](../05-planejamento/epicos/m7-estudio-de-conteudo-p3.md).
+Requisitos em PRD 3.14, features em [Catálogo › Conteúdo](../02-requisitos/catalogo-de-features/marketing-e-conteudo.md#conteúdo-cnt), tabelas em [Modelo de dados](../03-arquitetura/modelo-de-dados/marketing.md#conteúdo-p3-proposta), chaves em [Configurações › Conteúdo](../03-arquitetura/configuracoes/catalogo-marketing-e-conteudo.md#conteúdo-content-p3), telas em [UX e interface](../03-arquitetura/ux-e-interface/mapa-de-rotas.md), milestones em [PROJ-7](../05-planejamento/iniciativas/7-p3/proj-7-estudio-de-conteudo/README.md).
 
 ## Alternativas consideradas
 

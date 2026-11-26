@@ -26,7 +26,7 @@ Módulo `records` · Dados SAÚDE · Retenção a definir (JUR-25)
 | `release_id` | uuid | N | | Release de onde veio o modelo |
 | `template_key` | text | N | | `document_templates[].key` |
 | `kind` | text | N | | `post_care` |
-| `source` | text | N | | `template` (M4), `llm_draft` (P1) |
+| `source` | text | N | | `template` (PROJ-4), `llm_draft` (P1) |
 | `status` | text | N | | [`patient_document_status`](estados-e-enums.md#documentos-e-prontuário) |
 | `body_text` | text | N | | Texto renderizado. É o que o agente lê |
 | `body_sha256` | bytea | N | | Hash do texto enviado |
@@ -39,11 +39,11 @@ Módulo `records` · Dados SAÚDE · Retenção a definir (JUR-25)
 
 Constraints: `UNIQUE (tenant_id, appointment_id, template_key)` (idempotência); `CHECK (source <> 'llm_draft' OR status IN ('draft','cancelled') OR approved_by_user_id IS NOT NULL)`. Índice `(tenant_id, contact_id, status)` para a tool do agente.
 
-Comparecimento desfeito antes do envio leva `scheduled` a `cancelled` e cancela o job. Reenvio pela equipe usa a mesma linha e grava em `audit_logs`.
+Comparecimento desfeito antes do envio leva `scheduled` a `cancelled` e cancela o job. A correção é a transição `attended` → `no_show` do [PRD 4.3](../../02-requisitos/system-prd/04-estados-e-fluxos.md#43-agendamento) (DEC-77, decidido em 25/11/2026); a correção `no_show` → `attended` cria o documento como o registro. Reenvio pela equipe usa a mesma linha e grava em `audit_logs`.
 
 ## Evolução clínica (P1, proposta)
 
-Fecha no desenho do EP-58, com JUR-24.
+Fecha no desenho do MS-58, com JUR-24.
 
 | Tabela | Propósito | Colunas principais | Constraints e índices |
 |---|---|---|---|

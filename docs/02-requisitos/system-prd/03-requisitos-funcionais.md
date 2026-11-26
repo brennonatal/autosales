@@ -17,8 +17,8 @@ Cada requisito usa `SYS-<contexto>-NN`. Critérios de aceite são verificáveis 
 | SYS-CFG-02 | Mapear profissionais a agendas e serviços | Ausência de conexão impede publicar agendamento autônomo daquele recurso |
 | SYS-CFG-03 | Retirado: importar dados públicos do site como rascunho de configuração fica fora (DEC-34, 10/11/2026) | — |
 | SYS-CFG-04 | Configuração como release único por tenant: rascunho, publicação e rollback, com escopos e precedência ([Configurações](../../03-arquitetura/configuracoes/ciclo-de-vida.md#policy_version-em-cada-decisão)) | Cada resposta e ação registra `policy_version` = `(config_release_id, platform_bundle_version)` |
-| SYS-CFG-05 | Controles operacionais valem na hora, fora da publicação: kill switch de canal, agente ou tenant, pausa de automações por tenant, plantão e allowlist de teste do agente (F-IAG-14) | Novo inbound vira handoff/fallback, sem efeitos automáticos proibidos; com allowlist ativa, o agente só responde aos números da lista |
-| SYS-CFG-06 | Persona do agente: nome, tom, idioma, saudação por horário e declaração de IA. Piso global `when_asked`, modo restrict: a clínica só aperta (DEC-15, 10/11/2026, decisão do Dono sujeita a aval jurídico) | Perguntado se é IA, o agente sempre declara; configuração abaixo do piso é rejeitada na publicação |
+| SYS-CFG-05 | Controles operacionais valem na hora, fora da publicação: kill switch de canal, agente ou tenant, pausa de automações por tenant, plantão e allowlist de teste do agente (F-IAG-14) | Novo inbound vira handoff/fallback, sem efeitos automáticos proibidos; com o kill switch do agente ligado no tenant ou no canal e a allowlist de teste com pelo menos uma entrada ativa, o agente só responde aos números da lista; o kill switch global não tem exceção, e `all_outbound`, pausa de automações e `ai_mode = paused` não são afetados pela allowlist (decidido em 25/11/2026) |
+| SYS-CFG-06 | Persona do agente: nome, tom, idioma, saudação por horário e declaração de IA. Piso global `when_asked`, modo restrict: a clínica só aperta (DEC-15, 10/11/2026, decisão do Dono sujeita a aval jurídico, JUR-35) | Perguntado se é IA, o agente sempre declara; configuração abaixo do piso é rejeitada na publicação |
 | SYS-CFG-07 | Janela de agendamento do agente separada do horário da clínica | Agente não oferece slot fora da sua janela, mesmo com a clínica aberta |
 | SYS-CFG-08 | Modalidade online ou presencial por serviço, com link de vídeo no agendamento online | Agendamento online sai com link; presencial sai com endereço |
 | SYS-CFG-09 | Conteúdo temporário (campanhas) com vigência | Conteúdo vencido não chega ao agente |
@@ -34,8 +34,8 @@ Seções e campos de configuração em [Configurações, catálogo](../../03-arq
 | SYS-CH-01 | Verificar autenticação/assinatura de webhooks e normalizar payloads | Webhook inválido é rejeitado e não gera side effects |
 | SYS-CH-02 | Deduplicar por `(provider, provider_message_id)` e tenant/canal | Mesmo webhook entregue 5 vezes cria uma mensagem lógica |
 | SYS-CH-03 | Associar contato a identificador por canal de forma minimizada | Nenhum contato é unido somente por nome semelhante |
-| SYS-CH-04 | Aplicar janela, template, categoria e consentimento ao enviar WhatsApp | Envio inelegível retorna `CHANNEL_POLICY_BLOCKED`; nenhum envio externo |
-| SYS-CH-05 | Respeitar opt-out e pedido de atendimento humano | Conversa é suspensa e jobs futuros são cancelados; política de exceção documentada |
+| SYS-CH-04 | Aplicar janela, template, categoria e consentimento ao enviar WhatsApp | Envio inelegível retorna `CHANNEL_POLICY_BLOCKED` (texto livre fora da janela de 24h retorna `WINDOW_EXPIRED`); nenhum envio externo em nenhum dos casos |
+| SYS-CH-05 | Respeitar opt-out e pedido de atendimento humano | Conversa é suspensa; no opt-out os jobs futuros são cancelados, no pedido de atendimento humano ficam suspensos até a devolução ao agente (decidido em 25/11/2026); política de exceção documentada |
 | SYS-CH-06 | Implementar fallback se modelo/canal indisponível | Erros geram mensagem administrativa segura ou pendência, nunca confirmação fictícia |
 | SYS-CH-07 | Registrar mensagens como `received`, `processing`, `sent`, `delivered`, `read`, `failed` (quando status disponível). Ordem `sent` < `delivered` < `read`; transição para trás é ignorada. `failed` é aceito a partir de `accepted`/`sent`, é terminal e é ignorado depois de `delivered`/`read`. Dedup por (`provider_message_id`, `status`). Guardar o código de erro do `failed` | Status externo é rastreável sem prometer entrega quando ainda pendente; status fora de ordem não rebaixa a mensagem |
 | SYS-CH-08 | Mídia inbound: download, storage privado, tipos suportados, exibição por URL assinada | Mídia recebida fica no storage privado do tenant; URL assinada expira |
@@ -71,17 +71,17 @@ Seções e campos de configuração em [Configurações, catálogo](../../03-arq
 | ID | Exigência | Critério de aceite |
 |---|---|---|
 | SYS-SCH-01 | Retornar horários considerando duração, buffers, timezone, férias, bloqueios e agenda externa | Nenhum slot oferecido viola políticas conhecidas no momento da consulta |
-| SYS-SCH-02 | Reservar com lock por recurso/slot e rechecagem externa | Requests concorrentes do próprio sistema não confirmam o mesmo slot |
+| SYS-SCH-02 | Reservar com barreira de exclusividade por recurso e intervalo no banco (`EXCLUDE` em `appointments`, sem advisory lock; ACE-03, 10/11/2026) e rechecagem externa | Requests concorrentes do próprio sistema não confirmam o mesmo slot |
 | SYS-SCH-03 | Persistir estado pendente antes da mutação do provider; confirmar apenas após sucesso verificado | Timeout ambíguo leva a reconciliação, não a confirmação |
 | SYS-SCH-04 | Garantir idempotência por intenção e `Idempotency-Key` | Repetição da mesma request não cria segunda reserva |
 | SYS-SCH-05 | Remarcar sem perder o agendamento antigo por falha intermediária | Se provider novo falhar, antigo continua válido ou há recuperação explícita |
 | SYS-SCH-06 | Cancelar no provider e desativar lembretes apenas no estado correto | Não há lembrete futuro para cancelamento confirmado |
-| SYS-SCH-07 | Processar edição/cancelamento externo e sincronização incremental | Estado interno converge ou gera `needs_reconciliation` |
+| SYS-SCH-07 | Processar edição/cancelamento externo e sincronização incremental | Estado interno converge (cancelamento externo vira `cancelled`), gera `needs_reconciliation` ou abre item de reconciliação para a equipe (mudança de horário externa) |
 | SYS-SCH-08 | Registrar presença como `attended` ou `no_show` somente com origem confiável | Confirmação de mensagem não cria `attended` |
 | SYS-SCH-09 | Fornecer tratamento de conflitos externos | Conflitos externos são detectados e escalados; não há promessa de garantia absoluta com Google Calendar |
 | SYS-SCH-10 | Operações manuais da equipe: criar, editar (profissional, contato, duração) e observações. "Excluir" é cancelamento auditado | Nenhum agendamento some sem trilha |
 | SYS-SCH-11 | Confirmação de presença do paciente separada da reserva: `attendance_confirmed_at`, distinto de `appointment_status = confirmed` | Confirmar presença não muda o estado da reserva |
-| SYS-SCH-12 | Fila de trabalho da equipe (`work_items`, F-ATD-16): confirmações do dia seguinte, handoffs abertos, reconciliações e conversas sem resposta | Item feito registra quem fez e o resultado |
+| SYS-SCH-12 | Fila de trabalho da equipe (`work_items`, F-ATD-16): confirmações do dia seguinte, handoffs abertos, reconciliações e conversas sem resposta. Conversa sem resposta é a pausada ou em handoff, sem handoff aberto na fila, com mensagem do paciente sem resposta além do prazo da clínica (`handoff.unanswered_after_min`, contado no horário da equipe; DEC-74) | Item feito registra quem fez e o resultado. Conversa com o agente em `auto` não vira item de conversa sem resposta |
 | SYS-SCH-13 | Número máximo de opções por oferta como parâmetro de policy | Agente nunca oferece mais horários que o teto |
 
 **Férias e bloqueios (DEC-18, 10/11/2026):** vêm de eventos na agenda Google; evento de dia inteiro ou bloqueio conta como ocupado. A fonte de ocupado é `events.list` filtrado, porque `freeBusy` não distingue dia inteiro (VAL-21). Não há tela de bloqueios no console. Feriados e fechamentos da clínica ou de uma unidade são exceções de agenda (`availability_exceptions`), controle operacional que vale na hora ([Configurações](../../03-arquitetura/configuracoes/catalogo-clinica-e-agenda.md#unidades-e-horários-locations)).
@@ -126,7 +126,7 @@ Seções e campos de configuração em [Configurações, catálogo](../../03-arq
 
 **Importante sobre orçamento:** limites internos do sistema e polling de gasto não asseguram um teto de cobrança exato ou instantâneo na plataforma de anúncios. Gastos podem ter atraso de reporte e regras próprias. Configurar limites nativos da conta sempre que suportado, informar risco residual e impedir a automação de comunicar garantias impossíveis.
 
-SYS-MKT-01 e SYS-MKT-02 saem do P0 e vão para o Marketing P1 (M5), porque não existem no produto atual ([Roadmap](../../05-planejamento/roadmap.md#mudanças-em-relação-ao-prd)).
+SYS-MKT-01 e SYS-MKT-02, que o PRD v1.0 punha no P0, ficam no Marketing P1 (PROJ-5), porque a clínica piloto e o lançamento não precisam deles (DEC-46, 10/11/2026; [Roadmap](../../05-planejamento/roadmap.md#mudanças-em-relação-ao-prd)).
 
 ## 3.7 Inbox humano
 
@@ -148,7 +148,7 @@ SYS-MKT-01 e SYS-MKT-02 saem do P0 e vão para o Marketing P1 (M5), porque não 
 | SYS-REL-03 | Pesquisa NPS, desligada por padrão (DEC-23, 10/11/2026) | Resposta gravada em `survey_responses` |
 | SYS-REL-04 | Termo de consentimento do procedimento (F-PRV-07; DEC-37, 10/11/2026), assinado pelo paciente no Autentique (DEC-51, [ADR 0023](../../adr/0023-autentique-para-termo-de-consentimento.md)). Estado `signed` só a partir do evento do provider reconsultado na API; o agente só lê o estado e reenvia o link. Base legal, classe de dado (saúde) e retenção pendentes de JUR-22 | Feature não liga antes de JUR-22. Print do termo na conversa não muda o estado. Documento pendente é cancelado quando o agendamento é cancelado |
 
-Envios de relacionamento passam pelas mesmas regras de canal e consentimento (SYS-CH-04, SYS-AUT-02, SYS-AUT-04). Fase: P0 lançamento (M4).
+Envios de relacionamento passam pelas mesmas regras de canal e consentimento (SYS-CH-04, SYS-AUT-02, SYS-AUT-04). Fase: P0 lançamento (PROJ-4).
 
 ## 3.9 Relatórios
 
@@ -187,12 +187,12 @@ Decisão em [ADR 0022](../../adr/0022-asaas-como-provider-de-pagamentos.md) (DEC
 
 ## 3.12 Documentos do paciente e prontuário
 
-Decisão em [ADR 0024](../../adr/0024-documentos-do-paciente-e-prontuario.md) (DEC-52, DEC-38, 10/11/2026). SYS-DOC-01 a SYS-DOC-04 no P0 lançamento (M4); SYS-DOC-05 e SYS-DOC-06 no P1 (M5).
+Decisão em [ADR 0024](../../adr/0024-documentos-do-paciente-e-prontuario.md) (DEC-52, DEC-38, 10/11/2026). SYS-DOC-01 a SYS-DOC-04 no P0 lançamento (PROJ-4); SYS-DOC-05 e SYS-DOC-06 no P1 (PROJ-5).
 
 | ID | Exigência | Critério de aceite |
 |---|---|---|
 | SYS-DOC-01 | Modelo de documento por serviço no release de configuração, com variáveis de lista fechada | Variável fora da lista falha na validação da publicação. Documento gerado guarda hash do texto e release; editar o modelo não o altera |
-| SYS-DOC-02 | Depois de `attended`, o sistema gera o PDF e o envia pelo WhatsApp no atraso do serviço, com a elegibilidade de todo envio (SYS-CH-04) | Um documento por agendamento e modelo. Comparecimento desfeito antes do envio cancela o job. Janela fechada sem template aprovado leva a `blocked` e abre item na fila de trabalho. Opt-out comercial não bloqueia (envio transacional). Feature não liga antes de JUR-25 |
+| SYS-DOC-02 | Depois de `attended`, o sistema gera o PDF e o envia pelo WhatsApp no atraso do serviço, com a elegibilidade de todo envio (SYS-CH-04) | Um documento por agendamento e modelo. Comparecimento corrigido para `no_show` antes do envio cancela o job e o documento; corrigido para `attended`, gera o documento como o registro (seção 4.3, DEC-77). Janela fechada sem template aprovado leva a `blocked` e abre item na fila de trabalho. Opt-out comercial não bloqueia (envio transacional). Feature não liga antes de JUR-25 |
 | SYS-DOC-03 | A equipe vê, baixa e reenvia os documentos do contato | Reenvio usa o mesmo documento e vai para `audit_logs`. `read_only` não vê |
 | SYS-DOC-04 | O agente de atendimento lê só documentos `sent` do contato da conversa | Rascunho, documento de outro contato e evolução nunca entram no contexto. Pergunta que o texto não cobre, ou que pede julgamento clínico, vira handoff `clinical_question` (AT-24) |
 | SYS-DOC-05 | Evolução clínica por atendimento, escrita só pelo usuário ligado ao profissional do agendamento | Outro usuário recebe 403 ao escrever. Evolução assinada não muda; correção é adendo. `staff` sem vínculo, `read_only` e suporte da plataforma não leem. Feature não liga antes de JUR-24 |
@@ -200,7 +200,7 @@ Decisão em [ADR 0024](../../adr/0024-documentos-do-paciente-e-prontuario.md) (D
 
 ## 3.13 Voz e ligações
 
-Proposta em [ADR 0026](../../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md) e [ADR 0027](../../adr/0027-ligacoes-do-agente-pelo-whatsapp.md) (DEC-56, ACE-27). Fases propostas em DEC-55: SYS-VOZ-01 a SYS-VOZ-04 no P0 lançamento (M4); SYS-VOZ-05 a SYS-VOZ-09 no P1 (M5); SYS-VOZ-10 no P2 (M6). Voz pronta e clone são requisito; só a fase está em aberto.
+Proposta em [ADR 0026](../../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md) e [ADR 0027](../../adr/0027-ligacoes-do-agente-pelo-whatsapp.md) (DEC-56, ACE-27). Fases propostas em DEC-55: SYS-VOZ-01 a SYS-VOZ-04 no P0 lançamento (PROJ-4); SYS-VOZ-05 a SYS-VOZ-09 no P1 (PROJ-5); SYS-VOZ-10 no P2 (PROJ-6). Voz pronta e clone são requisito; só a fase está em aberto.
 
 | ID | Exigência | Critério de aceite |
 |---|---|---|
@@ -217,7 +217,7 @@ Proposta em [ADR 0026](../../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone
 
 ## 3.14 Estúdio de conteúdo (P3)
 
-Proposta em [ADR 0028](../../adr/0028-estudio-de-conteudo-e-estrategista-de-campanhas.md) e [ADR 0029](../../adr/0029-geracao-de-midia-por-api-de-fornecedor.md) (ACE-29); edição de vídeo em [ADR 0032](../../adr/0032-edicao-de-video-por-plano-de-edicao.md) (ACE-32). Fase e escopo em DEC-62: todos os requisitos abaixo no P3 (M7). O agente estrategista é o SYS-MKT-14 (seção 3.6). Segue a política de autonomia da seção 9.2: a IA propõe e rascunha (L1), a plataforma executa só a revisão aprovada (L2).
+Proposta em [ADR 0028](../../adr/0028-estudio-de-conteudo-e-estrategista-de-campanhas.md) e [ADR 0029](../../adr/0029-geracao-de-midia-por-api-de-fornecedor.md) (ACE-29); edição de vídeo em [ADR 0032](../../adr/0032-edicao-de-video-por-plano-de-edicao.md) (ACE-32). Fase e escopo em DEC-62: todos os requisitos abaixo no P3 (PROJ-7). O agente estrategista é o SYS-MKT-14 (seção 3.6). Segue a política de autonomia da seção 9.2: a IA propõe e rascunha (L1), a plataforma executa só a revisão aprovada (L2).
 
 | ID | Exigência | Critério de aceite |
 |---|---|---|

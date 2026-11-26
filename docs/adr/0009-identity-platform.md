@@ -1,6 +1,6 @@
 # 0009. Identity Platform como provedor de identidade
 
-- **Status:** Aceita (10/11/2026, ACE-02)
+- **Status:** Aceita (10/11/2026, ACE-02; revista em parte por [0034](0034-mfa-obrigatorio-para-staff.md))
 - **Data:** 08/11/2026
 - **Relacionadas:** [0002](0002-regiao-e-residencia-de-dados.md), [0004](0004-frontend-nextjs.md), [0007](0007-cloud-sql-postgres-e-rls.md), PRD seção 10.1, ADR-003
 
@@ -18,7 +18,7 @@ O PRD pede OIDC gerenciado, sessões curtas, MFA para owner em operações sens�
 ## Decisão
 
 - **Identity Platform** (GCP) como provedor de identidade: e-mail e senha, recuperação de senha, MFA.
-- MFA obrigatório para `owner` e para papéis de plataforma; opcional para `staff`. Preferir TOTP a SMS (custo e risco de SIM swap). O Identity Platform habilita MFA por projeto ou tenant, não por papel, e o papel fica no Postgres. Por isso a `api` impõe a regra: no login de owner ou papel de plataforma e em operações sensíveis, exige `firebase.sign_in_second_factor` no ID token ou no session cookie; sem ele, redireciona ao enrollment. O enrollment exige e-mail verificado.
+- MFA obrigatório para `owner`, `staff` e papéis de plataforma, e opcional para `read_only` (revisto pela [0034](0034-mfa-obrigatorio-para-staff.md), 25/11/2026). Preferir TOTP a SMS (custo e risco de SIM swap). O Identity Platform habilita MFA por projeto ou tenant, não por papel, e o papel fica no Postgres. Por isso a `api` impõe a regra: no login de owner, staff ou papel de plataforma e em operações sensíveis, exige `firebase.sign_in_second_factor` no ID token ou no session cookie; sem ele, redireciona ao enrollment. O enrollment exige e-mail verificado.
 - **Autorização no Postgres**, não em claims: `users` (com `idp_uid`) e `memberships (tenant_id, user_id, role, status)`. A `api` valida o ID token, resolve o usuário e carrega as memberships a cada request (com cache curto). No P0, uma clínica por usuário: o tenant vem da sessão (DEC-09, 10/11/2026) e é conferido contra as memberships.
 - Cadastro e convite por endpoints da `api`: criar clínica, convidar membro, aceitar convite. Sem trigger no banco de auth.
 
@@ -54,4 +54,4 @@ Status consolidado em [Pendências](../pendencias/README.md).
 
 ## Complemento de 12/11/2026
 
-Revisão de infraestrutura, proposta (ACE-43). Detalha a decisão sem mudá-la. O login por senha vai do navegador direto ao Identity Platform e não passa pelo Load Balancer, então o rate limit do Cloud Armor não protege contra tentativa de senha em massa. A proteção fica no próprio Identity Platform: reCAPTCHA Enterprise no login (pelo Identity Platform) e no cadastro e aceite de convite (validado pela `api`, porque o Admin SDK não passa pelo reCAPTCHA do Identity Platform), proteção contra enumeração de e-mail, chave de API restrita por referrer e `signUp` pelo cliente desligado, já que cadastro e convite passam pela `api` ([gcp-topologia](../04-infra/gcp-topologia.md#identity-platform)). MFA continua opcional para `staff`; torná-lo obrigatório é o DEC-72.
+Revisão de infraestrutura, proposta (ACE-43). Detalha a decisão sem mudá-la. O login por senha vai do navegador direto ao Identity Platform e não passa pelo Load Balancer, então o rate limit do Cloud Armor não protege contra tentativa de senha em massa. A proteção fica no próprio Identity Platform: reCAPTCHA Enterprise no login (pelo Identity Platform) e no cadastro e aceite de convite (validado pela `api`, porque o Admin SDK não passa pelo reCAPTCHA do Identity Platform), proteção contra enumeração de e-mail, chave de API restrita por referrer e `signUp` pelo cliente desligado, já que cadastro e convite passam pela `api` ([gcp-topologia](../04-infra/gcp-topologia.md#identity-platform)). O MFA de `staff` passou a obrigatório na [0034](0034-mfa-obrigatorio-para-staff.md) (DEC-72, 25/11/2026).

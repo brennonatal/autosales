@@ -63,7 +63,7 @@
    - o áudio não é guardado nem por nós nem pelo provider (ZRM). Gravar áudio exige ADR nova;
    - o agente só fala de agendamento quando o caller id bate com a identidade do contato;
    - demais controles em [0026](0026-voz-do-agente-provider-nota-de-voz-e-clone.md) item 10.
-9. **Ligação feita pelo agente** (M6):
+9. **Ligação feita pelo agente** (PROJ-6):
    - só para confirmar, remarcar ou retornar ligação pedida;
    - só com permissão de ligação vigente (`call_permissions`), checada no instante pelo job `outbound_call` do `worker`;
    - suspende novas tentativas depois de 2 ligações não atendidas seguidas;
@@ -113,6 +113,6 @@ Status consolidado em [Pendências](../pendencias/README.md).
 - [ ] Autenticação do Custom LLM, caller id e WACID, webhook de início, ZRM com SIP e Custom LLM e delete de conversa na ElevenLabs (VER-61). Sem caller id não há ligação (item 4).
 - [x] Transcrição e aviso na ligação (JUR-28, decidido em 11/11/2026, item 8).
 - [ ] Ligação feita pelo agente e Decreto do SAC (JUR-29, VAL-47).
-- [ ] Handoff sem transferência (DEC-59); declaração de IA (DEC-57).
+- [ ] Handoff sem transferência (DEC-59); declaração de IA (DEC-57, aval jurídico no JUR-34).
 
 Fontes, lidas em 11/11/2026: developers.facebook.com/docs/whatsapp/cloud-api/calling; developers.facebook.com/documentation/business-messaging/whatsapp/calling/sip; developers.facebook.com/documentation/business-messaging/whatsapp/calling/user-call-permissions/; developers.facebook.com/documentation/business-messaging/whatsapp/calling/pricing/; developers.facebook.com/documentation/business-messaging/whatsapp/calling/integration-patterns; elevenlabs.io/docs/agents-platform/overview; elevenlabs.io/docs/agents-platform/customization/llm/custom-llm; elevenlabs.io/docs/agents-platform/phone-numbers/sip-trunking; elevenlabs.io/docs/eleven-agents/whatsapp; elevenlabs.io/docs/eleven-agents/whatsapp/troubleshooting.md; elevenlabs.io/docs/eleven-agents/customization/conversation-flow.md; elevenlabs.io/pricing/agents; docs.livekit.io/telephony/connectors/whatsapp/; docs.pipecat.ai/pipecat/features/whatsapp; docs.cloud.google.com/run/docs/triggering/websockets.

@@ -4,7 +4,7 @@ Plataforma SaaS para clínicas de estética. Um agente de IA atende o paciente n
 
 **Estado atual vs. alvo.** O Glow Hub é a v0: roda com 2 clínicas em produção sobre painel Lovable (TanStack Start), Supabase (Postgres, Auth, edge functions, Realtime) e um workflow n8n por clínica ([arquitetura atual](01-estado-atual/arquitetura-atual.md)). O alvo é uma plataforma nova feita do zero neste monorepo: domínio, modelo de dados, interface, configuração e agente desenhados sem herdar nomes, schema ou telas da v0 ([ADR 0020](adr/0020-plataforma-do-zero-com-piso-de-features.md)). A v0 é referência: capacidades, comportamento e lições informam o catálogo e o desenho, sem piso nem paridade ([ADR 0021](adr/0021-sem-migracao-da-v0.md)). Stack: backend Python/FastAPI em monolito modular com workers, frontend Next.js e infra 100% GCP (Cloud Run, Cloud SQL, Cloud Tasks, Identity Platform) em `southamerica-east1`. Não há migração de dados da v0: a clínica piloto (estética) entra por onboarding normal, e as clínicas da v0 entram pelo mesmo onboarding, como qualquer cliente ([ADR 0021](adr/0021-sem-migracao-da-v0.md)). Estado desta documentação: **11/11/2026**. Nenhum código foi escrito ainda.
 
-> **Decisões, aceites e verificações em aberto estão num lugar só: [Pendências](pendencias/README.md).** Comece pelo resumo "o que bloqueia o quê". Item novo entra lá primeiro.
+> **Decisões, aceites e verificações em aberto estão num lugar só: [Pendências](pendencias/README.md).** O que cada uma trava está no frontmatter dos milestones (`blocked_by`). Item novo entra lá primeiro.
 
 ## Por onde começar
 
@@ -12,7 +12,7 @@ Plataforma SaaS para clínicas de estética. Um agente de IA atende o paciente n
 |---|---|
 | Todos os componentes numa página só (visual) | [Mapa do sistema](mapa-do-sistema.html). Resumo dos docs abaixo; ao mudar o plano, atualize o mapa junto |
 | O que preciso decidir ou verificar | [Pendências](pendencias/README.md) |
-| O que já foi decidido (e onde está registrado) | seção Resolvidas de cada arquivo de [Pendências](pendencias/README.md) |
+| O que já foi decidido (e onde está registrado) | `pendencias/resolvidas/`, um arquivo por tipo ([Pendências](pendencias/README.md)) |
 | O que é a plataforma e para onde vai | [Visão da plataforma](00-visao/visao-da-plataforma.md) e [Escopo e fases](00-visao/escopo-e-fases.md) |
 | Por que a plataforma é feita do zero e qual o papel do Glow Hub | [ADR 0020](adr/0020-plataforma-do-zero-com-piso-de-features.md) |
 | O que o produto novo faz, por ator e fase | [Catálogo de features](02-requisitos/catalogo-de-features.md) |
@@ -26,9 +26,10 @@ Plataforma SaaS para clínicas de estética. Um agente de IA atende o paciente n
 | O que sobe no GCP e quanto custa | [Topologia no GCP](04-infra/gcp-topologia.md) e [Custos](04-infra/custos.md) |
 | Como o repositório e o deploy funcionam | [Monorepo](04-infra/monorepo.md) e [Ambientes e deploy](04-infra/ambientes-e-deploy.md) |
 | O que a v0 ensinou e como o desenho evita | [Operação e lições](01-estado-atual/operacao-e-licoes.md) e [Dívidas e riscos](01-estado-atual/dividas-e-riscos.md) |
-| O que vem primeiro | [Roadmap](05-planejamento/roadmap.md) e [Épicos](05-planejamento/epicos.md) |
+| O que vem primeiro | [Roadmap](05-planejamento/roadmap.md) e [Planejamento](05-planejamento/README.md) (iniciativas, projetos `PROJ-*` e milestones `MS-*`; cada milestone tem um arquivo na pasta do projeto) |
+| Como o trabalho é operado no Linear | [Linear](05-planejamento/linear.md) (proposta) |
 | Por que algo foi decidido | [ADRs](adr/README.md) |
-| Levantamentos datados (preços, fornecedores, alternativas) | [Pesquisas](pesquisa/README.md) |
+| Levantamentos datados (preços, fornecedores, alternativas, síntese da discovery) | [Pesquisas](pesquisa/README.md) |
 
 ## Índice
 
@@ -70,10 +71,12 @@ Plataforma SaaS para clínicas de estética. Um agente de IA atende o paciente n
 - [Observabilidade](04-infra/observabilidade.md)
 - [Custos](04-infra/custos.md)
 
-**06 Planejamento**
+**05 Planejamento**
+- [Planejamento](05-planejamento/README.md): índice da pasta, que usa os termos do Linear, os mesmos de todos os docs (iniciativa, também chamada de fase; projeto `PROJ-*`; milestone `MS-*`)
+  - Uma pasta por iniciativa e uma por projeto em `05-planejamento/iniciativas/`, cada uma com `README.md`, e um arquivo por `MS-*` na pasta do projeto
 - [Roadmap](05-planejamento/roadmap.md)
-- [Épicos](05-planejamento/epicos.md) (um arquivo por milestone em `epicos/`)
 - [Riscos](05-planejamento/riscos.md)
+- [Linear](05-planejamento/linear.md): regras de operação (proposta)
 
 **Pesquisas** ([índice e regras](pesquisa/README.md))
 - [Custos GCP × AWS](pesquisa/custos-gcp-vs-aws.md) (13/11/2026)
@@ -87,7 +90,7 @@ Plataforma SaaS para clínicas de estética. Um agente de IA atende o paciente n
 - [0006. Cloud Run como compute](adr/0006-cloud-run-como-compute.md)
 - [0007. Cloud SQL for PostgreSQL e RLS por tenant](adr/0007-cloud-sql-postgres-e-rls.md)
 - [0008. Outbox no Postgres e Cloud Tasks](adr/0008-filas-outbox-cloud-tasks.md)
-- [0009. Identity Platform como provedor de identidade](adr/0009-identity-platform.md)
+- [0009. Identity Platform como provedor de identidade](adr/0009-identity-platform.md) (revista em parte pela 0034)
 - [0010. Realtime com SSE e LISTEN/NOTIFY](adr/0010-realtime-sse-listen-notify.md)
 - [0011. Segredos: Secret Manager e envelope com Cloud KMS](adr/0011-segredos-kms-e-secret-manager.md)
 - [0012. Provider de LLM](adr/0012-provider-de-llm.md)
@@ -112,6 +115,7 @@ Plataforma SaaS para clínicas de estética. Um agente de IA atende o paciente n
 - [0031. DRE gerencial](adr/0031-dre-gerencial.md) (proposta, P1; revê em parte a 0025 se aceita)
 - [0032. Edição de vídeo por plano de edição, renderizada com FFmpeg](adr/0032-edicao-de-video-por-plano-de-edicao.md) (proposta, P3; amplia F-CNT-04)
 - [0033. Fallback de LLM e modo degradado](adr/0033-fallback-de-llm-e-modo-degradado.md) (proposta; revê em parte a 0012 se aceita)
+- [0034. MFA obrigatório para staff](adr/0034-mfa-obrigatorio-para-staff.md) (revê em parte a 0009)
 
 ## Regras deste repositório de docs
 
@@ -134,5 +138,8 @@ Outras convenções:
 |---|---|
 | Decisão de arquitetura, infra ou processo | Novo ADR em [adr/](adr/README.md), com o template. Para mudar uma decisão aceita, crie um ADR que a substitui |
 | Comportamento do sistema (requisito, regra, fluxo) | O [System PRD](02-requisitos/system-prd.md) é a especificação de comportamento. Mudança de requisito é editada direto no PRD; o que ainda depende de decisão vira item em [Pendências](pendencias/README.md) |
-| Escopo, ordem ou prazo | [Roadmap](05-planejamento/roadmap.md) e [Épicos](05-planejamento/epicos.md) |
+| Escopo de uma fase | [Escopo e fases](00-visao/escopo-e-fases.md) |
+| Ordem, gates, critério de pronto ou estimativa | [Roadmap](05-planejamento/roadmap.md) |
+| Milestone ou dependência entre itens do plano | Arquivo `ms-NN-<nome>.md` ou `README.md` do projeto em [Planejamento](05-planejamento/README.md); as dependências ficam no frontmatter ([convenções](05-planejamento/README.md#frontmatter)) |
 | Novo risco | [Riscos](05-planejamento/riscos.md) |
+| Como o trabalho é acompanhado no Linear (labels, regras de issue) | [Linear](05-planejamento/linear.md) (proposta). O plano em si continua nos docs acima |

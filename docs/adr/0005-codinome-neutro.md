@@ -18,8 +18,8 @@
   - Pacote Python `autosales`; pacotes TS com escopo `@autosales/*`.
   - Prefixo de recursos: serviços Cloud Run, buckets, service accounts, filas, chaves KMS, imagens.
 - **Marca comercial** aparece só em UI, e-mails, templates de mensagem e docs de produto. Vem de configuração e de um arquivo de tema (nome, logo, cores), não de código.
-- **"Glow Hub"** é a marca da v0 e não é reusada (DEC-03, 10/11/2026). A marca do produto novo (nome, logotipo, cor, tipografia, tom de voz) segue em aberto, decisão do dono (DEC-03), com prazo no início do piloto em staging (M3b). Até lá, o console usa tema neutro provisório e os docs falam em "plataforma nova" ou `autosales`.
-- **Domínio:** provisório e neutro, congelado até depois do M3 (DEC-04, 10/11/2026). O nome do domínio está em VER-54.
+- **"Glow Hub"** é a marca da v0 e não é reusada (DEC-03, 10/11/2026). A marca do produto novo (nome, logotipo, cor, tipografia, tom de voz) segue em aberto, decisão do dono (DEC-03), com prazo no início do piloto em staging (PROJ-3b). Até lá, o console usa tema neutro provisório e os docs falam em "plataforma nova" ou `autosales`.
+- **Domínio:** provisório e neutro, congelado até depois do PROJ-3 (DEC-04, 10/11/2026). O nome do domínio está em VER-54.
 - **"Clinic Autopilot"** é o nome antigo do documento de PRD. Não é usado em código nem em docs novos.
 - Nomes de clínicas, profissionais e agentes nunca entram em identificadores. São dados de tenant.
 - O schema novo é desenhado do zero com os termos do domínio do PRD (`contacts`, `professionals`, `services`), sem nomes herdados da v0 (`patients`, `doctors`). Fonte: [modelo de dados](../03-arquitetura/modelo-de-dados.md).
@@ -47,4 +47,4 @@ Status consolidado em [Pendências](../pendencias/README.md).
 
 - [ ] Disponibilidade dos IDs de projeto `autosales-*` no GCP (IDs são globais). Se ocupados, usar sufixo curto e registrar aqui.
 - [ ] Nome do domínio provisório neutro (VER-54).
-- [ ] Marca do produto novo (nome, logotipo, cor, tipografia, tom de voz), com prazo no início do piloto em staging (M3b). Decisão do dono (DEC-03).
+- [ ] Marca do produto novo (nome, logotipo, cor, tipografia, tom de voz), com prazo no início do piloto em staging (PROJ-3b). Decisão do dono (DEC-03).

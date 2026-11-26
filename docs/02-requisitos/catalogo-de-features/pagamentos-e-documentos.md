@@ -23,7 +23,7 @@ O paciente paga a clínica pelo chat e a clínica acompanha o dinheiro. Resolve 
 
 ## Documentos e prontuário (DOC)
 
-A clínica escreve modelos de documento, o sistema gera o PDF e envia ao paciente pelo chat, e o agente responde dúvidas com o que já foi enviado. Resolve PB-9. Decisão em [ADR 0024](../../adr/0024-documentos-do-paciente-e-prontuario.md) (DEC-52, DEC-38, 10/11/2026). No M4 o documento só preenche variáveis; no P1 entra a evolução clínica e o rascunho redigido por IA, sempre aprovado por quem atendeu. Anamnese estruturada segue fora.
+A clínica escreve modelos de documento, o sistema gera o PDF e envia ao paciente pelo chat, e o agente responde dúvidas com o que já foi enviado. Resolve PB-9. Decisão em [ADR 0024](../../adr/0024-documentos-do-paciente-e-prontuario.md) (DEC-52, DEC-38, 10/11/2026). No PROJ-4 o documento só preenche variáveis; no P1 entra a evolução clínica e o rascunho redigido por IA, sempre aprovado por quem atendeu. Anamnese estruturada segue fora.
 
 | ID | Feature | O que o usuário consegue fazer | Ator | Fase | PRD | v0 |
 |---|---|---|---|---|---|---|

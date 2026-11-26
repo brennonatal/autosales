@@ -4,7 +4,7 @@ Seção 6 do [System PRD](../system-prd.md) (`autosales`, v1.1). [← 5. Modelo 
 
 ## 6.1 Convenções de API
 
-Base `/api/v1` (ACE-18, 10/11/2026; os caminhos abaixo omitem o prefixo `/api`), auth OIDC/JWT para console, signed session token para widget e assinatura específica nos webhooks. Toda mutação aceita `Idempotency-Key` quando aplicável. Respostas de erro em estrutura consistente:
+Base `/api/v1` (ACE-18, 10/11/2026; os caminhos abaixo omitem o prefixo `/api`), auth OIDC/JWT para console, signed session token para widget e assinatura específica nos webhooks. Toda mutação aceita `Idempotency-Key` quando aplicável. Repetição com a mesma chave e o mesmo corpo devolve o resultado da primeira; corpo diferente responde 409 `IDEMPOTENCY_CONFLICT`; com a primeira ainda em andamento, responde 409 `IDEMPOTENCY_IN_PROGRESS`, `retryable`, com `Retry-After` ([backend, idempotência](../../03-arquitetura/backend-e-modulos.md#idempotência); decidido em 25/11/2026). Respostas de erro em estrutura consistente:
 
 ```json
 {
@@ -23,7 +23,7 @@ Base `/api/v1` (ACE-18, 10/11/2026; os caminhos abaixo omitem o prefixo `/api`),
 
 | Método | Endpoint | Descrição | Autorização |
 |---|---|---|---|
-| POST | `/v1/tenants` | Onboarding e organização | `authenticated_user` |
+| POST | `/v1/tenants` | Onboarding e organização | Pública, sem sessão: token do reCAPTCHA Enterprise validado pela `api` e rate limit por IP; o usuário é criado pela `api` (proposta, ACE-43 item d) |
 | GET/PUT | `/v1/clinic/configuration` | Clínica, serviços e políticas | owner/staff com escopo |
 | POST | `/v1/agent/simulations` | Iniciar sandbox | owner/staff |
 | POST | `/v1/agent/simulations/{id}/messages` | Simular conversa | owner/staff |
@@ -31,7 +31,7 @@ Base `/api/v1` (ACE-18, 10/11/2026; os caminhos abaixo omitem o prefixo `/api`),
 | POST | `/v1/appointments` | Reservar | agent tool / owner/staff |
 | POST | `/v1/appointments/{id}/reschedule` | Remarcar | agent tool / owner/staff |
 | POST | `/v1/appointments/{id}/cancel` | Cancelar | agent tool / owner/staff |
-| POST | `/v1/appointments/{id}/attendance` | Registrar comparecimento | staff/owner |
+| POST | `/v1/appointments/{id}/attendance` | Registrar comparecimento; corrigir `attended`/`no_show` com motivo, até 7 dias depois do início (DEC-77) | staff/owner |
 | GET | `/v1/contacts` | Consultar CRM | staff/owner |
 | GET | `/v1/conversations` | Inbox e handoffs | staff/owner |
 | POST | `/v1/conversations/{id}/handoff` | Ativar humano | server/staff |
@@ -41,12 +41,13 @@ Base `/api/v1` (ACE-18, 10/11/2026; os caminhos abaixo omitem o prefixo `/api`),
 | GET/POST | `/v1/templates` | Templates: listar, criar, submeter | owner |
 | GET/PUT | `/v1/funnels`, `/v1/opportunities` | Funis e oportunidades | staff/owner |
 | GET/POST | `/v1/work-items` | Fila de trabalho | staff/owner |
+| POST | `/v1/automations/simulations` | Simular automação do rascunho ou do candidato, sem envio (F-AUT-06, SYS-ID-03) | owner/staff |
 | GET/PUT | `/v1/clinic/configuration/persona` | Persona do agente | owner |
 | GET/POST | `/v1/admin/...` | Admin da plataforma, escopado e auditado | papéis `platform_*` |
 | POST | `/v1/integrations/calendar/connect` | OAuth initiation | owner |
 | POST | `/v1/integrations/whatsapp/connect` | Fluxo oficial | owner |
 | POST | `/v1/webhooks/{provider}` | Notificações externas | verified provider |
-| GET | `/v1/analytics/funnel` | Funil e fontes | staff/owner |
+| GET | `/v1/analytics/funnel` | Funil e fontes | owner/read_only |
 | POST | `/v1/marketing/briefs` | Criar campanha rascunho | owner |
 | POST | `/v1/marketing/briefs/{id}/approve` | Aprovar revisão imutável | owner |
 | POST | `/v1/marketing/campaigns/{id}/publish` | Publicação P1 | owner/system com policy |
@@ -80,7 +81,7 @@ Content-Type: application/json
 }
 ```
 
-**Respostas:** `201 confirmed` apenas quando provider validou; `202 needs_reconciliation` se estado externo ambíguo; `409 SLOT_UNAVAILABLE` se conflito; `422 POLICY_DENIED` quando regra descumprida. Uma operação repetida com mesma chave e corpo retorna mesmo `appointment_id`/resultado atualizado; mesma chave com corpo diferente retorna `409 IDEMPOTENCY_CONFLICT`.
+**Respostas:** a `api` faz na própria request o que só depende do banco: validação, policy, idempotência e a reserva provisória (`pending_provider`, `reschedule_pending` ou `cancel_pending`), protegida pelo `EXCLUDE`. Falha nessa etapa volta na hora: `409 SLOT_UNAVAILABLE` quando outra reserva da plataforma já ocupa o horário, `422 POLICY_DENIED` quando uma regra é descumprida e `409 IDEMPOTENCY_CONFLICT` com a mesma chave e corpo diferente. Passando dessa etapa, a resposta é `202` com o agendamento pendente, porque a revalidação no provider e a mutação do evento rodam no `worker`, o único serviço que fala com o provider ([visão geral](../../03-arquitetura/visao-geral.md#princípios-de-construção); [convenção de erros](../../03-arquitetura/backend-e-modulos.md#convenção-de-erros)). O resultado chega por SSE (`appointment.updated`): `confirmed` apenas quando o provider validou, `failed` com `SLOT_UNAVAILABLE` quando o horário estava ocupado no Google, ou `needs_reconciliation` se o estado externo ficou ambíguo (decidido em 25/11/2026). Uma operação repetida com a mesma chave e o mesmo corpo retorna o mesmo `appointment_id` e o resultado atualizado.
 
 ## 6.4 Interface de ferramentas do agente
 
@@ -117,16 +118,16 @@ interface SalesTools {
     state?: "qualified" | "scheduling";
     service_interest_id?: string;
     objection?: string;
-    stated_origin?: string;
+    stated_origin?: "meta_ads" | "google_ads" | "website" | "organic" | "outbound" | "referral"; // touch_source sem unknown; só quando o contato diz de onde veio (decidido em 25/11/2026)
   }): Promise<CrmActionResult>;
   classify_outcome(input: {
-    outcome: "non_patient" | "lost";
+    outcome: "non_patient" | "lost"; // non_patient também leva a oportunidade aberta do contato a lost com lost_reason = not_a_patient; recusado com agendamento ativo (decidido em 25/11/2026)
     reason_code: string; // enum fechado: non_patient_reason ou lost_reason
   }): Promise<CrmActionResult>;
-  get_patient_documents(): Promise<SentPatientDocument[]>; // M4: só documentos `sent` do contato da conversa (SYS-DOC-04)
-  get_consent_term_status(input: { appointment_id: string }): Promise<ConsentTermStatus>; // M4, proposta ACE-25: lê o estado do termo; se pendente, o worker reenvia o link; nunca marca como assinado
-  create_payment_link(input: { service_id: string; appointment_id?: string }): Promise<PaymentLinkResult>; // P1, a rever no EP-56: valor e modo vêm de services[].payment, nunca do modelo
-  get_payment_status(): Promise<PaymentStatus[]>; // P1, a rever no EP-56: única fonte para o agente dizer "pago" (SYS-PAY-07)
+  get_patient_documents(): Promise<SentPatientDocument[]>; // PROJ-4: só documentos `sent` do contato da conversa (SYS-DOC-04)
+  get_consent_term_status(input: { appointment_id: string }): Promise<ConsentTermStatus>; // PROJ-4, proposta ACE-25: lê o estado do termo; se pendente, o worker reenvia o link; nunca marca como assinado
+  create_payment_link(input: { service_id: string; appointment_id?: string }): Promise<PaymentLinkResult>; // P1, a rever no MS-56: valor e modo vêm de services[].payment, nunca do modelo
+  get_payment_status(): Promise<PaymentStatus[]>; // P1, a rever no MS-56: única fonte para o agente dizer "pago" (SYS-PAY-07)
 }
 ```
 
@@ -158,7 +159,7 @@ Formato base (dados exemplificativos e não sensíveis):
 }
 ```
 
-Eventos mínimos P0: `lead.created`, `conversation.message_received`, `conversation.handoff_requested`, `contact.opted_out`, `appointment.requested`, `appointment.booked`, `appointment.rescheduled`, `appointment.cancelled`, `appointment.attendance_recorded`, `reminder.scheduled`, `reminder.sent`, `integration.disconnected`. Lembretes (`reminder.*`) a partir do P0 lançamento (DEC-17). Documentos: `patient_document.sent` no P0 lançamento e `clinical_note.signed` no P1 (3.12). Marketing P1: `campaign.brief_created`, `campaign.approved`, `campaign.published`, `campaign.paused`, `campaign.metrics_synced`, `campaign.policy_blocked`.
+Eventos mínimos P0: `lead.created`, `conversation.message_received`, `conversation.handoff_requested`, `contact.opted_out`, `appointment.requested`, `appointment.booked`, `appointment.rescheduled`, `appointment.cancelled`, `appointment.attendance_recorded`, `appointment.attendance_corrected` (DEC-77), `reminder.scheduled`, `reminder.sent`, `integration.disconnected`, `channel_account.connected`, `subscription.status_changed`. Lembretes (`reminder.*`) a partir do P0 lançamento (DEC-17). Documentos: `patient_document.sent` no P0 lançamento e `clinical_note.signed` no P1 (3.12). Marketing P1: `campaign.brief_created`, `campaign.approved`, `campaign.published`, `campaign.paused`, `campaign.metrics_synced`, `campaign.policy_blocked`. `channel_account.connected` e `subscription.status_changed` alimentam o estado do tenant (`onboarding` → `active` e, a partir do P0 lançamento, `restricted` por `past_due`), decidido pelo `identity` (decidido em 25/11/2026).
 
 Eventos de voz (proposta, ADR 0027): `call.started`, `call.ended`, `voice_clone.ready`, `voice_clone.revoked`.
 

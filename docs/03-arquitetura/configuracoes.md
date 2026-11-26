@@ -52,14 +52,14 @@ Status consolidado em [Pendências](../pendencias/README.md).
 
 | Tema | Dependência |
 |---|---|
-| Bases aceitas em `privacy.outbound_start_bases` (JUR-10) | D3 |
+| Bases aceitas em `privacy.outbound_start_bases` (JUR-10) | Revisão jurídica |
 | Tetos globais de retenção (JUR-12) | [ADR 0019](../adr/0019-retencao-e-dados-sensiveis.md) |
 | Default de `inbound_debounce_s` para tenant novo (VAL-17) | Eval |
 | Valores de entitlement por plano (DEC-19) | Decisão comercial (F-COB-02) |
-| Definição de conversa não faturada para o excedente (DEC-36) | Antes do M4 |
-| Aval jurídico do piso `when_asked`, já decidido pelo Dono (DEC-15), e revisão dos três policy packs (JUR-07) | Jurídico |
-| Parecer sobre Meta CAPI (JUR-11) | Jurídico, antes do M4 |
-| Base legal dos documentos do paciente (JUR-25) e template com cabeçalho de documento (VER-59) | Antes do M4 |
+| Definição de conversa não faturada para o excedente (DEC-36) | Antes do PROJ-4 |
+| Aval jurídico do piso `when_asked`, já decidido pelo Dono (DEC-15; JUR-35), e revisão dos três policy packs (JUR-07) | Jurídico, antes do piloto (MS-38) |
+| Parecer sobre Meta CAPI (JUR-11) | Jurídico, antes do PROJ-4 |
+| Base legal dos documentos do paciente (JUR-25) e template com cabeçalho de documento (VER-59) | Antes do PROJ-4 |
 | Regras do prontuário para o modo `generated` (JUR-24) | Antes do P1 |
 | Defaults marcados "v0" (reengajamento, inatividade, `slots_per_offer`, `confirmation_lead_h`) (VER-44) | Dado de uso e eval |
 | Fase, planos e declaração de IA da voz (DEC-55, DEC-58, DEC-57) | Dono |

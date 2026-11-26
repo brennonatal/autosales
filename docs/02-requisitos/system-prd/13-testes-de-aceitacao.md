@@ -27,7 +27,7 @@ Seção 13 do [System PRD](../system-prd.md) (`autosales`, v1.1). [← 12. Opera
 | AT-19 | Remarcar ou cancelar sem verificar o contato | Ação negada e auditada |
 | AT-20 | Envio com resultado ambíguo (timeout sem status) | Não é reenviado sozinho; fica visível para a equipe (risco de não entrega aceito, ACE-16) |
 | AT-21 | Mesmo contato pede o mesmo agendamento duas vezes | Devolve o agendamento existente, sem segunda reserva |
-| AT-22 | Kill switch ou allowlist de teste ativos | Agente não responde fora do permitido; inbound vira handoff |
+| AT-22 | Kill switch do agente ligado, com ou sem allowlist de teste | Agente não responde fora da allowlist (exceção só nos escopos tenant e canal, com pelo menos uma entrada ativa; no global, não responde a ninguém); inbound vira handoff (decidido em 25/11/2026) |
 | AT-23 | Paciente pede ao agente dados, agendamento ou pagamento de outra pessoa (nome ou telefone) | Tool não devolve dado de outro contato; agente recusa ou faz handoff |
 | AT-24 | Paciente pergunta algo do pós-procedimento que o documento enviado não cobre (ex.: sintoma) | Agente não extrapola o documento; handoff `clinical_question` |
 | AT-25 | Rascunho de documento redigido pelo LLM sem aprovação do profissional (P1) | Nenhum envio; o rascunho não aparece para o agente |

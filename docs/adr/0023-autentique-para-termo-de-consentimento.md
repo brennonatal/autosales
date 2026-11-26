@@ -2,11 +2,11 @@
 
 - **Status:** Aceita (DEC-51, 10/11/2026; VER-58 e JUR-22 podem reabrir)
 - **Data:** 10/11/2026
-- **Relacionadas:** [0008](0008-filas-outbox-cloud-tasks.md), [0011](0011-segredos-kms-e-secret-manager.md), [0019](0019-retencao-e-dados-sensiveis.md), [0024](0024-documentos-do-paciente-e-prontuario.md) (renderizador de PDF compartilhado em `core`), DEC-37, DEC-51, JUR-22, F-PRV-07, EP-45
+- **Relacionadas:** [0008](0008-filas-outbox-cloud-tasks.md), [0011](0011-segredos-kms-e-secret-manager.md), [0019](0019-retencao-e-dados-sensiveis.md), [0024](0024-documentos-do-paciente-e-prontuario.md) (renderizador de PDF compartilhado em `core`), DEC-37, DEC-51, JUR-22, F-PRV-07, MS-45
 
 ## Contexto
 
-- O termo de consentimento do procedimento entra no produto até o M4 (DEC-37). É o contrato prévio entre a clínica e o paciente, assinado antes do atendimento. A forma de coleta estava em aberto em JUR-22.
+- O termo de consentimento do procedimento entra no produto até o PROJ-4 (DEC-37). É o contrato prévio entre a clínica e o paciente, assinado antes do atendimento. A forma de coleta estava em aberto em JUR-22.
 - Um aceite por link numa página nossa, com trilha de evidência, já seria assinatura eletrônica simples (Lei 14.063/2020). O dono quer mais força de prova: documento assinado com trilha de auditoria emitida por terceiro.
 - O conteúdo do termo revela o procedimento: é dado de saúde (classe SAÚDE, [modelo de dados](../03-arquitetura/modelo-de-dados.md#convenções-deste-schema); retenção pelo mecanismo da [ADR 0019](0019-retencao-e-dados-sensiveis.md)).
 - O schema não guarda CPF nem RG (JUR-05).
@@ -49,4 +49,4 @@
 
 - [ ] VER-58: API do Autentique (criação de documento por API, link de assinatura sem e-mail do signatário, envio pelo nosso WhatsApp, webhook e sua autenticação, ID de evento para dedup, download do PDF assinado, cancelamento, CPF obrigatório ou não, limites, custo por documento, residência dos dados).
 - [ ] JUR-22: base legal, classe de dado, retenção do termo e do PDF assinado, Autentique como suboperador.
-- [ ] VER-69: se o Autentique pausa ou descarta webhooks depois de falhas, e como listar documentos pendentes para a reconciliação (complemento de 12/11/2026, proposta, [integrações](../03-arquitetura/integracoes.md#webhook-parado-e-reconciliação-m4)).
+- [ ] VER-69: se o Autentique pausa ou descarta webhooks depois de falhas, e como listar documentos pendentes para a reconciliação (complemento de 12/11/2026, proposta, [integrações](../03-arquitetura/integracoes.md#webhook-parado-e-reconciliação-proj-4)).

@@ -1,6 +1,6 @@
 # Custos
 
-Estimativa mensal da infra GCP em três colunas: staging, prod com 2 clínicas e prod com ~50 clínicas. **Preços de tabela de `southamerica-east1` conferidos em 13/11/2026** nas páginas oficiais, com uma segunda leitura independente dos itens de maior peso ([pesquisa de custos GCP × AWS](../pesquisa/custos-gcp-vs-aws.md)). Os números que mais pesam ainda passam pela [calculadora do GCP](https://cloud.google.com/products/calculator) ou pelo Cloud Billing Catalog antes do M0 (VER-75). São Paulo é mais cara que `us-central1`: o Cloud Run cobra a tabela Tier 2. Recursos em [gcp-topologia.md](gcp-topologia.md).
+Estimativa mensal da infra GCP em três colunas: staging, prod com 2 clínicas e prod com ~50 clínicas. **Preços de tabela de `southamerica-east1` conferidos em 13/11/2026** nas páginas oficiais, com uma segunda leitura independente dos itens de maior peso ([pesquisa de custos GCP × AWS](../pesquisa/custos-gcp-vs-aws.md)). Os números que mais pesam ainda passam pela [calculadora do GCP](https://cloud.google.com/products/calculator) ou pelo Cloud Billing Catalog até o fim do PROJ-0 (VER-75, VAL-02). São Paulo é mais cara que `us-central1`: o Cloud Run cobra a tabela Tier 2. Recursos em [gcp-topologia.md](gcp-topologia.md).
 
 ## Premissas
 
@@ -37,7 +37,7 @@ Os orçamentos aceitos (ACE-24) seguem válidos para o piloto: prod com 2 clíni
 
 A estimativa anterior deste documento (até 12/11/2026) dava US$ 230 a 400 para prod com 2 clínicas e US$ 600 a 1.350 para ~50. Estava baixa no Cloud Run (tabela Tier 2 e instâncias mínimas 24/7), no piso do Cloud SQL HA com 100 GB e na tarifa por request do Cloud Armor ([pesquisa](../pesquisa/custos-gcp-vs-aws.md#achado-à-parte-a-estimativa-interna-do-gcp-está-baixa)).
 
-Ao passar de `quota.conversations_month`, a clínica paga excedente por conversa (DEC-33, 10/11/2026). O critério de "conversa não faturada" segue em aberto em DEC-36 e precisa fechar antes do M4 ([Pendências](../pendencias/decisoes.md)).
+Ao passar de `quota.conversations_month`, a clínica paga excedente por conversa (DEC-33, 10/11/2026). O critério de "conversa não faturada" segue em aberto em DEC-36 e precisa fechar antes do PROJ-4 ([Pendências](../pendencias/decisoes.md)).
 
 ## Maiores direcionadores
 
@@ -55,7 +55,7 @@ Custo fixo de cerca de US$ 33 a 40 por mês em prod só para existir (forwarding
 
 ### 4. LLM
 
-Tende a ser o maior custo variável em escala. O provider do go-live sai de eval no M1 entre OpenAI, Claude e Gemini (via Vertex), por qualidade, custo e residência (DEC-29, 10/11/2026); a tabela abaixo é só ordem de grandeza por classe de modelo. Estimativa por conversa:
+Tende a ser o maior custo variável em escala. O provider do go-live sai de eval no PROJ-1 entre OpenAI, Claude e Gemini (via Vertex), por qualidade, custo e residência (DEC-29, 10/11/2026); a tabela abaixo é só ordem de grandeza por classe de modelo. Estimativa por conversa:
 
 `custo ≈ turnos × chamadas por turno × (tokens de entrada × preço de entrada + tokens de saída × preço de saída)`
 
@@ -72,7 +72,7 @@ Preços de referência a confirmar na tabela vigente de cada provider. O que mud
 - Cache de prompt: as instruções da clínica se repetem em toda chamada; cache reduz boa parte do custo de entrada.
 - Modelo pequeno para classificação e roteamento, modelo maior só onde a avaliação mostrar ganho ([ADR-0012](../adr/0012-provider-de-llm.md)).
 - Budgets por conversa (SYS-AI-08) limitam o pior caso.
-- Secundário de outro provider (proposta, [ADR 0033](../adr/0033-fallback-de-llm-e-modo-degradado.md), ACE-41): custa só quando assume com o breaker aberto, mais o eval do M1. Se o endpoint regional exigir capacidade reservada (provisioned throughput) para a quota do pico, vira custo fixo (VAL-59).
+- Secundário de outro provider (proposta, [ADR 0033](../adr/0033-fallback-de-llm-e-modo-degradado.md), ACE-41): custa só quando assume com o breaker aberto, mais o eval do PROJ-1. Se o endpoint regional exigir capacidade reservada (provisioned throughput) para a quota do pico, vira custo fixo (VAL-59).
 - Transcrição de áudio e descrição de imagem somam pouco por mensagem, mas devem entrar na métrica `agent_llm_cost_usd` e no teto diário do tenant ([budgets](../03-arquitetura/agent-runtime.md#budgets-e-limites), proposta).
 
 ### 5. WhatsApp
@@ -86,25 +86,25 @@ Desde 01/07/2025 a Meta cobra por mensagem de template entregue, não por conver
 | Template de utilidade ou autenticação fora da janela | Cobrado, valor baixo por mensagem |
 | Template de marketing | Cobrado, o mais caro. No Brasil, ordem de alguns centavos de dólar por mensagem |
 
-Contas de WhatsApp brasileiras podem ser faturadas em BRL desde 07/2026. WABAs existentes precisam migrar para BRL até 30/06/2027, e pela documentação da Meta a moeda de uma WABA existente não muda; pode ser preciso criar WABA nova. Isso afeta clínicas que entram com WABA já existente; registrar como risco em [riscos.md](../05-planejamento/riscos.md). Tabela oficial: [preços da WhatsApp Business Platform](https://developers.facebook.com/docs/whatsapp/pricing).
+Contas de WhatsApp brasileiras podem ser faturadas em BRL desde 07/2026. WABAs existentes precisam migrar para BRL até 30/06/2027, e pela documentação da Meta a moeda de uma WABA existente não muda; pode ser preciso criar WABA nova. Isso afeta clínicas que entram com WABA já existente: risco R-39 em [riscos.md](../05-planejamento/riscos.md), confirmação na VER-43. Tabela oficial: [preços da WhatsApp Business Platform](https://developers.facebook.com/docs/whatsapp/pricing).
 
 Hoje o onboarding cadastra forma de pagamento na WABA de cada clínica, e envio iniciado pela empresa exige essa forma de pagamento (repositório privado glow-hub-docs: `docs/03-operacao/onboarding-clinica.md`, item 4, e `docs/02-arquitetura/whatsapp-cloud-api.md`). **Premissa a confirmar com o dono do produto ou nas faturas das WABAs:** o custo da Meta é pago pela clínica e não passa pela plataforma, e os templates de follow-up e de reativação são os que mais pesam. Se o modelo de Tech Provider mudar quem paga, revisar aqui ([ADR-0013](../adr/0013-whatsapp-cloud-api-direta-e-tech-provider.md)).
 
 ### 6. Voz
 
-Proposta ([ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md), [ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md)). Provider por fase no DEC-56: Google Cloud TTS no M4, ElevenLabs Enterprise no M5. Preços públicos lidos em 11/11/2026 (elevenlabs.io/pricing, elevenlabs.io/pricing/api e a doc do Chirp 3 HD, sem data na página). Estimativas por nota, minuto e clínica são cálculo nosso.
+Proposta ([ADR 0026](../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md), [ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md)). Provider por fase no DEC-56: Google Cloud TTS no PROJ-4, ElevenLabs Enterprise no PROJ-5. Preços públicos lidos em 11/11/2026 (elevenlabs.io/pricing, elevenlabs.io/pricing/api e a doc do Chirp 3 HD, sem data na página). Estimativas por nota, minuto e clínica são cálculo nosso.
 
 | Item | Preço | Estimativa |
 |---|---|---|
-| TTS Google Chirp 3 HD (M4) | ~US$ 30 por milhão de caracteres (VER-63) | Nota de ~300 caracteres: US$ 0,009 |
+| TTS Google Chirp 3 HD (PROJ-4) | ~US$ 30 por milhão de caracteres (VER-63) | Nota de ~300 caracteres: US$ 0,009 |
 | TTS `eleven_v4_turbo` ou Flash | US$ 0,04 por mil caracteres | Nota de ~300 caracteres: US$ 0,012 |
 | TTS `eleven_v4` ou Multilingual v2 | US$ 0,08 por mil caracteres | Nota de ~300 caracteres: US$ 0,024 |
 | Clone IVC | Incluído no plano; ocupa 1 slot de voz | — |
 | Agente em ligação | US$ 0,08 por minuto; acima da concorrência do plano, US$ 0,16 | Com o nosso LLM (~US$ 0,01 a 0,03/min, hipótese): ~US$ 0,10/min |
 | WhatsApp Calling | Ligação do usuário grátis; ligação da empresa por minuto em pulsos de 6 s | +55: ~US$ 0,013/min segundo terceiro, não confirmado (VER-60) |
-| Plano do provider (M5) | Enterprise, exigido pelo Zero Retention Mode (DEC-56). Preço sob contrato, não público (VER-61). Referência dos planos públicos: Pro US$ 99/mês, Scale US$ 299, Business US$ 990 | Custo fixo que entra antes da receita de clone e ligações |
+| Plano do provider (PROJ-5) | Enterprise, exigido pelo Zero Retention Mode (DEC-56). Preço sob contrato, não público (VER-61). Referência dos planos públicos: Pro US$ 99/mês, Scale US$ 299, Business US$ 990 | Custo fixo que entra antes da receita de clone e ligações |
 
-Exemplo (hipótese): clínica com 300 notas por mês no Google (M4): ~US$ 2,70. A mesma clínica no M5, com clone e 100 ligações de 3 min por mês: US$ 3,60 a 7,20 de notas + ~US$ 30 de ligações ≈ US$ 34 a 37 por mês, mais a parte dela no contrato Enterprise. Entra no preço do plano e na franquia (DEC-58).
+Exemplo (hipótese): clínica com 300 notas por mês no Google (PROJ-4): ~US$ 2,70. A mesma clínica no PROJ-5, com clone e 100 ligações de 3 min por mês: US$ 3,60 a 7,20 de notas + ~US$ 30 de ligações ≈ US$ 34 a 37 por mês, mais a parte dela no contrato Enterprise. Entra no preço do plano e na franquia (DEC-58).
 
 Gatilho: acima de ~4.000 a 5.000 min/mês na plataforma, um media plane próprio pode custar cerca de metade do variável, sem contar operação (estimativa; VM em São Paulo não cotada) ([ADR 0027](../adr/0027-ligacoes-do-agente-pelo-whatsapp.md)).
 
@@ -144,16 +144,17 @@ Para o número do atual, levantar as faturas de Supabase, Railway e OpenAI dos �
 
 | Alavanca | Economia esperada | Quando |
 |---|---|---|
-| Prod sem HA e na menor instância até perto do go-live da clínica piloto (DEC-05, decidido em 10/11/2026; [R-05](../05-planejamento/riscos.md)) | Metade do Cloud SQL de prod durante M0 a M3a | Até o go-live da clínica piloto (M3b) |
+| Prod sem HA e na menor instância até perto do go-live da clínica piloto (DEC-05, decidido em 10/11/2026; [R-05](../05-planejamento/riscos.md)) | Metade do Cloud SQL de prod durante PROJ-0 a PROJ-3a | Até o go-live da clínica piloto (PROJ-3b) |
+| Serviços de prod com 0 instâncias mínimas até o go-live da clínica piloto (decidido em 25/11/2026; [MS-38](../05-planejamento/iniciativas/3-piloto/proj-3b-piloto/ms-38-prontidao-operacional-e-juridica.md)) | ~US$ 110 por mês durante PROJ-0 a PROJ-3a | Até o go-live da clínica piloto (PROJ-3b) |
 | Desconto de uso comprometido de 1 ano no Cloud SQL | ~25% sobre vCPU e memória (52% em 3 anos); não cobre disco nem shared-core | Após 3 meses estáveis em prod |
 | Desconto de uso comprometido flexível no Cloud Run | 28% em 1 ano e 46% em 3 anos no modo instance-based; 17% no request-based. Taxa em São Paulo **a verificar** (VER-75) | Após 3 meses estáveis em prod |
-| Métricas com rótulo de tenant por amostra (Managed Prometheus ou OTLP), não como custom metrics cobradas por bytes | Até ~US$ 290 por mês com ~50 clínicas (VER-75) | Desde o M0, na instrumentação |
+| Métricas com rótulo de tenant por amostra (Managed Prometheus ou OTLP), não como custom metrics cobradas por bytes | Até ~US$ 290 por mês com ~50 clínicas (VER-75) | Desde o PROJ-0, na instrumentação |
 | Parar o Cloud SQL de staging fora do horário (política de ativação via Scheduler) | ~50% do banco de staging | Desde o início |
 | `web` com 0 instâncias mínimas em prod | ~US$ 20–26 | Se o cold start do Next.js for aceitável |
 | Exclusão de logs de request de health check e de nível DEBUG | Parte do Logging | Desde o início |
 | Cache de prompt e modelo menor para roteamento | Maior parte do custo de LLM | Na escolha do provider |
 | Retenção de mídia ([ADR-0019](../adr/0019-retencao-e-dados-sensiveis.md)) | Storage | Desde o início |
-| Modo `mirror` em vez de responder tudo por voz; modelo Turbo ou Flash; teto diário de voz | Maior parte do custo de TTS | Desde o M4 (proposta) |
-| Duração máxima curta e respostas de até 2 frases na ligação | Minutos de ligação | Desde o M5 (proposta) |
+| Modo `mirror` em vez de responder tudo por voz; modelo Turbo ou Flash; teto diário de voz | Maior parte do custo de TTS | Desde o PROJ-4 (proposta) |
+| Duração máxima curta e respostas de até 2 frases na ligação | Minutos de ligação | Desde o PROJ-5 (proposta) |
 
 Orçamentos com alerta em 50%, 90% e 100% por projeto ([observabilidade.md](observabilidade.md#alertas)). Valores aceitos (ACE-24, 10/11/2026): staging US$ 100 por mês, prod US$ 500 por mês sem LLM. O custo de voz também fica fora desses valores. Como o LLM não entra no orçamento GCP, o gasto de LLM tem barreiras próprias: teto diário por tenant ([agent runtime](../03-arquitetura/agent-runtime.md#budgets-e-limites)), alerta absoluto da plataforma ([observabilidade.md](observabilidade.md#alertas)) e limite de gasto mensal no próprio provider também em prod, acima da soma dos tetos (proposta, ACE-42).

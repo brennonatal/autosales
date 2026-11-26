@@ -17,7 +17,7 @@ erDiagram
 
 | Tabela | Propósito | Colunas principais | Constraints e índices | Dados | Retenção |
 |---|---|---|---|---|---|
-| `plans` (global) | Plano comercial | `id`; `code text`; `name`; `status` (`active`, `retired`); `price_minor`, `currency`; `interval` (`month`, `year`) | `UNIQUE (code)` | — | TRANSACIONAL |
+| `plans` (global) | Plano comercial | `id`; `code text`; `name`; `status` (`active`, `retired`); `price_minor`, `currency`; `interval` (`month`, `year`); `is_internal bool NOT NULL DEFAULT false` (plano interno, fora da tabela comercial e do checkout; [plano interno](../configuracoes/entitlements-e-feature-flags.md#plano-interno-antes-da-dec-19)) | `UNIQUE (code)` | — | TRANSACIONAL |
 | `plan_entitlements` (global) | Direito por plano (chaves em [Configurações](../configuracoes/entitlements-e-feature-flags.md#entitlements-por-plano)) | `plan_id` → `plans`; `key`; `value jsonb`; `version int` | PK `(plan_id, key)`; escrita só por `platform_*` | — | TRANSACIONAL |
 | `entitlement_overrides` | Exceção comercial ou cortesia por tenant | `key`; `value jsonb`; `reason`; `granted_by_user_id`; `expires_at` | Append-only; índice `(tenant_id, key, created_at DESC)`; vale o mais recente não expirado | — | LEGAL |
 | `billing_customers` | Cliente do tenant no provider (Asaas, [ADR 0022](../../adr/0022-asaas-como-provider-de-pagamentos.md)), reaproveitado entre assinaturas | `provider_customer_id text` | PK `tenant_id`; `UNIQUE (provider_customer_id)`. Lido por `resolve_billing_customer` | — | LEGAL (fiscal) |
@@ -29,14 +29,14 @@ erDiagram
 
 ## Pagamento do paciente (P1, proposta)
 
-Decidido no [ADR 0022](../../adr/0022-asaas-como-provider-de-pagamentos.md) (DEC-45, DEC-47, 10/11/2026; o provider é decisão "a princípio", VER-56 e JUR-23 podem reabrir). Módulo `payments` (proposto no ADR). Colunas, estados e a reserva que espera pagamento fecham no desenho do EP-56 (VAL-42); classe de dado e retenção em JUR-23.
+Decidido no [ADR 0022](../../adr/0022-asaas-como-provider-de-pagamentos.md) (DEC-45, DEC-47, 10/11/2026; o provider é decisão "a princípio", VER-56 e JUR-23 podem reabrir). Módulo `payments` (proposto no ADR). Colunas, estados e a reserva que espera pagamento fecham no desenho do MS-56 (VAL-42); classe de dado e retenção em JUR-23.
 
 | Tabela | Propósito | Colunas principais | Constraints e índices |
 |---|---|---|---|
 | `payment_accounts` | Subconta Asaas da clínica | `provider_account_id`; `status` (`pending`, `active`, `rejected`, `disabled`); `credential_ref`; `webhook_token_hash` (hash do token do webhook da subconta; proposta, VER-56) | PK `tenant_id`; `UNIQUE (provider_account_id)`. Lida por `resolve_payment_account`, que devolve `tenant_id` e `webhook_token_hash` |
 | `patient_charges` | Cobrança enviada ao paciente | `contact_id`; `appointment_id` (nulo se avulsa); `service_id`; `kind` (`deposit`, `charge`); `amount_minor`, `currency`; `status` (`pending`, `paid`, `expired`, `refunded`, `cancelled`); `provider_charge_id`; `payment_url`; `expires_at`; `paid_at`; `refunded_at` (proposta, [ADR 0031](../../adr/0031-dre-gerencial.md); ver [DRE gerencial](#dre-gerencial-p1-proposta)); `confirmation_source` (`provider`, `manual`), `confirmed_by_user_id` (pagamento fora do link, F-FIN-07); `invoice_status` (`none`, `pending`, `issued`, `failed`, `cancelled`), `provider_invoice_id` (F-FIN-08) | `UNIQUE (provider_charge_id)`; uma cobrança `pending` de sinal por agendamento. Sem CPF nem dado de cartão |
 
-Cortesia é `subscriptions.billing_mode = 'courtesy'`, fora das métricas de receita (F-OPS-01).
+Cortesia é `subscriptions.billing_mode = 'courtesy'`, fora das métricas de receita (F-OPS-01). No plano, `plans`, `plan_entitlements`, `entitlement_overrides` e o vínculo do tenant ao plano em `subscriptions` são criados no [MS-10](../../05-planejamento/iniciativas/2-p0-tecnico/proj-1-core-e-agente/ms-10-configuracao-e-catalogo-versionado.md), com a leitura de entitlements; o modo cortesia é entregue no [MS-33](../../05-planejamento/iniciativas/2-p0-tecnico/proj-3a-console-novo/ms-33-admin-da-plataforma-e-estado-do-tenant.md); as demais tabelas e os outros modos, no [MS-42](../../05-planejamento/iniciativas/4-p0-lancamento/proj-4a-self-service/ms-42-billing-e-uso.md) (atribuído na revisão de 24/11/2026). Antes dos planos da DEC-19, a assinatura cortesia e o tenant demo apontam para o plano interno (`code = 'internal'`, `is_internal = true`), criado por migração no MS-10, com os valores de [plano interno](../configuracoes/entitlements-e-feature-flags.md#plano-interno-antes-da-dec-19) (VAL-65 e DEC-75, decididas em 25/11/2026). Levar a clínica piloto a um plano comercial depois da DEC-19 é troca de plano, no MS-42.
 
 ## Precificação (P1, proposta)
 
@@ -59,6 +59,6 @@ Proposta no [ADR 0031](../../adr/0031-dre-gerencial.md) (desenho em ACE-31; fase
 
 RLS por tenant, como as demais. Gravação vale na hora e vai para `audit_logs`, sem o texto da descrição. O valor de cada mês de uma despesa que repete é calculado na leitura, sem cron e sem cópia de linha.
 
-Coluna nova em [`patient_charges`](#pagamento-do-paciente-p1-proposta): `refunded_at timestamptz` (nulo até o estorno), para a receita da plataforma descontar o estorno no mês em que ele aconteceu. `refunded_amount_minor` só entra se o desenho do EP-56 permitir estorno parcial. A mesma regra vale para F-FIN-06 e fecha no desenho do EP-56 e do EP-57.
+Coluna nova em [`patient_charges`](#pagamento-do-paciente-p1-proposta): `refunded_at timestamptz` (nulo até o estorno), para a receita da plataforma descontar o estorno no mês em que ele aconteceu. `refunded_amount_minor` só entra se o desenho do MS-56 permitir estorno parcial. A mesma regra vale para F-FIN-06 e fecha no desenho do MS-56 e do MS-57.
 
-A validar no desenho do EP-54, não decidido: se a linha de marketing cobrir a conta de anúncio inteira, o `marketing` ganha uma tabela de gasto por conta de anúncio e dia; nos dois casos `campaign_metric_snapshots` precisa ser diário ([Marketing](marketing.md)).
+A validar no desenho do MS-54, não decidido: se a linha de marketing cobrir a conta de anúncio inteira, o `marketing` ganha uma tabela de gasto por conta de anúncio e dia; nos dois casos `campaign_metric_snapshots` precisa ser diário ([Marketing](marketing.md)).

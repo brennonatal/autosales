@@ -1,0 +1,11 @@
+# Decisões jurídicas e LGPD (`JUR-*`) resolvidas
+
+Pendências já resolvidas ou obsoletas deste tipo. As em aberto ficam em [juridico.md](../juridico.md); as regras, no [README](../README.md).
+
+| ID | Ref. | Item | Resolução | Status | Onde |
+|---|---|---|---|---|---|
+| JUR-04 | D3 (uso no mapeamento) | Base legal dos consentimentos gravados pelo ETL para contatos importados da v0 | Obsoleto: sem migração de dados da v0 não há ETL nem contatos importados (ADR 0021). | Obsoleto (10/11/2026) | [ADR 0021](../../adr/0021-sem-migracao-da-v0.md) |
+| JUR-05 | ADR-0019, C7, D1/D2 (dívidas) | CPF, RG e endereço no cadastro de contatos da plataforma nova? | Ficam fora do schema; só entram por ADR próprio, com finalidade e campo cifrado. Fecha esse ponto do ADR 0019. | Decidido (10/11/2026) | [segurança](../../03-arquitetura/seguranca-e-lgpd.md#cpf-rg-e-dados-de-cadastro), [dívidas](../../01-estado-atual/dividas-e-riscos.md#lgpd-e-dados-sensíveis) |
+| JUR-26 | LGPD art. 5º II e art. 11, CF art. 5º XXVIII, CC art. 20, ADR 0026 | Clone da voz de alguém da equipe, como dado biométrico | Consentimento específico e destacado do locutor maior de 18 anos (art. 11, I), separado do contrato de trabalho e revogável, com controles técnicos de bucket, prova por hash e exclusão no provider do ADR 0026; classe BIOMETRIA. Termo no JUR-18; prazo da prova no JUR-12. | Decidido (11/11/2026) | [ADR 0026](../../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md#decisão) (item 10) |
+| JUR-27 | JUR-13, ADR 0002, ADR 0026 | Provider de voz fora do Brasil | Conteúdo de paciente só vai a provider que não guarda nem treina: Google Cloud TTS (Chirp 3 HD) no PROJ-4b; ElevenLabs Enterprise com ZRM e DPA no PROJ-5d, sem o qual clone e ligações ficam desligados em prod. Exceção de residência no ADR 0002; subprocessadores no JUR-15. | Decidido (11/11/2026) | [ADR 0026](../../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md#decisão) (item 10), DEC-56 |
+| JUR-28 | ADR 0027 | Transcrição e gravação de ligação do agente | Só transcrito, avisado na primeira fala e guardado na mensagem `call` (classe CONTEÚDO) com a base legal do atendimento (JUR-01); áudio não é gravado, e gravar exige ADR nova. A questão do Decreto 13.135/2026 (SAC) passou para o JUR-29. | Decidido (11/11/2026) | [ADR 0027](../../adr/0027-ligacoes-do-agente-pelo-whatsapp.md#decisão) (item 8) |

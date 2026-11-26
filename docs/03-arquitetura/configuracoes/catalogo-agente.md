@@ -13,7 +13,7 @@ Parte do [Catálogo de configurações](../configuracoes.md#catálogo-de-configu
 | `agent.persona.time_of_day_salutation` | bool | true | T | Sim | Abre a primeira mensagem com "Bom dia", "Boa tarde" ou "Boa noite" no fuso da unidade. Também disponível como placeholder `{salutation_by_time}` |
 | `agent.persona.reply_language` | `{mode: fixed\|match_contact, default: pt-BR\|en\|es, allowed[]: pt-BR\|en\|es}` | `{fixed, pt-BR, [pt-BR]}` | T | Sim | Idioma das respostas do agente. `match_contact` responde no idioma do contato se estiver em `allowed`, senão em `default`. Independe de `clinic.locale` |
 | `agent.persona.message_style` | `{max_chars_per_message: 80..1000, split_into_blocks: bool, emoji: none\|light\|moderate}` | `{300, true, light}` | T | Sim | Divisão em blocos (F-IAG-04) |
-| `agent.persona.ai_disclosure` | enum `when_asked`, `first_message` | `when_asked`; piso G `when_asked` (DEC-15, decisão do Dono sujeita a aval jurídico) | G, T (`restrict`) | Sim | Como o agente responde se perguntarem se é IA |
+| `agent.persona.ai_disclosure` | enum `when_asked`, `first_message` | `when_asked`; piso G `when_asked` (DEC-15, decisão do Dono sujeita a aval jurídico, JUR-35) | G, T (`restrict`) | Sim | Como o agente responde se perguntarem se é IA |
 | `agent.persona.examples[]` | até 10 de `{situation, good, avoid}`, com placeholders | [] | T | Sim | Exemplos de tom; lint de dado pessoal |
 | `agent.persona.fallback_replies` | `{video, unsupported_media, safe_failure, call_unavailable, provider_delay}` | textos do template de sistema | T | Sim | Respostas padrão (F-IAG-02, F-IAG-08). `call_unavailable`: ligação que o agente não atende (proposta, ADR 0027). `provider_delay`: aviso de espera com o LLM indisponível (proposta, [ADR 0033](../../adr/0033-fallback-de-llm-e-modo-degradado.md)). |
 
@@ -21,7 +21,7 @@ Parte do [Catálogo de configurações](../configuracoes.md#catálogo-de-configu
 
 | Chave | Tipo | Default | Escopo | Versionada | Efeito |
 |---|---|---|---|---|---|
-| `agent.policy.enabled_actions` | subconjunto de `answer_faq`, `offer_slots`, `book`, `reschedule`, `cancel`, `save_contact_name`, `update_opportunity`, `classify_outcome`, `handoff`, `send_consent_term` (M4, proposta, ACE-25; exige `module.consent_terms`), `request_payment` (P1, EP-56; exige `services[].payment`) | todas as ações da fase vigente | G, T (`restrict`) | Sim | Tools liberadas ([Tools tipadas](../agent-runtime.md#tools-tipadas)). `handoff` não pode ser desligada |
+| `agent.policy.enabled_actions` | subconjunto de `answer_faq`, `offer_slots`, `book`, `reschedule`, `cancel`, `save_contact_name`, `update_opportunity`, `classify_outcome`, `handoff`, `send_consent_term` (PROJ-4, proposta, ACE-25; exige `module.consent_terms`), `request_payment` (P1, MS-56; exige `services[].payment`) | todas as ações da fase vigente | G, T (`restrict`) | Sim | Tools liberadas ([Tools tipadas](../agent-runtime.md#tools-tipadas)). `handoff` não pode ser desligada |
 | (fixo) ações proibidas | `diagnose`, `prescribe`, `recommend_treatment`, `modify_price`, `offer_discount` | — | G | Bundle | Negadas pelo `PolicyDecisionService` em qualquer tenant (PRD 7.2) |
 | `agent.policy.collect_fields` | subconjunto de `name`, `service_interest`, `preferred_period`, `how_found_us`, mais os campos ligados em `privacy.contact_optional_fields` (`birth_date`, `city`) | [`name`, `service_interest`] | T | Sim | Coleta mínima. Campo opcional só é coletável se estiver ligado em `privacy`, que exige base legal |
 | `agent.policy.non_patient_handling` | enum `classify_and_stop`, `classify_and_reply` | `classify_and_stop` | T | Sim | Fornecedor, vaga e similares: classifica e encerra ou responde uma vez |
@@ -30,6 +30,9 @@ Parte do [Catálogo de configurações](../configuracoes.md#catálogo-de-configu
 | `agent.policy.context_messages` | int 10..60 | 30 | G, T (`clamp`) | Sim | Histórico no contexto |
 | `agent.policy.max_tool_calls_per_turn` | int 1..8 | 8 (teto G, PRD 7.2) | G, T (`clamp`) | Sim | Limite do loop |
 | `agent.policy.max_turns_per_conversation_hour` | int 1..60 | 20 | G, T (`clamp`) | Sim | Acima disso, handoff (anti-loop) |
+| `agent.policy.max_llm_calls_per_turn` | int ≥ 1 | provisório do bundle (MS-13); valor final pelo eval (VAL-66, parte b) | G, T (`clamp`) | Sim | Teto de chamadas de LLM no turno. Acima dele, resposta segura e handoff ([budgets](../agent-runtime.md#budgets-e-limites)) (decidido em 25/11/2026) |
+| `agent.policy.max_output_tokens_per_turn` | int ≥ 1 | provisório do bundle (MS-13); valor final pelo eval (VAL-66, parte b) | G, T (`clamp`) | Sim | Teto de tokens de saída somados no turno. Acima dele, resposta segura e handoff (decidido em 25/11/2026) |
+| `agent.policy.max_conversation_cost_micros` | int, micros de USD | provisório do bundle (MS-13); valor final pelo eval (VAL-66, parte b) | G, T (`clamp`) | Sim | Teto do custo de LLM acumulado da conversa (soma de `agent_turns.cost_micros`). Acima dele, handoff e evento (decidido em 25/11/2026) |
 | `agent.policy.daily_llm_cost_cap_micros` | int, micros de USD | do plano | P, T (`clamp`) | Sim | Mesma unidade de `agent_turns.cost_micros` (moeda dos providers), sem câmbio no corte. Acima disso, agente só faz handoff. O que soma (tipos de turno, mídia; Simulador fora): [budgets](../agent-runtime.md#budgets-e-limites) |
 | `agent.policy.daily_voice_cost_cap_micros` | int, micros de USD | do plano | P, T (`clamp`) | Sim | Teto diário de voz (TTS e minutos), separado do teto de LLM (proposta, ADR 0026). Acima dele, a nota sai em texto e a ligação recebe `call_unavailable` |
 | `agent.policy.model_profile` | `Ref<model_profiles>` do bundle | default do bundle | G, P; T só pela operação | Sim | Provider, modelo e parâmetros ([ADR 0012](../../adr/0012-provider-de-llm.md)). Primário e secundário de provider independente, os dois aprovados no eval (proposta, [ADR 0033](../../adr/0033-fallback-de-llm-e-modo-degradado.md)) |
@@ -48,7 +51,7 @@ Proposta ([ADR 0026](../../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.m
 | `agent.voice.calls.enabled` | bool | false | T (gate `module.voice_calls`) | Sim | O agente atende ligações. Só tem efeito no número com ligações habilitadas (controle operacional) |
 | `agent.voice.calls.greeting` | texto ≤ 300, com `{ai_disclosure}` e `{transcription_notice}` | texto do template de sistema | G, T (`restrict`) | Sim | Primeira fala, composta por código (DEC-57) |
 | `agent.voice.calls.max_duration_s` | int 60..600 | 300 (teto G 600) | G, T (`clamp`) | Sim | Ao atingir: despedida fixa e handoff |
-| `agent.voice.calls.outbound_purposes` | subconjunto de `confirm`, `reschedule`, `callback_requested` | [] | T (gate `module.voice_calls`, M6) | Sim | Finalidades da ligação feita pelo agente |
+| `agent.voice.calls.outbound_purposes` | subconjunto de `confirm`, `reschedule`, `callback_requested` | [] | T (gate `module.voice_calls`, PROJ-6) | Sim | Finalidades da ligação feita pelo agente |
 | (fixo) gravação | só transcrito | — | G | Bundle | O áudio da ligação não é guardado (JUR-28) |
 
 Fallback em `agent.persona.fallback_replies.call_unavailable`. Teto de custo em `agent.policy.daily_voice_cost_cap_micros`. Habilitar ligações num número e os kill switches `voice` e `calls` são controle operacional, não release (lição L13).
@@ -79,3 +82,4 @@ Limites (ACE-05, 10/11/2026): 300 entradas e 60 mil caracteres no total por rele
 | `handoff.team_hours` | `WeeklySchedule` | igual a `opening_hours` da unidade | T, U (`override`) | Sim | Define "fora do horário da equipe" |
 | `handoff.outside_team_hours_message` | texto ≤ 300 | null | T | Sim | Aviso quando ninguém da equipe está disponível |
 | `handoff.auto_return_after_h` | int 1..168 ou null | null (nunca) | T | Sim | Conversa assumida volta ao agente sozinha |
+| `handoff.unanswered_after_min` | int 15..1440 | 60 | T | Sim | Conversa pausada ou em handoff, sem item de handoff aberto na fila, com mensagem do paciente sem resposta há mais que isso, contado dentro de `handoff.team_hours`, vira item `unanswered_conversation` na fila de trabalho (F-ATD-16; DEC-74, decidido em 25/11/2026) |

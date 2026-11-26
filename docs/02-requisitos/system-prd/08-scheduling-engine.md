@@ -17,8 +17,8 @@ Regras:
 ## 8.2 Reserva e falha parcial
 
 1. `appointment_intent` idempotente e barreira de exclusividade no banco: `EXCLUDE` gist em `appointments` por profissional e intervalo, sem advisory lock (ACE-03, 10/11/2026; [Modelo de dados](../../03-arquitetura/modelo-de-dados/agenda.md#appointments)).
-2. Revalidar no Google Calendar/adapter; se indisponível, devolver `retryable`/exceção.
-3. Gravar `pending_provider` e *command ID*.
+2. Gravar `pending_provider` e *command ID* numa transação curta. O `EXCLUDE` rejeita sobreposição com outra reserva da plataforma (`SLOT_UNAVAILABLE`).
+3. Fora de transação, no `worker`, revalidar no Google Calendar/adapter com leitura fresca de ocupado. Horário ocupado leva a reserva a `failed`, com `SLOT_UNAVAILABLE`; provider indisponível devolve `retryable`/exceção. A reserva provisória vem antes de qualquer chamada ao provider ([transações do turno](../../03-arquitetura/agent-runtime.md#transações-do-turno); decidido em 25/11/2026).
 4. Fazer mutação com identificador de correlação persistido; evitar retry cego em timeout.
 5. Consultar estado do provider por `provider_event_id` ou token de correlação.
 6. Só emitir `appointment.booked` quando leitura verificável coincidir com horário e recurso.

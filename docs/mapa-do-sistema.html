@@ -9,13 +9,13 @@
   --bg:#f6f6f3;--surface:#fff;--ink:#1b1f23;--muted:#5c636e;--line:#e1e0da;--accent:#0f6e6e;
   --run-f:#e1f1ef;--run-s:#0f6e6e;--async-f:#fcefd6;--async-s:#b0741a;--data-f:#e6eefa;--data-s:#3a66b0;
   --ext-f:#efeeea;--ext-s:#868c95;--edge-f:#ebe7f6;--edge-s:#6b55a8;
-  --p0t:#0f6e6e;--p0l:#2f62b5;--p1:#b0741a;--p2:#6b55a8;--p3:#a8457a;--base:#6c727c;
+  --p0t:#0f6e6e;--p0l:#2f62b5;--p1:#b0741a;--p2:#6b55a8;--p3:#a8457a;--pil:#2e7d4f;--base:#6c727c;
 }
 @media (prefers-color-scheme:dark){:root{
   --bg:#131619;--surface:#1b1f23;--ink:#e7e8ea;--muted:#9aa1ab;--line:#2d3237;--accent:#55bdb7;
   --run-f:#143432;--run-s:#55bdb7;--async-f:#392b12;--async-s:#dba64f;--data-f:#162943;--data-s:#7ba6e8;
   --ext-f:#23272c;--ext-s:#7d848e;--edge-f:#292340;--edge-s:#a592dd;
-  --p0t:#55bdb7;--p0l:#7ba6e8;--p1:#dba64f;--p2:#a592dd;--p3:#e08fbd;--base:#9aa1ab;
+  --p0t:#55bdb7;--p0l:#7ba6e8;--p1:#dba64f;--p2:#a592dd;--p3:#e08fbd;--pil:#6cc794;--base:#9aa1ab;
 }}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:64px}
@@ -50,12 +50,14 @@ h3{font-size:15px;margin:0 0 6px}
 ul.tight{margin:6px 0 0;padding-left:18px}
 ul.tight li{margin:2px 0}
 .tag{display:inline-block;font-size:11px;line-height:1;padding:3px 7px;border-radius:99px;border:1px solid currentColor;white-space:nowrap;vertical-align:middle}
-.p0t{color:var(--p0t)}.p0l{color:var(--p0l)}.p1{color:var(--p1)}.p2{color:var(--p2)}.p3{color:var(--p3)}.base{color:var(--base)}
+.p0t{color:var(--p0t)}.p0l{color:var(--p0l)}.p1{color:var(--p1)}.p2{color:var(--p2)}.p3{color:var(--p3)}.pil{color:var(--pil)}.base{color:var(--base)}
 body[data-f=p0t] [data-phase]:not([data-phase~=p0t]),
+body[data-f=pil] [data-phase]:not([data-phase~=pil]),
 body[data-f=p0l] [data-phase]:not([data-phase~=p0l]),
 body[data-f=p1] [data-phase]:not([data-phase~=p1]),
 body[data-f=p2] [data-phase]:not([data-phase~=p2]),
-body[data-f=p3] [data-phase]:not([data-phase~=p3]){opacity:.18}
+body[data-f=p3] [data-phase]:not([data-phase~=p3]),
+body[data-f=base] [data-phase]:not([data-phase~=base]){opacity:.18}
 /* contexto */
 .ctx{display:grid;grid-template-columns:1fr auto 1.1fr auto 1fr;gap:10px;align-items:center}
 .ctx .col{display:grid;gap:8px}
@@ -139,10 +141,10 @@ footer{margin-top:56px;font-size:12px;color:var(--muted)}
 
 <header class="hero">
   <h1>Mapa do sistema autosales</h1>
-  <p class="lede">SaaS multi-tenant para clínicas de estética: um agente de IA atende o paciente no WhatsApp, tira dúvidas e agenda na agenda real; a equipe acompanha conversas, agenda, CRM e resultados num console. Esta página reúne todos os componentes planejados. Estado dos docs: 12/11/2026, nenhum código escrito ainda. Fonte de verdade: os <a href="README.md">documentos em Markdown</a>.</p>
+  <p class="lede">SaaS multi-tenant para clínicas de estética: um agente de IA atende o paciente no WhatsApp, tira dúvidas e agenda na agenda real; a equipe acompanha conversas, agenda, CRM e resultados num console. Esta página reúne todos os componentes planejados. Estado dos docs: 25/11/2026, nenhum código escrito ainda. Fonte de verdade: os <a href="README.md">documentos em Markdown</a>.</p>
   <ul class="stats">
-    <li><b>6</b>serviços Cloud Run (2 propostos)</li><li><b>14</b>módulos de backend (1 proposto)</li><li><b>13</b>filas Cloud Tasks (3 propostas)</li>
-    <li><b>14</b>crons (4 propostos)</li><li><b>16</b>integrações externas</li><li><b>10</b>milestones (M0d a M7)</li><li><b>33</b>ADRs</li>
+    <li><b>6</b>serviços Cloud Run (2 propostos)</li><li><b>15</b>módulos de backend (2 propostos)</li><li><b>13</b>filas Cloud Tasks (3 propostas)</li>
+    <li><b>15</b>crons (4 propostos)</li><li><b>16</b>integrações externas</li><li><b>14</b>projetos (PROJ-0d a PROJ-7)</li><li><b>34</b>ADRs</li>
   </ul>
 </header>
 
@@ -150,7 +152,7 @@ footer{margin-top:56px;font-size:12px;color:var(--muted)}
 <p class="sub">Visão de fora. Pessoas à esquerda, sistemas externos à direita. <a href="03-arquitetura/visao-geral.md">visao-geral.md</a></p>
 <div class="ctx">
   <div class="col">
-    <div class="box"><b>Paciente / contato</b><span class="small">Fala pelo WhatsApp. Nunca acessa o console.</span></div>
+    <div class="box"><b>Paciente / contato</b><span class="small">Fala pelo WhatsApp e, no PROJ-6, pelo widget no site da clínica (MS-64, sob demanda). Nunca acessa o console.</span></div>
     <div class="box"><b>Dono da clínica (owner)</b><span class="small">Configura o agente, publica, vê resultados, controla equipe e plano.</span></div>
     <div class="box"><b>Equipe (staff, read_only)</b><span class="small">Atende handoffs, agenda, move o funil, registra comparecimento.</span></div>
     <div class="box"><b>Operação da plataforma</b><span class="small">Área admin: onboarding, saúde das clínicas, suporte com concessão.</span></div>
@@ -228,12 +230,12 @@ footer{margin-top:56px;font-size:12px;color:var(--muted)}
     <div class="card"><h3>Freios</h3><ul class="tight small">
       <li><b>Kill switch</b> por alvo (agente, todo outbound, automações, marketing; voz e ligações, proposta) e escopo (global, tenant, canal); vence qualquer configuração</li>
       <li><b>ai_mode</b> da conversa: <code>auto</code>, <code>paused</code>, <code>handoff</code>. Única fonte de quem responde</li>
-      <li><b>Allowlist de teste</b>: números que passam pelo agente mesmo com kill switch ligado</li>
+      <li><b>Allowlist de teste</b>: números que passam pelo agente com o kill switch do agente ligado na clínica ou no canal; nunca no global</li>
       <li><b>Anti-loop</b>: robô falando com robô vira handoff</li>
       <li><b>Budgets</b>: até 8 tool calls por turno, turnos por hora, teto diário de custo de LLM por clínica e de voz (proposta), turnos simultâneos por clínica pelo plano (<code>limit.concurrent_agent_turns</code>; acima dele o turno estaciona e é acordado quando outro termina, proposta); turno com teto de 120 s e lease com dono (proposta)</li>
       <li><b>Validador de saída</b>: bloqueia reserva não confirmada, horário não verificado, preço divergente</li></ul></div>
     <div class="card"><h3>Mesmo runtime, outros usos</h3><ul class="tight small">
-      <li><b>Simulador (sandbox)</b>: adapters falsos, sem envio nem reserva real</li>
+      <li><b>Simulador (sandbox)</b>: adapters falsos, sem envio nem reserva real; tools de CRM devolvem resultado simulado</li>
       <li><b>Evals</b>: dataset versionado; gate antes de ligar o agente e ao publicar persona/policy</li>
       <li data-phase="p0l"><b>Copilot</b> <span class="tag p0l">P0 lançamento</span>: sugere resposta para a equipe, só tools de leitura</li></ul></div>
   </div>
@@ -246,7 +248,7 @@ footer{margin-top:56px;font-size:12px;color:var(--muted)}
     <div class="flow"><span>Rascunho</span><i>→</i><span>Candidato (seções escolhidas)</span><i>→</i><span>Validação + sandbox + eval</span><i>→</i><span>Aprovado</span><i>→</i><span><b>Publicado</b></span></div>
     <ul class="tight small">
       <li>Release é um snapshot imutável (JSONB). Seu ID vai em toda decisão do agente (<code>policy_version</code>)</li>
-      <li>Canary: fração das conversas novas usa o candidato</li>
+      <li>Canary: fração das conversas novas usa o candidato; promover ou abortar é manual até a DEC-16</li>
       <li>Rollback: aponta o ativo para um release anterior</li>
       <li>Quem publica: <code>owner</code> (com MFA step-up nas seções sensíveis)</li>
       <li>O console sempre mostra o release ativo e avisa se há rascunho não publicado</li></ul></div>
@@ -264,7 +266,7 @@ footer{margin-top:56px;font-size:12px;color:var(--muted)}
     <tr><td><b>Configuração versionada</b></td><td>Persona, policy, conhecimento, handoff, automações, agenda do agente</td><td>Só após publicar</td></tr>
     <tr><td><b>Controle operacional</b></td><td>Kill switch, pausa, exceção de agenda, plantão, feature flags</td><td>Na hora, auditado</td></tr></table></div></div>
   <div class="card"><h3>Seções do release</h3>
-    <p class="small" style="margin:0"><code>clinic</code> · <code>locations[]</code> · <code>professionals[]</code> · <code>services[]</code> · <code>consent_terms[]</code> · <code>document_templates[]</code> · <code>scheduling</code> · <code>agent.persona</code> · <code>agent.policy</code> · <code>agent.voice</code> (proposta) · <code>knowledge</code> · <code>handoff</code> · <code>channels</code> · <code>automations</code> · <code>crm</code> · <code>privacy</code> · <code>notifications</code> · <code>marketing</code> · <code>payments</code> (P1)</p>
+    <p class="small" style="margin:0"><code>clinic</code> · <code>locations[]</code> · <code>professionals[]</code> · <code>services[]</code> · <code>consent_terms[]</code> · <code>document_templates[]</code> · <code>scheduling</code> · <code>agent.persona</code> · <code>agent.policy</code> · <code>agent.voice</code> (proposta) · <code>knowledge</code> · <code>handoff</code> · <code>channels</code> · <code>automations</code> · <code>crm</code> · <code>privacy</code> · <code>notifications</code> · <code>marketing</code> · <code>payments</code> (P1) · <code>content</code> (P3, proposta)</p>
     <p class="small" style="margin:8px 0 0">Segredo nunca entra em configuração: ela aponta para uma conexão, que aponta para <code>credential_ref</code> (cifrado com KMS).</p></div>
 </div>
 
@@ -276,10 +278,12 @@ footer{margin-top:56px;font-size:12px;color:var(--muted)}
   <tr><th>Área</th><th>owner</th><th>staff</th><th>read_only</th></tr>
   <tr><td>Hoje, Conversas, Agenda, Funil, Contatos</td><td>Usa</td><td>Usa</td><td>Vê</td></tr>
   <tr><td>Resultados</td><td>Todas as abas</td><td>—</td><td>Resumo, Funil, Agendamentos, Origem</td></tr>
-  <tr><td>Marketing (P1)</td><td>Usa</td><td>—</td><td>—</td></tr>
+  <tr data-phase="p1"><td>Marketing (P1)</td><td>Usa</td><td>—</td><td>—</td></tr>
+  <tr data-phase="p1"><td>Financeiro (P1)</td><td>Gestão financeira e Cobranças; Precificação e DRE gerencial (proposta)</td><td>Só Cobranças</td><td>—</td></tr>
+  <tr data-phase="p3"><td>Marketing: Avatar (P3, proposta)</td><td>Usa, para o próprio avatar</td><td>Usa, para o próprio avatar e para dar o aceite em vídeo</td><td>—</td></tr>
   <tr><td>Agente</td><td>Edita e publica</td><td>Edita rascunho, usa o Simulador</td><td>—</td></tr>
   <tr><td>Configurações</td><td>Tudo</td><td>Rascunho de serviços, profissionais, disponibilidade; exceções de agenda</td><td>—</td></tr>
-  <tr><td>Admin da plataforma</td><td colspan="3">Só papéis de plataforma (<code>platform_support_scoped</code>, <code>platform_billing</code>, <code>platform_admin</code>). Conteúdo de clínica só em modo suporte, com concessão aprovada</td></tr>
+  <tr><td>Admin da plataforma</td><td colspan="3">Só papéis de plataforma (<code>platform_support_scoped</code>, <code>platform_billing</code>, <code>platform_admin</code>). Conteúdo de clínica só em modo suporte, com concessão aprovada por um <code>platform_admin</code></td></tr>
 </table></div></div>
 
 <h2 id="integracoes">8. Integrações externas</h2>
@@ -291,26 +295,28 @@ footer{margin-top:56px;font-size:12px;color:var(--muted)}
 <div class="grid g3">
   <div class="card"><h3><code>autosales-ops</code></h3><p class="small" style="margin:0">State do Terraform, Artifact Registry (imagens <code>backend</code> e <code>web</code>), identidade do CI.</p></div>
   <div class="card"><h3><code>autosales-staging</code></h3><p class="small" style="margin:0">Mesma forma de prod, tamanhos menores, sem HA nem Cloud Armor. Tem load balancer próprio.</p></div>
-  <div class="card"><h3><code>autosales-prod</code></h3><p class="small" style="margin:0">Produção. Cloud SQL com HA regional a partir do go-live do piloto. RPO 5 min, RTO 1 h dentro de São Paulo (perda da região sem compromisso até o M4), com runbook de restore e export lógico diário (proposta). Lien no projeto (proposta).</p></div>
+  <div class="card"><h3><code>autosales-prod</code></h3><p class="small" style="margin:0">Produção. Cloud SQL com HA regional a partir do go-live do piloto. RPO 5 min, RTO 1 h dentro de São Paulo (perda da região sem compromisso até o PROJ-4), com runbook de restore e export lógico diário (proposta). Lien no projeto (proposta). Aplicado desde o MS-02, sem dado nem tráfego de clínica; até o go-live, serviços com 0 instâncias mínimas.</p></div>
 </div>
 <div class="grid g2" style="margin-top:12px">
   <div class="card"><h3>Filas (Cloud Tasks → worker)</h3><div class="tw"><table id="queues"></table></div></div>
   <div class="card"><h3>Crons (Cloud Scheduler → worker <code>/cron/*</code>)</h3><div class="tw"><table id="crons"></table></div></div>
-  <div class="card"><h3>Serviços Cloud Run (prod inicial)</h3><div class="tw"><table>
+  <div class="card"><h3>Serviços Cloud Run (prod inicial, a partir do go-live)</h3><div class="tw"><table>
     <tr><th>Serviço</th><th>Instâncias</th><th>Entrada</th></tr>
     <tr><td><code>web</code></td><td>1 a 5</td><td>Pública via LB; auth na aplicação</td></tr>
     <tr><td><code>api</code></td><td>1 a 4</td><td>Pública via LB, só <code>/api/*</code>; cookie de sessão</td></tr>
     <tr><td><code>webhooks</code></td><td>1 a 4</td><td>Pública via LB, host <code>hooks.</code>; assinatura do provider</td></tr>
     <tr><td><code>worker</code></td><td>0 a 8</td><td>Privada; só Cloud Tasks e Scheduler (OIDC), uma SA invocadora por produtor, conferida por rota (proposta)</td></tr>
-    <tr><td><code>voice</code> <span class="tag p1">P1</span></td><td>1 a 2</td><td>Pública via LB, host <code>voice.</code>; token por agente (proposta)</td></tr>
+    <tr data-phase="p1"><td><code>voice</code> <span class="tag p1">P1</span></td><td>0 a 2 (min 1 depois que a primeira clínica ligar as ligações)</td><td>Pública via LB, host <code>voice.</code>; token por agente (proposta)</td></tr>
     <tr data-phase="p3"><td><code>worker-media</code> <span class="tag p3">P3</span></td><td>0 a 2</td><td>Privada; só a fila <code>content-render</code>: montagem e edição de vídeo com FFmpeg (render por proporção, capa e prévia; proposta, ADR 0029 e 0032)</td></tr>
     <tr><td>Job <code>migrate</code></td><td>—</td><td>Antes de cada deploy (Alembic)</td></tr>
-    <tr><td>Job <code>db-export</code></td><td>—</td><td>Diário, só prod: export lógico do Cloud SQL para o bucket de backup (proposta)</td></tr></table></div></div>
+    <tr><td>Job <code>bootstrap-platform-admin</code></td><td>—</td><td>Uma vez por ambiente, manual: cria o primeiro platform_admin</td></tr>
+    <tr><td>Job <code>db-export</code></td><td>—</td><td>Diário, só prod: export lógico do Cloud SQL para o bucket de backup (proposta)</td></tr>
+    <tr><td>Job <code>kms-rewrap</code></td><td>—</td><td>Manual, só na rotação de chave KMS por comprometimento: reembrulha as DEKs com a versão nova (break-glass)</td></tr></table></div></div>
   <div class="card"><h3>Dados e segredos</h3><ul class="tight small">
     <li><b>Cloud SQL</b> PostgreSQL 16, só IP privado, login por IAM. Papéis de banco: <code>autosales_app</code>, <code>autosales_ingress</code> (webhooks, restrito), <code>autosales_migrator</code>, <code>autosales_readonly</code>, cada um com <code>statement_timeout</code> e <code>idle_in_transaction_session_timeout</code>; migração com <code>lock_timeout</code> de 3 s. Disco de prod de 100 GB a partir do go-live, dimensionado por IOPS (proposta)</li>
-    <li><b>Buckets</b> privados, URL assinada de 15 min (1 h na leitura de mídia pelo console, ACE-18), caminho <code>tenants/{tenant_id}/…</code>: <code>media</code>, <code>exports</code>, <code>documents</code> (M4), <code>assets</code> (M5; biblioteca, geração e prévias da edição de vídeo no P3, proposta), <code>voice</code> (M5, proposta: só biometria, amostras apagadas em 7 dias, soft delete desligado), <code>prod-db-backup</code> (proposta: export lógico diário do banco, retenção de 30 dias travada, soft delete desligado, leitura só por break-glass)</li>
-    <li><b>KMS</b>: chave <code>tenant-credentials</code> (tokens por clínica) e <code>pii-fields</code> (telefone, e-mail)</li>
-    <li><b>Secret Manager</b>: só segredos da plataforma (LLM, OAuth Google, Meta, Asaas, Autentique, e-mail, provider de voz (proposta), provider de transcrição, só se não for serviço do Google (P3, proposta))</li>
+    <li><b>Buckets</b> privados, URL assinada de 15 min (1 h na leitura de mídia pelo console, ACE-18), caminho <code>tenants/{tenant_id}/…</code>: <code>media</code> (upload do console por <code>uploads/{tenant_id}/</code>, CORS só do console, apagado em 1 dia se não registrado), <code>exports</code>, <code>documents</code> (PROJ-4), <code>assets</code> (PROJ-5; biblioteca, geração e prévias da edição de vídeo no P3, proposta), <code>voice</code> (PROJ-5, proposta: só biometria, amostras apagadas em 7 dias, soft delete desligado; no P3, também o cadastro e o consentimento do avatar no prefixo <code>avatar/</code>), <code>prod-db-backup</code> (proposta: export lógico diário do banco, retenção de 30 dias travada, soft delete desligado, leitura só por break-glass). Única exceção pública: <code>widget</code> (P2, proposta, MS-64), só o script do widget, servido pelo LB, sem dado de tenant</li>
+    <li><b>KMS</b>: chave <code>tenant-credentials</code> (tokens por clínica) e <code>pii-fields</code> (telefone, e-mail); rotação por comprometimento com o job <code>kms-rewrap</code></li>
+    <li><b>Secret Manager</b>: só segredos da plataforma (LLM, OAuth Google, Meta, Asaas, Autentique, e-mail, chave HMAC do <code>tenant_hash</code> (<code>tenant-hash-key</code>), provider de voz e segredo do webhook dele (PROJ-5, proposta), URL de ping do monitor externo <code>deadman-ping-url</code> (proposta, ACE-42), chave e segredo de webhook de cada fornecedor de geração de mídia (P3, proposta, ADR 0029), provider de transcrição, só se não for serviço do Google (P3, proposta))</li>
     <li><b>Não criar agora</b>: Pub/Sub, Redis, Cloud NAT (exceção prevista: IP fixo do <code>worker</code> para o Asaas no P1, proposta), GKE, CMEK, Temporal</li></ul></div>
 </div>
 
@@ -336,11 +342,11 @@ footer{margin-top:56px;font-size:12px;color:var(--muted)}
 
 <script>
 const $ = s => document.querySelector(s);
-const PH = {p0t:'P0 técnico', p0l:'P0 lançamento', p1:'P1', p2:'P2', p3:'P3', base:'Fundação'};
+const PH = {p0t:'P0 técnico', pil:'Piloto', p0l:'P0 lançamento', p1:'P1', p2:'P2', p3:'P3', base:'Fundação'};
 const tag = p => `<span class="tag ${p}">${PH[p]}</span>`;
 
 /* filtro de fase */
-[['', 'Todas'], ['p0t','P0 técnico'], ['p0l','P0 lançamento'], ['p1','P1'], ['p2','P2'], ['p3','P3']].forEach(([k, label]) => {
+[['', 'Todas'], ['base','Fundação'], ['p0t','P0 técnico'], ['pil','Piloto'], ['p0l','P0 lançamento'], ['p1','P1'], ['p2','P2'], ['p3','P3']].forEach(([k, label]) => {
   const b = document.createElement('button');
   b.textContent = label; b.setAttribute('aria-pressed', k === '');
   b.onclick = () => { document.body.dataset.f = k; document.querySelectorAll('#filter button').forEach(x => x.setAttribute('aria-pressed', x === b)); };
@@ -354,80 +360,83 @@ $('#ctx-ext').innerHTML = [
   ['Provider de LLM', 'Geração, transcrição, visão; rascunho de documento a partir da evolução (P1)', 'p0t'],
   ['Identity Platform', 'Login, MFA', 'p0t'],
   ['E-mail transacional', 'Convites, avisos à equipe', 'p0t'],
-  ['Asaas', 'Assinatura (M4); pagamento do paciente por subconta (P1)', 'p0l p1'],
-  ['Meta Conversions, Marketing API e publicação', 'Conversões (M4), campanhas (P1), posts em Instagram e Facebook (P3, proposta)', 'p0l p1 p3'],
+  ['Asaas', 'Assinatura (PROJ-4); pagamento do paciente por subconta (P1)', 'p0l p1'],
+  ['Meta Conversions, Marketing API e publicação', 'Conversões (PROJ-4), campanhas (P1), posts em Instagram e Facebook (P3, proposta)', 'p0l p1 p3'],
   ['Fornecedores de geração de mídia (proposta)', 'Imagem, vídeo e avatar por API, atrás de adapter (P3). Sem dado de paciente', 'p3'],
-  ['Autentique', 'Assinatura do termo de consentimento (M4)', 'p0l'],
-  ['Provider de voz (Google TTS no M4, ElevenLabs no M5, proposta)', 'Nota de voz (M4); clone e ligações pelo WhatsApp (SIP da Meta, M5). Sem retenção e sem treino', 'p0l p1'],
+  ['Autentique', 'Assinatura do termo de consentimento (PROJ-4)', 'p0l'],
+  ['Provider de voz (Google TTS no PROJ-4, ElevenLabs no PROJ-5, proposta)', 'Nota de voz (PROJ-4); clone e ligações pelo WhatsApp (SIP da Meta, PROJ-5). Sem retenção e sem treino', 'p0l p1'],
 ].map(([t, s, p]) => `<div class="box" data-phase="${p}"><b>${t}</b><span class="small">${s}</span></div>`).join('');
 
 /* diagrama de arquitetura */
 const N = {
-  browser:{x:20,y:60,w:150,h:60,k:'ext',t:'Navegador',s:['equipe e operação'],
-    d:'Equipe da clínica e operação da plataforma acessam o console pelo load balancer.',i:['Mesma origem para web e api: cookie HttpOnly, sem CORS','Paciente não usa navegador: fala pelo WhatsApp']},
+  browser:{x:20,y:60,w:150,h:60,k:'ext',t:'Navegador',s:['equipe e operação','widget no site (PROJ-6)'],
+    d:'Equipe da clínica e operação da plataforma acessam o console pelo load balancer. No PROJ-6, o widget de chat no site da clínica também chega por aqui (MS-64).',i:['Mesma origem para web e api: cookie HttpOnly, sem CORS','Paciente não usa o console: fala pelo WhatsApp e, no PROJ-6, pelo widget de chat no site da clínica (MS-64, /api/v1/widget/*, token de sessão por tenant e origem; únicas rotas da api com CORS, limitado às origens do tenant)']},
   meta_in:{x:20,y:150,w:150,h:60,k:'ext',t:'Meta / WhatsApp',s:['webhooks de mensagem','e de status']},
   google_in:{x:20,y:240,w:150,h:60,k:'ext',t:'Google',s:['push de mudança','na agenda']},
-  asaas_in:{x:20,y:330,w:150,h:60,k:'ext',t:'Asaas',s:['assinatura (M4)','pagamento do paciente (P1)']},
+  asaas_in:{x:20,y:330,w:150,h:60,k:'ext',t:'Asaas',s:['assinatura (PROJ-4)','pagamento do paciente (P1)']},
   lb:{x:215,y:60,w:120,h:420,k:'edge',t:'Load Balancer',s:['HTTPS global','+ Cloud Armor','','app.dominio/*','app.dominio/api/*','hooks.dominio','voice.dominio'],
-    d:'Única entrada pública. Termina TLS e roteia por host e caminho.',i:['app.<domínio>/api/* → api; resto de app.<domínio> → web','hooks.<domínio> → webhooks','Cloud Armor só em prod: regras OWASP no app; rate limit por cookie de sessão, por IP só sem sessão e no login (proposta)','Sem rate limit por IP no hooks: Meta e Google entregam de poucos IPs','voice.<domínio> → voice (proposta)'],l:'04-infra/gcp-topologia.md'},
+    d:'Única entrada pública. Termina TLS e roteia por host e caminho.',i:['app.<domínio>/api/* → api; resto de app.<domínio> → web','hooks.<domínio> → webhooks','Cloud Armor só em prod: regras OWASP no app; rate limit por cookie de sessão, por IP só sem sessão e no login (proposta)','Sem rate limit por IP no hooks: Meta e Google entregam de poucos IPs','voice.<domínio> → voice (proposta)','widget.<domínio> → bucket do script do widget (MS-64, proposta)'],l:'04-infra/gcp-topologia.md'},
   web:{x:395,y:60,w:150,h:70,k:'run',t:'web',s:['Next.js','console + admin'],
     d:'Console da clínica e área admin da plataforma. Não guarda segredo de negócio.',i:['Next.js standalone','Chama a api pela URL pública do LB, repassando o cookie','Cliente TypeScript gerado do OpenAPI'],l:'03-arquitetura/frontend.md'},
   api:{x:395,y:165,w:150,h:70,k:'run',t:'api',s:['FastAPI /api/v1','RBAC · SSE do inbox'],
-    d:'API autenticada do console. Grava e enfileira; não chama provider externo.',i:['Sessão do Identity Platform por cookie; RBAC por rota','Tenant vem da membership da sessão, nunca do corpo','SSE /api/v1/stream alimentado por LISTEN/NOTIFY do Postgres','Ações de agenda do console viram task (202) e o resultado chega por SSE','Queda do LISTEN: resync aos streams SSE abertos e polling de reserva no 202 pendente (proposta)','Única exceção externa: troca do código no callback OAuth'],l:'03-arquitetura/backend-e-modulos.md'},
+    d:'API autenticada do console. Grava e enfileira; não chama provider externo.',i:['Sessão do Identity Platform por cookie; RBAC por rota','Tenant vem da membership da sessão, nunca do corpo','SSE /api/v1/stream alimentado por LISTEN/NOTIFY do Postgres','Ações de agenda do console: checagens de banco na request (409/422), depois task no worker (202) com resultado por SSE','Queda do LISTEN: resync aos streams SSE abertos e polling de reserva no 202 pendente (ACE-40)','Única exceção externa: troca do código no callback OAuth'],l:'03-arquitetura/backend-e-modulos.md'},
   webhooks:{x:395,y:270,w:150,h:70,k:'run',t:'webhooks',s:['verifica, grava,','enfileira, responde'],
-    d:'Ingress de WhatsApp, Google, Meta, Asaas e Autentique. Faz o mínimo para responder em menos de 2 s.',i:['Valida a assinatura antes de qualquer leitura de negócio','Resolve o tenant pela conta de canal (função estreita no banco)','Deduplica, grava o evento bruto e a outbox, cria a task','Não lê conversa, não chama LLM','Papel de banco restrito: autosales_ingress'],l:'03-arquitetura/seguranca-e-lgpd.md'},
+    d:'Ingress de WhatsApp, Google, Meta, Asaas e Autentique; provider de voz no PROJ-5 e fornecedores de geração de mídia no P3 (proposta). Faz o mínimo para responder em menos de 2 s.',i:['Valida a assinatura antes de qualquer leitura de negócio','Webhook pós-chamada do provider de voz em /webhooks/voice/elevenlabs, com HMAC (PROJ-5, proposta)','Resolve o tenant pela conta de canal (função estreita no banco)','Deduplica, grava o evento bruto e a outbox, cria a task','Não lê conversa, não chama LLM','Papel de banco restrito: autosales_ingress'],l:'03-arquitetura/seguranca-e-lgpd.md'},
   tasks:{x:610,y:165,w:150,h:90,k:'async',t:'Cloud Tasks',s:['filas por classe de latência','retry de 10 min ou mais','entrega ≥ 1 vez'],
-    d:'Filas que levam trabalho ao worker por HTTP com token OIDC.',i:['agent-turns, inbound, delivery-status, media, outbound, outbound-bulk, scheduling, automation, default; marketing e call-tools (P1); content e content-render (P3). Divisão da antiga messages proposta','Taxa máxima por fila protege cada provider; lote não divide fila com tráfego interativo','Soma das concorrências abaixo do que o worker aguenta, para não gastar tentativa com 429','Sem limite por clínica na fila: acima de limit.concurrent_agent_turns o turno estaciona e é acordado por evento (proposta)','Alerta pela idade da task mais antiga de cada fila (proposta)','Atraso curto por schedule_time (debounce do agente)','Sem DLQ nativa: na última tentativa o handler marca dead na outbox'],l:'adr/0008-filas-outbox-cloud-tasks.md'},
-  sched:{x:610,y:290,w:150,h:70,k:'async',t:'Cloud Scheduler',s:['14 crons','chama /cron/* e o job db-export'],
+    d:'Filas que levam trabalho ao worker por HTTP com token OIDC.',i:['agent-turns, inbound, delivery-status, media, outbound, outbound-bulk, scheduling, automation, default; marketing e call-tools (P1); content e content-render (P3; a content-render entrega ao worker-media). Divisão da antiga messages proposta','Taxa máxima por fila protege cada provider; lote não divide fila com tráfego interativo','Soma das concorrências abaixo do que o worker aguenta, para não gastar tentativa com 429','Sem limite por clínica na fila: acima de limit.concurrent_agent_turns o turno estaciona e é acordado por evento (proposta)','Alerta pela idade da task mais antiga de cada fila (proposta)','Atraso curto por schedule_time (debounce do agente)','Sem DLQ nativa: na última tentativa o handler marca dead na outbox'],l:'adr/0008-filas-outbox-cloud-tasks.md'},
+  sched:{x:610,y:290,w:150,h:70,k:'async',t:'Cloud Scheduler',s:['15 crons','chama /cron/* e o job db-export'],
     d:'Relógio do sistema. Chama handlers /cron/{name} do worker.',i:['outbox-sweep e scheduled-jobs-sweep a cada minuto','Lembretes e follow-ups ficam em scheduled_jobs no Postgres e só viram task quando vencem','Cron por clínica em fan-out: o handler só grava uma task por clínica na outbox (proposta)','Cada execução fica em cron_runs; cron sem sucesso tem alerta (proposta)','Lista completa na seção Infra']},
   job:{x:610,y:385,w:150,h:55,k:'run',t:'Job migrate',s:['Alembic, antes do deploy'],
-    d:'Cloud Run Job que roda alembic upgrade head com o papel dono do schema.',i:['Mesma imagem do backend','Migração nunca roda no boot do serviço','Em staging existe também o job seed (dados sintéticos)']},
+    d:'Cloud Run Job que roda alembic upgrade head com o papel dono do schema.',i:['Mesma imagem do backend','Migração nunca roda no boot do serviço','Em staging existe também o job seed (dados sintéticos e release v1 publicado do tenant demo, SA sa-seed)','Job bootstrap-platform-admin: uma vez por ambiente, cria o primeiro platform_admin (sa-api, função platform_bootstrap_admin)']},
   worker:{x:815,y:165,w:150,h:120,k:'run',t:'worker',s:['turnos do agente','envio de mensagens','agenda · automações','privado (só OIDC)'],
     d:'Onde o trabalho acontece. Único que fala com WhatsApp, Google e LLM e que decifra credencial de integração. Exceção proposta: o voice chama o LLM durante a ligação (ADR 0027).',i:['Recebe /tasks/{kind} do Cloud Tasks e /cron/{name} do Scheduler','Sem acesso público','Confere o produtor da task por rota: webhooks só cria os seus kinds, só o Scheduler chama /cron (proposta)','Handlers idempotentes: checam o estado no banco antes de agir','Nenhuma transação aberta durante chamada externa','Também cria novas tasks (ex.: agent-turn, message-send)','Pode ser dividido por fila quando a escala pedir, sem mudar código'],l:'03-arquitetura/agent-runtime.md'},
+  wmedia:{x:855,y:330,w:110,h:56,k:'run',t:'worker-media',s:['render de vídeo','(P3, proposta)'],
+    d:'Mesmo entrypoint do worker, com mais CPU e memória, só para a fila content-render: montagem de vídeo com FFmpeg e, com a edição de vídeo, render por proporção, capa e prévia (proposta, ADR 0029 e ADR 0032).',i:['Privado; só a SA invocadora do Cloud Tasks chama','Concorrência 1: FFmpeg não divide instância com turno do agente','Grava cada saída no bucket assets e em content_assets; prévias e intermediários da edição ficam no bucket assets, com lifecycle próprio','Não chama provider externo','Mesma SA do worker; tamanhos a medir no VAL-50 e no VAL-51','A transcrição da legenda não roda aqui: fica no worker, pela fila content'],l:'04-infra/gcp-topologia.md'},
   wa:{x:1010,y:60,w:150,h:56,k:'ext',t:'WhatsApp Cloud API',s:['envio, mídia, templates']},
   gcal:{x:1010,y:132,w:150,h:56,k:'ext',t:'Google Calendar',s:['ocupado, eventos, Meet']},
   llm:{x:1010,y:204,w:150,h:56,k:'ext',t:'Provider de LLM',s:['plano, transcrição, visão']},
   email:{x:1010,y:276,w:150,h:56,k:'ext',t:'E-mail transacional',s:['convites, avisos']},
-  ads:{x:1010,y:348,w:150,h:56,k:'ext',t:'Meta CAPI / Ads',s:['M4 / P1 · posts P3']},
-  sign:{x:1010,y:420,w:150,h:56,k:'ext',t:'Autentique',s:['termo de consentimento (M4)']},
+  ads:{x:1010,y:348,w:150,h:56,k:'ext',t:'Meta CAPI / Ads',s:['PROJ-4 / P1 · posts P3']},
+  sign:{x:1010,y:420,w:150,h:56,k:'ext',t:'Autentique',s:['termo de consentimento (PROJ-4)']},
   voz_in:{x:20,y:420,w:150,h:60,k:'ext',t:'Provider de voz',s:['fala do paciente','(Custom LLM, P1)']},
-  voice:{x:430,y:372,w:115,h:56,k:'run',t:'voice',s:['agente em ligação','(proposta, M5)'],
+  voice:{x:430,y:372,w:115,h:56,k:'run',t:'voice',s:['agente em ligação','(proposta, PROJ-5)'],
     d:'Endpoint do agente em ligação. O provider de voz chama a cada fala (Custom LLM). Chama o LLM, enfileira as tools para o worker e devolve a resposta validada.',
     i:['Token por agente no header; só o hash no banco','Elegibilidade a cada fala: kill switch, ai_mode, plano, teto, simultâneas','Tools sempre no worker (task call-tool na fila própria call-tools); espera até 8 s','Não chama Google, Meta nem provider de voz; não decifra credencial'],l:'adr/0027-ligacoes-do-agente-pelo-whatsapp.md'},
   voz:{x:1010,y:492,w:150,h:56,k:'ext',t:'Provider de voz',s:['TTS, clone, agente','(Google TTS e ElevenLabs)']},
   idp:{x:212,y:572,w:150,h:68,k:'data',t:'Identity Platform',s:['login e-mail e senha','MFA TOTP'],
-    d:'Provedor de identidade. Só autentica; tenant e papel ficam no Postgres (memberships).',i:['TOTP obrigatório para owner','Uma instância por ambiente','Login fora do Cloud Armor: reCAPTCHA Enterprise e proteção contra enumeração de e-mail (proposta)','E-mails de verificação e redefinição de senha saem daqui'],l:'adr/0009-identity-platform.md'},
+    d:'Provedor de identidade. Só autentica; tenant e papel ficam no Postgres (memberships).',i:['TOTP obrigatório para owner, staff e papéis de plataforma, imposto pela api; step-up (ID token fresco, até 5 min) nas operações sensíveis','Uma instância por ambiente','Login fora do Cloud Armor: reCAPTCHA Enterprise e proteção contra enumeração de e-mail (proposta)','E-mails de verificação e redefinição de senha saem daqui'],l:'adr/0009-identity-platform.md'},
   sql:{x:375,y:572,w:162,h:68,k:'data',t:'Cloud SQL',s:['PostgreSQL 16 · RLS','outbox · scheduled_jobs'],
     d:'Fonte de verdade de tudo. Fila, cache e provider nunca são o único registro de estado crítico.',i:['RLS por tenant: set_config(app.tenant_id) em cada transação','Repositórios também filtram por tenant; RLS é a segunda barreira','outbox, dedup, idempotency_keys e scheduled_jobs moram aqui','LISTEN/NOTIFY alimenta o SSE da api','IP privado, login por IAM, PITR','Timeouts por papel de banco; janela de manutenção no domingo 05:00 UTC (proposta)'],l:'03-arquitetura/dados-e-tenancy.md'},
   gcs:{x:550,y:572,w:125,h:68,k:'data',t:'Cloud Storage',s:['mídia, documentos','exports, privado'],
-    d:'Mídia do WhatsApp, documentos (termo assinado e PDF enviado ao paciente), exportações LGPD e assets de campanha.',i:['Acesso só por URL assinada de 15 min (1 h na leitura de mídia pelo console)','Caminho sempre prefixado por tenant','Retenção por lifecycle']},
+    d:'Mídia do WhatsApp, documentos (termo assinado e PDF enviado ao paciente), exportações LGPD e assets de campanha; amostras de voz do clone (PROJ-5, proposta).',i:['Acesso só por URL assinada de 15 min (1 h na leitura de mídia pelo console)','Caminho sempre prefixado por tenant','Retenção por lifecycle','Bucket voice (proposta): só biometria; samples/ apagado em 7 dias, consent/ apagado com a voz e, no P3, avatar/ com os mesmos controles; soft delete desligado']},
   kms:{x:688,y:572,w:122,h:68,k:'data',t:'Cloud KMS',s:['credenciais por clínica','campos de PII'],
-    d:'Envelope de cifra. Tokens por clínica e PII ficam no banco, cifrados.',i:['tenant-credentials: WhatsApp, Google OAuth, Meta','pii-fields: telefone e e-mail','api só cifra credencial; quem decifra é o worker','Cada decrypt fica nos Data Access logs (proposta)'],l:'adr/0011-segredos-kms-e-secret-manager.md'},
+    d:'Envelope de cifra. Tokens por clínica e PII ficam no banco, cifrados.',i:['tenant-credentials: WhatsApp, Google OAuth, Meta','pii-fields: telefone e e-mail','api só cifra credencial; quem decifra é o worker','Cada decrypt fica nos Data Access logs (proposta)','Comprometimento: versão nova, job kms-rewrap, versão antiga desabilitada e destruída só depois do último backup'],l:'adr/0011-segredos-kms-e-secret-manager.md'},
   sm:{x:823,y:572,w:142,h:68,k:'data',t:'Secret Manager',s:['segredos da plataforma'],
-    d:'Segredos da plataforma, um por integração, montados como variável no Cloud Run.',i:['Chave do LLM, client secret do Google, app secret da Meta, Asaas, Autentique, e-mail','Nenhum token de clínica aqui']},
+    d:'Segredos da plataforma, um por integração, montados como variável no Cloud Run.',i:['Chave do LLM, client secret do Google, app secret da Meta, Asaas, Autentique, e-mail','URL de ping do monitor externo (deadman-ping-url), usada pelo outbox-sweep (proposta, ACE-42)','Provider de voz: chave e segredo do webhook (PROJ-5, proposta)','Fornecedores de geração de mídia: chave e segredo do webhook (P3, proposta)','Chave HMAC do tenant_hash (tenant-hash-key), lida por api, webhooks e worker','Nenhum token de clínica aqui']},
   obs:{x:1010,y:572,w:150,h:68,k:'ext',t:'Observabilidade',s:['Logging · Trace','Monitoring · alertas'],
     d:'Logs JSON sem PII, traces OpenTelemetry, métricas e alertas.',i:['Alerta de agente silencioso','Alerta de backlog e de itens dead na outbox','Alerta de conexão de agenda quebrada','Alerta de cron parado e de erro no ingress de webhooks (proposta)','Alerta por idade da task mais antiga de cada fila, lag do event loop do worker, banco travado ou com I/O no teto e número WhatsApp em risco (proposta)','P1 por ligação com ack e monitor externo ao GCP (proposta)','Alerta de banco fora e de custo global de LLM; trace contínuo pelo outbox (proposta)','Logs em southamerica-east1; registros de acesso por 6 meses (proposta)'],l:'04-infra/observabilidade.md'},
 };
 const EXT_NOTE = {
-  meta_in:['Webhooks chegam em hooks.<domínio>.','Mensagem recebida, status de entrega, status de template','Assinatura X-Hub-Signature-256 validada com o App Secret da conta'],
+  meta_in:['Webhooks chegam em hooks.<domínio>.','Mensagem recebida, status de entrega, status de template, qualidade e limite do número','Assinatura X-Hub-Signature-256 validada com o App Secret da conta'],
   google_in:['Notificação de mudança na agenda (watch).','Só acelera o sync; a reconciliação periódica continua'],
-  asaas_in:['Eventos de assinatura a partir do M4 e de pagamento do paciente no P1 (ADR 0022).','Autenticados por token no cabeçalho e deduplicados pelo ID do evento; o worker reconsulta a cobrança antes de qualquer efeito'],
+  asaas_in:['Eventos de assinatura a partir do PROJ-4 e de pagamento do paciente no P1 (ADR 0022).','Autenticados por token no cabeçalho e deduplicados pelo ID do evento; o worker reconsulta a cobrança antes de qualquer efeito'],
   wa:['Chamado só pelo worker, na task message-send.','Elegibilidade checada no instante do envio: janela de 24h, template, opt-out, consentimento','Envio não é idempotente no provider: na dúvida, não reenvia sozinho'],
   gcal:['Chamado só pelo worker.','OAuth por clínica','Reserva sempre revalida no provider','Sem leitura bem-sucedida, o agente não oferece horário'],
-  llm:['Chamado só pelo worker, atrás da interface LLMProvider.','Provider escolhido por eval no M1: OpenAI, Claude ou Gemini','Roteamento por capacidade: geração, transcrição, visão','Secundário de outro provider, obrigatório e aprovado no mesmo eval; breaker por provider e modelo (ADR 0033, proposta)','Modo degradado com aviso de espera antes do handoff; handoff provider_error volta sozinho (proposta)','Quota separada para copilot e lote, com alerta de folga (proposta)'],
+  llm:['Chamado só pelo worker, atrás da interface LLMProvider.','Provider escolhido por eval no PROJ-1: OpenAI, Claude ou Gemini','Roteamento por capacidade: geração, transcrição, visão','Secundário de outro provider, obrigatório e aprovado no mesmo eval; breaker por provider e modelo (ADR 0033, proposta)','Modo degradado com aviso de espera antes do handoff; handoff provider_error volta sozinho (proposta)','Quota separada para copilot e lote, com alerta de folga (proposta)'],
   email:['Convites e avisos à equipe, enviados pelo worker.','Provider a escolher (Resend é candidato)'],
   sign:['Chamado só pelo worker: cria o documento e baixa o PDF assinado.','Webhook em /webhooks/autentique; o worker reconsulta antes de marcar assinado','Conta da plataforma, sem CPF no nosso banco (ADR 0023)'],
-  ads:['Conversions API no M4: opt-in por clínica, sem dado de saúde.','Marketing API no P1: campanha só com aprovação e BudgetGuard','Publicação orgânica no P3 (proposta): post só com aprovação da revisão exata. Geração de imagem e vídeo sai do worker para fornecedores atrás de adapter (ADR 0029)','Edição de vídeo no P3 (proposta, ADR 0032): render com FFmpeg no worker-media, sem fornecedor; só a transcrição da legenda sai do worker para um provider'],
+  ads:['Conversions API no PROJ-4: opt-in por clínica, sem dado de saúde.','Marketing API no P1: campanha só com aprovação e BudgetGuard','Publicação orgânica no P3 (proposta): post só com aprovação da revisão exata. Geração de imagem e vídeo sai do worker para fornecedores atrás de adapter (ADR 0029)','Edição de vídeo no P3 (proposta, ADR 0032): render com FFmpeg no worker-media, sem fornecedor; só a transcrição da legenda sai do worker para um provider'],
   voz_in:['O provider de voz chama o serviço voice a cada fala do paciente (Custom LLM, proposta).','A Meta entrega a ligação do WhatsApp por SIP ao provider; as mensagens seguem na nossa Cloud API','Sem a integração WhatsApp nativa do provider (ADR 0013)'],
-  voz:['Chamado só pelo worker: nota de voz (TTS), clone, criação do agente por número e exclusão de dados (proposta, ADR 0026).','Áudio só do texto validado; falha vira texto','Só provider sem retenção e sem treino: Google TTS (M4), ElevenLabs Enterprise com ZRM (M5)','Clone: amostras em bucket próprio, apagadas em 7 dias'],
+  voz:['Chamado só pelo worker: nota de voz (TTS), clone, criação do agente por número e exclusão de dados (proposta, ADR 0026).','Áudio só do texto validado; falha vira texto','Só provider sem retenção e sem treino: Google TTS (PROJ-4), ElevenLabs Enterprise com ZRM (PROJ-5)','Clone: amostras em bucket próprio, apagadas em 7 dias'],
 };
 const E = [
   [170,90,215,90],[170,180,215,180],[170,270,215,270],[170,360,215,360],
   [335,95,395,95],[335,200,395,200],[335,305,395,305],
   [545,200,610,200],[545,305,610,240],[760,210,815,210],[760,325,815,268],
   [965,205,1010,88],[965,215,1010,160],[965,225,1010,232],[965,235,1010,304],[965,245,1010,376],[965,255,1010,448],
-  [410,340,410,554],[685,440,685,554],[890,285,890,554],
+  [410,340,410,554],[685,440,685,554],[835,285,835,554],
   [170,450,215,450],[335,400,430,400],[490,428,490,554],[545,400,610,240],[965,270,1010,520],
+  [760,250,855,345],[910,386,910,554],
 ];
 const svg = $('#arch'), NS = 'http://www.w3.org/2000/svg';
 const el = (n, a, txt) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (txt != null) e.textContent = txt; return e; };
@@ -436,7 +445,7 @@ svg.append(el('text', {class:'lbl', x:578, y:187, 'text-anchor':'middle'}, 'apó
 svg.append(el('text', {class:'lbl', x:788, y:202, 'text-anchor':'middle'}, 'OIDC'));
 svg.append(el('text', {class:'lbl', x:404, y:500, 'text-anchor':'end'}, 'api · webhooks'));
 svg.append(el('text', {class:'lbl', x:404, y:513, 'text-anchor':'end'}, 'leem e gravam'));
-svg.append(el('text', {class:'lbl', x:896, y:410}, 'worker'));
+svg.append(el('text', {class:'lbl', x:841, y:470}, 'worker'));
 E.forEach(([x1, y1, x2, y2]) => svg.append(el('line', {class:'e', x1, y1, x2, y2, 'marker-end':'url(#arrow)'})));
 const KIND = {run:'Cloud Run', async:'Assíncrono', data:'Serviço gerenciado', edge:'Borda', ext:'Externo'};
 function showNode(id) {
@@ -464,14 +473,15 @@ const M = {
   clinic_config:['Configuração da clínica','Registro de unidades, profissionais e serviços; rascunho, releases versionados e o resolvedor EffectiveConfig','locations, professionals, services, config_drafts, config_releases, config_deployments, voice_clones',['billing']],
   channels:['Gateway de canal','Contas de canal, verificação de webhook, normalização, envio, templates, mídia, status de entrega, janela de 24h, elegibilidade de envio; habilitar ligações por número (proposta)','channel_accounts, channel_sessions, message_templates, provider_event_dedup, inbound_events, media_objects',['integrations','policy']],
   conversations:['Conversa e agente','Conversas, mensagens, handoff, memória curta, agent runtime, copilot, sandbox, evals; nota de voz e ligação (proposta)','conversations, messages, handoffs, agent_memory, agent_turns, tool_calls, sandbox_sessions, eval_runs, call_sessions',['clinic_config','scheduling','crm','policy','channels','integrations','records']],
-  scheduling:['Agenda','Disponibilidade, intents, reserva, remarcação, cancelamento, reconciliação, comparecimento','appointments, appointment_intents, verified_slots, calendar_mappings, calendar_busy_blocks',['clinic_config','policy','integrations']],
+  scheduling:['Agenda','Disponibilidade, intents, reserva, remarcação, cancelamento, reconciliação, comparecimento e correção auditada','appointments, appointment_intents, verified_slots, calendar_mappings, calendar_busy_blocks',['clinic_config','policy','integrations']],
   crm:['CRM','Contatos, identidades por canal, oportunidades, funis, etiquetas, notas, timeline, fila de trabalho, pesquisa de satisfação','contacts, contact_channel_identities, funnels, funnel_stages, opportunities, tags, notes, work_items',[]],
-  messaging_automation:['Automações','Jobs agendados: reengajamento, lembrete, confirmação de presença, inatividade, aniversário, pesquisa, reativação, devolução de handoff, alerta de indicador, documento pós-atendimento (M4), termo não assinado na véspera (M4, proposta ACE-26); avisos à equipe','scheduled_jobs, notification_deliveries',['channels','policy','clinic_config','integrations','conversations','crm','scheduling','analytics']],
-  marketing:['Marketing','Eventos de conversão (M4); objetivos, briefs, aprovações, campanhas, verba, sync de métricas (P1); agente estrategista em lote, que só propõe (P3, proposta)','conversion_events, campaign_briefs, campaign_approvals, campaigns, campaign_budget_changes, strategy_runs',['clinic_config','policy','integrations','analytics','content']],
+  messaging_automation:['Automações','Jobs agendados: reengajamento, lembrete, confirmação de presença, inatividade, aniversário, pesquisa, reativação, devolução de handoff, alerta de indicador, documento pós-atendimento (PROJ-4), termo não assinado na véspera (PROJ-4, proposta ACE-26); avisos à equipe; simulação sem envio (F-AUT-06)','scheduled_jobs, notification_deliveries',['channels','policy','clinic_config','integrations','conversations','crm','scheduling','analytics','identity']],
+  marketing:['Marketing','Eventos de conversão (PROJ-4); objetivos, briefs, aprovações, campanhas, verba, sync de métricas (P1); agente estrategista em lote, que só propõe (P3, proposta)','conversion_events, campaign_briefs, campaign_approvals, campaigns, campaign_budget_changes, strategy_runs',['clinic_config','policy','integrations','analytics','content']],
   analytics:['Atribuição e analytics','Origem do lead, atribuição, projeções diárias, funil, relatórios','attribution_touches, projection_checkpoints, projeções *_daily',[]],
   billing:['Cobrança e uso','Planos, entitlements, assinatura no Asaas, franquias, medição de uso, indicações; medição de voz','plans, plan_entitlements, subscriptions, subscription_payments, usage_records',[]],
-  policy:['Policy e compliance','PolicyDecisionService, kill switches, allowlist de teste, consentimento, termo de consentimento do procedimento, pedidos do titular, auditoria','kill_switches, test_allowlist_entries, consent_records, procedure_consents, data_subject_requests, audit_logs, voice_clone_consents',['clinic_config']],
-  records:['Documentos e prontuário (M4)','Documentos do paciente a partir de modelos do release, texto e PDF; evolução clínica e rascunho redigido por LLM com aprovação do profissional (P1). O agente lê só documentos enviados (ADR 0024)','patient_documents, clinical_notes (P1), clinical_note_addenda (P1)',['clinic_config','integrations']],
+  policy:['Policy e compliance','PolicyDecisionService, kill switches, allowlist de teste, consentimento, termo de consentimento do procedimento, pedidos do titular, auditoria','kill_switches, test_allowlist_entries, consent_records, contact_consents, procedure_consents, data_subject_requests, retention_runs, audit_logs, voice_clone_consents',['clinic_config']],
+  payments:['Pagamento do paciente (P1, proposta)','Subconta Asaas da clínica, link de pagamento e sinal, estado da cobrança, nota fiscal, gestão financeira; precificação por procedimento e DRE gerencial calculadas na leitura (proposta, ADR 0030 e 0031). Tabelas e arestas fecham no MS-56 (ADR 0022)','payment_accounts, patient_charges, service_costs, pricing_defaults, income_statement_entries',['clinic_config','analytics','marketing']],
+  records:['Documentos e prontuário (PROJ-4)','Documentos do paciente a partir de modelos do release, texto e PDF; evolução clínica e rascunho redigido por LLM com aprovação do profissional (P1). O agente lê só documentos enviados (ADR 0024)','patient_documents, clinical_notes (P1), clinical_note_addenda (P1)',['clinic_config','integrations']],
   content:['Conteúdo (P3, proposta)','Biblioteca de mídia própria, geração de imagem e vídeo por etapas, edição de vídeo por plano de edição (edit_plan na revisão; ADR 0032), avatar do profissional com consentimento, itens de conteúdo com revisão imutável, aprovação e publicação orgânica (ADR 0028)','content_assets, avatar_profiles, content_items, content_item_revisions, content_approvals, content_publications, generation_jobs, generation_steps, generation_attempts',['clinic_config','policy','integrations']],
   integrations:['Integrações','OAuth, credenciais cifradas (credential_ref), adapters de provider (WhatsApp, Calendar, LLM, e-mail, Meta), mapeamento de erros, provider de voz (proposta), geração de mídia, publicação orgânica e transcrição para legenda de vídeo (TranscriptionProvider) (P3, proposta)','integration_credentials, calendar_connections, ad_account_connections, oauth_states, social_account_connections',[]],
   core:['Infra compartilhada','Config, sessão de banco e tenancy, IDs, erros, outbox, idempotência, enfileiramento, auth, telemetria, relógio, renderização de PDF. Não é contexto de negócio','outbox, consumer_dedup, idempotency_keys, cron_runs (proposta), domain_events, feature_flags',[]],
@@ -497,7 +507,7 @@ $('#steps').innerHTML = [
   ['WhatsApp → webhooks', 'A Meta chama <code>POST /webhooks/whatsapp/{channel_account_id}</code>. O serviço valida a assinatura com o App Secret daquela conta. O tenant sai dessa resolução, nunca de valor copiado.'],
   ['webhooks → Cloud SQL', 'Uma transação: dedup do evento, evento bruto e linha na outbox.'],
   ['webhooks → Cloud Tasks', 'Cria a task <code>inbound-process</code> e responde 200 à Meta (alvo p95 abaixo de 2 s).'],
-  ['worker · inbound-process', 'Uma transação: contato, conversa, janela de 24h, origem do lead, mensagem. O NOTIFY do Postgres vira SSE e o inbox do console atualiza na hora.'],
+  ['worker · inbound-process', 'Uma transação: contato (e a oportunidade aberta no funil de entrada, se o contato não tem uma), conversa, janela de 24h, origem do lead, mensagem. O NOTIFY do Postgres vira SSE e o inbox do console atualiza na hora.'],
   ['Cloud Tasks · debounce', 'Agenda <code>agent-turn</code> com atraso curto. Mensagem nova no intervalo gera task nova e a anterior vira no-op: um turno responde ao lote inteiro. Áudio, imagem e PDF são preparados em paralelo (<code>media-prepare</code>).'],
   ['worker · agent-turn', 'Toma a lease da conversa, com dono e teto de 120 s (proposta). Se a clínica já está no limite de turnos simultâneos do plano, o turno estaciona e é acordado quando outro turno da clínica termina (proposta). Roda as pré-checagens em código: kill switch, <code>ai_mode</code>, handoff aberto, anti-loop. Se alguma barrar, nenhuma chamada de LLM acontece.'],
   ['worker → LLM', 'Com contexto mínimo e a configuração publicada, o modelo devolve um plano estruturado com propostas de tools. Fora de transação.'],
@@ -525,10 +535,10 @@ $('#tools').innerHTML = '<tr><th>Tool</th><th>Módulo</th><th>Efeito</th></tr>' 
   ['get_availability', 'scheduling', 'Horários verificados no provider, com ID opaco'],
   ['book_appointment', 'scheduling', 'Reserva idempotente, com link de vídeo se online'],
   ['reschedule_appointment, cancel_appointment', 'scheduling', 'Exigem verificação do contato; em cima da hora viram handoff'],
-  ['get_consent_term_status (M4, proposta ACE-25)', 'policy', 'Lê o estado do termo do agendamento; se pendente, o worker reenvia o link do Autentique. Nunca marca como assinado'],
+  ['get_consent_term_status (PROJ-4, proposta ACE-25)', 'policy', 'Lê o estado do termo do agendamento; se pendente, o worker reenvia o link do Autentique. Nunca marca como assinado'],
   ['create_payment_link (P1)', 'payments', 'Link de pagamento do Asaas; valor e modo vêm do release, não do modelo'],
   ['get_payment_status (P1)', 'payments', 'Estado da cobrança no Asaas; única fonte para dizer "pago". Comprovante não confirma'],
-  ['get_patient_documents (M4)', 'records', 'Texto dos documentos já enviados ao contato; nunca rascunho nem evolução clínica. O que o documento não cobre vira handoff'],
+  ['get_patient_documents (PROJ-4)', 'records', 'Texto dos documentos já enviados ao contato; nunca rascunho nem evolução clínica. O que o documento não cobre vira handoff'],
   ['request_handoff', 'conversations', 'Passa para a equipe; não pode ser desligada'],
   ['save_contact_name', 'crm', 'Grava o nome informado'],
   ['update_opportunity', 'crm', 'Avança a oportunidade, interesse, objeção, origem declarada'],
@@ -555,8 +565,8 @@ const AREAS = [
   ['Configurações e conta', 'Registro, conexões, equipe, plano, privacidade.', [
     ['Clínica', '/settings/clinic', T], ['Serviços', '/settings/services', T], ['Profissionais', '/settings/professionals', T], ['Disponibilidade', '/settings/availability', T],
     ['Conexões', '/settings/connections', T], ['Templates', '/settings/templates', T], ['Funis', '/settings/pipelines', T], ['Etiquetas', '/settings/tags', T],
-    ['Equipe', '/settings/team', T], ['Notificações', '/settings/notifications', T], ['Auditoria', '/settings/audit', T], ['Conta', '/settings/billing', T], ['Meu perfil', '/account', T],
-    ['Unidades', '/settings/locations', L], ['Uso e franquia', '/settings/usage', L], ['Indicações', '/settings/referrals', L], ['Privacidade', '/settings/privacy', L], ['Modelos de documento', '/settings/documents', L], ['Sugestões', '/feedback', L]]],
+    ['Equipe', '/settings/team', T], ['Notificações', '/settings/notifications', T], ['Auditoria', '/settings/audit', T], ['Conta', '/settings/billing', T], ['Meu perfil', '/account', T], ['Privacidade (mínimo; completa no P0 lançamento)', '/settings/privacy', T],
+    ['Unidades', '/settings/locations', L], ['Uso e franquia', '/settings/usage', L], ['Indicações', '/settings/referrals', L], ['Modelos de documento', '/settings/documents', L], ['Sugestões', '/feedback', L]]],
   ['Entrada e ativação', 'Público e checklist até o go-live. A ativação reutiliza os formulários de Configurações e Agente.', [
     ['Entrar', '/login', T], ['Convite', '/invite/[token]', T], ['MFA', '/mfa', T], ['Redefinir senha', '/forgot-password', T],
     ['Checklist', '/setup', T], ['Clínica', '/setup/clinic', T], ['Serviços', '/setup/services', T], ['Profissionais', '/setup/professionals', T],
@@ -574,17 +584,17 @@ const AREAS = [
     ['Google Ads', '', 'p2'],
     ['Plano da IA', '/marketing/strategy', 'p3'], ['Conteúdo', '/marketing/content', 'p3'], ['Item de conteúdo', '/marketing/content/[itemId]', 'p3'], ['Editor de vídeo', '/marketing/content/[itemId]/edit', 'p3'],
     ['Biblioteca e kit de marca', '/marketing/library', 'p3'], ['Avatar', '/marketing/avatar', 'p3']]],
-  ['Widget no site da clínica', 'Chat web para o site da clínica, sob demanda.', [['Widget', '', 'p2']]],
+  ['Widget no site da clínica', 'Chat web para o site da clínica, sob demanda (só com cliente pedindo).', [['Widget', '', 'p2']]],
 ];
 $('#areas').innerHTML = AREAS.map(([t, s, rs]) => `<div class="card"><h3>${t}</h3><span class="small">${s}</span><div class="routes">${
   rs.map(([l, r, p]) => `<span class="route ${p}" data-phase="${p}"><span style="color:var(--ink)">${l}</span>${r ? `<code>${r}</code>` : ''}</span>`).join('')}</div></div>`).join('');
 
 /* integrações */
 $('#integ').innerHTML = [
-  ['WhatsApp Cloud API', 'p0t', 'Canal principal. Piloto usa app Meta próprio da clínica; clínicas novas usam Tech Provider + Embedded Signup (M4). Janela de 24h: fora dela, só template aprovado.'],
+  ['WhatsApp Cloud API', 'p0t', 'Canal principal. Piloto usa app Meta próprio da clínica; clínicas novas usam Tech Provider + Embedded Signup (PROJ-4). Janela de 24h: fora dela, só template aprovado.'],
   ['Google Calendar', 'p0t', 'Agenda real. OAuth por clínica. Reserva idempotente, sync incremental, watch e reconciliação a cada 15 min. Férias e bloqueios são eventos na agenda Google.'],
-  ['Provider de LLM', 'p0t', 'Geração, transcrição de áudio e descrição de imagem. Escolha por eval no M1 entre OpenAI, Claude e Gemini; residência de dados é critério eliminatório.'],
-  ['Identity Platform', 'p0t', 'Login por e-mail e senha, MFA TOTP para o dono. Papel e clínica ficam no Postgres.'],
+  ['Provider de LLM', 'p0t', 'Geração, transcrição de áudio e descrição de imagem. Escolha por eval no PROJ-1 entre OpenAI, Claude e Gemini; residência de dados é critério eliminatório.'],
+  ['Identity Platform', 'p0t', 'Login por e-mail e senha. MFA TOTP obrigatório para o dono, a equipe (staff) e os papéis de plataforma, com step-up nas operações sensíveis; opcional para leitura (read_only), por cadastro voluntário (ADR 0034). Papel e clínica ficam no Postgres.'],
   ['E-mail transacional', 'p0t', 'Convites e avisos à equipe. Provider a escolher.'],
   ['Asaas: assinatura', 'p0l', 'Assinatura da clínica, faturas e nota fiscal em tela própria. Sem trial. Excedente cobrado por conversa (créditos pré-pagos em DEC-48).'],
   ['Asaas: pagamento do paciente', 'p1', 'O agente envia link de pagamento no chat. Sinal obrigatório segura o horário até o pagamento. Subconta por clínica. O sistema valida o pagamento no provider (comprovante não confirma) e emite a nota fiscal pela subconta; o agente só lê o estado. Gestão financeira por plano, só com o que passa pela plataforma.'],
@@ -595,45 +605,47 @@ $('#integ').innerHTML = [
   ['Geração de mídia (proposta)', 'p3', 'Imagem, vídeo curto e avatar do profissional por API de fornecedor, atrás de adapter (ADR 0029). Pipeline por etapas com artefato no nosso storage; montagem com FFmpeg. Fornecedor escolhido depois de um piloto que mede custo por minuto aprovado. Nenhum dado de paciente; avatar só com consentimento da pessoa.'],
   ['Transcrição para legenda de vídeo (proposta)', 'p3', 'Legenda automática do editor de vídeo (ADR 0032): TranscriptionProvider devolve falas com marcação de tempo, só para vídeo enviado ou com fala gravada; vídeo gerado de roteiro usa o roteiro aprovado. Chamado só pelo worker, pela fila content. O texto é editável e passa pelo policy pack e pelo lint de PII antes do render. Sem dado de paciente. Provider em VER-66, com preferência por serviço do Google. Corte, transições, trilha, proporções e capa não são integração: FFmpeg no worker-media.'],
   ['Instagram e Facebook: publicação (proposta)', 'p3', 'Post orgânico na conta da clínica, na hora ou agendado, só com aprovação da revisão exata (ADR 0028). Conteúdo gerado sai marcado como feito com IA. Comentários e mensagens diretas ficam fora.'],
-  ['Provider de voz (Google TTS no M4, ElevenLabs no M5, proposta)', 'p0l', 'Nota de voz com voz pronta da plataforma pelo Google Cloud TTS (M4) e clone da equipe com consentimento pela ElevenLabs Enterprise (P1). Só renderiza texto validado. Nas ligações, o agente do provider chama o serviço voice (Custom LLM). Nenhum provider guarda conteúdo de paciente (DEC-56, JUR-27; ADR 0026, ADR 0027).'],
+  ['Provider de voz: nota de voz (Google TTS, proposta)', 'p0l', 'Nota de voz com voz pronta da plataforma pelo Google Cloud TTS (PROJ-4). Só renderiza texto validado; falha vira texto. Sem retenção e sem treino (DEC-56, JUR-27; ADR 0026). Provider em revisão no DEC-60.'],
+  ['Provider de voz: clone e ligações (ElevenLabs, proposta)', 'p1', 'Clone da equipe com consentimento pela ElevenLabs Enterprise com ZRM (PROJ-5). Nas ligações, o agente do provider chama o serviço voice (Custom LLM). Nenhum provider guarda conteúdo de paciente (DEC-56, JUR-27; ADR 0026, ADR 0027). Clone em revisão no DEC-60.'],
   ['WhatsApp Calling (proposta)', 'p1', 'O paciente liga pelo WhatsApp; a Meta entrega a chamada por SIP ao provider de voz e as mensagens seguem na nossa Cloud API. Ligação do usuário é grátis; ligação da empresa (P2) só com permissão. Sem transferência para fixo (ADR 0027).'],
 ].map(([t, p, d]) => `<div class="card" data-phase="${p}"><h3>${t} ${tag(p)}</h3><span class="small">${d}</span></div>`).join('');
 
 /* infra */
 $('#queues').innerHTML = '<tr><th>Fila</th><th>Conteúdo</th><th>Disp/s</th><th>Tentativas</th></tr>' + [
   ['agent-turns', 'Turno do agente após o debounce', 20, 15],
-  ['inbound', 'Mensagem recebida (inbound-process); antes na fila messages', 50, 12], ['delivery-status', 'Status de entrega da Meta; pode atrasar', 20, 10],
+  ['inbound', 'Mensagem recebida (inbound-process); antes na fila messages', 50, 12], ['delivery-status', 'Status de entrega, de template e de conta da Meta; pode atrasar', 20, 10],
   ['media', 'media-prepare (transcrição, descrição); voice-* e call-ended (P1, proposta)', 10, 8], ['outbound', 'message-send do agente e da equipe (com nota de voz)', 20, 8],
   ['outbound-bulk', 'message-send-bulk: envio de automação (lembrete, reativação, aniversário), mesmo handler', 5, 8],
-  ['scheduling', 'Mutações e sync de agenda, reconciliação; tasks por clínica dos crons de agenda', 5, 10], ['automation', 'Lembretes, follow-ups, reações de CRM, documento pós-atendimento, rascunho por LLM (document-draft, P1)', 10, 8],
-  ['default', 'Projeções, Meta CAPI, demais consumidores; tasks por clínica dos demais crons', 10, 10], ['marketing', 'Publicação e sync de Meta Ads', 2, 10, 'p1'],
+  ['scheduling', 'Mutações e sync de agenda, reconciliação; tasks por clínica dos crons de agenda', 5, 10], ['automation', 'Lembretes, follow-ups, reações de CRM, documento pós-atendimento, rascunho por LLM (document-draft, P1), tasks por clínica do unanswered-sweep', 10, 8],
+  ['default', 'Projeções, Meta CAPI, demais consumidores; tasks por clínica de templates-sync, projections-rebuild, retention-purge e dedup-cleanup; uma task por conta Asaas do billing-reconcile (PROJ-4, proposta); anonimização do contato (contact-anonymize, Piloto)', 10, 10], ['marketing', 'Publicação e sync de Meta Ads', 2, 10, 'p1'],
   ['call-tools', 'call-tool da ligação (proposta)', 50, 16, 'p1'],
   ['content', 'Geração de mídia, publicação orgânica, estrategista; transcrição para legenda (content-transcribe) (proposta)', 2, 8, 'p3'], ['content-render', 'Montagem de vídeo com FFmpeg no worker-media; render por proporção, capa e prévia da edição de vídeo (proposta)', 1, 5, 'p3'],
 ].map(r => `<tr ${r[4] ? `data-phase="${r[4]}"` : ''}><td><code>${r[0]}</code> ${r[4] ? tag(r[4]) : ''}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('');
 $('#crons').innerHTML = '<tr><th>Cron</th><th>Quando</th><th>O que faz</th></tr>' + [
   ['outbox-sweep', '1/min', 'Reenfileira outbox pendente ou perdida (perda confirmada por tasks.get); acorda turnos estacionados; ping ao monitor externo (proposta)'], ['scheduled-jobs-sweep', '1/min', 'Move jobs vencidos para a outbox; hora marcada primeiro, lote com teto por clínica (proposta)'],
   ['calendar-reconcile', '15 min', 'Resolve reservas pendentes, sync incremental; tasks espalhadas por hash da clínica nos 15 min (proposta)'], ['templates-sync', '1 h', 'Status dos templates na Meta; qualidade e tier de envio do número (proposta)'],
-  ['automation-planner', 'diário', 'Cria jobs por data: aniversário, reativação, alerta de indicador; envio espalhado em 2 h (proposta)'], ['calendar-watch-renew', 'diário', 'Renova canais de watch do Google'],
+  ['unanswered-sweep', '5 min', 'Abre e fecha o item de conversa sem resposta na fila de trabalho (conversa pausada ou em handoff, prazo da clínica no horário da equipe)'],
+  ['automation-planner', 'diário', 'Cria jobs por data: aniversário, reativação, alerta de indicador; envio espalhado em 2 h (proposta)', 'p0l'], ['calendar-watch-renew', 'diário', 'Renova canais de watch do Google'],
   ['projections-rebuild', 'diário', 'Reprocessa projeções de funil e relatórios'], ['retention-purge', 'diário', 'Retenção de mensagens e mídia'],
-  ['dedup-cleanup', 'diário', 'Limpa outbox, tabelas de dedup e cron_runs (proposta)'], ['ads-sync', '6 h', 'Gasto e métricas de Meta Ads', 'p1'],
+  ['dedup-cleanup', 'diário', 'Limpa outbox, tabelas de dedup, cron_runs (proposta), jobs agendados e convites terminais ou vencidos, horários verificados e estados de OAuth; as linhas sem tenant saem numa etapa global antes do fan-out'], ['ads-sync', '6 h', 'Gasto e métricas de Meta Ads', 'p1'],
   ['db-export', 'diário', 'Export lógico do Cloud SQL de prod para bucket travado; executa um job com SA própria, não o worker (proposta)'],
   ['voice-orphan-sweep', 'diário', 'Apaga no provider de voz a voz sem clone ativo (proposta); no P3, também avatar sem perfil ativo', 'p1'],
   ['content-insights-sync', '6 h', 'Alcance e engajamento dos posts publicados (proposta)', 'p3'],
-  ['billing-reconcile', '1 h', 'Relê no Asaas cobranças e assinaturas e no Autentique termos pendentes, caso o webhook pare (M4, proposta)', 'p0l'],
+  ['billing-reconcile', '1 h', 'Relê no Asaas cobranças e assinaturas e no Autentique termos pendentes, caso o webhook pare. Fan-out por conta Asaas, não por clínica: uma task para a conta da plataforma e, no P1, uma por subconta (PROJ-4, proposta)', 'p0l'],
 ].map(r => `<tr ${r[3] ? `data-phase="${r[3]}"` : ''}><td><code>${r[0]}</code> ${r[3] ? tag(r[3]) : ''}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
 
 /* roadmap */
 $('#road').innerHTML = [
-  ['M0d', 'Design do produto', 'base', '2 a 3 sem. + design', 'Discovery, UX, design system, modelo de dados e de configuração'],
-  ['M0', 'Foundation', 'base', '4 a 6 sem.', 'Staging em GCP, deploy com rollback, auth, tenancy com RLS, outbox'],
-  ['M1', 'Core + agente', 'p0t', '5 a 7 sem.', 'Agente responde no WhatsApp de teste; evals como gate; escolha do LLM'],
-  ['M2', 'Agenda + CRM', 'p0t', '5 a 7 sem.', 'Agendar, remarcar, cancelar no Google; automações; funis; comparecimento'],
-  ['M3a', 'Console novo', 'p0t', '6 a 9 sem.', 'Console e admin com o design system novo; inbox em tempo real'],
-  ['M3b', 'Piloto', 'p0t', 'a reestimar', 'Clínica piloto no ar por onboarding assistido, sem migração'],
-  ['M4', 'Lançamento público', 'p0l', '4 a 6 sem.', 'Clínica nova se cadastra, paga e conecta o número sozinha. Termo de consentimento e documento de pós-procedimento enviado após o atendimento. Proposta: nota de voz com voz pronta'],
-  ['M5', 'Marketing P1', 'p1', '6 a 8 sem.', 'Campanha Meta aprovada, publicada e pausável pela clínica. Link de pagamento ao paciente pelo chat e gestão financeira. Prontuário mínimo e documento redigido por IA com aprovação do profissional. Proposta: clone de voz e ligações recebidas no WhatsApp; precificação por procedimento (custo, margem atual e preço sugerido); DRE gerencial por mês (receita, custo dos procedimentos, despesas fixas, marketing e resultado)'],
-  ['M6', 'P2', 'p2', 'em aberto', 'Google Ads, otimização limitada, várias unidades, widget web, ligação feita pelo agente (proposta)'],
-  ['M7', 'Estúdio de conteúdo', 'p3', 'em aberto', 'Proposta: agente estrategista propõe campanhas a partir das métricas; geração de imagem e vídeo com a mídia própria; editor de vídeo (cortar, juntar, transições, legenda automática, trilha, exportação em 9:16, 1:1 e 16:9, capa e kit de marca; ADR 0032); avatar do profissional com consentimento; posts em Instagram e Facebook. Depende do M5, não do M6'],
+  ['PROJ-0d', 'Design do produto', 'base', '2 a 3 sem. + design', 'Discovery, UX, design system, modelo de dados e de configuração'],
+  ['PROJ-0', 'Foundation', 'base', '4 a 6 sem.', 'Staging em GCP, deploy com rollback, auth, tenancy com RLS, outbox'],
+  ['PROJ-1', 'Core + agente', 'p0t', '5 a 7 sem.', 'Agente responde no WhatsApp de teste; evals como gate; escolha do LLM'],
+  ['PROJ-2', 'Agenda + CRM', 'p0t', '5 a 7 sem.', 'Agendar, remarcar, cancelar no Google; automações; funis; comparecimento'],
+  ['PROJ-3a', 'Console novo', 'p0t', '6 a 9 sem.', 'Console e admin com o design system novo; inbox em tempo real. Começa durante o PROJ-1, área por área, quando o backend de cada tela existe; o pronto dele fecha o P0 técnico'],
+  ['PROJ-3b', 'Piloto', 'pil', 'a reestimar', 'Clínica piloto no ar por onboarding assistido, sem migração. A prontidão operacional e jurídica (MS-38) começa durante o P0 técnico; o go-live espera o P0 técnico. O pronto dele fecha o PROJ-3 e o Piloto'],
+  ['PROJ-4', 'Lançamento público (2 projetos)', 'p0l', '4 a 6 sem.', 'Clínica nova se cadastra, paga e conecta o número sozinha. Termo de consentimento e documento de pós-procedimento enviado após o atendimento. Proposta: nota de voz com voz pronta'],
+  ['PROJ-5', 'Marketing P1 (4 projetos)', 'p1', 'a reestimar (VAL-41)', 'Campanha Meta aprovada, publicada e pausável pela clínica. Link de pagamento ao paciente pelo chat e gestão financeira. Prontuário mínimo e documento redigido por IA com aprovação do profissional. Proposta: clone de voz e ligações recebidas no WhatsApp; precificação por procedimento (custo, margem atual e preço sugerido); DRE gerencial por mês (receita, custo dos procedimentos, despesas fixas, marketing e resultado)'],
+  ['PROJ-6', 'Otimização e integrações', 'p2', 'em aberto', 'Planejados: Google Ads, otimização limitada, extração de workers, multiunidade (MS-66), ligação feita pelo agente (proposta, DEC-55). Sob demanda, só com cliente pedindo: integração com ERP (MS-62), widget web (MS-64), telefone comum e tema escuro do console (sem milestone)'],
+  ['PROJ-7', 'Estúdio de conteúdo', 'p3', 'em aberto', 'Proposta: agente estrategista propõe campanhas a partir das métricas; geração de imagem e vídeo com a mídia própria; editor de vídeo (cortar, juntar, transições, legenda automática, trilha, exportação em 9:16, 1:1 e 16:9, capa e kit de marca; ADR 0032); avatar do profissional com consentimento; posts em Instagram e Facebook. Depende do PROJ-5, não do PROJ-6'],
 ].map(([m, t, p, e, r]) => `<div class="card ${p}" data-phase="${p}"><b style="font-size:18px">${m}</b> ${tag(p)}<h3 style="margin-top:4px">${t}</h3><span class="small">${r}</span><div class="small" style="margin-top:6px">Esforço: ${e}</div></div>`).join('');
 
 /* invariantes */
@@ -644,7 +656,7 @@ $('#inv').innerHTML = '<tr><th>#</th><th>Invariante</th><th>Como é garantido</t
   ['Tudo pertence a exatamente um tenant', 'RLS por transação + filtro no repositório + testes cross-tenant no CI'],
   ['Dedup e idempotência em evento externo e mutação crítica', 'provider_event_dedup, Idempotency-Key, consumer_dedup, trigger_key do turno'],
   ['Marketing propõe, mas não publica nem gasta fora da política', 'Aprovação de revisão imutável com hash; BudgetGuard no executor; vale para post orgânico e o estrategista só propõe (P3, proposta)'],
-  ['Agendamento confirmado não prova comparecimento', 'attended e no_show exigem fonte de comparecimento confiável'],
+  ['Agendamento confirmado não prova comparecimento', 'attended e no_show exigem fonte de comparecimento confiável; a correção entre eles exige motivo e auditoria, até 7 dias'],
   ['Consentimento e elegibilidade validados antes do envio', 'Checagem no message-send, no instante do envio; ligação: checada a cada fala'],
 ].map((r, i) => `<tr><td>${i + 1}</td><td>${r[0]}</td><td class="small">${r[1]}</td></tr>`).join('');
 </script>

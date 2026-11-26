@@ -6,7 +6,7 @@ Novo. Nenhum token, cor, fonte ou componente da v0 é portado. A paleta e as fon
 
 ## Identidade visual
 
-A marca do produto novo está em aberto (DEC-03). Glow Hub, marca da v0, não é reusado ([ADR 0005](../../adr/0005-codinome-neutro.md)). A marca definitiva tem prazo no início do piloto em staging (M3b). O console é construído com um tema neutro provisório e a marca entra por um arquivo de tema, sem mexer em componente. A decisão de marca precisa entregar:
+A marca do produto novo está em aberto (DEC-03). Glow Hub, marca da v0, não é reusado ([ADR 0005](../../adr/0005-codinome-neutro.md)). A marca definitiva tem prazo no início do piloto em staging (PROJ-3b). O console é construído com um tema neutro provisório e a marca entra por um arquivo de tema, sem mexer em componente. A decisão de marca precisa entregar:
 
 | Item | Requisito |
 |---|---|
@@ -38,7 +38,7 @@ Tokens semânticos mínimos:
 
 O tom `ai` marca conteúdo e estado da IA (U4) e é distinto de `info`.
 
-**Cor e contraste (AA).** Texto normal ≥ 4.5:1, texto grande ≥ 3:1, borda de campo, ícone informativo e anel de foco ≥ 3:1 contra o vizinho. Cada par `tone-*-fg`/`tone-*-bg` e cada texto sobre cada superfície é verificado por um script no CI que lê o arquivo de tema e falha abaixo do limite. Hex fora do arquivo de tema é barrado por lint.
+**Cor e contraste (AA).** Texto normal ≥ 4.5:1, texto grande ≥ 3:1, borda de campo, ícone informativo e anel de foco ≥ 3:1 contra o vizinho. Cada par `tone-*-fg`/`tone-*-bg` e cada texto sobre cada superfície é verificado por um script no CI que lê o arquivo de tema e falha abaixo do limite. Hex fora do arquivo de tema é barrado por lint. Antes do código, a especificação do MS-93 registra nesta página os valores primitivos do tema neutro e uma tabela de pares de cor (cada `tone-*-fg`/`tone-*-bg`, cada texto sobre cada superfície, borda, ícone e anel de foco contra o vizinho), com a razão de contraste calculada. Essa conta é a verificação AA da especificação; o script do MS-30 passa a fazê-la sobre o arquivo de tema (decidido em 25/11/2026).
 
 **Tipografia.** Uma família sans para a interface, com números tabulares e boa cobertura de acentos, auto-hospedada por `next/font` (candidatas a decidir com a marca). Corpo com peso mínimo 400. Base 16px; campos de formulário em 16px no celular para evitar zoom no iOS.
 
@@ -56,7 +56,7 @@ O tom `ai` marca conteúdo e estado da IA (U4) e é distinto de `info`.
 
 **Movimento.** Transições CSS de 150 a 250ms. `prefers-reduced-motion` desliga deslocamentos. Sem biblioteca de animação até um caso exigir.
 
-**Dark mode (opcional).** Os tokens semânticos têm variante escura desde o início (`[data-theme="dark"]`), para não acoplar componente a cor clara. Decidido em DEC-39 (10/11/2026): lançar só o tema claro; o escuro entra depois da marca definida e os pares passarem no mesmo script de contraste.
+**Dark mode (opcional).** Os tokens semânticos têm variante escura desde o início (`[data-theme="dark"]`), para não acoplar componente a cor clara. Decidido em DEC-39 (10/11/2026): lançar só o tema claro; o escuro entra depois da marca definida e os pares passarem no mesmo script de contraste. No plano, fica no PROJ-6 (P2), sob demanda e sem milestone próprio ([roadmap](../../05-planejamento/roadmap.md#proj-6-otimização-e-integrações)).
 
 **Ícones.** lucide. Ícone sozinho só com `aria-label` e tooltip.
 
@@ -87,4 +87,6 @@ Componentes de domínio, compostos sobre a base:
 | `EmptyState`, `ErrorState` | Padrões de estado |
 | `AiMark` | Marca de conteúdo gerado ou enviado pela IA |
 
-Documentação viva dos componentes: proposta de Storybook ou página interna `/_ui` só em ambiente local e staging; escolher no EP-30.
+Cada componente base e de domínio ganha nesta página uma ficha, escrita no MS-93, com os estados de interação (hover, foco, ativo, desabilitado, carregando), o foco visível, o alvo de toque e o rótulo acessível, conforme [Acessibilidade](acessibilidade-e-i18n.md#acessibilidade) (decidido em 25/11/2026).
+
+Documentação viva dos componentes: proposta de Storybook ou página interna `/_ui` só em ambiente local e staging; escolher no MS-30.

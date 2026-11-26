@@ -32,7 +32,7 @@ Módulo `messaging_automation` · Dados — · Retenção OPERACIONAL (90 dias a
 | `attempt_count` | smallint | N | 0 | |
 | `executed_release_id` | uuid | S | | → `config_releases` |
 | `result_message_id` | uuid | S | | → `messages`. Mensagem gerada |
-| `cancel_reason` | text | S | | `appointment_cancelled`, `contact_replied`, `handoff_open`, `opted_out`, `step_removed`, `feature_disabled`, `kill_switch`... |
+| `cancel_reason` | text | S | | `appointment_cancelled`, `contact_replied`, `opted_out`, `step_removed`, `feature_disabled`, `kill_switch`... O handoff suspende o job, não o cancela ([handoff](../agent-runtime.md#handoff); decidido em 25/11/2026) |
 | `last_error_code` | text | S | | |
 | `finished_at` | timestamptz | S | | |
 
@@ -49,10 +49,10 @@ Constraints: `UNIQUE (tenant_id, dedup_key) WHERE status IN ('pending','enqueued
 | `birthday` | `{kind}:{contact_id}:{ano}` |
 | `reactivation` | `{kind}:{contact_id}:{id do último agendamento}:{step_id}` |
 | `kpi_alert_evaluation` | `{kind}:{kpi_alert_rule_id}:{data local}` |
-| `post_care_document` (M4) | `{kind}:{patient_document_id}` |
-| `consent_term_check` (M4, proposta, ACE-26) | `{kind}:{appointment_id}`. Vence na véspera do agendamento; remarcação cancela o job e cria outro. Termo ainda não `signed` abre item `consent_term_pending` com `dedup_key` `consent_term_pending:{appointment_id}` |
-| `call_session_timeout` (M5, proposta) | `{kind}:{call_session_id}`. Fecha a sessão se o webhook pós-chamada não chegar |
-| `outbound_call` (M6, proposta) | `{kind}:{contact_id}:{purpose}:{appointment_id ou conversation_id}` |
+| `post_care_document` (PROJ-4) | `{kind}:{patient_document_id}` |
+| `consent_term_check` (PROJ-4, proposta, ACE-26) | `{kind}:{appointment_id}`. Vence na véspera do agendamento; remarcação cancela o job e cria outro. Termo ainda não `signed` abre item `consent_term_pending` com `dedup_key` `consent_term_pending:{appointment_id}` |
+| `call_session_timeout` (PROJ-5, proposta) | `{kind}:{call_session_id}`. Fecha a sessão se o webhook pós-chamada não chegar |
+| `outbound_call` (PROJ-6, proposta) | `{kind}:{contact_id}:{purpose}:{appointment_id ou conversation_id}` |
 
 ## `notification_deliveries`
 

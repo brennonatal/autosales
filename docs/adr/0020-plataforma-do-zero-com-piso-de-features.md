@@ -24,11 +24,11 @@
 
 3. Não entra no desenho alvo por "ser como hoje": nomes de tabela, coluna ou status da v0 (inclusive status em português como `em_andamento`), tokens, cores, fontes, componentes, rotas, slugs e o menu atual. Nome igual ao da v0 só quando vem do PRD ou do provider (ex.: `appointments`, `phone_number_id`).
 4. Removido por [0021](0021-sem-migracao-da-v0.md): não há importação de dados da v0.
-5. A marca do produto novo está em aberto (DEC-03), com prazo no início do piloto em staging (M3b); Glow Hub é a marca da v0 e não é reusada ([0005](0005-codinome-neutro.md)). O design system é novo, sobre tema neutro provisório até a marca. Paleta e fontes da v0 são uma opção, não o padrão ([UX e interface](../03-arquitetura/ux-e-interface/design-system.md)).
+5. A marca do produto novo está em aberto (DEC-03), com prazo no início do piloto em staging (PROJ-3b); Glow Hub é a marca da v0 e não é reusada ([0005](0005-codinome-neutro.md)). O design system é novo, sobre tema neutro provisório até a marca. Paleta e fontes da v0 são uma opção, não o padrão ([UX e interface](../03-arquitetura/ux-e-interface/design-system.md)).
 6. Continua valendo: plataforma toda no GCP em `southamerica-east1` e a stack dos ADRs 0001 a 0019, exceto o [0017](0017-migracao-por-clinica-sem-dual-write.md), substituído por [0021](0021-sem-migracao-da-v0.md).
 7. Onde um ADR anterior conflita com esta decisão, vale esta. Trechos revistos: [0004](0004-frontend-nextjs.md) (v0 só referência de capacidade), [0005](0005-codinome-neutro.md) (marca em aberto), [0018](0018-substituicao-do-n8n.md) (persona e policy como seções do release de configuração), [0014](0014-calendar-provider-google.md) (nomes e estados seguem o [modelo de dados](../03-arquitetura/modelo-de-dados.md)).
 8. **Critério de fase (DEC-46, 10/11/2026):** P0 técnico é o mínimo para a clínica piloto operar (canal, agente, agenda, CRM básico, inbox, configuração mínima). Feature de origem v0 não tem precedência por ser da v0. O [catálogo de features](../02-requisitos/catalogo-de-features.md) é o oficial, com as fases ajustadas por esse critério (ACE-08, 10/11/2026).
-9. Pesquisa NPS entra no P0 lançamento (M4), desligada por padrão (DEC-23, 10/11/2026). A Gestão Financeira (simulador, como na v0) também entrava pelo DEC-23; foi retirada pelo [0025](0025-gestao-financeira-so-com-o-que-passa-pela-plataforma.md) (DEC-54).
+9. Pesquisa NPS entra no P0 lançamento (PROJ-4), desligada por padrão (DEC-23, 10/11/2026). A Gestão Financeira (simulador, como na v0) também entrava pelo DEC-23; foi retirada pelo [0025](0025-gestao-financeira-so-com-o-que-passa-pela-plataforma.md) (DEC-54).
 
 ## Alternativas consideradas
 
@@ -52,5 +52,5 @@
 
 Status consolidado em [Pendências](../pendencias/README.md).
 
-- [ ] Marca do produto novo e identidade visual (DEC-03; prazo no início do piloto em staging, M3b).
-- [ ] Clínica piloto com mais de uma unidade (VER-55). Se sim, unidades (F-AGN-10, EP-44, parte de unidades do EP-10) voltam ao P0 técnico; se não, ficam no M4.
+- [ ] Marca do produto novo e identidade visual (DEC-03; prazo no início do piloto em staging, PROJ-3b).
+- [ ] Clínica piloto com mais de uma unidade (VER-55). Se sim, unidades (F-AGN-10) voltam ao P0 técnico, no MS-10 e no MS-21; se não, ficam no MS-44 (PROJ-4).

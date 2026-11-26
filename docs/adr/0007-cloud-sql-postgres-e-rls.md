@@ -72,7 +72,7 @@ Status consolidado em [Pendências](../pendencias/README.md).
 - [ ] Necessidade de pooler (pooling gerenciado do Cloud SQL ou PgBouncer) quando o número de instâncias crescer. A conexão de `LISTEN` do realtime ([0010](0010-realtime-sse-listen-notify.md)) fica fora do pooler em modo transação.
 - [ ] Papéis `autosales_app` e `autosales_ingress` e funções `SECURITY DEFINER` testados numa instância Cloud SQL real, com usuário IAM por serviço.
 - [ ] Particionamento de `messages` e `domain_events` (PRD 5.3) só com volume real.
-- [ ] Teste de restore dentro do RPO/RTO antes do go-live da clínica piloto (EP-38, NFR-09).
+- [ ] Teste de restore dentro do RPO/RTO antes do go-live da clínica piloto (MS-38, NFR-09).
 
 ## Complemento de 12/11/2026
 

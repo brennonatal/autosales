@@ -24,13 +24,20 @@ stateDiagram-v2
   reschedule_pending --> needs_reconciliation: ambiguous
   confirmed --> cancel_pending: cancel requested
   cancel_pending --> cancelled: provider verified
+  confirmed --> cancelled: cancelled in external calendar (sync)
   cancel_pending --> needs_reconciliation: ambiguous
   confirmed --> attended: verified check-in
   confirmed --> no_show: verified no-show
+  attended --> no_show: attendance corrected (audited, ≤ 7 days)
+  no_show --> attended: attendance corrected (audited, ≤ 7 days)
   needs_reconciliation --> confirmed: confirmed after sync
   needs_reconciliation --> cancelled: cancelled after sync
   needs_reconciliation --> failed: not found / unrecoverable
 ```
+
+Correção de comparecimento (DEC-77, decidido em 25/11/2026): `attended` e `no_show` trocam entre si por ação de `owner` ou `staff`, com motivo obrigatório, até 7 dias depois do início do agendamento. A correção é verificação manual (`attendance_source = manual_verified`), grava `audit_logs` e emite `appointment.attendance_corrected`. Não há volta a `confirmed`.
+
+Cancelamento feito direto na agenda externa e visto pela sincronização leva `confirmed` a `cancelled`, com `cancelled_by_type = external_calendar`. Mudança de horário feita direto na agenda externa não altera o agendamento: abre item de reconciliação para a equipe, como o conflito externo (decidido em 25/11/2026).
 
 Reservas ficam com `provider_event_id`, `provider_version/etag` (quando disponível), `external_status`, `last_verified_at` e `idempotency_key`. O estado interno pode permanecer `needs_reconciliation` mesmo após um timeout; não se informa “agendado” ao paciente nesse caso.
 

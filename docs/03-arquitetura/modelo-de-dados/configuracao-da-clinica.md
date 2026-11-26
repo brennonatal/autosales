@@ -170,7 +170,7 @@ A pausa de automações é `target = 'automations'` com escopo `tenant`.
 
 ## `test_allowlist_entries`
 
-Identidades que passam pelo agente mesmo com o kill switch do agente ligado (piloto).
+Identidades que passam pelo agente quando o kill switch `target = agent` está ligado no escopo `tenant` ou `channel_account` do tenant (piloto). Sem coluna de estado: a lista vale enquanto tiver pelo menos uma entrada sem `removed_at`. O `global` sempre vence; `all_outbound`, `automations` e `ai_mode = paused` não são afetados ([Controles de ativação](../agent-runtime.md#controles-de-ativação); decidido em 25/11/2026).
 
 Módulo `policy` · Dados PII (por referência) · Retenção TRANSACIONAL
 
@@ -194,7 +194,7 @@ Rollout de código ([Configurações](../configuracoes/entitlements-e-feature-fl
 
 ## `voice_clones`
 
-Clone da voz de alguém da equipe, criado no provider de voz (proposta, [ADR 0026](../../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md), ACE-28, M5). É registro: o release aponta para ele em `agent.voice.voice_ref = clone:<id>`. Vozes prontas não têm linha: ficam no `platform_bundle`.
+Clone da voz de alguém da equipe, criado no provider de voz (proposta, [ADR 0026](../../adr/0026-voz-do-agente-provider-nota-de-voz-e-clone.md), ACE-28, PROJ-5). É registro: o release aponta para ele em `agent.voice.voice_ref = clone:<id>`. Vozes prontas não têm linha: ficam no `platform_bundle`.
 
 Módulo `clinic_config` · Dados BIOMETRIA (`provider_voice_ref` identifica o modelo da voz) e PII · Retenção TRANSACIONAL (a linha). O modelo no provider é apagado na revogação, na desativação do locutor ou no fim do contrato ([retenção BIOMETRIA](../dados-e-tenancy.md#retenção), JUR-26, decidido em 11/11/2026).
 

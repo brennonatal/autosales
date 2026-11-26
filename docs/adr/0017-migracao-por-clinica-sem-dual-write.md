@@ -51,4 +51,4 @@ Mantida como histórico. A migração saiu do plano ([0021](0021-sem-migracao-da
 
 ## Pontos a validar
 
-Nada em aberto. Os pontos desta ADR perderam o sentido com a [0021](0021-sem-migracao-da-v0.md) e estão como `Obsoleto` nas seções Resolvidas de [Pendências](../pendencias/README.md).
+Nada em aberto. Os pontos desta ADR perderam o sentido com a [0021](0021-sem-migracao-da-v0.md) e estão como `Obsoleto` nos arquivos de resolvidas de [Pendências](../pendencias/README.md) (`pendencias/resolvidas/`).

@@ -17,7 +17,7 @@
 3. Clínicas da v0 entram pelo mesmo onboarding, como qualquer cliente, quando for o caso.
 4. **A v0 é referência.** Capacidades, comportamento e lições da v0 informam o [catálogo de features](../02-requisitos/catalogo-de-features.md) e o desenho ([funcionalidades atuais](../01-estado-atual/funcionalidades-atuais.md)). Não há piso, gate nem matriz de paridade.
 5. O desligamento da v0 (Supabase, n8n, Lovable) e o destino dos dados dela ficam fora do plano da plataforma nova.
-6. Roadmap: o M3 vira "Console novo + piloto". O M3b é o onboarding e o go-live da clínica piloto. O M3c (desligamento) sai do plano ([roadmap](../05-planejamento/roadmap.md#m3-console-novo--piloto)).
+6. Roadmap: o M3 (hoje grupo PROJ-3) vira "Console novo + piloto". O M3b (hoje PROJ-3b) é o onboarding e o go-live da clínica piloto. O M3c (desligamento) sai do plano e não recebeu ID PROJ-* ([roadmap](../05-planejamento/roadmap.md#proj-3-console-novo--piloto)).
 7. Trechos revistos: [0001](0001-migracao-total-para-gcp.md) (desligamento fora do plano), [0004](0004-frontend-nextjs.md) (console cobre o catálogo, sem piso), [0018](0018-substituicao-do-n8n.md) (prompts da v0 como referência; remoção dos workflows fora do plano), [0020](0020-plataforma-do-zero-com-piso-de-features.md) (piso vira referência; sai a v0 como fonte de dados). Onde outro ADR cita migração, importação ou cutover da v0, vale esta.
 8. **Fases sem justificativa de migração (DEC-46, 10/11/2026):** P0 técnico é o mínimo para a clínica piloto operar. O tipo "v0 (referência) + Novo" deixa de bloquear o go-live por paridade; bloqueia só o que o piloto precisa. Critério e catálogo em [0020](0020-plataforma-do-zero-com-piso-de-features.md) (decisão 8).
 

@@ -33,12 +33,12 @@
 
 1. **Requisito do dono, não pendência.** O agente fala com uma voz escolhida pela clínica entre **vozes prontas da plataforma** e **clone da voz de alguém da equipe**, com consentimento. Os dois modos fazem parte do plano. A fase de cada um está no DEC-55.
 2. **Provider por fase (DEC-56, 11/11/2026).** A regra que decide é de LGPD: conteúdo de paciente só vai para provider de voz que não guarda o que recebe e não treina com isso (item 10).
-   - **M4, nota de voz com voz pronta: Google Cloud Text-to-Speech, vozes Chirp 3 HD pt-BR.** O Google já é subprocessador pelo Cloud Data Processing Addendum (JUR-03), então não entra transferência nova. Chamado pela identidade do `worker`, sem chave. Saída `OGG_OPUS`, o formato da nota de voz no WhatsApp (VAL-45, VER-63).
-   - **M5, clone e ligações: ElevenLabs Enterprise**, com ZRM imposto no workspace inteiro. A clínica que usa clone ou ligações passa a usar a ElevenLabs em toda a voz, para a nota e a ligação saírem com a mesma voz. As demais seguem no Google.
+   - **PROJ-4, nota de voz com voz pronta: Google Cloud Text-to-Speech, vozes Chirp 3 HD pt-BR.** O Google já é subprocessador pelo Cloud Data Processing Addendum (JUR-03), então não entra transferência nova. Chamado pela identidade do `worker`, sem chave. Saída `OGG_OPUS`, o formato da nota de voz no WhatsApp (VAL-45, VER-63).
+   - **PROJ-5, clone e ligações: ElevenLabs Enterprise**, com ZRM imposto no workspace inteiro. A clínica que usa clone ou ligações passa a usar a ElevenLabs em toda a voz, para a nota e a ligação saírem com a mesma voz. As demais seguem no Google.
    - Vozes e modelos são confirmados pelo eval VAL-44.
-3. **Interface `SpeechProvider` em `integrations`**, com implementações Google Cloud TTS (M4, só `synthesize`) e ElevenLabs (M5), e um fake para testes e Simulador. Métodos `synthesize`, `create_clone` e `delete_voice`; os métodos de ligação estão na [0027](0027-ligacoes-do-agente-pelo-whatsapp.md). O cliente do provider só é importado em `integrations` (regra no import-linter). A transcrição de entrada continua no `LLMProvider.transcribe` ([0012](0012-provider-de-llm.md)).
+3. **Interface `SpeechProvider` em `integrations`**, com implementações Google Cloud TTS (PROJ-4, só `synthesize`) e ElevenLabs (PROJ-5), e um fake para testes e Simulador. Métodos `synthesize`, `create_clone` e `delete_voice`; os métodos de ligação estão na [0027](0027-ligacoes-do-agente-pelo-whatsapp.md). O cliente do provider só é importado em `integrations` (regra no import-linter). A transcrição de entrada continua no `LLMProvider.transcribe` ([0012](0012-provider-de-llm.md)).
 4. **A nota de voz sai do texto validado.** O áudio só renderiza o texto que já passou pelo validador de saída. Horários ofertados, valores, endereço, links e confirmação de agendamento vão sempre também em texto, compostos por código. Números, valores, datas e horas são normalizados em pt-BR por código antes do TTS. Erro, 8 s sem áudio, kill switch `voice` ou teto diário de voz: o mesmo texto sai como texto, nunca silêncio. O render roda no `worker`, dentro da task `message-send`.
-5. **Vozes prontas da plataforma:** 4 a 6 vozes pt-BR. No M4, do catálogo Chirp 3 HD do Google. No M5, cada uma ganha uma equivalente na ElevenLabs, criada por Voice Design no workspace da plataforma, para não depender de terceiro que pode retirá-la. Voz da Voice Library só entra com aviso prévio de remoção de pelo menos 1 ano e com o webhook de remoção monitorado. Ficam no `platform_bundle` com o ID por provider (só o do provider ativo é obrigatório), para fallback ou troca sem ação da clínica.
+5. **Vozes prontas da plataforma:** 4 a 6 vozes pt-BR. No PROJ-4, do catálogo Chirp 3 HD do Google. No PROJ-5, cada uma ganha uma equivalente na ElevenLabs, criada por Voice Design no workspace da plataforma, para não depender de terceiro que pode retirá-la. Voz da Voice Library só entra com aviso prévio de remoção de pelo menos 1 ano e com o webhook de remoção monitorado. Ficam no `platform_bundle` com o ID por provider (só o do provider ativo é obrigatório), para fallback ou troca sem ação da clínica.
 6. **Clone só por Instant Voice Clone (IVC):**
    - só a própria voz;
    - de usuário da clínica maior de 18 anos;
@@ -48,12 +48,12 @@
 
    PVC fica fora, porque só aceita a voz do dono da conta. `requires_verification = true` deixa o clone em `needs_verification`, sem contorno.
 7. **Contas:**
-   - Google (M4): a API do Cloud TTS ligada no projeto de cada ambiente, num endpoint regional (`us` ou `eu`, o de menor latência no VAL-44; nunca `global`).
-   - ElevenLabs (M5): um workspace Enterprise da plataforma, com ZRM imposto e opt-out de treino ligados antes do primeiro uso. Chave no Secret Manager, usada só pelo `worker`. Slots de voz e concorrência de ligações vêm do contrato (VER-61).
+   - Google (PROJ-4): a API do Cloud TTS ligada no projeto de cada ambiente, num endpoint regional (`us` ou `eu`, o de menor latência no VAL-44; nunca `global`).
+   - ElevenLabs (PROJ-5): um workspace Enterprise da plataforma, com ZRM imposto e opt-out de treino ligados antes do primeiro uso. Chave no Secret Manager, usada só pelo `worker`. Slots de voz e concorrência de ligações vêm do contrato (VER-61).
    - `voice_id` de cada provider no nosso Postgres sob RLS.
 8. **Modelos:**
-   - M4: Chirp 3 HD, `pt-BR`, saída `OGG_OPUS`;
-   - M5, na ElevenLabs: `eleven_v4_turbo` (ou `eleven_flash_v2_5`), com `language_code=pt` e saída `opus_48000_64`;
+   - PROJ-4: Chirp 3 HD, `pt-BR`, saída `OGG_OPUS`;
+   - PROJ-5, na ElevenLabs: `eleven_v4_turbo` (ou `eleven_flash_v2_5`), com `language_code=pt` e saída `opus_48000_64`;
    - `eleven_v4` se o eval pedir;
    - a escolha do modelo vive no `platform_bundle`.
 9. **Plano B, atrás da mesma interface:**
@@ -81,9 +81,9 @@ Chaves em [Configurações › Voz do agente](../03-arquitetura/configuracoes/ca
 |---|---|
 | ElevenLabs só para TTS e outro provider para ligação | O clone fica preso a um provider: voz diferente na ligação e gravação dupla |
 | Cartesia como principal | Qualidade pt-BR só no benchmark do próprio Cartesia; maturidade e biblioteca menores. Fica no eval e como plano B |
-| Google Chirp 3 HD para toda a voz | Escolhido para a nota com voz pronta do M4. Não serve para o M5: sem clone em GA (Instant Custom Voice em allowlist e beta) e sem agente de ligação |
+| Google Chirp 3 HD para toda a voz | Escolhido para a nota com voz pronta do PROJ-4. Não serve para o PROJ-5: sem clone em GA (Instant Custom Voice em allowlist e beta) e sem agente de ligação |
 | ElevenLabs Pro ou Scale, sem Enterprise | Sem ZRM, o provider pode guardar dado de voz por até 3 anos e treinar até o opt-out. Reprova no item 10 |
-| ElevenLabs Enterprise já no M4 | Custo fixo de contrato antes de haver receita de voz. O Google cobre a nota com voz pronta sem transferência nova |
+| ElevenLabs Enterprise já no PROJ-4 | Custo fixo de contrato antes de haver receita de voz. O Google cobre a nota com voz pronta sem transferência nova |
 | OpenAI custom voices, Azure Personal Voice | Acesso só por aprovação |
 | Deepgram, Fish Audio, MiniMax, Hume, PlayHT | Sem pt-BR no TTS (Deepgram); compliance incerto (Fish, MiniMax); pt-BR pouco testado (Hume); encerrado (PlayHT) |
 | TTS open source em GPU própria em São Paulo (ex.: Chatterbox) | Única opção com residência total, mas exige GPU e operação de ML. Fica como saída se nenhum provider cumprir o item 10 |
@@ -94,16 +94,16 @@ Chaves em [Configurações › Voz do agente](../03-arquitetura/configuracoes/ca
 ## Consequências
 
 **Positivas**
-- A nota de voz entra no M4 sem infra nova e sem subprocessador novo: um passo no `message-send` e a API do Cloud TTS ligada.
+- A nota de voz entra no PROJ-4 sem infra nova e sem subprocessador novo: um passo no `message-send` e a API do Cloud TTS ligada.
 - Nenhum provider de voz guarda conteúdo de paciente.
 - O invariante 1 continua valendo: o áudio nunca diz nada fora do texto validado.
 - As vozes prontas são da plataforma, e trocar de provider custa um adapter.
 
 **Negativas**
 - A voz é processada fora do Brasil (Google em endpoint regional; ElevenLabs nos EUA), com as salvaguardas do item 10.
-- Clone e ligações dependem do contrato Enterprise com a ElevenLabs: custo fixo e negociação antes do M5.
+- Clone e ligações dependem do contrato Enterprise com a ElevenLabs: custo fixo e negociação antes do PROJ-5.
 - O ZRM não cobre o clone: o modelo da voz fica no provider até ser apagado.
-- Dois providers de voz a partir do M5, com as vozes prontas mapeadas nos dois.
+- Dois providers de voz a partir do PROJ-5, com as vozes prontas mapeadas nos dois.
 - O clone fica preso ao provider, e o plano do provider tem teto de slots.
 - Custo variável novo, fora do orçamento GCP da ACE-24 ([custos](../04-infra/custos.md#6-voz)).
 
@@ -111,12 +111,12 @@ Chaves em [Configurações › Voz do agente](../03-arquitetura/configuracoes/ca
 
 Status consolidado em [Pendências](../pendencias/README.md).
 
-- [ ] Eval cego de TTS pt-BR: Chirp 3 HD no M4; ElevenLabs e Cartesia no M5 (VAL-44).
+- [ ] Eval cego de TTS pt-BR: Chirp 3 HD no PROJ-4; ElevenLabs e Cartesia no PROJ-5 (VAL-44).
 - [ ] `OGG_OPUS` do Google e `opus_48000_*` da ElevenLabs aceitos como nota de voz (VAL-45).
 - [ ] Google Cloud TTS: texto não guardado nem usado para treino, endpoint regional com Chirp 3 HD pt-BR (VER-63).
 - [ ] Itens não confirmados da ElevenLabs: ZRM com SIP e Custom LLM, preço do Enterprise, Ogg, efeito do delete, termos do IVC em conta de plataforma, PVC no Enterprise, Voice Design em pt-BR (VER-61).
 - [x] Voz como dado biométrico (JUR-26) e transferência internacional, treino, retenção e PHI no provider de voz (JUR-27): decididos em 11/11/2026 por controles técnicos (item 10).
-- [ ] Fase (DEC-55), planos e franquias (DEC-58), declaração de IA na voz (DEC-57).
-- [ ] Rever o provider da nota e o clone depois do eval: Chirp no M4 ou só vozes prontas da ElevenLabs com a fala checada por código; tirar o clone (DEC-60).
+- [ ] Fase (DEC-55), planos e franquias (DEC-58), declaração de IA na voz (DEC-57, aval jurídico no JUR-34).
+- [ ] Rever o provider da nota e o clone depois do eval: Chirp no PROJ-4 ou só vozes prontas da ElevenLabs com a fala checada por código; tirar o clone (DEC-60).
 
 Fontes, lidas em 11/11/2026: elevenlabs.io/docs/models; elevenlabs.io/docs/api-reference/text-to-speech/convert; elevenlabs.io/docs/product-guides/voices/voice-library; elevenlabs.io/docs/product-guides/voices/voice-cloning/instant-voice-cloning; elevenlabs.io/docs/product-guides/voices/voice-cloning/professional-voice-cloning; elevenlabs.io/pricing; elevenlabs.io/pricing/api; elevenlabs.io/use-policy; elevenlabs.io/privacy-policy; elevenlabs.io/docs/overview/administration/data-residency; elevenlabs.io/docs/developers/resources/zero-retention-mode; cartesia.ai/blog/sonic-3.6; cartesia.ai/pricing; docs.cloud.google.com/text-to-speech/docs/chirp3-hd; docs.cloud.google.com/text-to-speech/docs/chirp3-instant-custom-voice; docs.cloud.google.com/text-to-speech/docs/endpoints; elevenlabs.io/docs/eleven-agents/customization/privacy/zrm; developers.openai.com/api/docs/guides/custom-voices; learn.microsoft.com/en-us/legal/cognitive-services/speech-service/text-to-speech/limited-access; developers.deepgram.com/docs/tts-models; developers.facebook.com/documentation/business-messaging/whatsapp/messages/audio-messages; gov.br/participamaisbrasil/ts-dados-biometricos.

@@ -63,7 +63,7 @@ Vêm das invariantes do PRD (seção 0) e das decisões de produto já tomadas n
 | Comparecimento só com fonte confiável | PRD, invariante 7 |
 | Só WhatsApp Cloud API oficial, sem QR code | Glow Hub |
 | Publicidade em saúde: sem promessa de resultado, sem "promoção", "desconto" ou "oferta", sem antes e depois por IA. Vale para todo conteúdo gerado no P3, que também não usa imagem de paciente | Glow Hub, regras dos conselhos profissionais |
-| Declarar-se assistente virtual quando perguntado: piso global `when_asked`, em modo restrict (a clínica só aperta). Decisão do dono sujeita a aval jurídico (DEC-15, 10/11/2026) | Glow Hub (decisão vale para uma das clínicas; a outra tem configuração diferente). D4, hoje DEC-15 |
+| Declarar-se assistente virtual quando perguntado: piso global `when_asked`, em modo restrict (a clínica só aperta). Decisão do dono sujeita a aval jurídico (DEC-15, 10/11/2026; aval na JUR-35) | Glow Hub (decisão vale para uma das clínicas; a outra tem configuração diferente). DEC-15 |
 | Marketing com autonomia progressiva: começa em L0, só sugestões (`marketing.autonomy_level`), e sobe até L3 por política. L4 proibido | Glow Hub e PRD, seção 9.2 |
 | Instruções do agente sob controle direto, sem base de conhecimento por upload | Glow Hub |
 | Web responsiva, sem app nativo. Assinatura pela web | Glow Hub |
@@ -104,7 +104,7 @@ Telas do produto novo: [UX e interface](../03-arquitetura/ux-e-interface/inventa
 
 | Nome | Onde aparece | Observação |
 |---|---|---|
-| Marca do produto novo | UI, site, contratos | Em aberto (DEC-03). Prazo: início do piloto em staging (M3b); até lá, tema neutro provisório. Domínio provisório neutro, congelado até depois do M3 (DEC-04, 10/11/2026; nome em VER-54). O design system recebe a marca por um arquivo de tema ([UX e interface](../03-arquitetura/ux-e-interface/design-system.md#identidade-visual)) |
+| Marca do produto novo | UI, site, contratos | Em aberto (DEC-03). Prazo: início do piloto em staging (PROJ-3b); até lá, tema neutro provisório. Domínio provisório neutro, congelado até depois do PROJ-3 (DEC-04, 10/11/2026; nome em VER-54). O design system recebe a marca por um arquivo de tema ([UX e interface](../03-arquitetura/ux-e-interface/design-system.md#identidade-visual)) |
 | Glow Hub | UI, site e contratos da v0 | Marca da v0. Nasceu como white-label da Clara Atende; por isso a v0 usa `patients` e `doctors`. Não é reusado na marca nova (DEC-03, 10/11/2026) |
 | `autosales` | Código, pacotes, serviços, recursos GCP | Codinome neutro, independente da marca. Ver [ADR 0005](../adr/0005-codinome-neutro.md) |
 | Clinic Autopilot | Título do rascunho do PRD | Nome antigo do documento. Não usar |

@@ -20,3 +20,9 @@ erDiagram
 | `oauth_states` | Estado anti-CSRF do fluxo OAuth | `state_hash bytea`; `user_id` → `users`; `provider`; `purpose`; `expires_at` | PK `(tenant_id, id)`; `UNIQUE (state_hash)` | — | HORAS |
 
 `credential_ref` aponta para `integration_credentials(tenant_id, id)` por FK composta com `ON DELETE SET NULL (credential_ref)`: a credencial é apagada 30 dias após a revogação e a conexão fica sem referência (status `disconnected` ou `archived`).
+
+## Rotação e revogação
+
+Decidido em 25/11/2026. A rotação grava uma linha nova em `integration_credentials`, e a conexão passa a apontar para ela na mesma transação. A linha anterior recebe `rotated_at` e `revoked_at` no fim da janela: na hora para token (`oauth_refresh_token`, `access_token`, `api_token`); 24 h depois de `rotated_at` para o App Secret do modo `own_app`, que fica em [`channel_accounts.previous_app_secret_ref`](canais-e-conversas.md) durante a janela (proposta, ACE-43 item h; sem o aceite, na hora). Credencial válida é a com `revoked_at IS NULL OR revoked_at > now()`, então nenhum job fecha a janela.
+
+A revogação acontece na desconexão pela clínica ou pela operação (F-CFG-11), no fim da janela de rotação e no encerramento do tenant (`tenants.closed_at`). Credencial recusada pelo provider não é revogada aqui: a conexão vai para `broken`, e a reconexão é uma rotação. O `retention-purge` apaga a linha 30 dias depois de `revoked_at`, e a FK com `ON DELETE SET NULL` deixa a conexão sem referência. Uma linha por versão mantém o AAD por `credential_id` do envelope.
