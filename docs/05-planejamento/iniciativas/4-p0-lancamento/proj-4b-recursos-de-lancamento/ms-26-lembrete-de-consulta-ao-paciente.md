@@ -2,6 +2,7 @@
 id: MS-26
 kind: milestone
 title: Lembrete de consulta ao paciente
+status: planned
 project: PROJ-4b
 initiative: INI-4
 depends_on:

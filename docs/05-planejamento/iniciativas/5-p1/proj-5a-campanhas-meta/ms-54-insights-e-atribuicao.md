@@ -2,6 +2,7 @@
 id: MS-54
 kind: milestone
 title: Insights e atribuição
+status: planned
 project: PROJ-5a
 initiative: INI-5
 depends_on:

@@ -2,6 +2,7 @@
 id: PROJ-5a
 kind: project
 title: Campanhas Meta
+status: planned
 initiative: INI-5
 milestones:
   - MS-50

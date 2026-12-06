@@ -2,6 +2,7 @@
 id: MS-62
 kind: milestone
 title: Integrações clínicas
+status: planned  # sob demanda
 project: PROJ-6
 initiative: INI-6
 depends_on:

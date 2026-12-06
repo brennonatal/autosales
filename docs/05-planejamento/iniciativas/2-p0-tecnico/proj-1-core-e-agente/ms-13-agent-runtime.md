@@ -2,6 +2,7 @@
 id: MS-13
 kind: milestone
 title: Agent runtime
+status: planned
 project: PROJ-1
 initiative: INI-2
 depends_on:

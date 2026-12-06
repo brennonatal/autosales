@@ -2,6 +2,7 @@
 id: MS-75
 kind: milestone
 title: Agente estrategista
+status: proposed  # DEC-62
 project: PROJ-7
 initiative: INI-7
 depends_on:

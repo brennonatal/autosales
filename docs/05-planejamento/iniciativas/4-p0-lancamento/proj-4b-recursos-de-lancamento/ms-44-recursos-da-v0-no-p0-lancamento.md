@@ -2,6 +2,7 @@
 id: MS-44
 kind: milestone
 title: Recursos da v0 no P0 lançamento
+status: planned
 project: PROJ-4b
 initiative: INI-4
 depends_on:

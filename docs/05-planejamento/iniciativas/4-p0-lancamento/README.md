@@ -2,6 +2,7 @@
 id: INI-4
 kind: initiative
 title: P0 lançamento
+status: planned
 projects:
   - PROJ-4a
   - PROJ-4b

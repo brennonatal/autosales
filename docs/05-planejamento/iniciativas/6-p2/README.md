@@ -2,6 +2,7 @@
 id: INI-6
 kind: initiative
 title: P2
+status: planned
 projects:
   - PROJ-6
 depends_on:

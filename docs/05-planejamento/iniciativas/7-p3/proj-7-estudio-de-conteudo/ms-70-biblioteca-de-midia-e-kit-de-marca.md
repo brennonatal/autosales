@@ -2,6 +2,7 @@
 id: MS-70
 kind: milestone
 title: Biblioteca de mídia e kit de marca
+status: proposed  # DEC-62
 project: PROJ-7
 initiative: INI-7
 depends_on:

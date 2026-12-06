@@ -2,6 +2,7 @@
 id: MS-47
 kind: milestone
 title: Nota de voz e vozes prontas
+status: proposed  # DEC-55
 project: PROJ-4b
 initiative: INI-4
 depends_on:

@@ -2,6 +2,7 @@
 id: MS-04
 kind: milestone
 title: Auth e RBAC
+status: planned
 project: PROJ-0
 initiative: INI-1
 depends_on:

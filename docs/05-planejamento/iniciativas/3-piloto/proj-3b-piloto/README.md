@@ -2,6 +2,7 @@
 id: PROJ-3b
 kind: project
 title: Piloto
+status: planned
 initiative: INI-3
 milestones:
   - MS-36

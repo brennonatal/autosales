@@ -2,6 +2,7 @@
 id: MS-45
 kind: milestone
 title: Termo de consentimento do procedimento
+status: planned
 project: PROJ-4b
 initiative: INI-4
 depends_on:

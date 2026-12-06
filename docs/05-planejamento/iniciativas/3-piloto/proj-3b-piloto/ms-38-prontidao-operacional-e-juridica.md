@@ -2,6 +2,7 @@
 id: MS-38
 kind: milestone
 title: Prontidão operacional e jurídica
+status: planned
 project: PROJ-3b
 initiative: INI-3
 depends_on:

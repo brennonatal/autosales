@@ -2,6 +2,7 @@
 id: MS-23
 kind: milestone
 title: Automações de mensagens
+status: planned
 project: PROJ-2
 initiative: INI-2
 depends_on:

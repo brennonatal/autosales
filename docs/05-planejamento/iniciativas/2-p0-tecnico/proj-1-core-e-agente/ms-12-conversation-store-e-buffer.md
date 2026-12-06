@@ -2,6 +2,7 @@
 id: MS-12
 kind: milestone
 title: Conversation store e buffer
+status: planned
 project: PROJ-1
 initiative: INI-2
 depends_on:

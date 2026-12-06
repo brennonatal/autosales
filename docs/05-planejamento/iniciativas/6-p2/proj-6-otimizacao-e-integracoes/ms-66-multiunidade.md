@@ -2,6 +2,7 @@
 id: MS-66
 kind: milestone
 title: Multiunidade
+status: planned
 project: PROJ-6
 initiative: INI-6
 depends_on:

@@ -2,6 +2,7 @@
 id: MS-76
 kind: milestone
 title: Editor de vídeo
+status: proposed  # DEC-62
 project: PROJ-7
 initiative: INI-7
 depends_on:

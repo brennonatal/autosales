@@ -2,6 +2,7 @@
 id: MS-30
 kind: milestone
 title: Console Next.js base
+status: planned
 project: PROJ-3a
 initiative: INI-2
 depends_on:

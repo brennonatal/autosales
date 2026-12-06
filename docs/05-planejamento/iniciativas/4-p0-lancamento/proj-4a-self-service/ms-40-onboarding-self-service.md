@@ -2,6 +2,7 @@
 id: MS-40
 kind: milestone
 title: Onboarding self-service
+status: planned
 project: PROJ-4a
 initiative: INI-4
 depends_on:

@@ -2,6 +2,7 @@
 id: INI-3
 kind: initiative
 title: Piloto
+status: planned
 projects:
   - PROJ-3b
 depends_on:

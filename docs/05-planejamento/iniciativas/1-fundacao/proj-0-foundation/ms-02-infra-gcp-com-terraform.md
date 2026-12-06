@@ -2,6 +2,7 @@
 id: MS-02
 kind: milestone
 title: Infra GCP com Terraform
+status: planned
 project: PROJ-0
 initiative: INI-1
 depends_on:

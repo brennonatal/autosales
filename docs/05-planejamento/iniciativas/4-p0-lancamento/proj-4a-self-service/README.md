@@ -2,6 +2,7 @@
 id: PROJ-4a
 kind: project
 title: Self-service
+status: planned
 initiative: INI-4
 milestones:
   - MS-40

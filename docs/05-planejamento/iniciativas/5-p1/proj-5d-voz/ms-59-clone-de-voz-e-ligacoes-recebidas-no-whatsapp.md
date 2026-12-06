@@ -2,6 +2,7 @@
 id: MS-59
 kind: milestone
 title: Clone de voz e ligações recebidas no WhatsApp
+status: proposed  # DEC-55
 project: PROJ-5d
 initiative: INI-5
 depends_on:

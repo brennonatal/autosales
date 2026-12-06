@@ -2,6 +2,7 @@
 id: MS-61
 kind: milestone
 title: Otimização dentro de envelope
+status: planned
 project: PROJ-6
 initiative: INI-6
 depends_on:

@@ -2,6 +2,7 @@
 id: MS-55
 kind: milestone
 title: Recomendação por capacidade agregada
+status: planned
 project: PROJ-5a
 initiative: INI-5
 depends_on:

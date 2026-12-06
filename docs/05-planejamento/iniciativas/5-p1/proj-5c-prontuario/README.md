@@ -2,6 +2,7 @@
 id: PROJ-5c
 kind: project
 title: Prontuário
+status: planned
 initiative: INI-5
 milestones:
   - MS-58

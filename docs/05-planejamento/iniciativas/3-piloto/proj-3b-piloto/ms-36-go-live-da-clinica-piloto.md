@@ -2,6 +2,7 @@
 id: MS-36
 kind: milestone
 title: Go-live da clínica piloto
+status: planned
 project: PROJ-3b
 initiative: INI-3
 depends_on:

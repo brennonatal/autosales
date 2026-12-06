@@ -2,6 +2,7 @@
 id: MS-97
 kind: milestone
 title: DRE gerencial
+status: proposed  # DEC-68
 project: PROJ-5b
 initiative: INI-5
 depends_on:

@@ -2,6 +2,7 @@
 id: MS-41
 kind: milestone
 title: Embedded Signup e Tech Provider
+status: planned
 project: PROJ-4a
 initiative: INI-4
 depends_on:

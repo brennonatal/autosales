@@ -2,6 +2,7 @@
 id: MS-10
 kind: milestone
 title: Configuração e catálogo versionado
+status: planned
 project: PROJ-1
 initiative: INI-2
 depends_on:

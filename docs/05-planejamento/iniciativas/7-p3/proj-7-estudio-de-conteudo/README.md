@@ -2,6 +2,7 @@
 id: PROJ-7
 kind: project
 title: Estúdio de conteúdo
+status: proposed  # DEC-62
 initiative: INI-7
 milestones:
   - MS-70

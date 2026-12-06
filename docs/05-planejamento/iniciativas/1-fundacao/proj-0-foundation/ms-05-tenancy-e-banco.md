@@ -2,6 +2,7 @@
 id: MS-05
 kind: milestone
 title: Tenancy e banco
+status: planned
 project: PROJ-0
 initiative: INI-1
 depends_on:

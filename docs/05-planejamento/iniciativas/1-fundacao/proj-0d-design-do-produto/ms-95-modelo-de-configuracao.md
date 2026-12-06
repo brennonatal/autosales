@@ -2,6 +2,7 @@
 id: MS-95
 kind: milestone
 title: Modelo de configuração
+status: planned
 project: PROJ-0d
 initiative: INI-1
 depends_on:

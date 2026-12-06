@@ -2,6 +2,7 @@
 id: MS-33
 kind: milestone
 title: Admin da plataforma e estado do tenant
+status: planned
 project: PROJ-3a
 initiative: INI-2
 depends_on:

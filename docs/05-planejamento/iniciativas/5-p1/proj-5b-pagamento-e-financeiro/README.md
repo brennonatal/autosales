@@ -2,6 +2,7 @@
 id: PROJ-5b
 kind: project
 title: Pagamento e financeiro
+status: planned
 initiative: INI-5
 milestones:
   - MS-56

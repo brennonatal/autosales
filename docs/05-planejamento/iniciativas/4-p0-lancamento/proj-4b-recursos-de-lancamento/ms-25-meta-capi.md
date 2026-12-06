@@ -2,6 +2,7 @@
 id: MS-25
 kind: milestone
 title: Meta CAPI
+status: planned
 project: PROJ-4b
 initiative: INI-4
 depends_on:

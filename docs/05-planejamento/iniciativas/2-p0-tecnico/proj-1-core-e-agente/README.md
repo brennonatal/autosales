@@ -2,6 +2,7 @@
 id: PROJ-1
 kind: project
 title: Core + agente
+status: planned
 initiative: INI-2
 milestones:
   - MS-10

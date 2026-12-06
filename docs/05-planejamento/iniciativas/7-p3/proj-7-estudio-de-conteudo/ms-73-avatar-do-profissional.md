@@ -2,6 +2,7 @@
 id: MS-73
 kind: milestone
 title: Avatar do profissional
+status: proposed  # DEC-62
 project: PROJ-7
 initiative: INI-7
 depends_on:

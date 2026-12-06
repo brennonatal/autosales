@@ -2,6 +2,7 @@
 id: MS-06
 kind: milestone
 title: Outbox, filas e jobs agendados
+status: planned
 project: PROJ-0
 initiative: INI-1
 depends_on:

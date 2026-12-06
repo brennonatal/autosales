@@ -2,6 +2,7 @@
 id: MS-31
 kind: milestone
 title: Inbox com realtime
+status: planned
 project: PROJ-3a
 initiative: INI-2
 depends_on:

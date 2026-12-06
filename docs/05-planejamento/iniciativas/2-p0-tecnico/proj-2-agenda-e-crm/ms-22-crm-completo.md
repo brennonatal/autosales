@@ -2,6 +2,7 @@
 id: MS-22
 kind: milestone
 title: CRM completo
+status: planned
 project: PROJ-2
 initiative: INI-2
 depends_on:

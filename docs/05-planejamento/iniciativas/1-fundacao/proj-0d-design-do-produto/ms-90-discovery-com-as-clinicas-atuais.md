@@ -2,6 +2,7 @@
 id: MS-90
 kind: milestone
 title: Discovery com as clínicas atuais
+status: planned
 project: PROJ-0d
 initiative: INI-1
 depends_on: []

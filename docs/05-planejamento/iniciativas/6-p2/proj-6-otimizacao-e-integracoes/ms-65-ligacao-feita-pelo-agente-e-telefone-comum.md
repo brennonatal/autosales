@@ -2,6 +2,7 @@
 id: MS-65
 kind: milestone
 title: Ligação feita pelo agente e telefone comum
+status: proposed  # DEC-55
 project: PROJ-6
 initiative: INI-6
 depends_on:

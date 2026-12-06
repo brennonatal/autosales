@@ -2,6 +2,7 @@
 id: PROJ-5d
 kind: project
 title: Voz
+status: proposed  # DEC-55
 initiative: INI-5
 milestones:
   - MS-59

@@ -2,6 +2,7 @@
 id: MS-52
 kind: milestone
 title: Aprovação e BudgetGuard
+status: planned
 project: PROJ-5a
 initiative: INI-5
 depends_on:

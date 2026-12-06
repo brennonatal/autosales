@@ -2,6 +2,7 @@
 id: MS-43
 kind: milestone
 title: LGPD e segurança pré-lançamento
+status: planned
 project: PROJ-4a
 initiative: INI-4
 depends_on:

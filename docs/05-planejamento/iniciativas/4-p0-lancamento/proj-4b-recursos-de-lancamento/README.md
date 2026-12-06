@@ -2,6 +2,7 @@
 id: PROJ-4b
 kind: project
 title: Recursos de lançamento
+status: planned
 initiative: INI-4
 milestones:
   - MS-44

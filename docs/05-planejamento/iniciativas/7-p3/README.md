@@ -2,6 +2,7 @@
 id: INI-7
 kind: initiative
 title: P3
+status: proposed  # DEC-62
 projects:
   - PROJ-7
 depends_on:

@@ -2,6 +2,7 @@
 id: PROJ-0d
 kind: project
 title: Design do produto
+status: planned
 initiative: INI-1
 milestones:
   - MS-90

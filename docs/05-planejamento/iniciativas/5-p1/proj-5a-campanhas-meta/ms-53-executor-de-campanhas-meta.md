@@ -2,6 +2,7 @@
 id: MS-53
 kind: milestone
 title: Executor de campanhas Meta
+status: planned
 project: PROJ-5a
 initiative: INI-5
 depends_on:

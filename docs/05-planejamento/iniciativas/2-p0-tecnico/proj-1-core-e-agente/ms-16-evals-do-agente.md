@@ -2,6 +2,7 @@
 id: MS-16
 kind: milestone
 title: Evals do agente
+status: planned
 project: PROJ-1
 initiative: INI-2
 depends_on:

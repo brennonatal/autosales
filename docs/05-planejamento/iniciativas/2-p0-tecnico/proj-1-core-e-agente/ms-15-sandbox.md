@@ -2,6 +2,7 @@
 id: MS-15
 kind: milestone
 title: Sandbox
+status: planned
 project: PROJ-1
 initiative: INI-2
 depends_on:

@@ -2,6 +2,7 @@
 id: MS-14
 kind: milestone
 title: CRM base
+status: planned
 project: PROJ-1
 initiative: INI-2
 depends_on:

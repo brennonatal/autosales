@@ -2,6 +2,7 @@
 id: MS-74
 kind: milestone
 title: Posts orgânicos
+status: proposed  # DEC-62
 project: PROJ-7
 initiative: INI-7
 depends_on:

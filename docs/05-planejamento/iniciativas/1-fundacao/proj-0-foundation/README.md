@@ -2,6 +2,7 @@
 id: PROJ-0
 kind: project
 title: Foundation
+status: planned
 initiative: INI-1
 milestones:
   - MS-00

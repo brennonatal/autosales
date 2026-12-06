@@ -2,6 +2,7 @@
 id: MS-51
 kind: milestone
 title: Conexão Meta Ads
+status: planned
 project: PROJ-5a
 initiative: INI-5
 depends_on:

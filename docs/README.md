@@ -140,6 +140,6 @@ Outras convenções:
 | Comportamento do sistema (requisito, regra, fluxo) | O [System PRD](02-requisitos/system-prd.md) é a especificação de comportamento. Mudança de requisito é editada direto no PRD; o que ainda depende de decisão vira item em [Pendências](pendencias/README.md) |
 | Escopo de uma fase | [Escopo e fases](00-visao/escopo-e-fases.md) |
 | Ordem, gates, critério de pronto ou estimativa | [Roadmap](05-planejamento/roadmap.md) |
-| Milestone ou dependência entre itens do plano | Arquivo `ms-NN-<nome>.md` ou `README.md` do projeto em [Planejamento](05-planejamento/README.md); as dependências ficam no frontmatter ([convenções](05-planejamento/README.md#frontmatter)) |
+| Milestone, status ou dependência entre itens do plano | Arquivo `ms-NN-<nome>.md` ou `README.md` do projeto em [Planejamento](05-planejamento/README.md); o status e as dependências ficam no frontmatter ([convenções](05-planejamento/README.md#frontmatter)) |
 | Novo risco | [Riscos](05-planejamento/riscos.md) |
 | Como o trabalho é acompanhado no Linear (labels, regras de issue) | [Linear](05-planejamento/linear.md) (proposta). O plano em si continua nos docs acima |

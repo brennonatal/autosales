@@ -2,6 +2,7 @@
 id: MS-63
 kind: milestone
 title: Extração de workers
+status: planned
 project: PROJ-6
 initiative: INI-6
 depends_on:

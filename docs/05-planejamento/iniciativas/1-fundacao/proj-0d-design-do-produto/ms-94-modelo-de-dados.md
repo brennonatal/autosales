@@ -2,6 +2,7 @@
 id: MS-94
 kind: milestone
 title: Modelo de dados
+status: planned
 project: PROJ-0d
 initiative: INI-1
 depends_on:

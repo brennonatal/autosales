@@ -2,6 +2,7 @@
 id: MS-71
 kind: milestone
 title: Pipeline de geração e imagem
+status: proposed  # DEC-62
 project: PROJ-7
 initiative: INI-7
 depends_on:

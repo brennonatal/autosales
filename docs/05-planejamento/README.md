@@ -83,13 +83,14 @@ Tudo o que as seções afirmam vem de um doc dono (PRD, catálogo, arquitetura, 
 
 ### Frontmatter
 
-Todo arquivo desta pasta abre com um bloco YAML. O código identificador e as dependências têm dono aqui; o texto do arquivo não os repete.
+Todo arquivo desta pasta abre com um bloco YAML. O código identificador, o status e as dependências têm dono aqui; o texto do arquivo não os repete.
 
 | Campo | Em | Significado |
 |---|---|---|
 | `id` | todos | Código estável. Milestone: `MS-NN`. Projeto: `PROJ-0d`, `PROJ-0`, `PROJ-1`, `PROJ-2`, `PROJ-3a`, `PROJ-3b`, `PROJ-4a`, `PROJ-4b`, `PROJ-5a` a `PROJ-5d`, `PROJ-6`, `PROJ-7` (a letra é a da pasta; no Linear o nome do projeto leva o código completo, com a letra, ver [linear.md](linear.md#nomes-no-linear)). Iniciativa: `INI-1` a `INI-7`, na ordem das pastas. Docs da raiz: `PLAN-INDEX`, `PLAN-ROADMAP`, `PLAN-RISCOS`, `PLAN-LINEAR` |
 | `kind` | todos | `milestone`, `project`, `initiative` ou `doc` |
 | `title` | todos | Título, sem o código |
+| `status` | milestone, projeto, iniciativa | Situação do item: `proposed`, `planned`, `in_progress`, `completed` ou `canceled` (valores e regras em [Status](#status)). Item em proposta leva no comentário a decisão que o libera (`status: proposed  # DEC-55`); milestone criado só com cliente pedindo leva `# sob demanda` |
 | `project`, `initiative` | milestone, projeto | Onde o item fica na árvore |
 | `milestones`, `projects` | projeto, iniciativa | Filhos, na ordem da tabela do README |
 | `depends_on` | milestone, projeto, iniciativa | Itens do plano (`MS-*`, `PROJ-*`, `INI-*`) que precisam estar prontos antes. Ressalva de escopo vai como comentário YAML (`- MS-94  # identidade`). Lista vazia: `[]` |
@@ -100,6 +101,24 @@ Todo arquivo desta pasta abre com um bloco YAML. O código identificador e as de
 O projeto e a iniciativa repetem no frontmatter só os IDs. As condições externas sem ID (contas, acessos, aprovações de terceiros, disponibilidade de pessoas, tração comercial) e o contexto ficam nas linhas "Dependências" do [roadmap](roadmap.md), que não citam itens do plano nem pendências e apontam para o frontmatter do projeto.
 
 O critério do P0 técnico está nas [premissas do roadmap](roadmap.md#premissas-do-plano).
+
+### Status
+
+O campo `status` é o dono da situação de cada iniciativa, projeto e milestone (decisão do dono, 06/12/2026). O status das issues fica só no Linear; o das pendências, em [`docs/pendencias/`](../pendencias/README.md).
+
+| Valor | Significado |
+|---|---|
+| `proposed` | Proposta: o item só entra no plano se a decisão citada no comentário o liberar. Não é criado no Linear ([milestones em proposta](linear.md#milestones-em-proposta)) |
+| `planned` | No plano, ainda não começou |
+| `in_progress` | Em execução |
+| `completed` | Pronto. Milestone: o "Pronto quando" está cumprido. Projeto: o critério de pronto do [roadmap](roadmap.md) está cumprido. Iniciativa: todos os projetos estão `completed` ou `canceled` |
+| `canceled` | Saiu do plano. O arquivo e o ID ficam |
+
+- O status muda primeiro aqui e depois no Linear ([status no Linear](linear.md#status)).
+- `proposed` vira `planned` quando a decisão libera o item, ou `canceled` quando não libera. O comentário sai junto.
+- Iniciativa e projeto passam a `in_progress` quando o primeiro filho passa.
+- Iniciativa e projeto não ficam `completed` com filho `planned` ou `in_progress`.
+- O MS-00 não conta para o status do PROJ-0 nem da Fundação: está fora do critério de pronto do PROJ-0 ([roadmap](roadmap.md#proj-0-foundation)) e, no Linear, fica em `Operação e legado` ([linear.md](linear.md#ms-00-no-projeto-permanente)).
 
 ## Cobertura do PRD
 

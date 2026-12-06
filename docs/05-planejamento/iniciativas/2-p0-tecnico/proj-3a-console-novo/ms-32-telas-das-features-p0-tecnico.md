@@ -2,6 +2,7 @@
 id: MS-32
 kind: milestone
 title: Telas das features P0 técnico
+status: planned
 project: PROJ-3a
 initiative: INI-2
 depends_on:

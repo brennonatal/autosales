@@ -2,6 +2,7 @@
 id: MS-20
 kind: milestone
 title: Google Calendar provider
+status: planned
 project: PROJ-2
 initiative: INI-2
 depends_on:

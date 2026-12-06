@@ -2,6 +2,7 @@
 id: MS-60
 kind: milestone
 title: Google Ads
+status: planned
 project: PROJ-6
 initiative: INI-6
 depends_on:

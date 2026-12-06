@@ -2,6 +2,7 @@
 id: MS-00
 kind: milestone
 title: Higiene do legado
+status: planned
 project: PROJ-0
 initiative: INI-1
 depends_on: []

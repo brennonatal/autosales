@@ -2,6 +2,7 @@
 id: PROJ-3a
 kind: project
 title: Console novo
+status: planned
 initiative: INI-2
 milestones:
   - MS-30

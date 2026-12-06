@@ -2,6 +2,7 @@
 id: MS-58
 kind: milestone
 title: Prontuário mínimo e documento redigido por IA
+status: planned
 project: PROJ-5c
 initiative: INI-5
 depends_on:

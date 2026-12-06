@@ -2,6 +2,7 @@
 id: MS-56
 kind: milestone
 title: Pagamento do paciente pelo chat
+status: planned
 project: PROJ-5b
 initiative: INI-5
 depends_on:

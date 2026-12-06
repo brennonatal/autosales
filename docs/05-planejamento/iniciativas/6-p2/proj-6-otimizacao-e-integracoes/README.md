@@ -2,6 +2,7 @@
 id: PROJ-6
 kind: project
 title: Otimização e integrações
+status: planned
 initiative: INI-6
 milestones:
   - MS-60

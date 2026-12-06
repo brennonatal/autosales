@@ -12,7 +12,7 @@ Regras de operação do Linear. Time único: `AUT`.
 
 ## Princípio
 
-O Linear acompanha a execução: issues, status, responsável. O plano mora nos docs. Em divergência, valem os docs.
+O Linear acompanha a execução: issues, o status delas, responsável. O plano mora nos docs, inclusive o status de iniciativa, projeto e milestone, que o Linear espelha ([Status](#status)). Em divergência, valem os docs.
 
 Esta pasta já usa a hierarquia do Linear, descrita no [README](README.md). Por isso não há tabela de mapeamento:
 
@@ -64,7 +64,7 @@ O [PROJ-6](iniciativas/6-p2/proj-6-otimizacao-e-integracoes/README.md) é um pro
 
 ### Milestones em proposta
 
-Milestone em proposta só é criado depois da decisão que o libera:
+Milestone em proposta só é criado depois da decisão que o libera. O dono é o frontmatter (`status: proposed`, com a decisão no comentário; [Status](README.md#status)); a tabela resume:
 
 | Milestones | Decisão |
 |---|---|
@@ -103,6 +103,21 @@ Cada projeto recebe a relação "Blocked by" para os projetos de que depende, li
 - **Projeto casca.** Enquanto não começa, o projeto tem só nome, link para o arquivo e status Backlog. Sem milestones e sem datas. Exceção: se a casca nasce para abrigar uma issue de pendência, o milestone dessa issue é criado junto (por exemplo, MS-38 no PROJ-3b).
 - **Iniciativa.** Nasce junto com o primeiro projeto dela. Fica aberta enquanto houver projeto aberto: a `Fundação` segue aberta com o PROJ-0d, que vai até o início do piloto em staging (MS-36).
 - **Sem sequência linear.** O fim do projeto anterior não é gatilho de criação. Valem as [dependências](#dependências-entre-projetos).
+
+### Status
+
+O status de iniciativa, projeto e milestone tem dono no frontmatter ([Status](README.md#status)). Muda primeiro lá; depois o Linear acompanha:
+
+| Frontmatter | Iniciativa | Projeto |
+|---|---|---|
+| `proposed` | Não é criada | Não é criado |
+| `planned` | Planned | Backlog na [casca](#criação-sob-demanda); Planned quando recebe data-alvo ([datas](#datas)) |
+| `in_progress` | Active | In Progress |
+| `completed` | Completed | Completed |
+| `canceled` | Sem equivalente conhecido ([a confirmar](#a-confirmar)) | Canceled |
+
+- Milestone não tem status no Linear: o progresso vem das issues. O status dele fica só no frontmatter.
+- O status `Paused` do projeto não é usado. Projeto parado segue `in_progress`.
 
 ### Descrição enxuta
 
@@ -218,4 +233,4 @@ Registrados no [VER-76](../pendencias/verificacoes.md). Aqui fica só por que ca
 - Conversão de milestone em projeto: importa se um milestone crescer a ponto de virar projeto próprio.
 - Automação que põe issue nova no ciclo corrente: a regra é issue nascer sem ciclo.
 
-Fora do VER-76: se iniciativa tem status "Proposed". A regra não usa esse status, porque a `P3` só é criada depois do DEC-62.
+Fora do VER-76: se iniciativa tem status "Proposed". A regra não usa esse status, porque a `P3` só é criada depois do DEC-62. Também fora do VER-76: se iniciativa tem status de cancelamento, para o `canceled` do frontmatter ([Status](#status)).

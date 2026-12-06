@@ -2,6 +2,7 @@
 id: MS-93
 kind: milestone
 title: Design system e identidade visual
+status: planned
 project: PROJ-0d
 initiative: INI-1
 depends_on:

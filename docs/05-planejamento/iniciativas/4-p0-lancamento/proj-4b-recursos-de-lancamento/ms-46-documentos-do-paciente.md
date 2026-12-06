@@ -2,6 +2,7 @@
 id: MS-46
 kind: milestone
 title: Documentos do paciente
+status: planned
 project: PROJ-4b
 initiative: INI-4
 depends_on:

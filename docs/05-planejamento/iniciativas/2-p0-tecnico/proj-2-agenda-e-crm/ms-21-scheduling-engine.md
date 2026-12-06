@@ -2,6 +2,7 @@
 id: MS-21
 kind: milestone
 title: Scheduling engine
+status: planned
 project: PROJ-2
 initiative: INI-2
 depends_on:

@@ -2,6 +2,7 @@
 id: MS-57
 kind: milestone
 title: Gestão financeira e nota fiscal
+status: planned
 project: PROJ-5b
 initiative: INI-5
 depends_on:

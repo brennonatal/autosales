@@ -2,6 +2,7 @@
 id: INI-2
 kind: initiative
 title: P0 técnico
+status: planned
 projects:
   - PROJ-1
   - PROJ-2

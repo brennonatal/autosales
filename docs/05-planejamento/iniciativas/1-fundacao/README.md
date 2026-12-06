@@ -2,6 +2,7 @@
 id: INI-1
 kind: initiative
 title: Fundação
+status: planned
 projects:
   - PROJ-0d
   - PROJ-0

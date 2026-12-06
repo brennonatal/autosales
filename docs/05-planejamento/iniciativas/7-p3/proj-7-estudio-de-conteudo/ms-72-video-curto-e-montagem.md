@@ -2,6 +2,7 @@
 id: MS-72
 kind: milestone
 title: Vídeo curto e montagem
+status: proposed  # DEC-62
 project: PROJ-7
 initiative: INI-7
 depends_on:

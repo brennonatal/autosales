@@ -2,6 +2,7 @@
 id: MS-92
 kind: milestone
 title: Produto e UX
+status: planned
 project: PROJ-0d
 initiative: INI-1
 depends_on:

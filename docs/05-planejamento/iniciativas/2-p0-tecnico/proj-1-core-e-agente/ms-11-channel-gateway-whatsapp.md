@@ -2,6 +2,7 @@
 id: MS-11
 kind: milestone
 title: Channel gateway WhatsApp
+status: planned
 project: PROJ-1
 initiative: INI-2
 depends_on:

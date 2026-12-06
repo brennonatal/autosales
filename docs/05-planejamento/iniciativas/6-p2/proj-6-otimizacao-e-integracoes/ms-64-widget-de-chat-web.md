@@ -2,6 +2,7 @@
 id: MS-64
 kind: milestone
 title: Widget de chat web
+status: planned  # sob demanda
 project: PROJ-6
 initiative: INI-6
 depends_on:

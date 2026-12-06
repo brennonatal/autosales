@@ -2,6 +2,7 @@
 id: MS-96
 kind: milestone
 title: Precificação por procedimento
+status: proposed  # DEC-67
 project: PROJ-5b
 initiative: INI-5
 depends_on:

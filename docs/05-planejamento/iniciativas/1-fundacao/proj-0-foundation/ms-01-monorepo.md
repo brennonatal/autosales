@@ -2,6 +2,7 @@
 id: MS-01
 kind: milestone
 title: Monorepo
+status: planned
 project: PROJ-0
 initiative: INI-1
 depends_on: []

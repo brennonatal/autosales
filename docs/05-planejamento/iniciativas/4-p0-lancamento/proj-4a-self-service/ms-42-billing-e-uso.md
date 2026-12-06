@@ -2,6 +2,7 @@
 id: MS-42
 kind: milestone
 title: Billing e uso
+status: planned
 project: PROJ-4a
 initiative: INI-4
 depends_on:

@@ -24,7 +24,7 @@ A regra central é **um assunto, um dono**: cada fato mora em um documento só, 
 | Recursos GCP: filas, crons, buckets, service accounts | `docs/04-infra/gcp-topologia.md` |
 | Escopo de cada fase | `docs/00-visao/escopo-e-fases.md` |
 | Ordem, projetos (`PROJ-0d` a `PROJ-7`) e milestones (`MS-*`) | `docs/05-planejamento/README.md` (índice, hierarquia, convenções, cobertura do PRD e cobertura da observabilidade: qual milestone entrega cada métrica, alerta, SLO e dashboard), `docs/05-planejamento/iniciativas/<iniciativa>/README.md` (projetos da iniciativa) e `iniciativas/<iniciativa>/proj-N-<nome>/README.md` (uma pasta por projeto) e `ms-NN-<nome>.md` dentro dela (um arquivo por milestone `MS-*`) e `docs/05-planejamento/roadmap.md` (sequência, gates, critério de pronto, estimativas; o "Pronto quando" do escopo e o "Done" do PRD 14 só resumem). A pasta usa os termos do Linear (ver "Nomenclaturas de fase") |
-| Código identificador e dependências de cada iniciativa, projeto e milestone (`depends_on`, `blocked_by`, `resolves`) | Frontmatter YAML de cada arquivo em `docs/05-planejamento/` (campos nas convenções do `README.md` da pasta) |
+| Código identificador, status e dependências de cada iniciativa, projeto e milestone (`status`, `depends_on`, `blocked_by`, `resolves`) | Frontmatter YAML de cada arquivo em `docs/05-planejamento/` (campos nas convenções do `README.md` da pasta) |
 | Regras de operação do Linear (labels, issues, status, ciclos). Proposta | `docs/05-planejamento/linear.md` (um arquivo só) |
 | Por que algo foi decidido | `docs/adr/NNNN-*.md` |
 | Levantamentos datados (preços, comparação de fornecedores). Informam, não decidem | `docs/pesquisa/` |
@@ -91,7 +91,7 @@ O acompanhamento de tarefas fica no Linear, acessado pelo servidor MCP `linear-a
 
 - Use **somente** `linear-autosales` neste repositório. Outros servidores Linear configurados na máquina (ex.: `linear-tensorcare`) pertencem a outros projetos.
 - O servidor está declarado em `.mcp.json` na raiz do repositório (só a URL genérica do Linear; a autenticação é OAuth por pessoa, feita em `/mcp`). Se as tools não aparecerem, confira com `claude mcp get linear-autosales`.
-- O Linear acompanha a execução (issues, status, responsável). O plano continua nos docs: a regra "um assunto, um dono" vale, e a issue aponta para o ID (`MS-*`, `F-*`, `DEC-*` etc.) em vez de repetir o conteúdo.
+- O Linear acompanha a execução (issues e o status delas, responsável). O plano continua nos docs, inclusive o status de iniciativa, projeto e milestone (campo `status` do frontmatter, que o Linear espelha): a regra "um assunto, um dono" vale, e a issue aponta para o ID (`MS-*`, `F-*`, `DEC-*` etc.) em vez de repetir o conteúdo.
 - Antes de criar ou mover qualquer coisa no Linear, leia `docs/05-planejamento/linear.md` (regras de operação, proposta) e `docs/05-planejamento/README.md` (hierarquia iniciativa > projeto > milestone > issue, a mesma do Linear).
 - Antes de criar uma issue, procure uma existente com `list_issues` para não duplicar.
 - As regras de "O que nunca entra neste repositório" valem também para issues e comentários. IDs e URLs do workspace do Linear não entram nos docs.

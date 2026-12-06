@@ -2,6 +2,7 @@
 id: MS-50
 kind: milestone
 title: Briefing e copy
+status: planned
 project: PROJ-5a
 initiative: INI-5
 depends_on:

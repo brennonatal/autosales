@@ -2,6 +2,7 @@
 id: PROJ-2
 kind: project
 title: Agenda + CRM
+status: planned
 initiative: INI-2
 milestones:
   - MS-20

@@ -2,6 +2,7 @@
 id: MS-24
 kind: milestone
 title: Comparecimento e métricas
+status: planned
 project: PROJ-2
 initiative: INI-2
 depends_on:

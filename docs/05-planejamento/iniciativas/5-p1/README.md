@@ -2,6 +2,7 @@
 id: INI-5
 kind: initiative
 title: P1
+status: planned
 projects:
   - PROJ-5a
   - PROJ-5b
